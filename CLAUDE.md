@@ -119,7 +119,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   weeks) — we don’t claim centre-specific numbers.
 
 ## Deployment
-- Vercel preview (protected), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
+- Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard
   route handlers, secrets only in env, long jobs in queues/cron).
 

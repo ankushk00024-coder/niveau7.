@@ -4,7 +4,7 @@
 
 - **Project:** `niveau7` on Vercel, linked to this repository. Every push to `main` redeploys automatically.
 - **Root Directory:** `apps/web`. **Framework:** Next.js. **Node:** 22.x. pnpm is detected from `pnpm-lock.yaml`.
-- **Protection:** Vercel Authentication is on for every deployment (`all_except_custom_domains`), so only signed-in team members can open it. Turn it off only at launch.
+- **Access:** public, with Deployment Protection turned off at the owner's request, so anyone with the link can open it. The main address is https://niveau7-eight.vercel.app.
 - **Environment variables:** none needed while `lib/data` runs on the in-browser mock. Add the Supabase values (see `apps/web/.env.example`) when the backend is connected.
 
 ## Cloudflare (planned target; not set up yet)
