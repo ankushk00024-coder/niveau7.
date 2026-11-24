@@ -1,0 +1,750 @@
+/**
+ * Front-end mirror of the Supabase schema (PRD §7). When Supabase is connected,
+ * replace these with the generated types from packages/db.
+ */
+export type UserRole = "learner" | "examiner" | "content_editor" | "admin" | "b2b_admin";
+export type Skill = "listening" | "reading" | "writing" | "speaking";
+export type ExamType = "TEF_CANADA" | "TCF_CANADA" | "TCF_QUEBEC" | "TEFAQ" | "SLE" | "CITIZENSHIP";
+export type PlanTier = "free" | "sprint" | "exam_pack" | "pro_b2b";
+
+export interface Profile {
+  id: string;
+  email: string; // from auth.users, never sent to AI providers
+  display_name: string | null;
+  role: UserRole;
+  ui_locale: "en" | "fr";
+  l1: string | null;
+  country: string | null;
+  province: string | null;
+  timezone: string;
+  birth_year: number | null;
+  consent_voice: boolean;
+  consent_research: boolean;
+  consent_marketing: boolean;
+  audio_retention_days: number;
+  ai_budget_cents: number;
+  created_at: string;
+}
+
+export interface Entitlement {
+  tier: PlanTier;
+  expires_at: string | null;
+}
+
+export type AgentName =
+  | "orchestrator"
+  | "examiner"
+  | "grader"
+  | "judge"
+  | "coach"
+  | "planner"
+  | "strategist"
+  | "content_studio"
+  | "motivation"
+  | "story_director"
+  | "moderator";
+
+export type AgentRunStatus = "ok" | "retried" | "invalid_output" | "timeout" | "fallback" | "error" | "over_budget";
+
+export interface AgentRun {
+  id: number;
+  user_id: string | null;
+  agent: AgentName;
+  prompt_version: string;
+  provider: string;
+  model: string;
+  input_hash: string;
+  tokens_in: number;
+  tokens_out: number;
+  cost_cents: number;
+  latency_ms: number;
+  status: AgentRunStatus;
+  error: string | null;
+  created_at: string;
+}
+
+export type QueueName =
+  | "score_writing"
+  | "score_speaking"
+  | "plan_refresh"
+  | "content_generate"
+  | "notify"
+  | "calibrate"
+  | "media";
+
+export interface QueueStat {
+  name: QueueName;
+  depth: number;
+  in_flight: number;
+  dlq_depth: number;
+  oldest_age_sec: number;
+  processed_24h: number;
+  failed_24h: number;
+  avg_ms: number;
+}
+
+export interface DlqMessage {
+  msg_id: number;
+  queue: QueueName;
+  attempts: number;
+  enqueued_at: string;
+  last_error: string;
+  payload: Record<string, unknown>;
+}
+
+export const STAFF_ROLES: UserRole[] = ["admin", "content_editor", "examiner"];
+export const ADMIN_ROLES: UserRole[] = ["admin", "content_editor"];
+
+// ── M2: goals, draws, leads ──
+export type GoalType = "EXPRESS_ENTRY" | "QUEBEC_PEQ" | "QUEBEC_PSTQ" | "CITIZENSHIP" | "SLE" | "CAREER" | "OTHER";
+
+export interface Goal {
+  id: string;
+  user_id: string;
+  goal: GoalType;
+  exam: ExamType | null; // null = "help me choose" (Exam Fit Test in M6)
+  target_nclc: Record<Skill, number>;
+  exam_date: string | null; // YYYY-MM-DD
+  exam_booked: boolean;
+  hours_per_week: number;
+  practice_anchor: string | null;
+  current_crs: number | null;
+  has_english_test: boolean | null;
+  english_clb_min: number | null;
+  has_spouse: boolean | null;
+  /** Front-end only until M3: self-reported French estimate; null = don't know. */
+  french_estimate: number | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export type GoalInput = Omit<Goal, "id" | "user_id" | "is_active" | "created_at">;
+
+export interface DrawEvent {
+  id: string;
+  draw_date: string;
+  category: string;
+  invitations: number;
+  crs_cutoff: number;
+  source_url: string | null;
+  created_at: string;
+}
+export type DrawInput = Omit<DrawEvent, "id" | "created_at">;
+
+export interface LeadInput {
+  email: string;
+  locale: "en" | "fr";
+  consent_marketing: boolean;
+  source: "crs_calculator";
+  payload: Record<string, unknown>;
+}
+
+export type AnalyticsEvent =
+  | { name: "onboarding_step"; props: { step: string } }
+  | { name: "crs_aha_viewed"; props: { delta: number } }
+  | { name: "score_translated"; props: { exam: string } }
+  | { name: "lead_captured"; props: { source: string } }
+  | { name: "paywall_viewed"; props: { trigger: string } }
+  | { name: "purchase_completed"; props: { tier: string; source: string | null } }
+  | { name: "mission_started"; props: { type: string; minutes: number } }
+  | { name: "mission_completed"; props: { type: string; minutes: number } }
+  | { name: "streak_day_qualified"; props: Record<string, never> }
+  | { name: "diagnostic_completed"; props: { skills: string } }
+  | { name: "mock_completed"; props: { exam: string; readiness: number | null } }
+  | { name: "readiness_viewed"; props: { band: string } }
+  | { name: "mcq_set_completed"; props: { skill: string; nclc: number; context: string } }
+  | { name: "exam_fit_completed"; props: { exam: string } }
+
+// ── M3: writing, scoring, gold set, content ──
+export type ItemStatus = "draft" | "in_review" | "live" | "retired";
+export type AttemptStatus = "draft" | "queued" | "processing" | "scored" | "failed" | "uncertain";
+export type AttemptContext = "diagnostic" | "practice" | "mission" | "mock" | "story" | "duel" | "gold";
+
+export interface RubricCriterion {
+  key: string;
+  label_en: string;
+  label_fr: string;
+  weight: number;
+  anchors: { "4": string; "7": string; "10": string };
+}
+export interface Rubric {
+  id: string;
+  exam: ExamType;
+  skill: Skill;
+  criteria: RubricCriterion[];
+  version: number;
+  updated_at: string;
+}
+
+export interface TaskBlueprint {
+  id: string;
+  exam: ExamType;
+  skill: Skill;
+  name: string;
+  short_en: string;
+  short_fr: string;
+  instructions_en: string;
+  instructions_fr: string;
+  time_limit_sec: number;
+  min_words: number;
+  max_words: number | null;
+  rubric_id: string;
+}
+
+export interface WritingItemContent {
+  prompt_fr: string;
+  /** e.g. "Rédigez la suite de cet article" lead paragraph for TEF A */
+  lead_fr?: string;
+  required_elements: string[];
+}
+export interface ContentItem {
+  id: string;
+  blueprint_id: string;
+  skill: Skill;
+  level_target: number;
+  theme: string;
+  content: WritingItemContent;
+  status: ItemStatus;
+  source: "ai_generated" | "human_written";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  qa_notes: string[];
+  created_at: string;
+}
+
+export interface ErrorFound {
+  type: string;
+  excerpt: string;
+  correction: string;
+  severity: 1 | 2 | 3;
+  start: number;
+  end: number;
+  micro_skill: string;
+}
+export interface Highlight {
+  start: number;
+  end: number;
+  type: "error" | "strength";
+  note_en: string;
+  note_fr: string;
+  correction?: string;
+}
+export interface GraderVote {
+  grader: string;
+  provider: string;
+  overall: number;
+  criteria: Record<string, number>;
+  confidence: number;
+}
+export interface Drill {
+  micro_skill_id: string;
+  type: "rewrite" | "fill" | "build";
+  prompt_en: string;
+  prompt_fr: string;
+}
+export interface WritingResult {
+  overall: number;
+  ci_low: number;
+  ci_high: number;
+  uncertain: boolean;
+  disagreement: number;
+  criteria: { key: string; nclc: number }[];
+  grader_votes: GraderVote[];
+  model_version: string;
+  errors: ErrorFound[];
+  feedback: {
+    summary_en: string;
+    summary_fr: string;
+    summary_l1: string | null;
+    l1: string | null;
+    strength: { en: string; fr: string };
+    top_fix: { title_en: string; title_fr: string; why_en: string; why_fr: string; example_before: string; example_after: string };
+    highlights: Highlight[];
+    rewrite_text: string;
+    drills: Drill[];
+  };
+  signals: { word_count: number; sentences: number; type_token_ratio: number; connectors: string[]; avg_sentence_len: number };
+}
+export interface Attempt {
+  id: string;
+  user_id: string;
+  item_id: string;
+  blueprint_id: string;
+  context: AttemptContext;
+  skill: Skill;
+  response_text: string;
+  duration_ms: number;
+  word_count: number;
+  status: AttemptStatus;
+  error_message: string | null;
+  created_at: string;
+  scored_at: string | null;
+  result: WritingResult | null;
+  /** M4: speaking attempts carry their own result shape and session link */
+  speaking_result?: SpeakingResult | null;
+  session_id?: string | null;
+  /** M5: the mission this attempt fulfils (context = 'mission') */
+  mission_id?: string | null;
+  /** M6: Boss Mock this attempt belongs to (context = 'mock'), Ghost Run source attempt */
+  mock_id?: string | null;
+  ghost_of?: string | null;
+}
+
+export interface LevelEstimate {
+  skill: Skill;
+  nclc_mean: number;
+  nclc_sd: number;
+  p_at_target: number;
+  source: "diagnostic" | "rolling" | "mock";
+  updated_at: string;
+}
+
+export interface Examiner {
+  id: string;
+  name: string;
+}
+export type GoldStatus = "open" | "marked_once" | "marked_twice" | "adjudicated";
+export interface GoldMark {
+  id: string;
+  sample_id: string;
+  examiner_id: string;
+  criteria: Record<string, number>;
+  overall_nclc: number;
+  notes: string;
+  seconds_spent: number;
+  created_at: string;
+}
+export interface GoldSample {
+  id: string;
+  skill: Skill;
+  blueprint_id: string;
+  l1: string;
+  text: string;
+  prompt_fr: string;
+  status: GoldStatus;
+  assigned_to: string[];
+  /** AI consensus for evals — never shown in the examiner portal */
+  ai_overall: number | null;
+  marks: GoldMark[];
+  adjudicated_nclc: number | null;
+  created_at: string;
+}
+
+export interface EvalReport {
+  suite: "writing";
+  n: number;
+  qwk: number;
+  within1: number;
+  mae: number;
+  bias_by_l1: { l1: string; n: number; bias: number }[];
+  gates: { name: string; value: number; threshold: string; pass: boolean | null }[];
+  beta_label: boolean;
+  ran_at: string;
+}
+
+// ── M4: speaking ──
+export type Accent = "qc" | "fr_eu" | "acadian";
+export type VoiceStyle = "neutral" | "warm" | "brisk";
+export type SpeakingMode = "exam" | "confidence" | "story" | "duel";
+
+export interface Persona {
+  id: string;
+  name: string;
+  role_en: string;
+  role_fr: string;
+  temperament: "warm" | "neutral" | "brisk" | "sceptical";
+  hue: number; // avatar colour
+}
+export interface VoiceConfig {
+  persona: string;
+  accent: Accent;
+  voice_id: string; // provider voice id (ElevenLabs) — placeholder until connected
+  gender: "f" | "m";
+  speed: number;
+}
+
+export interface SpeakingScenario {
+  id: string;
+  blueprint_id: string;
+  level_target: number;
+  theme: string;
+  persona_id: string;
+  title_fr: string;
+  /** What the learner reads before starting */
+  task_fr: string;
+  /** TEF A / TCF T2: facts the examiner may reveal when asked */
+  info?: { slot: string; keywords: string[]; answer_fr: string }[];
+  /** TEF B / TCF T3: objections, weakest to strongest */
+  objections?: string[];
+  /** TCF T1: interview questions */
+  questions?: string[];
+  opening_fr: string;
+}
+
+export interface SpeakingTurn {
+  idx: number;
+  speaker: "examiner" | "learner";
+  text: string;
+  started_ms: number; // from session start
+  ended_ms: number;
+  audio_key: string | null; // IndexedDB key for the learner's recording
+  stt_confidence: number | null;
+  words: { w: string; start_ms: number; end_ms: number }[];
+  input: "voice" | "typed" | "examiner";
+  latency?: { stt_ms: number; llm_ms: number; tts_ms: number; total_ms: number };
+  voice_style?: VoiceStyle;
+}
+
+export interface ExaminerState {
+  asked: string[]; // info slots revealed / questions asked
+  objection_idx: number;
+  conceded: number;
+  turns: number;
+  notes: string[];
+  ended: boolean;
+}
+
+export interface SpeakingSession {
+  id: string;
+  user_id: string;
+  blueprint_id: string;
+  scenario_id: string;
+  persona_id: string;
+  accent: Accent;
+  mode: SpeakingMode;
+  pressure_level: number;
+  context: AttemptContext;
+  private_no_score: boolean;
+  state: ExaminerState;
+  turns: SpeakingTurn[];
+  attempt_id: string | null;
+  started_at: string;
+  ended_at: string | null;
+  abandoned: boolean;
+  /** examiner state before each learner turn — lets Confidence Mode "redo last answer" */
+  state_history?: ExaminerState[];
+  /** M5: mission this session fulfils */
+  mission_id?: string | null;
+  /** M6: Boss Mock section / Ghost Run source attempt */
+  mock_id?: string | null;
+  ghost_of?: string | null;
+}
+
+export interface SpeechSignals {
+  speech_rate_wpm: number;
+  articulation_rate_wpm: number;
+  pause_count: number;
+  pause_mean_ms: number;
+  long_pause_ratio: number;
+  filled_pauses: number;
+  mean_length_of_run: number;
+  type_token_ratio: number;
+  advanced_vocab_share: number;
+  learner_words: number;
+  learner_seconds: number;
+  estimated: boolean; // true when timings were estimated (typed input / no word timestamps)
+}
+
+export interface SpeakingMoment {
+  turn_idx: number;
+  start_ms: number;
+  end_ms: number;
+  excerpt: string;
+  type: "error" | "strength";
+  note_en: string;
+  note_fr: string;
+  correction?: string;
+}
+
+export interface SpeakingResult extends Omit<WritingResult, "signals"> {
+  signals: SpeechSignals;
+  moments: SpeakingMoment[];
+  say_it_better: { turn_idx: number; original: string; better: string } | null;
+}
+
+export interface LatencyLog {
+  session_id: string;
+  blueprint_id: string;
+  at: string;
+  stt_ms: number;
+  llm_ms: number;
+  tts_ms: number;
+  total_ms: number;
+}
+
+// ── M5: plan, missions, streak, genome, armour, billing ──
+export type MissionType = "examiner_session" | "xray" | "armour_drill" | "genome_review" | "listening_set" | "reading_set" | "mock" | "story_episode" | "shadowing";
+export interface Mission {
+  id: string;
+  for_date: string; // YYYY-MM-DD
+  sort: number;
+  type: MissionType;
+  target_skill: Skill | null;
+  target_micro_skill: string | null;
+  est_minutes: number;
+  payload: { blueprint_id?: string; note?: string; accent?: string; timed?: boolean };
+  status: "todo" | "done" | "skipped";
+  completed_at: string | null;
+  effort_minutes: number | null;
+}
+export interface PlanDay {
+  date: string;
+  rest: boolean;
+  missions: Mission[];
+}
+export interface SkillForecast {
+  current: number | null;
+  target: number;
+  weeks_to_target: number | null; // null = unknown (no estimate yet)
+  on_track: boolean | null;
+}
+export interface Plan {
+  id: string;
+  generated_at: string;
+  horizon_end: string;
+  weakest: Skill | null;
+  allocation: Partial<Record<Skill, number>>;
+  forecast: Record<Skill, SkillForecast>;
+  rationale_en: string;
+  rationale_fr: string;
+  days: PlanDay[];
+  version: number;
+}
+export interface PracticeDay {
+  day: string;
+  effort_minutes: number;
+  weakest_skill_minutes: number;
+  by_skill: Partial<Record<Skill, number>>;
+  rest_day: boolean; // chosen in advance
+}
+export interface StreakInfo {
+  current: number;
+  best: number;
+  today: { effort: number; weakest: number; qualified: boolean; rest: boolean };
+  weakest_skill: Skill | null;
+  days: { day: string; effort: number; weakest: number; qualified: boolean; rest: boolean; auto_rest: boolean; future: boolean; before?: boolean }[];
+  rest_left_this_week: number;
+}
+export interface GenomeEntry {
+  error_type: string;
+  count: number;
+  last_seen: string;
+  first_seen: string;
+  weekly: number[]; // last 6 weeks, oldest → newest
+  card: import("@/lib/ml/fsrs").StoredCard;
+  due: boolean;
+  micro_skill: string | null;
+}
+export interface SkillState {
+  micro_skill_id: string;
+  p_mastery: number;
+  n_obs: number;
+  updated_at: string;
+}
+export type ProductId = "sprint_monthly" | "exam_pack_12w";
+export interface Product {
+  id: ProductId;
+  tier: PlanTier;
+  name_en: string;
+  name_fr: string;
+  price_cents: number;
+  currency: "CAD";
+  period_en: string;
+  period_fr: string;
+  ai_budget_cents: number;
+}
+export interface Entitlement2 {
+  tier: PlanTier;
+  source: "revenuecat" | "stripe" | "b2b" | "manual" | null;
+  expires_at: string | null;
+  will_renew: boolean;
+  product_id: ProductId | null;
+}
+export type PaywallTrigger = "diagnostic_result" | "weekly_limit" | "manual" | "mock";
+
+export interface LevelPoint {
+  skill: Skill;
+  at: string;
+  mean: number;
+  sd: number;
+}
+export interface ArmourDrill {
+  id: string;
+  kind: "frame" | "ladder" | "objection";
+  format: "written" | "spoken";
+  level: number;
+  title_en: string;
+  title_fr: string;
+  prompt_fr: string;
+  hint_en: string;
+  hint_fr: string;
+  /** frame steps the answer should contain (claim, reason, example, concession, rebuttal) */
+  steps?: ("claim" | "reason" | "example" | "concession" | "rebuttal")[];
+  /** connectors that count for this drill */
+  connectors: string[];
+  seconds?: number; // spoken: 30–60
+  model_fr: string;
+}
+export interface ArmourResult {
+  drill_id: string;
+  nclc: number;
+  steps_found: string[];
+  steps_missing: string[];
+  connectors_used: string[];
+  errors: { excerpt: string; correction: string; type: string }[];
+  feedback_en: string;
+  feedback_fr: string;
+  improved_fr: string;
+}
+export interface GenomeDrillItem {
+  wrong: string;
+  answers: string[];
+  hint_en: string;
+  hint_fr: string;
+}
+
+// ── M6: reading & listening (IRT), mocks, readiness, Ghost Run, Exam Fit, Booking ──
+export type McqSkill = "listening" | "reading";
+/** Canada Ear accents (items.accent). Separate from the examiner Accent used by speaking personas. */
+export type ListenAccent = "qc" | "acadian" | "on" | "west_africa" | "fr_eu";
+export type McqQType = "gist" | "detail" | "numbers" | "inference" | "attitude" | "vocab" | "reference" | "instructions" | "argument";
+export type StimulusKind = "notice" | "email" | "ad" | "article" | "letter" | "opinion" | "document" | "announcement" | "voicemail" | "dialogue" | "interview" | "radio" | "phone_menu";
+
+export interface GlossEntry {
+  term: string;
+  en: string;
+  fr: string;
+}
+export interface Stimulus {
+  id: string;
+  skill: McqSkill;
+  kind: StimulusKind;
+  title: string;
+  theme: string;
+  accent: ListenAccent | null;
+  level: number;
+  /** reading: the passage. listening: the script (lines joined) — shown only after answering */
+  text: string;
+  /** listening: speaker lines */
+  lines?: { speaker: string; gender: "f" | "m"; text: string }[];
+  glossary: GlossEntry[];
+}
+export interface McqItem {
+  id: string;
+  stimulus_id: string;
+  skill: McqSkill;
+  level_target: number;
+  qtype: McqQType;
+  micro_skills: string[];
+  stem: string;
+  options: string[]; // A–D
+  answer: number; // index into options
+  evidence: string; // the words in the stimulus that justify the answer
+  status: ItemStatus;
+  source: "ai_generated" | "human_written";
+  irt_b: number | null; // fitted difficulty (null until n ≥ 30)
+  irt_n: number;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  qa_notes?: string[];
+  has_human_audio?: boolean;
+  created_at: string;
+}
+export type McqMode = "practice" | "exam";
+export interface McqResponse {
+  item_id: string;
+  selected: number | null;
+  correct: boolean;
+  ms: number;
+  plays: number;
+  at: string;
+}
+export interface McqResult {
+  nclc: number;
+  nclc_sd: number;
+  theta: number;
+  se: number;
+  correct: number;
+  total: number;
+  avg_ms: number;
+  wpm: number | null;
+  by_qtype: Partial<Record<McqQType, { correct: number; total: number }>>;
+  tips: { en: string; fr: string }[];
+}
+export interface McqSet {
+  id: string;
+  user_id: string;
+  skill: McqSkill;
+  context: AttemptContext;
+  mode: McqMode;
+  accent: ListenAccent | "mix" | null;
+  speed: number;
+  noise: boolean;
+  size: number;
+  time_limit_sec: number | null;
+  /** fixed order (mock sections, Ghost Run); otherwise adaptive */
+  fixed_items: string[] | null;
+  item_ids: string[];
+  responses: McqResponse[];
+  current_item_id: string | null;
+  theta: number;
+  se: number;
+  prior_theta: number;
+  started_at: string;
+  finished_at: string | null;
+  result: McqResult | null;
+  mission_id: string | null;
+  mock_id: string | null;
+  ghost_of: string | null;
+}
+
+export type MockKind = "full" | "output";
+export type MockSectionStatus = "todo" | "active" | "submitted" | "done";
+export interface MockSection {
+  skill: Skill;
+  status: MockSectionStatus;
+  time_limit_sec: number;
+  started_at: string | null;
+  /** McqSet id (listening/reading) or Attempt id (writing/speaking) */
+  ref_id: string | null;
+  blueprint_id: string | null;
+  nclc: number | null;
+}
+export interface MockResult {
+  per_skill: Partial<Record<Skill, number>>;
+  readiness: number | null;
+  band: "ready" | "close" | "not_yet" | null;
+  best: { skill: Skill; en: string; fr: string };
+  fix: { skill: Skill; en: string; fr: string };
+  next: { en: string; fr: string; href: string };
+}
+export interface Mock {
+  id: string;
+  user_id: string;
+  exam: "TEF_CANADA" | "TCF_CANADA";
+  kind: MockKind;
+  persona_id: string;
+  sections: MockSection[];
+  current: number;
+  started_at: string;
+  finished_at: string | null;
+  result: MockResult | null;
+  mission_id: string | null;
+}
+
+export interface GhostPair {
+  kind: "writing" | "speaking" | "mcq";
+  a: string;
+  b: string;
+}
+
+export interface ReadinessInfo {
+  complete: boolean;
+  missing: Skill[];
+  value: number | null;
+  band: "ready" | "close" | "not_yet" | null;
+  per_skill: { skill: Skill; p: number; mean: number; sd: number; target: number }[];
+  blocker: Skill | null;
+  weeks_to_80: number | null;
+  date_80: string | null;
+}

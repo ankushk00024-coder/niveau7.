@@ -1,0 +1,375 @@
+/**
+ * Mock of the M5 surface: plans & missions (Planner A5 + plan_refresh), Orchestrator state, effort
+ * ledger + Mastery Streak, Error Genome (FSRS), BKT skill states, level history, Argument Armour and
+ * billing / entitlements (RevenueCat + Stripe → `entitlements`, simulated).
+ * TODO(supabase): /api/v1/plan/*, /genome/*, /streak/*, /entitlements + webhooks.
+ */
+import type { ArmourResult, Attempt, Entitlement2, GenomeEntry, Goal, LevelEstimate, LevelPoint, Mission, MissionType, Plan, PracticeDay, Product, ProductId, Profile, Skill, SkillState, StreakInfo, WritingResult } from "@/lib/types";
+import type { DataSource, Session } from "./source";
+import { read, uuid, wait, write } from "./store";
+import { buildPlan, mergePlans, weakestSkill } from "@/lib/plan/planner";
+import { computeStreak } from "@/lib/engage/streak";
+import { isDue, newCard, review } from "@/lib/ml/fsrs";
+import { updateMastery } from "@/lib/ml/bkt";
+import { CRITERION_MAP, ERROR_MICRO, microSkill } from "@/lib/core/microskills";
+import { ARMOUR_DRILLS, GENOME_DRILLS } from "@/lib/engage/drills";
+import { scoreArmour } from "@/lib/engage/armour";
+
+const K = {
+  session: "n7.mock.session",
+  profile: "n7.mock.profile",
+  goal: "n7.mock.goal",
+  levels: "n7.mock.levels",
+  attempts: "n7.mock.attempts",
+  plan: "n7.mock.plan",
+  ledger: "n7.mock.ledger",
+  genome: "n7.mock.genome2",
+  skills: "n7.mock.skillstates",
+  history: "n7.mock.levelhist",
+  active: "n7.mock.activeMission",
+  rest: "n7.mock.restWeekdays",
+  ent: "n7.mock.entitlement",
+  armour: "n7.mock.armourLog",
+};
+
+/** Mission types that exist in the app (M8 adds shadowing and story_episode). */
+export const AVAILABLE_TYPES: MissionType[] = ["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock"];
+
+export function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// ── products & entitlements ──
+/** Placeholder prices (CAD) — set the real ones in RevenueCat / Stripe. */
+export const PRODUCTS: Product[] = [
+  { id: "sprint_monthly", tier: "sprint", name_en: "Sprint", name_fr: "Sprint", price_cents: 2900, currency: "CAD", period_en: "per month", period_fr: "par mois", ai_budget_cents: 300 },
+  { id: "exam_pack_12w", tier: "exam_pack", name_en: "Exam Pack", name_fr: "Forfait Examen", price_cents: 11900, currency: "CAD", period_en: "12 weeks, one payment", period_fr: "12 semaines, paiement unique", ai_budget_cents: 500 },
+];
+export const FREE_WEEKLY_SCORED = 3;
+export const AI_BUDGET: Record<string, number> = { free: 50, sprint: 300, exam_pack: 500, pro_b2b: 500 };
+
+export function entitlement(): Entitlement2 {
+  const e = read<Entitlement2>(K.ent);
+  if (!e) return { tier: "free", source: null, expires_at: null, will_renew: false, product_id: null };
+  if (e.expires_at && new Date(e.expires_at).getTime() < Date.now() && e.tier !== "free") return { tier: "free", source: e.source, expires_at: e.expires_at, will_renew: false, product_id: null };
+  return e;
+}
+
+function isoWeekStartMs(d = new Date()) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const wd = (x.getDay() + 6) % 7;
+  return x.getTime() - wd * 864e5;
+}
+/** Free tier: 3 scored attempts per ISO week (diagnostics never count). */
+export function scoringAllowance(context: string) {
+  const ent = entitlement();
+  const me = read<Session>(K.session);
+  const since = isoWeekStartMs();
+  const used = (read<Attempt[]>(K.attempts) ?? []).filter((a) => a.user_id === me?.userId && a.context !== "diagnostic" && new Date(a.created_at).getTime() >= since).length;
+  const paid = ent.tier !== "free";
+  return { allowed: paid || context === "diagnostic" || used < FREE_WEEKLY_SCORED, used, limit: paid ? null : FREE_WEEKLY_SCORED, tier: ent.tier };
+}
+
+// ── learner model helpers ──
+/** BKT evidence on micro-skills + a level-history point for `skill`, then re-plan (used by MCQ sets). */
+export function recordObservations(skill: Skill, obs: { micro: string; correct: boolean }[]) {
+  const now = new Date().toISOString();
+  const states = read<Record<string, SkillState>>(K.skills) ?? {};
+  for (const o of obs) {
+    const m = microSkill(o.micro);
+    if (!m) continue;
+    const prev = states[o.micro];
+    states[o.micro] = { micro_skill_id: o.micro, p_mastery: updateMastery(prev?.p_mastery ?? m.prior, o.correct, m), n_obs: (prev?.n_obs ?? 0) + 1, updated_at: now };
+  }
+  write(K.skills, states);
+  const lv = levels()[skill];
+  if (lv) write(K.history, [...(read<LevelPoint[]>(K.history) ?? []), { skill, at: now, mean: lv.nclc_mean, sd: lv.nclc_sd }].slice(-400));
+  refresh();
+}
+function goal() {
+  return read<Goal>(K.goal);
+}
+function levels(): Partial<Record<Skill, LevelEstimate>> {
+  return read<Partial<Record<Skill, LevelEstimate>>>(K.levels) ?? {};
+}
+export function currentWeakest(): Skill | null {
+  const lv = levels();
+  const targets = goal()?.target_nclc ?? { listening: 7, reading: 7, writing: 7, speaking: 7 };
+  return weakestSkill(Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, { mean: v!.nclc_mean, sd: v!.nclc_sd }])), targets);
+}
+
+type GenomeStore = Record<string, Omit<GenomeEntry, "due">>;
+function genome(): GenomeStore {
+  return read<GenomeStore>(K.genome) ?? {};
+}
+function weekIndex(iso: string) {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / (7 * 864e5));
+}
+
+/** Called once per scored attempt (worker side effects): BKT, Error Genome, level history, re-plan. */
+export function recordScored(a: Attempt, result: Pick<WritingResult, "criteria" | "errors" | "overall">) {
+  const now = new Date().toISOString();
+  // Error Genome: counts, weekly trend, FSRS card per error type
+  const g = genome();
+  for (const e of result.errors) {
+    const prev = g[e.type];
+    const weekly = prev ? [...prev.weekly] : [0, 0, 0, 0, 0, 0];
+    weekly[5] += 1;
+    g[e.type] = {
+      error_type: e.type,
+      count: (prev?.count ?? 0) + 1,
+      first_seen: prev?.first_seen ?? now,
+      last_seen: now,
+      weekly,
+      // a fresh occurrence makes the card due again
+      card: prev ? { ...prev.card, due: now } : newCard(),
+      micro_skill: ERROR_MICRO[e.type] ?? null,
+    };
+  }
+  write(K.genome, g);
+
+  // BKT: criteria at/above target = correct evidence; each error = incorrect evidence for its micro-skill
+  const target = goal()?.target_nclc?.[a.skill] ?? 7;
+  const states = read<Record<string, SkillState>>(K.skills) ?? {};
+  const observe = (id: string, correct: boolean) => {
+    const m = microSkill(id);
+    if (!m) return;
+    const prev = states[id];
+    states[id] = { micro_skill_id: id, p_mastery: updateMastery(prev?.p_mastery ?? m.prior, correct, m), n_obs: (prev?.n_obs ?? 0) + 1, updated_at: now };
+  };
+  const map = CRITERION_MAP[a.skill as "writing" | "speaking"] ?? {};
+  for (const c of result.criteria) for (const id of map[c.key] ?? []) observe(id, c.nclc >= target);
+  for (const t of new Set(result.errors.map((e) => e.type))) if (ERROR_MICRO[t]) observe(ERROR_MICRO[t], false);
+  write(K.skills, states);
+
+  // level history (for charts / forecaster)
+  const lv = levels()[a.skill];
+  if (lv) write(K.history, [...(read<LevelPoint[]>(K.history) ?? []), { skill: a.skill, at: now, mean: lv.nclc_mean, sd: lv.nclc_sd }].slice(-400));
+
+  refresh();
+}
+
+/** Effort minutes feed the Mastery Streak; a mission id marks that mission done. */
+export function logEffort(skill: Skill | null, minutes: number, missionId?: string | null) {
+  const day = todayIso();
+  const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
+  const e = ledger[day] ?? { day, effort_minutes: 0, weakest_skill_minutes: 0, by_skill: {}, rest_day: false };
+  const m = Math.max(0, Math.min(45, minutes));
+  e.effort_minutes += m;
+  if (skill) e.by_skill[skill] = (e.by_skill[skill] ?? 0) + m;
+  const wk = currentWeakest();
+  if (skill && (!wk || skill === wk)) e.weakest_skill_minutes += m;
+  if (e.rest_day && e.effort_minutes > 0) e.rest_day = false; // practising on a chosen rest day is fine
+  ledger[day] = e;
+  write(K.ledger, ledger);
+  if (missionId) completeMission(missionId, m);
+}
+
+function completeMission(id: string, effort: number) {
+  const p = read<Plan>(K.plan);
+  if (!p) return;
+  for (const d of p.days) for (const m of d.missions) if (m.id === id && m.status === "todo") Object.assign(m, { status: "done", completed_at: new Date().toISOString(), effort_minutes: Math.round(effort) });
+  write(K.plan, p);
+  if (read<string>(K.active) === id) write(K.active, null);
+}
+
+function lastMockDate(): string | null {
+  const mocks = read<{ finished_at: string | null; started_at: string }[]>("n7.mock.mocks") ?? [];
+  const d = mocks.map((m) => (m.finished_at ?? m.started_at).slice(0, 10)).sort().pop();
+  return d ?? null;
+}
+/** Current Canada Ear rung: the first accent with < 70% correct over its last answers (qc → acadian → west_africa → mix). */
+export function listenRung(): string {
+  const sets = (read<{ skill: string; accent: string | null; context: string; responses: { correct: boolean }[] }[]>("n7.mock.mcqSets") ?? []).filter((x) => x.context !== "diagnostic" && x.context !== "mock");
+  for (const a of ["qc", "acadian", "west_africa"]) {
+    const rs = sets.filter((x) => x.skill === "listening" && x.accent === a).flatMap((x) => x.responses);
+    if (rs.length < 5 || rs.filter((r) => r.correct).length / rs.length < 0.7) return a;
+  }
+  return "mix";
+}
+
+function plannerInput(today: string) {
+  const g = goal();
+  const lv = levels();
+  const gen = Object.values(genome());
+  return {
+    today,
+    examDate: g?.exam_date && g.exam_date >= today ? g.exam_date : null,
+    exam: g?.exam ?? null,
+    hoursPerWeek: g?.hours_per_week ?? 5,
+    targets: g?.target_nclc ?? { listening: 7, reading: 7, writing: 7, speaking: 7 },
+    levels: Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, { mean: v!.nclc_mean, sd: v!.nclc_sd }])) as Partial<Record<Skill, { mean: number; sd: number }>>,
+    genomeEntries: gen.length,
+    genomeDue: gen.filter((x) => isDue(x.card)).length,
+    lastMockDate: lastMockDate(),
+    listenAccent: listenRung(),
+    restWeekdays: read<number[]>(K.rest) ?? [3, 0],
+    available: AVAILABLE_TYPES,
+  };
+}
+
+/** plan_refresh job: rebuild from today, keeping past days and today’s finished missions. */
+function refresh(): Plan {
+  const today = todayIso();
+  const fresh = buildPlan(plannerInput(today), `pl-${uuid().slice(0, 6)}`);
+  const merged = mergePlans(read<Plan>(K.plan), fresh, today);
+  write(K.plan, merged);
+  return merged;
+}
+
+export const planMock: Pick<
+  DataSource,
+  | "getPlan"
+  | "refreshPlan"
+  | "updateMission"
+  | "setActiveMission"
+  | "getActiveMission"
+  | "getStreak"
+  | "setRestDay"
+  | "getRestWeekdays"
+  | "setRestWeekdays"
+  | "getGenome"
+  | "reviewGenome"
+  | "getSkillStates"
+  | "getLevelHistory"
+  | "submitArmour"
+  | "listProducts"
+  | "getEntitlement"
+  | "checkout"
+  | "restorePurchases"
+  | "cancelSubscription"
+  | "getScoringAllowance"
+> = {
+  async getPlan() {
+    await wait(120);
+    const p = read<Plan>(K.plan);
+    // nightly refresh equivalent: rebuild when the plan was generated before today
+    if (!p || p.generated_at.slice(0, 10) < todayIso() || !p.days.some((d) => d.date === todayIso())) return refresh();
+    return p;
+  },
+  async refreshPlan() {
+    await wait(500);
+    return refresh();
+  },
+  async updateMission(id, status) {
+    await wait(120);
+    const p = read<Plan>(K.plan);
+    if (!p) throw new Error("NOT_FOUND");
+    let found: Mission | null = null;
+    for (const d of p.days)
+      for (const m of d.missions)
+        if (m.id === id) {
+          m.status = status;
+          m.completed_at = status === "todo" ? null : new Date().toISOString();
+          found = m;
+        }
+    if (!found) throw new Error("NOT_FOUND");
+    write(K.plan, p);
+    return found;
+  },
+  async setActiveMission(id) {
+    write(K.active, id);
+  },
+  async getActiveMission() {
+    return read<string>(K.active);
+  },
+  async getStreak() {
+    await wait(100);
+    return computeStreak(read<Record<string, PracticeDay>>(K.ledger) ?? {}, todayIso(), currentWeakest());
+  },
+  async setRestDay(day, on) {
+    await wait(150);
+    const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
+    const e = ledger[day] ?? { day, effort_minutes: 0, weakest_skill_minutes: 0, by_skill: {}, rest_day: false };
+    ledger[day] = { ...e, rest_day: on };
+    write(K.ledger, ledger);
+    return computeStreak(ledger, todayIso(), currentWeakest()) as StreakInfo;
+  },
+  async getRestWeekdays() {
+    return read<number[]>(K.rest) ?? [3, 0];
+  },
+  async setRestWeekdays(days) {
+    if (days.length !== 2) throw new Error("VALIDATION");
+    write(K.rest, days);
+    refresh();
+  },
+  async getGenome() {
+    await wait(120);
+    const now = new Date();
+    return Object.values(genome())
+      .map((g) => {
+        // roll the weekly window forward
+        const shift = Math.min(6, weekIndex(g.last_seen));
+        const weekly = shift > 0 ? [...g.weekly.slice(shift), ...Array(shift).fill(0)] : g.weekly;
+        return { ...g, weekly, due: isDue(g.card, now) } as GenomeEntry;
+      })
+      .sort((a, b) => Number(b.due) - Number(a.due) || b.count - a.count);
+  },
+  async reviewGenome(type, grade, seconds) {
+    await wait(150);
+    const g = genome();
+    if (!g[type]) throw new Error("NOT_FOUND");
+    g[type] = { ...g[type], card: review(g[type].card, grade) };
+    write(K.genome, g);
+    const ms = ERROR_MICRO[type];
+    const skill = ms ? microSkill(ms)?.skill ?? null : null;
+    // a review is a ~2-minute micro-drill: count at least 1 and at most 3 effort minutes
+    logEffort(skill, Math.min(3, Math.max(1, seconds / 60)), read<string>(K.active));
+    return { ...g[type], due: isDue(g[type].card) } as GenomeEntry;
+  },
+  async getSkillStates() {
+    await wait(80);
+    return Object.values(read<Record<string, SkillState>>(K.skills) ?? {});
+  },
+  async getLevelHistory() {
+    await wait(80);
+    return read<LevelPoint[]>(K.history) ?? [];
+  },
+  async submitArmour(drillId, { text, durationMs, missionId }) {
+    await wait(700);
+    const drill = ARMOUR_DRILLS.find((d) => d.id === drillId);
+    if (!drill) throw new Error("NOT_FOUND");
+    const r: ArmourResult = scoreArmour(drill, text);
+    const skill: Skill = drill.format === "spoken" ? "speaking" : "writing";
+    logEffort(skill, Math.max(1.5, durationMs / 60000), missionId);
+    write(K.armour, [{ drill_id: drillId, nclc: r.nclc, at: new Date().toISOString() }, ...(read<unknown[]>(K.armour) ?? [])].slice(0, 100));
+    return r;
+  },
+  async listProducts() {
+    return PRODUCTS;
+  },
+  async getEntitlement() {
+    return entitlement();
+  },
+  async checkout(productId: ProductId, platform) {
+    // PREVIEW: no payment is taken. In production: RevenueCat purchase (iOS/Android) or Stripe
+    // Checkout (web) → webhook → `entitlements` row (source of truth across devices).
+    await wait(1400);
+    const p = PRODUCTS.find((x) => x.id === productId);
+    if (!p) throw new Error("NOT_FOUND");
+    const expires = new Date(Date.now() + (productId === "exam_pack_12w" ? 84 : 30) * 864e5).toISOString();
+    const e: Entitlement2 = { tier: p.tier, source: platform === "web" ? "stripe" : "revenuecat", expires_at: expires, will_renew: productId === "sprint_monthly", product_id: productId };
+    write(K.ent, e);
+    const prof = read<Profile>(K.profile);
+    if (prof) write(K.profile, { ...prof, ai_budget_cents: p.ai_budget_cents });
+    return e;
+  },
+  async restorePurchases() {
+    await wait(900);
+    return entitlement();
+  },
+  async cancelSubscription() {
+    await wait(600);
+    const e = entitlement();
+    // cancelling keeps access until the end of the paid period
+    const next = { ...e, will_renew: false };
+    write(K.ent, next);
+    return next;
+  },
+  async getScoringAllowance(context) {
+    return scoringAllowance(context);
+  },
+};
+
+export { GENOME_DRILLS };

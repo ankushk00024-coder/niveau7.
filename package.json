@@ -1,0 +1,13 @@
+{
+  "name": "niveau7",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm -F web dev",
+    "build": "pnpm -F web build",
+    "lint": "pnpm -F web lint",
+    "typecheck": "pnpm -F web typecheck",
+    "test": "pnpm -F web test",
+    "start": "pnpm -F web start"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

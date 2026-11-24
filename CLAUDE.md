@@ -1,0 +1,123 @@
+# Niveau 7 — working notes for Claude Code
+
+## Source of truth
+docs/PRD.md (the PRD). Build one module at a time. Current phase: **front-end only**; Supabase is wired in at the end.
+
+## Commands
+pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web test · pnpm -F web evals --suite writing
+
+## Layout
+- `apps/web` — Next.js 15 (App Router), Tailwind v4, `motion` for animation, lucide icons.
+  - `app/(marketing)/page.tsx` — landing page
+  - `app/sign-in` — email OTP / magic link + Google + Apple
+  - `app/app/*` — learner shell: Home, Train, Plan, Squad, Me
+  - `app/admin/*` — staff console: Overview, Agent runs, Queues (role ≥ content_editor, else 403)
+  - `lib/data/source.ts` — the `DataSource` interface every screen uses
+  - `lib/data/mock.ts` — in-browser mock (localStorage). Swap for Supabase in `lib/data/index.ts`
+  - `lib/types.ts` — front-end mirror of PRD §7 tables
+  - `lib/i18n.tsx` — EN/FR, `t({ en, fr })` inline strings
+  - `lib/core/readiness.ts` — PRD §10.2–10.3 maths for previews
+  - `lib/core/nclc.ts`, `crs.ts`, `rules.ts` — PRD §10.7 conversion tables, CRS-French impact, exam rules (tested in `core.test.ts`)
+  - `lib/goals.ts` — goal defaults, labels, exam options; `lib/useGoal.ts` — active-goal hook
+  - `app/onboarding` — 9–10 step onboarding (CRS "aha" step only for Express Entry)
+  - `app/(marketing)/crs-calculator` — public calculator + lead capture
+  - `app/app/tools/*` — CRS Impact Panel, Score Translator; `app/admin/draws` — draws CRUD
+  - `lib/writing/` — blueprints, rubric skeletons, seed prompts (`content.ts`), PREVIEW scorer (`scorer.ts`),
+    word diff, gold-set seed texts. `lib/ml/` — QWK/within-1/MAE/ECE/bias + gates, §10.2 level update
+  - `lib/data/mock-writing.ts` — attempts (simulated realtime: queued → processing → scored), level
+    estimates, content queue + Content Studio sim, rubrics, gold set, evals. `lib/useAttempt.ts` polls.
+  - `app/app/write`, `app/app/attempts/[id]`, `app/app/diagnostic/writing` — Writing X-Ray + Gap Radar (writing)
+  - `app/examiner` — blind gold-set marking; `app/admin/{content,gold,rubrics,evals}` — staff tools
+  - `scripts/evals.ts` — evals CLI
+  - `lib/speaking/` — blueprints/rubrics/personas/voices/scenarios (`content.ts`), PREVIEW examiner engine
+    (`examiner.ts`), PREVIEW speaking scorer (`scorer.ts`), IndexedDB recordings (`audio-store.ts`),
+    browser TTS (`tts.ts`), mic/VAD/Web Speech hook (`useRecorder.ts`). `lib/ml/speech.ts` — signal layer.
+  - `lib/data/mock-speaking.ts` — sessions, turns (simulated latency), redo, complete/abandon, latency logs
+  - `app/app/speak/*`, `app/app/diagnostic/speaking` — Examiner Twin + Confidence Mode; `app/admin/speaking`
+  - `components/speaking/` — Avatar (illustrated), Waveform, SpeakingFlow (setup/prep), Conversation, result
+  - `lib/ml/{bkt,forecast,fsrs}.ts` — BKT §10.1, log-curve forecaster §10.5, FSRS (ts-fsrs) wrappers
+  - `lib/core/microskills.ts` — 60 micro-skills, criterion/error → micro-skill maps
+  - `lib/plan/planner.ts` (allocation ∝ gap²×urgency, rest days, mock cadence) + `orchestrator.ts` (next activity)
+  - `lib/engage/` — streak rules, Error Genome drills, Argument Armour drills + scorer
+  - `lib/data/mock-plan.ts` — plan, missions, ledger, genome cards, skill states, level history, billing
+  - `components/plan/MissionCard.tsx`, `components/billing/Paywall.tsx`
+  - `app/app/{plan,streak,genome,armour,billing}`, `app/(marketing)/pricing`
+  - `lib/ml/irt.ts` — Rasch IRT (EAP θ, max-information selection, JMLE refit n ≥ 30, pilot simulator)
+  - `lib/mcq/` — seed item bank (`bank.ts`, original texts, levels 4–10, 5 accents), adaptive set engine +
+    Coach tips (`engine.ts`), Content Studio MCQ preview generator + QA checks (`generator.ts`)
+  - `lib/core/readiness.ts` (+ readinessDetail, weeks-to-80%), `booking.ts`, `examfit.ts`
+  - `lib/listening/player.ts` — Canada Ear clip player (browser voices by accent, speed, café noise, human audio)
+  - `lib/data/mock-mcq.ts` — sets, item bank/QA/IRT, Boss Mocks, readiness, Gap Radar status
+  - `components/mcq/*` (SetRunner, SetResult, ClipPlayer, Transcript), `components/readiness/ReadinessCard`
+  - `app/app/{listen,read,sets/[id],diagnostic,mock,ghost}`, `app/app/tools/{exam-fit,booking}`, `app/admin/items`
+  - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
+
+## Rules
+- Screens never call Supabase directly — only `data.*` from `lib/data`.
+- Every UI string in EN + FR. Copy tone: honest, warm, no guilt.
+- Respect `prefers-reduced-motion` (MotionConfig + CSS guard already in place).
+
+## Built so far
+- Module 1 (front end for PRD M0 + M1): landing page, auth screens, learner shell with empty states,
+  profile/consents (GET/PATCH /me shape), admin agent-runs + queues with DLQ retry, 403 gate.
+- Module 2 (PRD M2): onboarding → goal, CRS Impact Panel, Score Translator, public CRS calculator with
+  lead capture, /admin/draws. 98 unit tests on conversion tables, CRS maths and exam rules.
+- Module 3 (PRD M3): Writing X-Ray end to end (editor → scoring pipeline → result with CI, uncertain range,
+  highlights, Top Fix, rewrite diff, drills), writing diagnostic feeding the Seven Meter, Examiner Portal,
+  Content Studio review queue, gold-set admin, rubric editor, evals dashboard + CLI. 122 tests.
+- Module 4 (PRD M4): Examiner Twin — 5 speaking formats, 6 illustrated personas × 3 accents, pressure 1–5,
+  mic recording + VAD/push-to-talk + Web Speech transcript (typed fallback), browser TTS voice, signal
+  layer, speaking scoring with tap-to-replay moments and "Say it better", Confidence Mode (no timer, redo,
+  private no-score, suggested after 2 abandons), speaking diagnostic, latency + voices admin, speaking
+  gold samples, audio retention purge. 139 tests.
+- Module 5 (PRD M5): learner model (BKT, Bayesian level history, forecaster, FSRS genome cards), Planner +
+  Orchestrator (missions, Continue, re-plan), Home + Plan rewrites, Mastery Streak (quality-gated, 2 rest
+  days), Error Genome reviews, Argument Armour, Payments v1 (free 3 scored/week, Sprint/Exam Pack preview
+  checkout, paywall, billing page, pricing page). 199 tests.
+- Module 6 (PRD M6): item bank (37 listening + 35 reading original questions) with QA + Content Studio for MCQ,
+  Rasch IRT (EAP, adaptive selection, JMLE refit), Canada Ear (accent ladder, speed, noise, one-play exam
+  mode, tappable transcript), Reading Speed Lab (timed, wpm, Coach tips), full Gap Radar hub (SD ≤ 0.8
+  stopping rule), Boss Mocks (TEF/TCF, full or output-only, timed sections, peak-end debrief), Readiness
+  (Home/Plan, band, blocker, date to 80%), Ghost Run, Exam Fit Test, Booking Strategist. 233 tests.
+
+## Decisions log
+- 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
+  are plain React + Tailwind so they can be ported to Expo/NativeWind later if needed.
+- 2026-11-23: All data behind `DataSource`; mock until Supabase is connected.
+- 2026-11-23: Draw cut-offs in the mock are placeholder sample rows; real values come from /admin/draws.
+- 2026-11-23: `goals.french_estimate` added (front end) to keep the learner's self-reported French level
+  until the Gap Radar exists. Add the column in the M2 migration.
+- 2026-11-24: Until the Model Gateway exists, writing is scored by a deterministic rule-based PREVIEW
+  scorer (`lib/writing/scorer.ts`, model_version `preview-rules-v0`) with the same pipeline shape
+  (3 graders → judge median → calibrator v0 → coach). The UI labels it "Preview scoring (simulated)".
+  It never fabricates first-language text; `summary_l1` stays null until the real Coach agent runs.
+- 2026-11-24: Blind marking hides both the AI score and the writer's L1. Samples with examiner gaps > 1
+  level are excluded from evals until adjudicated.
+
+- 2026-11-24: Speaking preview runs fully in the browser: examiner = deterministic rule engine with the PRD
+  output contract; voice = browser speechSynthesis; STT = Web Speech API where available, else the learner
+  confirms the transcript by typing; recordings in IndexedDB (purged by retention days). Pronunciation
+  scoring is not simulated — it arrives with the speech provider. Typed practice needs no voice consent;
+  the mic is never offered without it.
+
+- 2026-11-24: Payments are PREVIEW only: checkout sets the entitlement locally and collects no card data.
+  CAD prices are placeholders until the store/Stripe products exist. Diagnostics and private Confidence
+  Mode never count against the free allowance.
+- 2026-11-24: The planner only schedules mission types whose module exists (listening/reading/mock in M6,
+  shadowing/story in M8) — see AVAILABLE_TYPES in mock-plan.ts.
+
+- 2026-11-24: θ → NCLC v0 linear map NCLC = 7 + 1.25·θ (b from level_target the same way) until mocks
+  calibrate it. Item b is refit (JMLE, anchored) only once an item has ≥ 30 responses.
+- 2026-11-24: Gap Radar MCQ parts are 8 items; if SD > 0.8 after 8, up to 2 more items are asked (PRD AC:
+  SD ≤ 0.8). First writing/speaking diagnostic combines σ₀ = 1.0 with the measurement.
+- 2026-11-24: Mock listening/reading sections use 12 items with proportional time until the bank reaches
+  exam length (labelled in the UI). Mocks need 2 scored attempts of allowance for free users.
+  Mock results update estimates with measurement SD × 0.75.
+- 2026-11-24: Listening/reading practice is free and unlimited (no AI cost). Preview audio = browser
+  French voices by accent; human recordings can be uploaded per stimulus in /admin/items.
+- 2026-11-24: Booking Strategist results delay and seat lead time are learner inputs (defaults 4 and 3
+  weeks) — we don’t claim centre-specific numbers.
+
+## Tooling
+- gstack skills are installed globally. For each module: /plan-eng-review before building, /review on the
+  finished diff, /qa (or Playwright scripts) on the running app, /cso before launch.

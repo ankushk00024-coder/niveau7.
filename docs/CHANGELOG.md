@@ -1,0 +1,62 @@
+# Changelog
+
+## Module 1 — front end (PRD M0 + M1 UI)
+- Animated marketing landing page (hero Seven Meter, interactive weakest-link readiness, method bento, Examiner Twin demo, how it works, principles, TEF/TCF, FAQ, CTA, footer with RCIC disclaimer).
+- Sign-in: Google, Apple, email OTP (6-digit) with magic-link copy; signup/sign-in modes; success animation.
+- Learner shell (sidebar on desktop, bottom tabs on mobile): Home with empty Seven Meter, Train, Plan, Squad, Me (profile, L1, consents, audio retention, delete recordings).
+- Staff console: Overview KPIs, Agent runs (filters, search, detail drawer), Queues (live depth, DLQ retry), 403 for non-staff.
+- EN/FR everywhere; mock data source ready to swap for Supabase.
+
+## Module 2 — Onboarding, goals, Strategist tools v1 (PRD M2)
+- Domain logic: TEF/TCF → NCLC tables, wrong-column (/699) warning, CRS-French impact (spouse cap, +50/+25), exam rules (retake gaps, 2-year validity, TCF re-marking suspension). 98 unit tests covering every table edge.
+- Onboarding: welcome → goal → exam (or "help me choose") → targets prefilled by goal → exam date / not booked → hours per week → practice anchor → first language + app language → consents → CRS "aha" (Express Entry only). Draft saved across refreshes; edit later from Home/Plan.
+- New sign-ups go to onboarding; returning users skip it. Sign-in `next` parameter restricted to same-site paths.
+- CRS Impact Panel (in-app, saves to goal) and public /crs-calculator with consent-based lead capture.
+- Score Translator with live NCLC chips, weakest link, expiry and earliest retake dates, TEF column helper.
+- Home and Plan show the active goal; Plan lists strategy tools; exam day highlighted on the calendar.
+- Admin: /admin/draws create / edit / delete with validation; learners see the 3 latest French-category cut-offs.
+- Events tracked: onboarding_step, crs_aha_viewed, score_translated, lead_captured.
+
+## Module 3 — Writing X-Ray, Grader Panel, Coach, Examiner Portal (PRD M3)
+- Writing blueprints for TEF (A, B) and TCF (T1–T3), rubric skeletons, 20 original seed prompts + diagnostic task.
+- Preview scoring pipeline (labelled simulated): 3 graders with variation → judge median → calibrator v0 (CI ±(0.5 + disagreement/2), "uncertain" range when disagreement > 1) → coach (one Top Fix, strength first, ≤ 3 drills, minimal rewrite ≤ 25% change). Detects ~14 common learner error families with exact spans.
+- Writing X-Ray: task hub with history, editor with exam timing, live word ring, autosaved drafts, under-length confirmation; animated scoring pipeline; result page with score ± band, criteria, tap-to-explain highlights, rewrite diff, coach summary, drills, grader transparency, "Beta estimate" label.
+- Gap Radar writing diagnostic → Bayesian level estimate (§10.2) → Seven Meter on Home; error genome counts captured.
+- Examiner Portal: blind queue and marking with rubric anchors, keyboard shortcuts, autosave, timer, submit-and-next.
+- Admin: Content Studio generation (self-critique + similarity rejection) and review queue; gold set (assign, adjudicate, add sample, CSV export, beta progress); rubric editor with versioning and weight validation; evals dashboard (gates, scatter, per-L1 bias).
+- Metrics library (QWK, within-1, MAE, ECE, per-group bias) and `pnpm -F web evals --suite writing` CLI.
+- 122 unit tests; end-to-end browser checks for learner and staff flows.
+
+## Module 4 — Examiner Twin (speaking) + Confidence Mode (PRD M4)
+- Speaking blueprints TEF EO A/B and TCF EO T1–T3 (prep timer for T2), speaking rubrics, 8 original scenarios, 6 illustrated personas × 3 accents (voices table).
+- Preview examiner engine: per-format behaviour (answers only what is asked; sceptical friend that concedes only to good arguments; guided interview with follow-ups; opinion probes), pressure 1–5 controls patience, objection strength and interruptions; replies ≤ 60 words; clean end on time. Behaviour evals in unit tests.
+- Voice loop in the browser: mic permission + consent, live waveform, auto-VAD or push-to-talk (Space), Web Speech fr-CA transcript with typed fallback, examiner voice via speech synthesis matched to accent/style, mute, per-turn replay; recordings kept on-device and purged by retention days.
+- Signal layer: speech/articulation rate, pauses, long-pause ratio, filled pauses, mean length of run, type-token ratio, richer-vocabulary share.
+- Speaking scoring (labelled simulated): 5 criteria incl. fluency, CI/uncertain range, up to 3 tap-to-replay moments (from start − 500 ms), Top Fix with spoken model, "Say it better" (your clip vs model voice), fluency stats, transcript, drills.
+- Confidence Mode: pressure 1–2, warm persona, no timer, redo last answer, private no-score with "score it anyway", suggested after 2 abandoned sessions.
+- Gap Radar speaking diagnostic feeding the Seven Meter; Home walks learners through writing → speaking.
+- Admin: speaking latency dashboard (p50/p95, STT/LLM/TTS split, 2.5 s target) and voices table; gold set gains a speaking tab fed by opted-in sessions.
+- 139 unit tests; browser suite with a fake microphone covering typed, voice, confidence, prep, diagnostic, admin and mobile flows.
+
+## Module 5 — Planner, learner model, engagement, Payments v1 (PRD M5)
+- Learner model: BKT mastery over 60 micro-skills (§10.1), Bayesian level history (§10.2), log-curve forecaster with weeks-to-7 per skill (§10.5), FSRS cards for every Error Genome type.
+- Planner: allocation ∝ gap² × urgency (≥ 15% floor, weakest skill largest), 2 rest weekdays, daily caps, exam day in horizon; re-plans after each scored task. Orchestrator picks Continue (in-progress → open mission → due genome → weakest drill).
+- Home rewrite: Seven Meter hero, weakest link, Continue card, today's missions, streak and genome cards. Plan rewrite: editable hours/exam date/rest days, forecast cards, mission calendar with day detail.
+- Mastery Streak: a day counts at ≥ 15 effort minutes with ≥ 8 on the weakest skill; 2 rest days a week (planned or automatic); days before first practice never count as missed.
+- Error Genome reviews (FSRS grades, typed answer checking) and Argument Armour drills (written or spoken, connector checks).
+- Payments v1 (preview, no card data): free tier 3 scored attempts per ISO week (diagnostics + private Confidence Mode exempt), Sprint monthly and 12-week Exam Pack, paywall on the 4th attempt, restore purchases, billing page with renew/cancel, public pricing page.
+- Scorer gains agreement rules (être verbs, feminine nouns, subjunctive forms, "malgré que").
+- 199 unit tests; browser suite covering missions, genome, armour, streak, re-plan, paywall → checkout, billing and mobile widths.
+
+## Module 6 — Reading & Listening (IRT), Canada Ear, full Gap Radar, Boss Mocks, Readiness, Ghost Run, Exam Fit, Booking (PRD M6)
+- Item bank: 16 listening clips (Québec, Acadie, Franco-Ontarian, West Africa, France) and 12 reading texts, 72 original questions across NCLC 4–10, each with evidence, glossary and QA metadata. Admin /admin/items: coverage vs the 300 + 300 launch target, QA queue with automatic checks, Content Studio MCQ (preview template generator + similarity rejection), human recording upload per clip.
+- Rasch IRT: EAP ability with a prior at the learner’s current level, maximum-information adaptive selection with exposure penalties, JMLE refit anchored to the level scale (items with n ≥ 30), pilot simulator and calibration scatter. Recovery test r ≥ 0.9.
+- Canada Ear: accent ladder (unlock at 70%), 0.9× / 1.0× / 1.1× speed, café-noise overlay, exam mode (one listen) vs practice (replay, instant feedback), transcript after answering with tappable vocabulary.
+- Reading Speed Lab: practice or timed (90 s/question), time per question, words per minute, Coach strategy tips by question type.
+- Full Gap Radar hub: reading 8 + listening 8 adaptive items (+2 only if SD > 0.8) + writing + speaking, estimate ± SD per skill, weeks to target, “You’re X% of the way to 7”, radar chart.
+- Boss Mocks: TEF or TCF, full (4 sections) or output-only; examiner persona as the boss; timed sections with transitions; writing/speaking run in the real editor/examiner with exam timing; peak-end debrief (best moment → one fix → next step); results update estimates with lower measurement SD; free learners need 2 scored attempts left.
+- Readiness (§10.3) on Home and Plan: %, band, main blocker, forecast date to 80%.
+- Ghost Run: redo any past writing, speaking or MCQ set; side-by-side deltas on 3–5 metrics and texts.
+- Exam Fit Test (profile + TEF/TCF tastes → recommendation with reasons, sets goals.exam) and Booking Strategist (sitting window, retake fallback, validity, hours needed when the deadline is too close). Both with the informational disclaimer.
+- Planner now schedules listening sets (ladder accent), reading sets (timed in the final 3 weeks) and mocks.
+- 233 unit tests; browser suite (74 checks) covering diagnostics, Canada Ear, timed reading, Ghost Run, a full mock with section transitions, Exam Fit, Booking, admin bank/IRT and mobile widths.

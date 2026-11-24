@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { Suspense, use, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowLeft, Shuffle } from "lucide-react";
+import { WritingEditor } from "@/components/writing/Editor";
+import { data } from "@/lib/data";
+import { THEME_LABEL } from "@/lib/writing/content";
+import { useI18n } from "@/lib/i18n";
+import type { ContentItem, TaskBlueprint } from "@/lib/types";
+
+export default function WriteTaskPage({ params }: { params: Promise<{ blueprint: string }> }) {
+  const { blueprint: blueprintId } = use(params);
+  return (
+    <Suspense>
+      <WriteTask blueprintId={blueprintId} />
+    </Suspense>
+  );
+}
+
+function WriteTask({ blueprintId }: { blueprintId: string }) {
+  const sp = useSearchParams();
+  const missionId = sp.get("mission");
+  const mockId = sp.get("mock");
+  const ghostOf = sp.get("ghost");
+  const fixedItem = sp.get("item");
+  const { t } = useI18n();
+  const [bp, setBp] = useState<TaskBlueprint | null | undefined>(undefined);
+  const [items, setItems] = useState<ContentItem[]>([]);
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" })]).then(async ([bps, its]) => {
+      setBp(bps.find((b) => b.id === blueprintId) ?? null);
+      // Ghost Run on an item that is no longer in the live list (e.g. the diagnostic prompt)
+      if (fixedItem && !its.some((i) => i.id === fixedItem)) {
+        const it = fixedItem === (await data.getDiagnosticItem()).id ? await data.getDiagnosticItem() : await data.getItem(fixedItem);
+        if (it) its = [it, ...its];
+      }
+      setItems(its);
+      const fixed = fixedItem ? its.findIndex((i) => i.id === fixedItem) : -1;
+      setIdx(fixed >= 0 ? fixed : its.length ? Math.floor(Math.random() * its.length) : 0);
+    });
+  }, [blueprintId, fixedItem]);
+
+  if (bp === undefined) return <div className="h-[520px] animate-pulse rounded-[24px] bg-white" />;
+  if (!bp || !items.length)
+    return (
+      <div className="rounded-[24px] border border-navy/[0.07] bg-white p-10 text-center">
+        <p className="text-navy">{t({ en: "This task isn’t available right now.", fr: "Cette tâche n’est pas disponible pour le moment." })}</p>
+        <Link href="/app/write" className="mt-4 inline-block text-[14px] font-medium text-teal hover:underline">
+          {t({ en: "Back to tasks", fr: "Retour aux tâches" })}
+        </Link>
+      </div>
+    );
+
+  const item = items[idx % items.length];
+  return (
+    <div>
+      <div className="mb-5 flex items-center justify-between">
+        <Link href={mockId ? `/app/mock/${mockId}` : ghostOf ? "/app/ghost" : "/app/write"} className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
+          <ArrowLeft size={15} /> {mockId ? "Boss Mock" : ghostOf ? "Ghost Run" : "Writing X-Ray"}
+        </Link>
+        {mockId && <span className="rounded-full bg-ink-900 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-gold">{t({ en: "Mock · writing section", fr: "Examen blanc · écrit" })}</span>}
+        {ghostOf && <span className="rounded-full bg-[#9b8cff]/15 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#6d5dfc]">{t({ en: "Racing your ghost", fr: "Course contre votre fantôme" })}</span>}
+        {items.length > 1 && !mockId && !ghostOf && (
+          <button onClick={() => setIdx(idx + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/10 bg-white px-3 py-1.5 text-[12.5px] font-medium text-navy transition hover:border-navy/30">
+            <Shuffle size={13} /> {t({ en: "Another prompt", fr: "Autre sujet" })}
+          </button>
+        )}
+      </div>
+      <WritingEditor
+        key={item.id}
+        blueprint={bp}
+        item={item}
+        context="practice"
+        missionId={missionId}
+        mockId={mockId}
+        ghostOf={ghostOf}
+        headerExtra={<span className="text-[11px] text-white/50">{t(THEME_LABEL[item.theme] ?? { en: item.theme, fr: item.theme })}</span>}
+      />
+    </div>
+  );
+}

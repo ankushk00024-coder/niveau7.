@@ -1,0 +1,152 @@
+import type { DiagnosticStatus, IrtReportT } from "./source-types";
+import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
+import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
+
+/**
+ * Every screen talks to this interface only. Today it is backed by an in-browser
+ * mock; when Supabase is connected we add `supabaseSource` with the same shape
+ * (auth via Supabase Auth, reads via RLS, writes via /api/v1/*).
+ */
+export interface Session {
+  userId: string;
+  email: string;
+}
+
+export interface AgentRunFilter {
+  agent?: AgentName | "all";
+  status?: AgentRunStatus | "all";
+  search?: string;
+}
+
+export interface DataSource {
+  // Auth (PRD M0)
+  getSession(): Promise<Session | null>;
+  sendEmailOtp(email: string): Promise<void>;
+  verifyEmailOtp(email: string, code: string): Promise<Session>;
+  signInWithProvider(provider: "google" | "apple"): Promise<Session>;
+  signOut(): Promise<void>;
+
+  // Profile — GET/PATCH /api/v1/me
+  getMe(): Promise<{ profile: Profile; entitlement: Entitlement }>;
+  updateMe(patch: Partial<Omit<Profile, "id" | "email" | "role" | "created_at">>): Promise<Profile>;
+  deleteMyAudio(): Promise<void>;
+
+  // Goals (PRD M2) — POST /goals · GET /goals/active · PATCH /goals/:id
+  getActiveGoal(): Promise<Goal | null>;
+  createGoal(input: GoalInput): Promise<Goal>;
+  updateGoal(id: string, patch: Partial<GoalInput>): Promise<Goal>;
+
+  // French draws (admin-entered, informational)
+  listDraws(): Promise<DrawEvent[]>;
+  createDraw(input: DrawInput): Promise<DrawEvent>;
+  updateDraw(id: string, patch: Partial<DrawInput>): Promise<DrawEvent>;
+  deleteDraw(id: string): Promise<void>;
+
+  // Marketing lead capture (public CRS calculator → `leads`)
+  createLead(input: LeadInput): Promise<void>;
+
+  // Analytics (PostHog + `events` mirror)
+  track(event: AnalyticsEvent): void;
+
+  // Writing X-Ray (PRD M3) — GET /tasks · GET /items/:id · POST /writing/submissions · GET /attempts/:id (+ realtime)
+  listBlueprints(skill: "writing"): Promise<TaskBlueprint[]>;
+  listItems(filter: { blueprintId?: string; status?: ItemStatus | "all" }): Promise<ContentItem[]>;
+  getItem(id: string): Promise<ContentItem | null>;
+  getDiagnosticItem(): Promise<ContentItem>;
+  submitWriting(input: { itemId: string; blueprintId: string; text: string; durationMs: number; context: AttemptContext; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }): Promise<Attempt>;
+  getAttempt(id: string): Promise<Attempt | null>;
+  listAttempts(filter?: { skill?: Skill }): Promise<Attempt[]>;
+  getLevelEstimates(): Promise<LevelEstimate[]>;
+
+  // Content Studio + review queue (/admin/content)
+  updateItem(id: string, patch: Partial<Pick<ContentItem, "status" | "content" | "theme" | "level_target">>): Promise<ContentItem>;
+  generateItems(input: { blueprintId: string; theme: string; level: number; count: number }): Promise<ContentItem[]>;
+
+  // Rubrics (/admin/rubrics)
+  listRubrics(): Promise<Rubric[]>;
+  saveRubric(r: Rubric): Promise<Rubric>;
+
+  // Gold set + examiner portal (/examiner, /admin/gold)
+  listExaminers(): Promise<Examiner[]>;
+  currentExaminerId(): string;
+  listGoldSamples(filter?: { assignedTo?: string }): Promise<GoldSample[]>;
+  getGoldSample(id: string): Promise<GoldSample | null>;
+  submitGoldMark(sampleId: string, mark: Omit<GoldMark, "id" | "sample_id" | "examiner_id" | "created_at">): Promise<GoldSample>;
+  createGoldSample(input: { text: string; blueprintId: string; l1: string; promptFr: string }): Promise<GoldSample>;
+  assignGold(sampleId: string, examinerIds: string[]): Promise<GoldSample>;
+  adjudicate(sampleId: string, nclc: number): Promise<GoldSample>;
+  runEvals(suite: "writing"): Promise<EvalReport>;
+
+  // Examiner Twin (PRD M4) — POST /speaking/sessions · /turns · /complete
+  listSpeakingScenarios(blueprintId?: string): Promise<SpeakingScenario[]>;
+  startSpeaking(input: { scenarioId: string; mode: SpeakingMode; pressure: number; accent: Accent; context: AttemptContext; privateNoScore: boolean; inputMode: "voice" | "typed"; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }): Promise<SpeakingSession>;
+  speakingTurn(sessionId: string, input: { text: string; input: "voice" | "typed"; durationMs: number; audioKey: string | null; sttConfidence: number | null; startedMs: number; timeRemainingSec: number | null }): Promise<{ session: SpeakingSession; reply: SpeakingTurn; shouldEnd: boolean }>;
+  redoLastAnswer(sessionId: string): Promise<SpeakingSession>;
+  completeSpeaking(sessionId: string, opts: { score: boolean }): Promise<{ session: SpeakingSession; attempt: Attempt | null }>;
+  abandonSpeaking(sessionId: string): Promise<void>;
+  getSpeakingSession(id: string): Promise<SpeakingSession | null>;
+  /** consecutive abandoned speaking sessions (anxiety signal → suggest Confidence Mode) */
+  getAbandonStreak(): Promise<number>;
+  listLatency(): Promise<LatencyLog[]>;
+  createSpeakingGoldSample(sessionId: string): Promise<GoldSample>;
+  purgeExpiredAudio(): Promise<number>;
+
+  // Learner model, plan & engagement (PRD M5)
+  getPlan(): Promise<Plan>;
+  refreshPlan(): Promise<Plan>;
+  updateMission(id: string, status: Mission["status"]): Promise<Mission>;
+  setActiveMission(id: string | null): Promise<void>;
+  getActiveMission(): Promise<string | null>;
+  getStreak(): Promise<StreakInfo>;
+  setRestDay(day: string, on: boolean): Promise<StreakInfo>;
+  getRestWeekdays(): Promise<number[]>;
+  setRestWeekdays(days: number[]): Promise<void>;
+  getGenome(): Promise<GenomeEntry[]>;
+  reviewGenome(errorType: string, grade: "again" | "hard" | "good" | "easy", seconds: number): Promise<GenomeEntry>;
+  getSkillStates(): Promise<SkillState[]>;
+  getLevelHistory(): Promise<LevelPoint[]>;
+  submitArmour(drillId: string, input: { text: string; input: "voice" | "typed"; durationMs: number; missionId: string | null }): Promise<ArmourResult>;
+
+  // Billing (RevenueCat + Stripe → entitlements)
+  listProducts(): Promise<Product[]>;
+  getEntitlement(): Promise<Entitlement2>;
+  checkout(productId: ProductId, platform: "web" | "ios" | "android"): Promise<Entitlement2>;
+  restorePurchases(): Promise<Entitlement2>;
+  cancelSubscription(): Promise<Entitlement2>;
+  getScoringAllowance(context: AttemptContext): Promise<{ allowed: boolean; used: number; limit: number | null; tier: string }>;
+
+  // Reading & Listening (PRD M6) — POST /mcq/sets · POST /mcq/answer
+  listStimuli(): Promise<Stimulus[]>;
+  listMcqItems(filter?: { skill?: McqSkill; status?: McqStatus | "all" }): Promise<McqItem[]>;
+  startMcqSet(input: { skill: McqSkill; mode: McqMode; accent?: ListenAccent | "mix" | null; speed?: number; noise?: boolean; context: AttemptContext; size?: number; fixedItems?: string[]; timeLimitSec?: number | null; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }): Promise<McqSet>;
+  answerMcq(setId: string, input: { itemId: string; selected: number | null; ms: number; plays: number }): Promise<{ set: McqSet; correct: boolean; item: McqItem }>;
+  finishMcqSet(setId: string): Promise<McqSet>;
+  getMcqSet(id: string): Promise<McqSet | null>;
+  listMcqSets(filter?: { skill?: McqSkill }): Promise<McqSet[]>;
+  getListeningLadder(): Promise<{ accent: ListenAccent | "mix"; answered: number; correct: number; unlocked: boolean; mastered: boolean }[]>;
+  // MCQ bank admin (/admin/items): Content Studio for MCQ, QA, human audio, IRT refit
+  generateMcq(input: { templateKey: string; count: number; accent: ListenAccent | null }): Promise<{ items: McqItem[]; rejected: number }>;
+  reviewMcqItem(id: string, status: McqStatus): Promise<McqItem>;
+  markHumanAudio(stimulusId: string): Promise<void>;
+  simulatePilot(personsPerItem?: number): Promise<number>;
+  refitIrt(): Promise<IrtReportT>;
+  getIrtReport(): Promise<IrtReportT | null>;
+  // Boss Mocks — POST /mocks · POST /mocks/:id/finish
+  createMock(input: { exam: "TEF_CANADA" | "TCF_CANADA"; kind: MockKind; missionId?: string | null }): Promise<Mock>;
+  getMock(id: string): Promise<Mock | null>;
+  listMocks(): Promise<Mock[]>;
+  startMockSection(mockId: string, idx: number): Promise<Mock>;
+  // Readiness + full Gap Radar — GET /readiness · /diagnostic/*
+  getReadiness(): Promise<ReadinessInfo>;
+  getDiagnosticStatus(): Promise<DiagnosticStatus>;
+  startDiagnostic(): Promise<void>;
+
+  // Admin (PRD M1)
+  listAgentRuns(filter: AgentRunFilter): Promise<AgentRun[]>;
+  listQueues(): Promise<QueueStat[]>;
+  listDlq(queue: QueueName): Promise<DlqMessage[]>;
+  retryDlq(queue: QueueName, msgIds: number[]): Promise<void>;
+
+  // Demo only — lets us preview role-gated screens before real auth exists.
+  setDemoRole?(role: Profile["role"]): Promise<void>;
+}
