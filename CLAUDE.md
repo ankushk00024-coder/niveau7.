@@ -118,6 +118,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-11-24: Booking Strategist results delay and seat lead time are learner inputs (defaults 4 and 3
   weeks) — we don’t claim centre-specific numbers.
 
+## Deployment
+- Vercel preview (protected), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
+  target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard
+  route handlers, secrets only in env, long jobs in queues/cron).
+
 ## Tooling
 - gstack skills are installed globally. For each module: /plan-eng-review before building, /review on the
   finished diff, /qa (or Playwright scripts) on the running app, /cso before launch.
