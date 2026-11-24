@@ -1,5 +1,6 @@
 "use client";
 
+import { isFrenchDraw } from "@/lib/core/draws";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -187,7 +188,7 @@ function DrawForm({ initial, onClose, onSaved }: { initial: DrawEvent | null; on
     if (initial) await data.updateDraw(initial.id, input);
     else await data.createDraw(input);
     setBusy(false);
-    onSaved(initial ? "Draw updated" : "Draw added");
+    onSaved(initial ? "Draw updated" : isFrenchDraw(input.category) ? "Draw added · draw-day event sent to eligible Express Entry learners" : "Draw added");
   }
 
   const err = (k: keyof FormState) => touched && errors[k] && <p className="mt-1 text-[12px] text-maple">{errors[k]}</p>;

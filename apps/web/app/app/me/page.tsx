@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Check, Crown, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone, Shield } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/app/AppShell";
+import { ExperimentOverride, NotificationSettings } from "@/components/engage/NotificationSettings";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
@@ -175,6 +176,8 @@ export default function MePage() {
             </button>
           </Card>
 
+          <NotificationSettings />
+
           <Card title={t({ en: "Preview tools", fr: "Outils d’aperçu" })}>
             <p className="text-[12.5px] text-slate-ink">
               {t({ en: "Until Supabase is connected, switch your role to preview staff-only screens.", fr: "En attendant Supabase, changez de rôle pour voir les écrans réservés au personnel." })}
@@ -192,6 +195,7 @@ export default function MePage() {
             <Link href="/admin" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-navy underline-offset-4 hover:underline">
               <Shield size={14} /> {t({ en: "Open admin", fr: "Ouvrir l’admin" })}
             </Link>
+            <ExperimentOverride />
           </Card>
 
           <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-navy/10 bg-white py-3.5 text-[14px] font-medium text-navy transition hover:border-navy/25">

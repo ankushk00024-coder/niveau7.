@@ -30,6 +30,9 @@ const K = {
   rest: "n7.mock.restWeekdays",
   ent: "n7.mock.entitlement",
   armour: "n7.mock.armourLog",
+  extra: "n7.mock.extraMissions",
+  bonusRest: "n7.mock.bonusRest",
+  lastPractice: "n7.mock.lastPracticeAt",
 };
 
 /** Mission types that exist in the app (M8 adds shadowing and story_episode). */
@@ -156,6 +159,7 @@ export function logEffort(skill: Skill | null, minutes: number, missionId?: stri
   const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
   const e = ledger[day] ?? { day, effort_minutes: 0, weakest_skill_minutes: 0, by_skill: {}, rest_day: false };
   const m = Math.max(0, Math.min(45, minutes));
+  if (m > 0) write(K.lastPractice, new Date().toISOString());
   e.effort_minutes += m;
   if (skill) e.by_skill[skill] = (e.by_skill[skill] ?? 0) + m;
   const wk = currentWeakest();
@@ -169,8 +173,11 @@ export function logEffort(skill: Skill | null, minutes: number, missionId?: stri
 function completeMission(id: string, effort: number) {
   const p = read<Plan>(K.plan);
   if (!p) return;
-  for (const d of p.days) for (const m of d.missions) if (m.id === id && m.status === "todo") Object.assign(m, { status: "done", completed_at: new Date().toISOString(), effort_minutes: Math.round(effort) });
+  const patch = { status: "done" as const, completed_at: new Date().toISOString(), effort_minutes: Math.round(effort) };
+  for (const d of p.days) for (const m of d.missions) if (m.id === id && m.status === "todo") Object.assign(m, patch);
   write(K.plan, p);
+  const extra = read<Mission[]>(K.extra) ?? [];
+  if (extra.some((m) => m.id === id)) write(K.extra, extra.map((m) => (m.id === id && m.status === "todo" ? { ...m, ...patch } : m)));
   if (read<string>(K.active) === id) write(K.active, null);
 }
 
@@ -213,10 +220,36 @@ function plannerInput(today: string) {
 function refresh(): Plan {
   const today = todayIso();
   const fresh = buildPlan(plannerInput(today), `pl-${uuid().slice(0, 6)}`);
-  const merged = mergePlans(read<Plan>(K.plan), fresh, today);
+  const merged = withExtras(mergePlans(read<Plan>(K.plan), fresh, today));
   write(K.plan, merged);
   return merged;
 }
+
+/** One-off missions (e.g. a Draw-Day challenge) survive re-plans: re-attach them to their day. */
+function withExtras(p: Plan): Plan {
+  const extra = read<Mission[]>(K.extra) ?? [];
+  for (const x of extra) {
+    const day = p.days.find((d) => d.date === x.for_date);
+    if (!day) continue;
+    day.missions = [x, ...day.missions.filter((m) => m.id !== x.id)].map((m, i) => ({ ...m, sort: i }));
+  }
+  return p;
+}
+
+/** Adds a one-off mission to today (kept across re-plans). */
+export function addExtraMission(m: Mission) {
+  write(K.extra, [...(read<Mission[]>(K.extra) ?? []).filter((x) => x.id !== m.id), m]);
+  refresh();
+}
+export function bonusRest(): Record<string, number> {
+  return read<Record<string, number>>(K.bonusRest) ?? {};
+}
+export function grantBonusRest(weekMonday: string) {
+  const b = bonusRest();
+  b[weekMonday] = (b[weekMonday] ?? 0) + 1;
+  write(K.bonusRest, b);
+}
+export { refresh as refreshPlanNow };
 
 export const planMock: Pick<
   DataSource,
@@ -266,6 +299,9 @@ export const planMock: Pick<
         }
     if (!found) throw new Error("NOT_FOUND");
     write(K.plan, p);
+    const f: Mission = found;
+    const extra = read<Mission[]>(K.extra) ?? [];
+    if (extra.some((m) => m.id === id)) write(K.extra, extra.map((m) => (m.id === id ? { ...m, status: f.status, completed_at: f.completed_at } : m)));
     return found;
   },
   async setActiveMission(id) {
@@ -276,7 +312,7 @@ export const planMock: Pick<
   },
   async getStreak() {
     await wait(100);
-    return computeStreak(read<Record<string, PracticeDay>>(K.ledger) ?? {}, todayIso(), currentWeakest());
+    return computeStreak(read<Record<string, PracticeDay>>(K.ledger) ?? {}, todayIso(), currentWeakest(), 28, bonusRest());
   },
   async setRestDay(day, on) {
     await wait(150);
@@ -284,7 +320,7 @@ export const planMock: Pick<
     const e = ledger[day] ?? { day, effort_minutes: 0, weakest_skill_minutes: 0, by_skill: {}, rest_day: false };
     ledger[day] = { ...e, rest_day: on };
     write(K.ledger, ledger);
-    return computeStreak(ledger, todayIso(), currentWeakest()) as StreakInfo;
+    return computeStreak(ledger, todayIso(), currentWeakest(), 28, bonusRest()) as StreakInfo;
   },
   async getRestWeekdays() {
     return read<number[]>(K.rest) ?? [3, 0];

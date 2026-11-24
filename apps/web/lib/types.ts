@@ -154,6 +154,13 @@ export type AnalyticsEvent =
   | { name: "readiness_viewed"; props: { band: string } }
   | { name: "mcq_set_completed"; props: { skill: string; nclc: number; context: string } }
   | { name: "exam_fit_completed"; props: { exam: string } }
+  | { name: "nudge_sent"; props: { arm: string } }
+  | { name: "nudge_opened"; props: { arm: string } }
+  | { name: "squad_joined"; props: { size: number } }
+  | { name: "clip_shared"; props: { skill: string; method: string } }
+  | { name: "draw_day_viewed"; props: { cutoff: number } }
+  | { name: "weekly_reset_viewed"; props: { week: string } }
+  | { name: "experiment_exposure"; props: { flag: string; variant: string } }
 
 // ── M3: writing, scoring, gold set, content ──
 export type ItemStatus = "draft" | "in_review" | "live" | "retired";
@@ -473,7 +480,7 @@ export interface LatencyLog {
 }
 
 // ── M5: plan, missions, streak, genome, armour, billing ──
-export type MissionType = "examiner_session" | "xray" | "armour_drill" | "genome_review" | "listening_set" | "reading_set" | "mock" | "story_episode" | "shadowing";
+export type MissionType = "examiner_session" | "xray" | "armour_drill" | "genome_review" | "listening_set" | "reading_set" | "mock" | "story_episode" | "shadowing" | "draw_challenge";
 export interface Mission {
   id: string;
   for_date: string; // YYYY-MM-DD
@@ -482,7 +489,7 @@ export interface Mission {
   target_skill: Skill | null;
   target_micro_skill: string | null;
   est_minutes: number;
-  payload: { blueprint_id?: string; note?: string; accent?: string; timed?: boolean };
+  payload: { blueprint_id?: string; note?: string; accent?: string; timed?: boolean; draw_id?: string };
   status: "todo" | "done" | "skipped";
   completed_at: string | null;
   effort_minutes: number | null;
@@ -747,4 +754,116 @@ export interface ReadinessInfo {
   blocker: Skill | null;
   weeks_to_80: number | null;
   date_80: string | null;
+}
+
+// ── M7: squads, chat + moderation, push/nudges (Motivation agent), Draw-Day, Clip & Share, weekly reset ──
+export interface SquadMember {
+  id: string;
+  name: string;
+  hue: number;
+  exam: "TEF_CANADA" | "TCF_CANADA" | string;
+  exam_date: string | null;
+  /** per-skill NCLC estimate — only shared when `visible` (opt-in) */
+  levels: Partial<Record<Skill, number>> | null;
+  visible: boolean;
+  is_me: boolean;
+  /** preview only: a sample learner standing in for real squadmates */
+  sample: boolean;
+  practised_today: boolean;
+  mock_this_week: boolean;
+  city: string | null;
+}
+export interface Squad {
+  id: string;
+  name: string;
+  exam: string;
+  window_start: string | null;
+  window_end: string | null;
+  band: string;
+  members: SquadMember[];
+  created_at: string;
+  week_start: string;
+}
+export type SquadStatus = "not_joined" | "matching" | "matched" | "solo";
+export interface SquadState {
+  status: SquadStatus;
+  variant: "squad" | "solo";
+  requested_at: string | null;
+  squad: Squad | null;
+  visible: boolean;
+  blocked: string[];
+  solo_reason: "no_exam" | "too_few" | null;
+}
+export interface ChatMessage {
+  id: string;
+  squad_id: string;
+  author_id: string;
+  author_name: string;
+  text: string;
+  at: string;
+  status: "visible" | "hidden" | "flagged" | "removed";
+  reasons: string[];
+  reported_by_me: boolean;
+}
+export interface ModerationItem {
+  message: ChatMessage;
+  squad_name: string;
+  source: "auto" | "report";
+}
+export interface NotificationPrefs {
+  enabled: boolean;
+  push_permission: "default" | "granted" | "denied" | "unsupported";
+  device_registered: boolean;
+  timezone: string;
+}
+export interface AppNotification {
+  id: string;
+  kind: "nudge" | "draw_day" | "weekly" | "squad";
+  arm: string | null;
+  bucket: string | null;
+  title_en: string;
+  title_fr: string;
+  body_en: string;
+  body_fr: string;
+  href: string;
+  sent_at: string;
+  opened_at: string | null;
+  channel: "push" | "in_app";
+  reward: number | null;
+  rewarded_at: string | null;
+  practised_after: boolean | null;
+}
+export interface MotivationRun {
+  sent: AppNotification | null;
+  reason: string | null;
+}
+export interface DrawDayEvent {
+  id: string;
+  draw: DrawEvent;
+  created_at: string;
+  seen_at: string | null;
+  dismissed_at: string | null;
+  mission_id: string | null;
+  boost_week: string | null;
+  my_crs: number | null;
+  projected_crs: number | null;
+}
+export interface WeeklyResetCard {
+  week_start: string;
+  effort_minutes: number;
+  qualified_days: number;
+  active_days: number;
+  movement: { skill: Skill; from: number; to: number; delta: number }[];
+  focus: Skill | null;
+  focus_share: number | null;
+  best_day: string | null;
+  dismissed: boolean;
+}
+export interface BanditArmRow {
+  bucket: string;
+  arm: string;
+  a: number;
+  b: number;
+  n: number;
+  mean: number;
 }

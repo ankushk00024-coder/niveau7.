@@ -7,7 +7,7 @@ import type { Bi } from "@/lib/i18n";
 
 export type NextActivity = { mission: Mission | null; href: string; label: Bi; framing: Bi; minutes: number };
 
-const AVAILABLE = new Set(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock"]);
+const AVAILABLE = new Set(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "draw_challenge"]);
 
 export function hrefFor(m: Pick<Mission, "type" | "payload" | "id">) {
   const q = `mission=${encodeURIComponent(m.id)}`;
@@ -26,6 +26,8 @@ export function hrefFor(m: Pick<Mission, "type" | "payload" | "id">) {
       return `/app/read?${q}${m.payload.timed ? "&timed=1" : ""}`;
     case "mock":
       return `/app/mock?${q}`;
+    case "draw_challenge":
+      return `/app/draw/${encodeURIComponent(String(m.payload.draw_id ?? ""))}?${q}`;
     default:
       return "/app/plan";
   }
@@ -39,6 +41,7 @@ export const MISSION_LABEL: Record<string, Bi> = {
   listening_set: { en: "Listening set", fr: "Série d’écoute" },
   reading_set: { en: "Reading set", fr: "Série de lecture" },
   mock: { en: "Boss Mock", fr: "Examen blanc" },
+  draw_challenge: { en: "Draw-day challenge", fr: "Défi du jour de tirage" },
   shadowing: { en: "Shadowing", fr: "Répétition" },
   story_episode: { en: "Canada Life episode", fr: "Épisode Canada Life" },
 };

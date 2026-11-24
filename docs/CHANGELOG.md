@@ -60,3 +60,14 @@
 - Exam Fit Test (profile + TEF/TCF tastes → recommendation with reasons, sets goals.exam) and Booking Strategist (sitting window, retake fallback, validity, hours needed when the deadline is too close). Both with the informational disclaimer.
 - Planner now schedules listening sets (ladder accent), reading sets (timed in the final 3 weeks) and mocks.
 - 233 unit tests; browser suite (74 checks) covering diagnostics, Canada Ear, timed reading, Ghost Run, a full mock with section transitions, Exam Fit, Booking, admin bank/IRT and mobile widths.
+
+## Module 7 — Squads, Motivation agent + push, Draw-Day events, Clip & Share (PRD M7)
+- Squad matching job: same exam, exam dates within ±14 days, same level band, balanced squads of 4–6; otherwise “solo for now” (with the reason). Squad tab: shared Seven Meter (average of members who opt in), each member’s weakest-link bar, weekly squad mock challenge, members who practised today, opt-in level sharing, leave / block / report.
+- Squad chat (realtime in production; polling in the preview) with the Community Moderator: abusive messages and personal contact details are hidden, pasted real exam content is held for review, reports hide the message and reach the staff queue. Kind sample replies in the preview.
+- Push infrastructure: notification preferences, browser permission + `devices` registration, inbox with unread bell, system notification when allowed. Rules: quiet hours 21:30–08:00 local, at most 1 nudge a day, none after practice today, paused after 2 ignored nudges until the learner comes back.
+- Motivation agent: Thompson-sampling bandit (§10.6) over 7 arms × 12 context buckets, 10% exploration floor, fractional rewards from a 24 h reward job (0.3 opened + 0.7 practice); reviewed en/fr copy with a tone linter (no loss framing, urgency or guilt).
+- Draw-Day events: adding a French-category draw in /admin/draws notifies eligible Express Entry learners — Home banner, cut-off vs your CRS (and with NCLC 7 × 4), a 15-minute timed challenge mission kept across re-plans, and a fresh-start bonus rest day.
+- Clip & Share: share card PNG after a speaking result (score, task, the learner’s best error-free sentence, @niveau7), explicit opt-in, optional first name, download or native share; waveform video marked for phase 2.
+- Weekly reset: Monday summary (effort, qualified days, days active, meter movement, this week’s focus and share).
+- A/B experiment “squad vs solo” (stable hash assignment, exposure event) and admin Community page: moderation queue + playground, bandit posteriors per bucket, nudge log, reward job, simulator, experiment config.
+- 261 unit tests (bandit convergence, tone linter, quiet hours by timezone, caps and pauses, matching, moderation, weekly summary, bonus rest, experiments, share sentence, draw trigger); browser suite with 53 checks.

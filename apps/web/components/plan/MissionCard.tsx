@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { BookOpen, Check, Dna, Ear, Lock, Mic, PenLine, Play, Shield, Swords, Trophy } from "lucide-react";
+import { BookOpen, Check, Dna, Ear, Lock, Mic, PenLine, Play, Shield, Swords, Trophy, Zap } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { hrefFor, MISSION_LABEL } from "@/lib/plan/orchestrator";
@@ -22,6 +22,7 @@ export const MISSION_ICON: Record<MissionType, typeof Mic> = {
   mock: Trophy,
   shadowing: Mic,
   story_episode: Shield,
+  draw_challenge: Zap,
 };
 export const MISSION_TINT: Record<MissionType, string> = {
   examiner_session: "from-maple to-maple-400",
@@ -33,8 +34,9 @@ export const MISSION_TINT: Record<MissionType, string> = {
   mock: "from-ink-800 to-navy-600",
   shadowing: "from-maple-400 to-gold",
   story_episode: "from-navy-600 to-maple",
+  draw_challenge: "from-gold to-maple",
 };
-const AVAILABLE = new Set<MissionType>(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock"]);
+const AVAILABLE = new Set<MissionType>(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "draw_challenge"]);
 
 export function MissionCard({ m, weakest, i = 0, compact = false }: { m: Mission; weakest: Skill | null; i?: number; compact?: boolean }) {
   const { t } = useI18n();

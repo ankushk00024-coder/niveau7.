@@ -20,7 +20,9 @@ export function weekStart(iso: string) {
   return isoAdd(iso, -((wd + 6) % 7));
 }
 
-export function computeStreak(ledger: Record<string, PracticeDay>, today: string, weakest: Skill | null, windowDays = 28): StreakInfo {
+/** `bonusRest` = extra rest days granted per ISO week (e.g. a Draw-Day fresh-start boost), keyed by Monday. */
+export function computeStreak(ledger: Record<string, PracticeDay>, today: string, weakest: Skill | null, windowDays = 28, bonusRest: Record<string, number> = {}): StreakInfo {
+  const allowance = (wk: string) => REST_PER_WEEK + (bonusRest[wk] ?? 0);
   const known = !!weakest;
   const empty = (day: string): PracticeDay => ({ day, effort_minutes: 0, weakest_skill_minutes: 0, by_skill: {}, rest_day: false });
   // decide rest days per week: chosen first, then auto-applied to missed past days (max 2 per week)
@@ -39,8 +41,8 @@ export function computeStreak(ledger: Record<string, PracticeDay>, today: string
     const wk = weekStart(d);
     let rest = false;
     let auto = false;
-    if (!q && e.rest_day && (restUsed.get(wk) ?? 0) < REST_PER_WEEK) rest = true;
-    else if (!q && d < today && (restUsed.get(wk) ?? 0) < REST_PER_WEEK) (rest = true), (auto = true);
+    if (!q && e.rest_day && (restUsed.get(wk) ?? 0) < allowance(wk)) rest = true;
+    else if (!q && d < today && (restUsed.get(wk) ?? 0) < allowance(wk)) (rest = true), (auto = true);
     if (rest) restUsed.set(wk, (restUsed.get(wk) ?? 0) + 1);
     status.set(d, { qualified: q, rest, auto });
   }
@@ -76,6 +78,6 @@ export function computeStreak(ledger: Record<string, PracticeDay>, today: string
     today: { effort: Math.round(t.effort_minutes), weakest: Math.round(t.weakest_skill_minutes), qualified: qualifies(t, known), rest: t.rest_day },
     weakest_skill: weakest,
     days,
-    rest_left_this_week: Math.max(0, REST_PER_WEEK - (restUsed.get(wk) ?? 0) - Object.values(ledger).filter((e) => e.day > today && weekStart(e.day) === wk && e.rest_day).length),
+    rest_left_this_week: Math.max(0, allowance(wk) - (restUsed.get(wk) ?? 0) - Object.values(ledger).filter((e) => e.day > today && weekStart(e.day) === wk && e.rest_day).length),
   };
 }

@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
 import { CalendarRange, Dumbbell, Home, LogOut, Shield, User, Users } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
+import { MotivationRunner, NotificationBell } from "@/components/engage/Notifications";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <NotificationBell className={cn("w-full rounded-xl px-3 py-2.5 text-[14.5px] font-medium transition", path.startsWith("/app/notifications") ? "bg-navy text-white" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")} withLabel />
           {ADMIN_ROLES.includes(profile.role) && (
             <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy">
               <Shield size={18} /> Admin
@@ -84,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <LogoMark className="h-8 w-8" />
         </Link>
         <div className="flex items-center gap-2">
+          <NotificationBell className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
           <LocaleToggle />
           <Link href="/app/me" aria-label="Profile">
             <Avatar name={profile.display_name ?? profile.email} />
@@ -91,6 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
+      <MotivationRunner />
       <main className="pb-28 lg:pb-10 lg:pl-64">
         <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
           {children}

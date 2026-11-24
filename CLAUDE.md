@@ -50,6 +50,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/data/mock-mcq.ts` — sets, item bank/QA/IRT, Boss Mocks, readiness, Gap Radar status
   - `components/mcq/*` (SetRunner, SetResult, ClipPlayer, Transcript), `components/readiness/ReadinessCard`
   - `app/app/{listen,read,sets/[id],diagnostic,mock,ghost}`, `app/app/tools/{exam-fit,booking}`, `app/admin/items`
+  - `lib/ml/bandit.ts` — §10.6 Thompson sampling (Beta per arm × bucket, 10% floor, fractional rewards)
+  - `lib/engage/nudges.ts` — Motivation copy (en/fr) + tone linter, quiet hours, 1/day cap, pause after 2 ignored
+  - `lib/engage/weekly.ts` — Monday weekly-reset summary; `lib/social/matching.ts` — squad matching (exam, ±14 d, band, 4–6);
+    `lib/social/moderation.ts` — Community Moderator rules; `lib/share/sentence.ts`; `lib/experiments.ts`; `lib/core/draws.ts`
+  - `lib/data/mock-social.ts` — squads + chat, notifications/devices, bandit_state + reward job, draw-day events, weekly reset
+  - `components/engage/*` (Notifications bell + MotivationRunner, NotificationSettings, DrawDayBanner, WeeklyReset),
+    `components/share/ShareCard.tsx`; `app/app/{squad,notifications,draw/[id]}`, `app/admin/community`
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -79,6 +86,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   mode, tappable transcript), Reading Speed Lab (timed, wpm, Coach tips), full Gap Radar hub (SD ≤ 0.8
   stopping rule), Boss Mocks (TEF/TCF, full or output-only, timed sections, peak-end debrief), Readiness
   (Home/Plan, band, blocker, date to 80%), Ghost Run, Exam Fit Test, Booking Strategist. 233 tests.
+- Module 7 (PRD M7): squad matching + Squad tab (shared Seven Meter, weekly mock challenge, moderated chat,
+  report/block/leave, opt-in visibility), push prefs + device registration, Motivation agent (Thompson bandit,
+  tone-linted en/fr copy, quiet hours, 1/day, pause after 2 ignored, 24 h reward job), Draw-Day events
+  (banner, CRS explainer, 15-min challenge, bonus rest day), Clip & Share PNG card, weekly reset, squad-vs-solo
+  experiment, admin Community page. 261 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -117,6 +129,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   French voices by accent; human recordings can be uploaded per stimulus in /admin/items.
 - 2026-11-24: Booking Strategist results delay and seat lead time are learner inputs (defaults 4 and 3
   weeks) — we don’t claim centre-specific numbers.
+
+- 2026-11-24: Preview squadmates are SAMPLE learners generated around the learner’s exam window (labelled in
+  the UI); real matching runs as the `squad_match` job over real candidates. Matching delay simulated (3.5 s).
+- 2026-11-24: Nudges run when the app opens (stand-in for the `motivation_send` job) and are always in the inbox;
+  a system notification is shown only after the learner grants permission (devices row). Real push = Expo +
+  Web Push via a service worker. The 24 h reward job is approximated from the daily effort ledger.
+- 2026-11-24: A learner who has practised today gets no nudge. Draw-day pushes obey the same caps.
+- 2026-11-24: Squad-vs-solo assignment = FNV-1a hash of user id (mirrors PostHog flag `squad_vs_solo`).
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

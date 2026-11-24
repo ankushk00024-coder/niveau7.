@@ -22,6 +22,8 @@ export const TEMPLATES: Record<MissionType, { minutes: [number, number]; skill: 
   shadowing: { minutes: [6, 10], skill: "speaking", module: "M8" },
   story_episode: { minutes: [15, 20], skill: "mixed", module: "M8" },
   mock: { minutes: [60, 170], skill: "mixed", module: "M6" },
+  // M7: added on draw day only (never by the weekly allocation)
+  draw_challenge: { minutes: [15, 15], skill: "mixed", module: "M7" },
 };
 
 export interface PlannerInput {
@@ -115,7 +117,7 @@ function blueprintFor(type: MissionType, exam: string | null, n: number) {
 }
 
 /** Max missions of one type per day, for variety. */
-const DAILY_CAP: Record<MissionType, number> = { examiner_session: 2, xray: 1, armour_drill: 1, genome_review: 1, listening_set: 2, reading_set: 2, mock: 1, shadowing: 1, story_episode: 1 };
+const DAILY_CAP: Record<MissionType, number> = { examiner_session: 2, xray: 1, armour_drill: 1, genome_review: 1, listening_set: 2, reading_set: 2, mock: 1, shadowing: 1, story_episode: 1, draw_challenge: 1 };
 
 export function buildPlan(input: PlannerInput, id = "plan"): Plan {
   const available = new Set(input.available);

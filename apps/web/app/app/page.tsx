@@ -8,6 +8,8 @@ import { SevenMeter, type Levels } from "@/components/ui/SevenMeter";
 import { ReadinessCard, BAND_COPY } from "@/components/readiness/ReadinessCard";
 import { GoalCta, GoalSummary } from "@/components/app/GoalSummary";
 import { MissionCard } from "@/components/plan/MissionCard";
+import { DrawDayBanner } from "@/components/engage/DrawDayBanner";
+import { WeeklyReset } from "@/components/engage/WeeklyReset";
 import { useAuth } from "@/lib/auth";
 import { useActiveGoal } from "@/lib/useGoal";
 import { useI18n } from "@/lib/i18n";
@@ -93,6 +95,9 @@ export default function HomePage() {
           <GoalCta />
         </motion.div>
       )}
+
+      <DrawDayBanner />
+      <WeeklyReset />
 
       {/* hero: meter + continue */}
       <motion.section variants={item} className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-5 text-white sm:p-7">

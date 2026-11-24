@@ -1,4 +1,5 @@
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
+import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, NotificationPrefs, SquadState, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
 import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
 
@@ -140,6 +141,36 @@ export interface DataSource {
   getReadiness(): Promise<ReadinessInfo>;
   getDiagnosticStatus(): Promise<DiagnosticStatus>;
   startDiagnostic(): Promise<void>;
+
+  // Squads (PRD M7) — matching job, Squad tab, chat (Supabase Realtime) + Community Moderator
+  getSquadState(): Promise<SquadState>;
+  joinSquadMatching(input: { visible: boolean }): Promise<SquadState>;
+  setSquadVisibility(visible: boolean): Promise<SquadState>;
+  leaveSquad(): Promise<SquadState>;
+  listSquadMessages(): Promise<ChatMessage[]>;
+  sendSquadMessage(text: string): Promise<ChatMessage>;
+  reportMessage(id: string): Promise<void>;
+  blockMember(memberId: string): Promise<void>;
+  unblockMember(memberId: string): Promise<void>;
+  listModerationQueue(): Promise<ModerationItem[]>;
+  resolveModeration(messageId: string, action: "restore" | "remove"): Promise<void>;
+  // Push + Motivation agent (A8) — devices, notifications, bandit_state
+  getNotificationPrefs(): Promise<NotificationPrefs>;
+  setNotificationPrefs(patch: Partial<Pick<NotificationPrefs, "enabled" | "timezone">>): Promise<NotificationPrefs>;
+  registerDevice(input: { platform: "web" | "ios" | "android"; permission: NotificationPrefs["push_permission"] }): Promise<NotificationPrefs>;
+  listNotifications(): Promise<AppNotification[]>;
+  markNotificationOpened(id: string): Promise<AppNotification | null>;
+  runMotivation(): Promise<MotivationRun>;
+  runRewardJob(shiftHours?: number): Promise<number>;
+  getBanditState(): Promise<{ rows: BanditArmRow[]; log: AppNotification[] }>;
+  // Draw-Day events + weekly reset + experiments
+  getDrawDayEvent(): Promise<DrawDayEvent | null>;
+  getDrawEvent(id: string): Promise<DrawDayEvent | null>;
+  acceptDrawChallenge(id: string): Promise<DrawDayEvent>;
+  dismissDrawDay(id: string): Promise<void>;
+  getWeeklyReset(): Promise<WeeklyResetCard>;
+  dismissWeeklyReset(weekStart: string): Promise<void>;
+  setExperimentOverride(variant: "squad" | "solo" | null): Promise<void>;
 
   // Admin (PRD M1)
   listAgentRuns(filter: AgentRunFilter): Promise<AgentRun[]>;

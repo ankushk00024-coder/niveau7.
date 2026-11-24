@@ -5,6 +5,7 @@ import { writingMock } from "./mock-writing";
 import { deleteAllClips, speakingMock } from "./mock-speaking";
 import { entitlement, planMock } from "./mock-plan";
 import { mcqMock } from "./mock-mcq";
+import { onDrawCreated, socialMock } from "./mock-social";
 
 const KEY_SESSION = "n7.mock.session";
 const KEY_PROFILE = "n7.mock.profile";
@@ -158,6 +159,7 @@ export const mockSource: DataSource = {
   ...speakingMock,
   ...planMock,
   ...mcqMock,
+  ...socialMock,
   // mock sections are scored attempts: advance pending scoring before reading the mock
   async getMock(id: string) {
     await writingMock.getLevelEstimates();
@@ -245,6 +247,8 @@ export const mockSource: DataSource = {
     await wait(300);
     const d: DrawEvent = { ...input, id: uuid(), created_at: new Date().toISOString() };
     write(KEY_DRAWS, sortDraws([...draws(), d]));
+    // draw_created → Draw-Day event for eligible Express Entry learners (in-app banner + permitted push)
+    onDrawCreated(d);
     return d;
   },
   async updateDraw(id, patch) {

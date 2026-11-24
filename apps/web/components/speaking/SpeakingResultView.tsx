@@ -7,6 +7,8 @@ import { ArrowRight, AudioLines, BookOpenCheck, ChevronDown, FlaskConical, Info,
 import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { CRIT_LABEL, ScaleBar } from "@/components/writing/ResultView";
 import { ExaminerAvatar } from "./Avatar";
+import { ShareCardButton } from "@/components/share/ShareCard";
+import { pickBestSentence } from "@/lib/share/sentence";
 import { data } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -309,6 +311,10 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
           <Link href={`/app/speak/${attempt.blueprint_id}`} className="inline-flex items-center gap-2 rounded-xl border border-navy/10 bg-white px-5 py-3 text-[14px] font-medium text-navy transition hover:border-navy/30">
             <Mic size={16} /> {t({ en: "Go again", fr: "Recommencer" })}
           </Link>
+          <ShareCardButton
+            className="h-auto rounded-xl border border-navy/10 px-5 py-3 text-[14px] text-navy"
+            card={{ score: r.overall, skillEn: "Speaking", skillFr: "Expression orale", task: (bp?.name ?? attempt.blueprint_id).replace(/_/g, " "), quote: pickBestSentence(attempt.response_text, r.errors), firstName: profile?.display_name?.split(" ")[0] ?? null }}
+          />
           {profile?.consent_research && attempt.session_id && (
             <button
               disabled={shared}
