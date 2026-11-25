@@ -6,6 +6,7 @@
  */
 import type { Attempt, GoldSample, LatencyLog, Profile, SpeakingSession, SpeakingTurn } from "@/lib/types";
 import type { DataSource, Session } from "./source";
+import { applyCalibration } from "./calib-runtime";
 import { read, uuid, wait, write } from "./store";
 import { insertAttempt, insertGold } from "./mock-writing";
 import { linkMockAttempt } from "./mock-mcq";
@@ -169,10 +170,11 @@ export const speakingMock: Pick<
     }
     const sc = scenarioById(s.scenario_id)!;
     const profile = read<Profile>(K.profile);
-    const result = scoreSpeaking(ended, sc, profile?.l1 ?? null);
+    const attemptId = uuid();
+    const result = applyCalibration("speaking", scoreSpeaking(ended, sc, profile?.l1 ?? null), profile?.l1 ?? null, attemptId);
     const transcript = learnerTurns.map((t) => t.text).join(" ");
     const a: Attempt = {
-      id: uuid(),
+      id: attemptId,
       user_id: s.user_id,
       item_id: s.scenario_id,
       blueprint_id: s.blueprint_id,

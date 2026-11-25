@@ -16,7 +16,7 @@ import { cn } from "@/lib/cn";
 type Scores = Record<Skill, string>;
 const EMPTY: Scores = { listening: "", reading: "", writing: "", speaking: "" };
 
-const ISSUE_TEXT: Record<ScoreIssue, Bi> = {
+export const ISSUE_TEXT: Record<ScoreIssue, Bi> = {
   not_a_number: { en: "Enter a number.", fr: "Entrez un nombre." },
   not_integer: { en: "Use whole numbers, as printed.", fr: "Utilisez des nombres entiers, comme sur le relevé." },
   below_range: { en: "That’s below the lowest possible score.", fr: "C’est sous le score le plus bas possible." },

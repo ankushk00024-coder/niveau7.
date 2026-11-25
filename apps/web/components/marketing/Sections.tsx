@@ -298,7 +298,7 @@ export function Footer() {
           </div>
           {[
             { h: t({ en: "Product", fr: "Produit" }), l: [t({ en: "Gap Radar", fr: "Radar d’écart" }), "Examiner Twin", "Writing X-Ray", t({ en: "CRS calculator", fr: "Calculateur SCG" })] },
-            { h: t({ en: "Company", fr: "Entreprise" }), l: [t({ en: "Accuracy report", fr: "Rapport de précision" }), t({ en: "For consultants", fr: "Pour consultants" }), t({ en: "Contact", fr: "Contact" })] },
+            { h: t({ en: "Company", fr: "Entreprise" }), l: [t({ en: "Accuracy report", fr: "Rapport de précision" }), t({ en: "Results Wall", fr: "Mur des résultats" }), t({ en: "For consultants", fr: "Pour consultants" }), t({ en: "Contact", fr: "Contact" })] },
             { h: t({ en: "Legal", fr: "Légal" }), l: [t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }), t({ en: "Terms", fr: "Conditions" }), t({ en: "AI disclosure", fr: "Divulgation IA" })] },
           ].map((c) => (
             <div key={c.h}>
@@ -306,7 +306,7 @@ export function Footer() {
               <ul className="mt-4 space-y-2.5 text-[14px]">
                 {c.l.map((x) => (
                   <li key={x}>
-                    <a href={x === t({ en: "CRS calculator", fr: "Calculateur SCG" }) ? "/crs-calculator" : x === t({ en: "Gap Radar", fr: "Radar d’écart" }) ? "/sign-in?mode=signup" : "#"} className="inline-flex items-center gap-1 transition hover:text-white">
+                    <a href={x === t({ en: "CRS calculator", fr: "Calculateur SCG" }) ? "/crs-calculator" : x === t({ en: "Gap Radar", fr: "Radar d’écart" }) ? "/sign-in?mode=signup" : x === t({ en: "Accuracy report", fr: "Rapport de précision" }) ? "/accuracy" : x === t({ en: "Results Wall", fr: "Mur des résultats" }) ? "/results" : "#"} className="inline-flex items-center gap-1 transition hover:text-white">
                       {x}
                     </a>
                   </li>

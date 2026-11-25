@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { use, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Check, Ear, Loader2, Mic, PenLine, Play, Sparkles, Target, Trophy, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, Ear, GraduationCap, Loader2, Mic, PenLine, Play, Sparkles, Target, Trophy, Wrench } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { PERSONAS } from "@/lib/speaking/content";
@@ -265,6 +265,14 @@ function Debrief({ mock }: { mock: Mock }) {
               </Link>
             ))}
           </div>
+          {mock.sections.some((s) => (s.skill === "writing" || s.skill === "speaking") && s.ref_id) && (
+            <Link href="/app/reviews" className="mt-3 flex items-center justify-between rounded-2xl bg-gradient-to-r from-teal/10 to-aqua/10 px-4 py-3 text-[13.5px] font-medium text-navy ring-1 ring-teal/20 hover:ring-teal/40" data-testid="book-human-review">
+              <span className="inline-flex items-center gap-2">
+                <GraduationCap size={16} className="text-teal" /> {t({ en: "Get a certified examiner’s view", fr: "Obtenir l’avis d’un examinateur certifié" })}
+              </span>
+              <ArrowRight size={14} />
+            </Link>
+          )}
           <p className="mt-3 text-[12px] text-slate-ink">{t({ en: "Mock results count with a lower measurement SD — they move your estimates more than practice does.", fr: "Les résultats d’examen blanc comptent avec un écart de mesure plus faible — ils pèsent plus que la pratique." })}</p>
         </section>
       </div>

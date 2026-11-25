@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight } from "lucide-react";
+import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight, FileCheck2, Cpu, GraduationCap } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -25,8 +25,11 @@ const NAV = [
   { href: "/admin/story", label: "Story", icon: BookHeart },
   { href: "/admin/l1", label: "L1 Coach", icon: Languages },
   { href: "/admin/flags", label: "Flags", icon: ToggleRight },
+  { href: "/admin/certificates", label: "Certificates", icon: FileCheck2 },
+  { href: "/admin/models", label: "Models", icon: Cpu },
+  { href: "/admin/reviews", label: "Human reviews", icon: GraduationCap },
 ];
-const LATER = ["Models · M9", "B2B · M10"];
+const LATER = ["B2B · M10"];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, profile } = useAuth();
@@ -52,16 +55,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-[#f5f6f9]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-ink-900 p-4 text-white lg:flex">
+      <aside className="no-scrollbar fixed inset-y-0 left-0 z-40 hidden w-60 flex-col overflow-y-auto bg-ink-900 p-4 text-white lg:flex">
         <Link href="/admin" className="flex items-center gap-2 px-2 py-2">
           <Logo dark />
         </Link>
         <span className="ml-2 mt-1 w-fit rounded-full bg-maple/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-maple-300">Staff console</span>
-        <nav className="mt-8 space-y-1">
+        <nav className="mt-6 space-y-0.5">
           {NAV.map((n) => {
             const on = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
             return (
-              <Link key={n.href} href={n.href} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition", on ? "text-white" : "text-white/55 hover:text-white")}>
+              <Link key={n.href} href={n.href} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] transition", on ? "text-white" : "text-white/55 hover:text-white")}>
                 {on && <motion.span layoutId="admin-pill" className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-white/10" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
                 <n.icon size={17} className="relative" />
                 <span className="relative">{n.label}</span>
@@ -77,7 +80,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </div>
-        <Link href="/app" className="mt-auto flex items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-white/55 transition hover:bg-white/5 hover:text-white">
+        <Link href="/app" className="mt-auto flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-white/55 transition hover:bg-white/5 hover:text-white">
           <ArrowLeft size={15} /> Learner app
         </Link>
       </aside>

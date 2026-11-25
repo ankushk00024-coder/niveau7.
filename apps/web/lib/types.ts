@@ -164,6 +164,10 @@ export type AnalyticsEvent =
   | { name: "episode_started"; props: { id: string } }
   | { name: "episode_completed"; props: { id: string } }
   | { name: "shadow_attempt"; props: { accuracy: number; input: string } }
+  | { name: "certificate_uploaded"; props: { exam: string; prefill_fields: number; seconds: number } }
+  | { name: "prediction_error"; props: { skill: string; abs_err: number } }
+  | { name: "human_review_booked"; props: { price_cents: number } }
+  | { name: "wall_opt_in"; props: { on: boolean } }
 
 // ── M3: writing, scoring, gold set, content ──
 export type ItemStatus = "draft" | "in_review" | "live" | "retired";
@@ -261,6 +265,8 @@ export interface WritingResult {
   criteria: { key: string; nclc: number }[];
   grader_votes: GraderVote[];
   model_version: string;
+  /** M9: judge consensus before the active calibrator (absent = v0 identity) */
+  raw_overall?: number;
   errors: ErrorFound[];
   feedback: {
     summary_en: string;
@@ -977,4 +983,136 @@ export interface GlossaryReview {
   note: string | null;
   reviewer: string | null;
   at: string | null;
+}
+
+// ── M9: certificates, Results Loop, calibrators, Results Wall, human review ──
+export type Verification = "self_reported" | "document_checked" | "rejected";
+export type RewardChoice = "free_month" | "donation";
+export interface Certificate {
+  id: string;
+  user_id: string;
+  exam: "TEF_CANADA" | "TCF_CANADA";
+  test_date: string;
+  /** as printed on the certificate (TEF: the “ancien score” column) */
+  raw_scores: Partial<Record<Skill, number>>;
+  nclc: Partial<Record<Skill, number>>;
+  /** `certificates/{userId}/{id}.pdf|jpg` (preview: this device’s IndexedDB) */
+  file_path: string | null;
+  file_name: string | null;
+  file_type: string | null;
+  file_size: number | null;
+  verification: Verification;
+  reject_reason: string | null;
+  verified_at: string | null;
+  verified_by: string | null;
+  consent_research: boolean;
+  wall_opt_in: boolean;
+  reward_choice: RewardChoice | null;
+  reward_status: "pending" | "applied" | "none";
+  reward_note: string | null;
+  prefill_fields: number;
+  upload_ms: number | null;
+  l1: string | null;
+  created_at: string;
+}
+export interface ResultPair {
+  id: string;
+  certificate_id: string;
+  skill: Skill;
+  exam: Certificate["exam"];
+  l1: string;
+  predicted: number | null;
+  predicted_sd: number | null;
+  predicted_at: string | null;
+  target: number | null;
+  p_at_target: number | null;
+  hit: 0 | 1 | null;
+  actual: number;
+  abs_err: number | null;
+  verified: boolean;
+  created_at: string;
+}
+export type CalibratorKind = "calibrator_writing" | "calibrator_speaking";
+export interface ModelVersion {
+  id: string;
+  kind: CalibratorKind;
+  version: "v0" | "v1" | "v2";
+  params: import("@/lib/ml/calibrator").CalibParams;
+  metrics: import("@/lib/ml/calibrator").CalibMetrics | null;
+  status: "candidate" | "shadow" | "active" | "retired";
+  simulated: boolean;
+  data_from: string | null;
+  data_to: string | null;
+  created_at: string;
+  promoted_at: string | null;
+  promoted_by: string | null;
+}
+export interface ShadowEntry {
+  attempt_id: string;
+  skill: "writing" | "speaking";
+  l1: string | null;
+  at: string;
+  raw: number;
+  active: number;
+  active_id: string;
+  shadow: number;
+  shadow_id: string;
+}
+export interface AccuracyReport {
+  id: string;
+  generated_at: string;
+  date_from: string | null;
+  date_to: string | null;
+  scoring: { skill: "writing" | "speaking"; n: number; within1: number; mae: number; model_id: string }[];
+  predictions: { skill: Skill; n: number; within1: number; mae: number }[];
+  by_l1: { l1: string; n: number; within1: number }[];
+  readiness_ece: number | null;
+  n_certificates: number;
+}
+export interface WallEntry {
+  id: string;
+  exam: Certificate["exam"];
+  l1: string | null;
+  skill: Skill;
+  from: number;
+  to: number;
+  weeks: number;
+  others: { skill: Skill; nclc: number }[];
+  verified_at: string;
+  mine: boolean;
+}
+export interface TrustSettings {
+  reward: "free_month" | "donation" | "choice";
+  donation_partner: string;
+  donation_cents: number;
+  review_price_cents: number;
+  review_turnaround_days: number;
+  reviews_enabled: boolean;
+}
+export interface ReviewItem {
+  skill: "writing" | "speaking";
+  attempt_id: string;
+  blueprint_id: string;
+  prompt: string;
+  text: string;
+  ai_overall: number;
+  ai_criteria: { key: string; nclc: number }[];
+  mark: { criteria: Record<string, number>; overall: number; comments: string } | null;
+}
+export interface HumanReview {
+  id: string;
+  user_id: string;
+  mock_id: string;
+  exam: Certificate["exam"];
+  l1: string | null;
+  items: ReviewItem[];
+  price_cents: number;
+  status: "requested" | "assigned" | "done" | "cancelled";
+  examiner_id: string | null;
+  consent_gold: boolean;
+  gold_sample_ids: string[];
+  created_at: string;
+  assigned_at: string | null;
+  due_at: string;
+  done_at: string | null;
 }

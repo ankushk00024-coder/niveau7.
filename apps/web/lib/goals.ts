@@ -67,7 +67,7 @@ export const L1_OPTIONS: [string, string][] = [
 ];
 
 export function formatDate(iso: string, locale: "en" | "fr", opts: Intl.DateTimeFormatOptions = { year: "numeric", month: "long", day: "numeric" }) {
-  const [y, m, d] = iso.split("-").map(Number);
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale === "fr" ? "fr-CA" : "en-CA", { ...opts, timeZone: "UTC" });
 }
 

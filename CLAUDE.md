@@ -62,6 +62,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
     glossaries; `lib/flags.ts` — feature flags; `lib/speaking/voice-provider.ts` — turn-based vs realtime provider
   - `lib/data/mock-story.ts` — episodes, progress, memory, editor saves, shadow results, glossary reviews, flags
   - `app/app/{story,story/[id],shadow}`, `components/story/*`, `components/coach/L1Hint.tsx`, `app/admin/{story,l1,flags}`
+  - `lib/ml/calibrator.ts` — §10.4 calibrator v0/v1 (isotonic PAVA)/v2 (+ certificates, per-L1 offsets), CV metrics,
+    gates, promotion blockers, simulated pilot; `lib/trust/{results,ocr,cert-store}.ts` — Results Loop + wall story,
+    certificate text-layer prefill, certificate files (IndexedDB); `lib/data/calib-runtime.ts` — active/shadow calibrator step
+  - `lib/data/mock-trust.ts` — certificates, verification + rewards, result pairs, model_versions, accuracy reports, wall, human reviews
+  - `app/app/{results,results/new,reviews,reviews/[id]}`, `app/(marketing)/{accuracy,results}`, `app/admin/{certificates,models,reviews}`,
+    `app/examiner/reviews/[id]`, `components/trust/bits.tsx`
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -100,6 +106,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   2–3 embedded exam tasks, cliffhanger + teaser, mission-based unlocks), /admin/story editor + validator, Shadow
   Studio (5 sound families, worst 2 with L1 tips, pace/wpm, retry), L1 Coach glossaries for 9 languages with review
   in /admin/l1, `realtime_voice` flag + A/B panel in /admin/flags. 281 tests.
+- Module 9 (PRD M9): certificate upload (text-layer prefill, NCLC chips, consent, reward choice) + verification queue,
+  Results Loop (14-day prediction pairs), Calibrator v1/v2 with CV gates, shadow mode and gated promotion (/admin/models),
+  public /accuracy report, opt-in Results Wall (/results), Human Examiner Review marketplace (book → blind marking →
+  side-by-side, gold-set consent). 296 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -154,6 +164,17 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   and says so. When anything is missed it always shows the 2 weakest sounds (PRD AC).
 - 2026-11-25: L1 glossary text is hand-written and labelled "draft · native review pending" until a reviewer approves
   it in /admin/l1. Flags live in localStorage (`n7.flags`) until PostHog flags are wired.
+
+- 2026-11-25: Certificate prefill reads only the document's own text layer until the Model Gateway's vision model
+  exists; photos/scans are never guessed — the learner types the scores. Every prefilled field must be confirmed.
+- 2026-11-25: Calibrator metrics are cross-validated (5-fold; leave-one-out under 10 pairs). Promotion needs every
+  evaluable gate to pass plus n ≥ 30 pairs; per-L1 offsets only for groups with n ≥ 20. Simulated pilots are shadow-only.
+- 2026-11-25: The scoring pipeline keeps `raw_overall` (judge consensus) so gold samples and refits use raw scores,
+  never already-calibrated ones. v0 (identity) stays active until a real candidate passes the gates.
+- 2026-11-25: Rewards and review payments are PREVIEW (no money moves, no card data). The review price ($39 CAD) and
+  donation ($10, partner charity to be chosen) are placeholder admin settings.
+- 2026-11-25: Results Wall shows only verified, opted-in certificates; no names. Its empty state shows one card
+  clearly labelled "Example".
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

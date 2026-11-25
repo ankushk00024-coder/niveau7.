@@ -5,6 +5,7 @@
  */
 import type { Attempt, ContentItem, EvalReport, Examiner, Goal, GoldSample, LevelEstimate, Profile, Rubric, Skill } from "@/lib/types";
 import type { DataSource, Session } from "./source";
+import { applyCalibration } from "./calib-runtime";
 import { read, uuid, wait, write } from "./store";
 import { DIAGNOSTIC_ITEM, SEED_ITEMS, SEED_RUBRICS as WRITING_RUBRICS, WRITING_BLUEPRINTS } from "@/lib/writing/content";
 import { SPEAKING_RUBRICS } from "@/lib/speaking/content";
@@ -334,9 +335,10 @@ export const writingMock: Pick<
     if (!bp) throw new Error("VALIDATION");
     const item = itemId === DIAGNOSTIC_ITEM.id ? DIAGNOSTIC_ITEM : (items().find((i) => i.id === itemId) ?? STORY_WRITING_ITEMS.find((i) => i.id === itemId));
     const profile = read<Profile>(K.profile);
-    const result = scoreWriting({ text, blueprint: bp, requiredElements: item?.content.required_elements ?? [], l1: profile?.l1 ?? null });
+    const id = uuid();
+    const result = applyCalibration("writing", scoreWriting({ text, blueprint: bp, requiredElements: item?.content.required_elements ?? [], l1: profile?.l1 ?? null }), profile?.l1 ?? null, id);
     const a: StoredAttempt = {
-      id: uuid(),
+      id,
       user_id: s.userId,
       item_id: itemId,
       blueprint_id: blueprintId,

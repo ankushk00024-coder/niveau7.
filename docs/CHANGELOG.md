@@ -82,3 +82,32 @@
 - Realtime voice provider behind the `realtime_voice` flag: sessions record their provider and latency logs carry it. /admin/flags has the flag switches and a realtime A/B panel (p50/p90 by arm, plus a labelled simulation).
 - Planner schedules Shadowing (8 min) and Story episode (15 min) missions; Train has Canada Life and Shadow Studio tiles.
 - 281 unit tests (20 new); browser suite m8: 44 checks, no console errors.
+
+## Module 9 — Certificates, Results Loop, Calibrator v1/v2, Results Wall, Human Review (PRD M9)
+- Certificate upload (`/app/results/new`), about 2 minutes:
+  - Learners drop in a photo or PDF, which is kept private (preview: IndexedDB on the device).
+  - Scan-assisted prefill reads the PDF's own text layer (Flate or plain streams). It picks up exam, test date and the four scores, and prefers the TEF "ancien score" column.
+  - Photos and scans are honestly reported as unreadable, so the learner types the scores. Nothing is guessed, and every prefilled field is flagged for the learner to check.
+  - Live NCLC chips use the official tables; a TEF 0–699 score triggers a wrong-column warning, and future dates are blocked.
+  - The learner chooses research consent, Results Wall opt-in and a thank-you (1 free month or a donation; the reward mode is set by an admin).
+- Results Loop: each certificate is paired with the latest prediction per skill from the 14 days before the test. The learner sees "How close were we?". Tracks `certificate_uploaded` and `prediction_error`.
+- `/app/results`: certificates with verification status, predicted vs actual, wall and research toggles, reward status and rejection reason.
+- `/admin/certificates`: verification queue with document preview, raw scores → NCLC → prediction, prefill and upload-time info, Verify & apply reward, Reject with a reason, and reward settings. The free month extends or opens a Sprint entitlement.
+- Calibrator (`lib/ml/calibrator.ts`):
+  - v0 is the identity. v1 is weighted PAVA isotonic regression on gold marks. v2 adds verified certificate pairs and per-L1 offsets (n ≥ 20 and |bias| > 0.3).
+  - The CI comes from the residual SD per level bin (±1.28 SD).
+  - Metrics are cross-validated (5-fold, or leave-one-out for small n) and include the readiness ECE.
+  - Promotion is blocked unless every gate passes; this includes a minimum of 30 pairs, and simulated data can never be promoted.
+- `/admin/models`:
+  - Fit v1 / v2 / simulated pilot, then candidate → shadow → active, with retire.
+  - Shows the gates table, identity-vs-calibrated comparison, within-1, bias and offset by L1, and the isotonic curve chart.
+  - The shadow log records active vs shadow on every new score. The scoring pipeline applies the active calibrator and logs the shadow one (`raw_overall` kept).
+- Public `/accuracy` report: within ±1 by skill vs examiners (n, MAE, model), predictions vs real results, readiness ECE, by first language, an honest limitations section and a small-n "beta" label. It is generated from `/admin/models`.
+- Public `/results` Results Wall: verified, opted-in, anonymised stories ("Speaking 5.8 → 7 in 9 weeks · Hindi speaker · TEF"), with an empty state that shows an example card labelled as an example.
+- Human Examiner Review marketplace:
+  - Learners book a review of a finished Boss Mock at the admin-set price (preview checkout, no card data) and choose gold-set consent.
+  - The review is auto-assigned to the least-loaded examiner; `/admin/reviews` handles reassignment, price, turnaround and open/closed.
+  - The examiner marks blind in `/examiner/reviews/[id]` with rubric criteria and comments.
+  - The learner sees the examiner's marks beside the AI result, with an agreement badge. With consent, the samples join the gold set.
+- Nav "Accuracy" link, footer links to the Accuracy report and Results Wall, Me → Your results / Examiner reviews, Boss Mock → "Get a certified examiner's view". The admin sidebar now scrolls.
+- 296 unit tests (15 new). Browser suite m9 passes with no console errors.

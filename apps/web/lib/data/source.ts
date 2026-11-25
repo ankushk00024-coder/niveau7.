@@ -1,4 +1,6 @@
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
+import type { AccuracyReport, Certificate, HumanReview, ModelVersion, ResultPair, RewardChoice, ShadowEntry, TrustSettings, WallEntry } from "@/lib/types";
+import type { Prefill } from "@/lib/trust/ocr";
 import type { EpisodeProgress, EpisodeStatus, FeatureFlag, GlossaryReview, ShadowResult, ShadowSentence, StoryCharacter, StoryEpisode, StoryMemory } from "@/lib/types";
 import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, NotificationPrefs, SquadState, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
@@ -193,6 +195,34 @@ export interface DataSource {
   reviewGlossary(l1: string, key: string, status: GlossaryReview["status"], note?: string): Promise<GlossaryReview>;
   listFeatureFlags(): Promise<FeatureFlag[]>;
   setFeatureFlag(key: FeatureFlag["key"], on: boolean): Promise<FeatureFlag[]>;
+
+  // ── M9 trust: certificates (POST /certificates), Results Loop, calibrators, accuracy, wall, reviews ──
+  getTrustSettings(): Promise<TrustSettings>;
+  saveTrustSettings(s: Partial<TrustSettings>): Promise<TrustSettings>;
+  prefillCertificate(file: Blob & { name?: string }): Promise<Prefill>;
+  submitCertificate(input: { exam: Certificate["exam"]; test_date: string; raw_scores: Partial<Record<Skill, number>>; file: Blob | null; file_name?: string | null; consent_research: boolean; wall_opt_in: boolean; reward_choice: RewardChoice | null; prefill_fields: number; upload_ms: number | null }): Promise<Certificate>;
+  listCertificates(): Promise<Certificate[]>;
+  updateCertificate(id: string, patch: { wall_opt_in?: boolean; consent_research?: boolean }): Promise<Certificate>;
+  getCertificateFile(id: string): Promise<Blob | null>;
+  listCertificateQueue(): Promise<Certificate[]>;
+  verifyCertificate(id: string, decision: "document_checked" | "rejected", reason?: string): Promise<Certificate>;
+  listResultPairs(): Promise<ResultPair[]>;
+  listModelVersions(): Promise<ModelVersion[]>;
+  fitCalibrator(skill: "writing" | "speaking", version: "v1" | "v2", opts?: { simulate?: boolean }): Promise<ModelVersion>;
+  setModelStatus(id: string, status: ModelVersion["status"]): Promise<{ model: ModelVersion; blockers: string[] }>;
+  listShadowLog(): Promise<ShadowEntry[]>;
+  generateAccuracyReport(): Promise<AccuracyReport>;
+  getAccuracyReport(): Promise<AccuracyReport | null>;
+  getResultsWall(): Promise<WallEntry[]>;
+  listReviewableMocks(): Promise<Mock[]>;
+  bookHumanReview(mockId: string, consentGold: boolean): Promise<HumanReview>;
+  listMyReviews(): Promise<HumanReview[]>;
+  getHumanReview(id: string): Promise<HumanReview | null>;
+  cancelHumanReview(id: string): Promise<HumanReview>;
+  listAllReviews(): Promise<HumanReview[]>;
+  assignReview(id: string, examinerId: string): Promise<HumanReview>;
+  listExaminerReviews(): Promise<HumanReview[]>;
+  submitReviewMark(id: string, attemptId: string, mark: { criteria: Record<string, number>; overall: number; comments: string }): Promise<HumanReview>;
 
   // Admin (PRD M1)
   listAgentRuns(filter: AgentRunFilter): Promise<AgentRun[]>;

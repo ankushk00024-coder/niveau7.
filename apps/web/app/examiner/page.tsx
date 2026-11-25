@@ -3,17 +3,20 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Clock, Keyboard } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock, GraduationCap, Keyboard } from "lucide-react";
 import { data } from "@/lib/data";
 import { blueprintById } from "@/lib/blueprints";
-import type { GoldSample } from "@/lib/types";
+import type { GoldSample, HumanReview } from "@/lib/types";
 
 export default function ExaminerQueue() {
   const me = data.currentExaminerId();
   const [samples, setSamples] = useState<GoldSample[] | null>(null);
+  const [reviews, setReviews] = useState<HumanReview[]>([]);
   useEffect(() => {
     data.listGoldSamples({ assignedTo: me }).then(setSamples);
+    data.listExaminerReviews().then(setReviews);
   }, [me]);
+  const openReviews = reviews.filter((r) => r.status === "assigned");
 
   const todo = samples?.filter((s) => !s.marks.some((m) => m.examiner_id === me)) ?? [];
   const done = samples?.filter((s) => s.marks.some((m) => m.examiner_id === me)) ?? [];
@@ -55,6 +58,28 @@ export default function ExaminerQueue() {
           </div>
         </section>
       </div>
+
+      {reviews.length > 0 && (
+        <section data-testid="paid-reviews">
+          <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold text-navy">
+            <GraduationCap size={16} className="text-teal" /> Paid reviews <span className="rounded-full bg-teal/10 px-2 py-0.5 text-[11px] text-teal">{openReviews.length} open</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {reviews.map((r, i) => (
+              <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} whileHover={{ y: -3 }}>
+                <Link href={`/examiner/reviews/${r.id}`} className="block rounded-2xl border border-teal/25 bg-gradient-to-br from-teal/[0.06] to-white p-4 transition hover:border-teal/50">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] font-semibold uppercase text-teal">Boss Mock · {r.exam === "TEF_CANADA" ? "TEF" : "TCF"}</span>
+                    {r.status === "done" ? <CheckCircle2 size={15} className="text-emerald-600" /> : <span className="text-[11.5px] text-slate-ink">due {r.due_at.slice(5, 10)}</span>}
+                  </div>
+                  <p className="mt-2 text-[13.5px] text-navy">{r.items.map((x) => x.skill).join(" + ")} · {r.items.filter((x) => x.mark).length}/{r.items.length} marked</p>
+                  <p className="mt-1 line-clamp-2 font-display text-[0.98rem] leading-snug text-navy/70">{r.items[0]?.text}</p>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-3 text-[15px] font-semibold text-navy">Your queue</h2>

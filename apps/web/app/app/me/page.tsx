@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Check, Crown, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone, Shield } from "lucide-react";
+import { Award, Check, ChevronRight, Crown, GraduationCap, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone, Shield } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/app/AppShell";
 import { ExperimentOverride, NotificationSettings } from "@/components/engage/NotificationSettings";
@@ -87,6 +87,24 @@ export default function MePage() {
           <span className="text-white/70">{t({ en: "Plan & billing", fr: "Forfait et paiement" })}</span>
         </Link>
       </section>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[
+          { href: "/app/results", icon: Award, grad: "from-gold to-maple", title: t({ en: "Your results", fr: "Vos résultats" }), body: t({ en: "Add your TEF/TCF certificate — see how close we were.", fr: "Ajoutez votre attestation TEF/TCF — voyez si nous étions proches." }) },
+          { href: "/app/reviews", icon: GraduationCap, grad: "from-teal to-aqua", title: t({ en: "Examiner reviews", fr: "Corrections d’examinateur" }), body: t({ en: "A certified examiner marks a mock beside the AI.", fr: "Un examinateur certifié corrige un examen blanc à côté de l’IA." }) },
+        ].map((x) => (
+          <Link key={x.href} href={x.href} className="group flex items-center gap-4 rounded-[22px] border border-navy/[0.06] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(20,33,61,0.35)]">
+            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${x.grad} text-white`}>
+              <x.icon size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-navy">{x.title}</span>
+              <span className="block text-[13px] text-slate-ink">{x.body}</span>
+            </span>
+            <ChevronRight size={18} className="text-slate-ink transition group-hover:translate-x-0.5" />
+          </Link>
+        ))}
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title={t({ en: "Profile", fr: "Profil" })}>

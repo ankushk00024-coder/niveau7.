@@ -20,6 +20,7 @@ export function Nav() {
     { href: "/#method", label: t({ en: "Method", fr: "Méthode" }) },
     { href: "/#weakest-link", label: t({ en: "Weakest link", fr: "Maillon faible" }) },
     { href: "/crs-calculator", label: t({ en: "CRS calculator", fr: "Calculateur SCG" }) },
+    { href: "/accuracy", label: t({ en: "Accuracy", fr: "Précision" }) },
     { href: "/pricing", label: t({ en: "Pricing", fr: "Tarifs" }) },
   ];
 

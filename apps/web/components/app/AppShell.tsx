@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { href: "/app/squad", label: t({ en: "Squad", fr: "Escouade" }), icon: Users },
     { href: "/app/me", label: t({ en: "Me", fr: "Moi" }), icon: User },
   ];
-  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow)/.test(path)) || (href === "/app/me" && path.startsWith("/app/billing")));
+  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow)/.test(path)) || (href === "/app/me" && /^\/app\/(billing|results|reviews)/.test(path)));
 
   if (status !== "signed_in" || !profile) return <ShellSkeleton />;
 
