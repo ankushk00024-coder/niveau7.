@@ -203,7 +203,7 @@ export default function PlanPage() {
                   aria-label={formatDate(d.date, locale)}
                   className={cn(
                     "relative flex aspect-square flex-col items-center justify-center gap-1 rounded-xl text-[12.5px] transition",
-                    goal?.exam_date === d.date ? "bg-maple font-semibold text-white" : sel === d.date ? "bg-navy text-white" : d.rest ? "bg-light/60 text-navy/40" : "bg-light text-navy hover:bg-mist",
+                    goal?.exam_date === d.date ? "bg-maple font-semibold text-white" : sel === d.date ? "bg-navy text-white" : d.rest ? "bg-light/60 text-navy/70" : "bg-light text-navy hover:bg-mist",
                     d.date === todayIso() && sel !== d.date && goal?.exam_date !== d.date && "ring-2 ring-teal",
                   )}
                 >

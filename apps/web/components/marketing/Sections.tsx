@@ -299,14 +299,14 @@ export function Footer() {
           {[
             { h: t({ en: "Product", fr: "Produit" }), l: [t({ en: "Gap Radar", fr: "Radar d’écart" }), "Examiner Twin", "Writing X-Ray", t({ en: "CRS calculator", fr: "Calculateur SCG" })] },
             { h: t({ en: "Company", fr: "Entreprise" }), l: [t({ en: "Accuracy report", fr: "Rapport de précision" }), t({ en: "Results Wall", fr: "Mur des résultats" }), t({ en: "For consultants", fr: "Pour consultants" }), t({ en: "Contact", fr: "Contact" })] },
-            { h: t({ en: "Legal", fr: "Légal" }), l: [t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }), t({ en: "Terms", fr: "Conditions" }), t({ en: "AI disclosure", fr: "Divulgation IA" })] },
+            { h: t({ en: "Legal", fr: "Légal" }), l: [t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }), t({ en: "Terms", fr: "Conditions" }), t({ en: "AI disclosure", fr: "Divulgation IA" }), t({ en: "Status", fr: "État du service" })] },
           ].map((c) => (
             <div key={c.h}>
-              <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/40">{c.h}</div>
+              <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-white/60">{c.h}</div>
               <ul className="mt-4 space-y-2.5 text-[14px]">
                 {c.l.map((x) => (
                   <li key={x}>
-                    <a href={x === t({ en: "CRS calculator", fr: "Calculateur SCG" }) ? "/crs-calculator" : x === t({ en: "Gap Radar", fr: "Radar d’écart" }) ? "/sign-in?mode=signup" : x === t({ en: "Accuracy report", fr: "Rapport de précision" }) ? "/accuracy" : x === t({ en: "Results Wall", fr: "Mur des résultats" }) ? "/results" : "#"} className="inline-flex items-center gap-1 transition hover:text-white">
+                    <a href={x === t({ en: "CRS calculator", fr: "Calculateur SCG" }) ? "/crs-calculator" : x === t({ en: "Gap Radar", fr: "Radar d’écart" }) ? "/sign-in?mode=signup" : x === t({ en: "Accuracy report", fr: "Rapport de précision" }) ? "/accuracy" : x === t({ en: "Results Wall", fr: "Mur des résultats" }) ? "/results" : x === t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }) ? "/privacy" : x === t({ en: "Terms", fr: "Conditions" }) ? "/terms" : x === t({ en: "AI disclosure", fr: "Divulgation IA" }) ? "/ai-disclosure" : x === t({ en: "Status", fr: "État du service" }) ? "/status" : x === t({ en: "For consultants", fr: "Pour consultants" }) ? "/b2b" : x === t({ en: "Contact", fr: "Contact" }) ? "/privacy#s8" : "/#method"} className="inline-flex items-center gap-1 transition hover:text-white">
                       {x}
                     </a>
                   </li>
@@ -320,12 +320,12 @@ export function Footer() {
             en: "Niveau 7 is not affiliated with IRCC, CCI Paris Île-de-France or France Éducation international. CRS and booking tools are informational and are not immigration advice. ",
             fr: "Niveau 7 n’est affilié ni à IRCC, ni à la CCI Paris Île-de-France, ni à France Éducation international. Les outils SCG et de réservation sont indicatifs et ne constituent pas un conseil en immigration. ",
           })}
-          <a href="https://college-ic.ca/protecting-the-public/find-an-immigration-consultant" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-white underline-offset-4 hover:underline">
+          <a href="https://college-ic.ca/protecting-the-public/find-an-immigration-consultant" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-white underline underline-offset-4">
             {t({ en: "Find a licensed consultant (RCIC)", fr: "Trouver un consultant agréé (CRIC)" })}
             <ArrowUpRight size={12} />
           </a>
         </div>
-        <div className="mt-8 flex flex-col justify-between gap-3 text-[12.5px] text-white/35 sm:flex-row">
+        <div className="mt-8 flex flex-col justify-between gap-3 text-[12.5px] text-white/60 sm:flex-row">
           <span>© {new Date().getFullYear()} Niveau 7</span>
           <span>{t({ en: "Made in Canada · Données hébergées au Canada", fr: "Fait au Canada · Data hosted in Canada" })}</span>
         </div>

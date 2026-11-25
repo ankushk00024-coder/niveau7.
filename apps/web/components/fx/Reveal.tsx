@@ -32,7 +32,8 @@ export function WordsReveal({ text, className, delay = 0 }: { text: string; clas
   const inView = useInView(ref, { once: true, margin: "0px 0px -60px 0px" });
   const words = text.split(" ");
   return (
-    <span ref={ref} className={className} aria-label={text}>
+    <span ref={ref} className={className}>
+      <span className="sr-only">{text}</span>
       {words.map((w, i) => (
         <span key={`${text}-${i}`} className="inline-block overflow-hidden pb-[0.12em] align-bottom" aria-hidden>
           <motion.span

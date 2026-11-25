@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { AudioLines, Brain, Check, Gavel, Inbox, MessageCircleHeart, SlidersHorizontal } from "lucide-react";
 import { useI18n, type Bi } from "@/lib/i18n";
-import { QUEUED_MS, SCORED_MS } from "@/lib/data/mock-writing";
+import { QUEUED_MS, SCORED_MS } from "@/lib/writing/timing";
 import { cn } from "@/lib/cn";
 
 type Step = { at: number; icon: typeof Inbox; label: Bi; sub: Bi };

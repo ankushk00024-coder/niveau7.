@@ -56,3 +56,7 @@ export async function purgeOlderThan(days: number): Promise<number> {
   if (old.length) await tx("readwrite", (s) => old.forEach((c) => s.delete(c.key)));
   return old.length;
 }
+/** Every recording on this device (for the data export). */
+export async function listClips(): Promise<{ key: string; blob: Blob; created_at: number }[]> {
+  return ((await tx<Clip[]>("readonly", (s) => s.getAll())) ?? []).map((c) => ({ key: c.key, blob: c.blob, created_at: c.created_at }));
+}

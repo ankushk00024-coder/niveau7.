@@ -30,9 +30,8 @@ const K = {
   gold: "n7.mock.gold",
 };
 
-/** Simulated pipeline timing (ms after submit). */
-export const QUEUED_MS = 1400;
-export const SCORED_MS = 8200;
+import { QUEUED_MS, SCORED_MS } from "@/lib/writing/timing";
+export { QUEUED_MS, SCORED_MS };
 
 type StoredAttempt = Attempt & { applied?: boolean };
 
@@ -278,11 +277,8 @@ function gold(): GoldSample[] {
 function saveGold(list: GoldSample[]) {
   write(K.gold, list);
 }
-export function needsAdjudication(s: GoldSample) {
-  if (s.adjudicated_nclc != null || s.marks.length < 2) return false;
-  const o = s.marks.map((m) => m.overall_nclc);
-  return Math.max(...o) - Math.min(...o) > 1;
-}
+import { needsAdjudication } from "@/lib/ml/gold";
+export { needsAdjudication };
 
 export const writingMock: Pick<
   DataSource,

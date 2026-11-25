@@ -1,6 +1,11 @@
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
 import type { AccuracyReport, Certificate, HumanReview, ModelVersion, ResultPair, RewardChoice, ShadowEntry, TrustSettings, WallEntry } from "@/lib/types";
 import type { Prefill } from "@/lib/trust/ocr";
+import type { DuelPrompt, DuelSubmission, Feedback, Invoice, LaunchItem, LoadTestResult, Org, OrgInvite, OrgMembership, ThemeReport } from "@/lib/types";
+import type { ClientSnapshot, ShareScope } from "@/lib/b2b/cohort";
+import type { League, Standing, seasonFor } from "@/lib/duels/league";
+import type { ThemeCat, ThemeWeight } from "@/lib/themes/radar";
+import type { Currency, guaranteeStatus } from "@/lib/billing/guarantee";
 import type { EpisodeProgress, EpisodeStatus, FeatureFlag, GlossaryReview, ShadowResult, ShadowSentence, StoryCharacter, StoryEpisode, StoryMemory } from "@/lib/types";
 import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, NotificationPrefs, SquadState, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
@@ -223,6 +228,47 @@ export interface DataSource {
   assignReview(id: string, examinerId: string): Promise<HumanReview>;
   listExaminerReviews(): Promise<HumanReview[]>;
   submitReviewMark(id: string, attemptId: string, mark: { criteria: Record<string, number>; overall: number; comments: string }): Promise<HumanReview>;
+
+  // ── M10 B2B console (/b2b) — RLS by org_id + learner consent scope ──
+  getOrg(): Promise<Org | null>;
+  createOrg(input: { name: string; kind: Org["kind"]; seats: number }): Promise<Org>;
+  updateOrg(patch: Partial<Pick<Org, "name" | "seats" | "brand_color" | "logo_data_url">>): Promise<Org>;
+  listClients(): Promise<ClientSnapshot[]>;
+  getClient(id: string): Promise<ClientSnapshot | null>;
+  setSampleClientScope(id: string, scope: ShareScope): Promise<void>;
+  listInvites(): Promise<OrgInvite[]>;
+  createInvite(email: string): Promise<OrgInvite>;
+  revokeInvite(id: string): Promise<void>;
+  getInvite(token: string): Promise<{ invite: OrgInvite; org: { name: string; brand_color: string; logo_data_url: string | null; kind: Org["kind"] } } | null>;
+  acceptInvite(token: string, scope: ShareScope): Promise<OrgMembership>;
+  getMembership(): Promise<OrgMembership | null>;
+  updateMembershipScope(scope: ShareScope): Promise<OrgMembership>;
+  leaveOrg(): Promise<void>;
+  listInvoices(): Promise<Invoice[]>;
+  // ── M10 Examiner Duels + Theme Radar ──
+  getDuelHome(): Promise<{ season: ReturnType<typeof seasonFor>; league: League; prompt: DuelPrompt; mine: DuelSubmission | null; field: DuelSubmission[]; table: (Standing & { alias: string; sample: boolean; rounds: number; mine: boolean })[]; votes_cast: number }>;
+  submitDuel(input: { text: string; input: "voice" | "typed"; durationMs: number }): Promise<DuelSubmission>;
+  getDuelPair(): Promise<[{ id: string; text: string; input: "voice" | "typed" }, { id: string; text: string; input: "voice" | "typed" }] | null>;
+  voteDuel(a: string, b: string, winner: string): Promise<void>;
+  reportDuel(id: string, reason: string): Promise<void>;
+  listDuelModeration(): Promise<DuelSubmission[]>;
+  moderateDuel(id: string, hidden: boolean): Promise<void>;
+  submitThemeReport(input: { exam: ThemeReport["exam"]; test_date: string; task: string; theme: ThemeCat; difficulty: number; note: string | null }): Promise<ThemeReport>;
+  listMyThemeReports(): Promise<ThemeReport[]>;
+  getThemeRadar(): Promise<{ weights: ThemeWeight[]; tasks: { task: string; n: number }[]; n_reports: number; n_rejected: number; n_sample: number; recent_rejected: ThemeReport[]; bias_on: boolean }>;
+  setThemeBias(on: boolean): Promise<void>;
+  // ── M10 billing completion + hardening ──
+  getPricing(currency: Currency): Promise<Product[]>;
+  getGuarantee(): Promise<ReturnType<typeof guaranteeStatus> & { extension_weeks: number; claimed: boolean }>;
+  claimGuarantee(): Promise<Entitlement2>;
+  exportMyData(): Promise<Blob>;
+  deleteAccount(confirm: string): Promise<{ user_id: string; requested_at: string; hard_delete_by: string }>;
+  submitFeedback(input: { kind: Feedback["kind"]; message: string; page: string }): Promise<Feedback>;
+  listFeedback(): Promise<Feedback[]>;
+  setFeedbackStatus(id: string, status: Feedback["status"]): Promise<void>;
+  runLoadTest(n?: number): Promise<LoadTestResult>;
+  getLastLoadTest(): Promise<LoadTestResult | null>;
+  getLaunchChecklist(): Promise<LaunchItem[]>;
 
   // Admin (PRD M1)
   listAgentRuns(filter: AgentRunFilter): Promise<AgentRun[]>;

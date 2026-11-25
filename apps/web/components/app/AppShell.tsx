@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
+import { FeedbackButton } from "@/components/support/FeedbackButton";
 import { ADMIN_ROLES } from "@/lib/types";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -36,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     { href: "/app/squad", label: t({ en: "Squad", fr: "Escouade" }), icon: Users },
     { href: "/app/me", label: t({ en: "Me", fr: "Moi" }), icon: User },
   ];
-  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow)/.test(path)) || (href === "/app/me" && /^\/app\/(billing|results|reviews)/.test(path)));
+  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) || (href === "/app/me" && /^\/app\/(billing|results|reviews|theme-radar)/.test(path)));
 
   if (status !== "signed_in" || !profile) return <ShellSkeleton />;
 
@@ -66,6 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           )}
         </nav>
         <div className="mt-auto space-y-3">
+          <FeedbackButton className="w-full rounded-xl px-3 py-2 text-[13.5px] font-medium text-navy/80 transition hover:bg-navy/[0.04] hover:text-navy" />
           <LocaleToggle className="w-fit" />
           <div className="flex items-center gap-3 rounded-2xl bg-navy/[0.04] p-3">
             <Avatar name={profile.display_name ?? profile.email} />
@@ -87,6 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <div className="flex items-center gap-2">
           <NotificationBell className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
+          <FeedbackButton compact className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
           <LocaleToggle />
           <Link href="/app/me" aria-label="Profile">
             <Avatar name={profile.display_name ?? profile.email} />
@@ -109,8 +112,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             return (
               <Link key={tab.href} href={tab.href} className="relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-[10.5px] font-medium">
                 {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-2xl bg-navy" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <tab.icon size={19} className={cn("relative transition-colors", on ? "text-white" : "text-navy/55")} />
-                <span className={cn("relative transition-colors", on ? "text-white" : "text-navy/55")}>{tab.label}</span>
+                <tab.icon size={19} className={cn("relative transition-colors", on ? "text-white" : "text-navy/70")} />
+                <span className={cn("relative transition-colors", on ? "text-white" : "text-navy/75")}>{tab.label}</span>
               </Link>
             );
           })}

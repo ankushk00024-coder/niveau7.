@@ -568,7 +568,7 @@ export interface Product {
   name_en: string;
   name_fr: string;
   price_cents: number;
-  currency: "CAD";
+  currency: "CAD" | "INR";
   period_en: string;
   period_fr: string;
   ai_budget_cents: number;
@@ -1115,4 +1115,122 @@ export interface HumanReview {
   assigned_at: string | null;
   due_at: string;
   done_at: string | null;
+}
+
+// ── M10: B2B console, Examiner Duels, Theme Radar, billing completion, ops ──
+export interface Org {
+  id: string;
+  owner_id: string;
+  name: string;
+  kind: "consultancy" | "school" | "employer";
+  seats: number;
+  seat_price_cents: number;
+  brand_color: string;
+  logo_data_url: string | null;
+  created_at: string;
+}
+export interface OrgInvite {
+  id: string;
+  org_id: string;
+  email: string;
+  token: string;
+  status: "pending" | "accepted" | "revoked";
+  created_at: string;
+  accepted_at: string | null;
+}
+export interface OrgMembership {
+  org_id: string;
+  org_name: string;
+  brand_color: string;
+  logo_data_url: string | null;
+  scope: import("@/lib/b2b/cohort").ShareScope;
+  joined_at: string;
+}
+export interface Invoice {
+  id: string;
+  month: string;
+  seats: number;
+  lines: { label: string; qty: number; unit_cents: number; amount_cents: number }[];
+  subtotal_cents: number;
+  tax_cents: number;
+  total_cents: number;
+  status: "draft" | "open" | "paid";
+  issued_at: string;
+}
+export interface DuelPrompt {
+  id: string;
+  week_index: number;
+  title_fr: string;
+  title_en: string;
+  prompt_fr: string;
+  prompt_en: string;
+  speak_sec: number;
+}
+export interface DuelSubmission {
+  id: string;
+  prompt_id: string;
+  week_index: number;
+  league: string;
+  author: string;
+  alias: string;
+  text: string;
+  input: "voice" | "typed";
+  ai_nclc: number;
+  votes: number;
+  wins: number;
+  points: number;
+  hidden: boolean;
+  flags: string[];
+  reports: number;
+  sample: boolean;
+  created_at: string;
+}
+export interface ThemeReport {
+  id: string;
+  user_id: string;
+  exam: "TEF_CANADA" | "TCF_CANADA";
+  test_date: string;
+  task: string;
+  theme: import("@/lib/themes/radar").ThemeCat;
+  difficulty: number;
+  note: string | null;
+  status: "accepted" | "rejected";
+  reasons: string[];
+  sample: boolean;
+  created_at: string;
+}
+export interface Feedback {
+  id: string;
+  user_id: string | null;
+  kind: "bug" | "idea" | "praise" | "question";
+  message: string;
+  page: string;
+  status: "new" | "triaged" | "closed";
+  created_at: string;
+}
+export interface LoadTestResult {
+  n: number;
+  concurrency: number;
+  ok: number;
+  failed: number;
+  p50_ms: number;
+  p95_ms: number;
+  max_ms: number;
+  wall_ms: number;
+  throughput_per_s: number;
+  ran_at: string;
+}
+export interface OpsAlert {
+  id: string;
+  severity: "critical" | "warning";
+  title: string;
+  detail: string;
+  queue: QueueName | null;
+}
+export interface LaunchItem {
+  key: string;
+  label: string;
+  status: "done" | "pending" | "blocked";
+  evidence: string;
+  href: string | null;
 }

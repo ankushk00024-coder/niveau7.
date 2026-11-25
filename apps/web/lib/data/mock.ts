@@ -8,6 +8,9 @@ import { mcqMock } from "./mock-mcq";
 import { onDrawCreated, socialMock } from "./mock-social";
 import { storyMock } from "./mock-story";
 import { trustMock } from "./mock-trust";
+import { b2bMock } from "./mock-b2b";
+import { arenaMock } from "./mock-arena";
+import { opsMock } from "./mock-ops";
 
 const KEY_SESSION = "n7.mock.session";
 const KEY_PROFILE = "n7.mock.profile";
@@ -164,6 +167,9 @@ export const mockSource: DataSource = {
   ...socialMock,
   ...storyMock,
   ...trustMock,
+  ...b2bMock,
+  ...arenaMock,
+  ...opsMock,
   // mock sections are scored attempts: advance pending scoring before reading the mock
   async getMock(id: string) {
     await writingMock.getLevelEstimates();

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { AudioLines, BookHeart, BookOpen, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy } from "lucide-react";
+import { AudioLines, BookHeart, BookOpen, Swords as SwordsIcon, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy } from "lucide-react";
 import { ModuleBadge } from "@/components/ui/Coming";
 import { useI18n } from "@/lib/i18n";
 import { SpotlightCard } from "@/components/fx/Spotlight";
@@ -15,6 +15,7 @@ export default function TrainPage() {
     { icon: Headphones, title: t({ en: "Listen", fr: "Écouter" }), sub: "Canada Ear", body: t({ en: "Accent ladder: Québec → Acadie → Afrique de l’Ouest.", fr: "Échelle d’accents : Québec → Acadie → Afrique de l’Ouest." }), m: "", href: "/app/listen", grad: "from-teal to-aqua", glow: "rgba(95,212,244,0.25)" },
     { icon: BookOpen, title: t({ en: "Read", fr: "Lire" }), sub: "Reading Speed Lab", body: t({ en: "Timed passages that adapt to your level.", fr: "Des textes chronométrés adaptés à votre niveau." }), m: "", href: "/app/read", grad: "from-navy-600 to-teal-400", glow: "rgba(63,156,207,0.25)" },
     { icon: BookHeart, title: "Canada Life", sub: t({ en: "Story mode", fr: "Mode histoire" }), body: t({ en: "Moncton, Montréal, Ottawa, Sudbury — a story with real exam tasks inside.", fr: "Moncton, Montréal, Ottawa, Sudbury — une histoire avec de vraies tâches d’examen." }), m: "", href: "/app/story", grad: "from-maple to-gold", glow: "rgba(246,196,83,0.25)" },
+    { icon: SwordsIcon, title: t({ en: "Duels", fr: "Duels" }), sub: "Examiner Duels", body: t({ en: "Same prompt, same league: argue out loud, judge others, climb the season table.", fr: "Même sujet, même ligue : argumentez à l’oral, jugez les autres, grimpez au classement." }), m: "", href: "/app/duels", grad: "from-gold to-maple", glow: "rgba(246,196,83,0.25)" },
     { icon: AudioLines, title: t({ en: "Shadow", fr: "Répéter" }), sub: "Shadow Studio", body: t({ en: "Nasal vowels, the French R, liaison, u vs ou — record, compare, retry.", fr: "Voyelles nasales, R français, liaison, u ou ou — enregistrez, comparez, réessayez." }), m: "", href: "/app/shadow", grad: "from-[#9b8cff] to-maple-400", glow: "rgba(155,140,255,0.25)" },
     { icon: Dna, title: t({ en: "Genome", fr: "Génome" }), sub: "Error Genome", body: t({ en: "Your recurring errors, reviewed at the right moment.", fr: "Vos erreurs récurrentes, revues au bon moment." }), m: "", href: "/app/genome", grad: "from-[#9b8cff] to-[#c4b5fd]", glow: "rgba(155,140,255,0.25)" },
     { icon: Trophy, title: t({ en: "Mock", fr: "Examen blanc" }), sub: "Boss Mocks", body: t({ en: "The full timed exam — then a debrief that starts with your best moment.", fr: "L’examen complet chronométré — puis un bilan qui commence par votre meilleur moment." }), m: "", href: "/app/mock", grad: "from-ink-800 to-maple", glow: "rgba(200,16,46,0.22)" },

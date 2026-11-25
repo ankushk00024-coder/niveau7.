@@ -138,7 +138,7 @@ function Hub() {
                             : t({ en: "Finish the previous episode, then 2 missions, to unlock", fr: "Terminez l’épisode précédent, puis 2 missions, pour débloquer" })}
                         </p>
                       )}
-                      {r.status === "coming" && <p className="mt-2 text-[12.5px] font-medium text-gold">{t({ en: "Coming in a season update", fr: "Arrive dans une mise à jour de la saison" })}</p>}
+                      {r.status === "coming" && <p className="mt-2 text-[12.5px] font-medium text-[#7a5300]">{t({ en: "Coming in a season update", fr: "Arrive dans une mise à jour de la saison" })}</p>}
                     </div>
                   </div>
                 </motion.div>

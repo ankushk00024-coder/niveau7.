@@ -89,7 +89,7 @@ function WallCard({ e, i, example }: { e: WallEntry; i: number; example?: boolea
         )}
       </div>
       <div className="relative mt-4 flex items-baseline gap-2 font-display text-navy">
-        <span className="text-[2rem] text-navy/45">{e.from.toFixed(1)}</span>
+        <span className="text-[2rem] text-navy/70">{e.from.toFixed(1)}</span>
         <TrendingUp size={20} className="self-center text-mint" />
         <span className="text-[3rem] leading-none">{e.to}</span>
       </div>

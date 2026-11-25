@@ -132,6 +132,12 @@ export default function ResultsPage() {
           </motion.section>
         );
       })}
+      <Link href="/app/theme-radar" className="flex items-center justify-between rounded-[22px] bg-gradient-to-r from-teal/10 to-aqua/10 px-5 py-4 text-[14px] text-navy ring-1 ring-teal/20 transition hover:ring-teal/40" data-testid="theme-radar-link">
+        <span>
+          <b>Theme Radar</b> · {t({ en: "Just took the exam? Share the topic area (never the questions) to help others prepare.", fr: "Vous venez de passer l’examen ? Partagez le domaine (jamais les questions) pour aider les autres." })}
+        </span>
+        <ArrowRight size={16} />
+      </Link>
       {certs && certs.length > 0 && (
         <Link href="/app/reviews" className="flex items-center justify-between rounded-[22px] border border-navy/[0.06] bg-white px-5 py-4 text-[14px] text-navy transition hover:border-navy/20">
           <span>{t({ en: "Want a certified examiner’s view of a mock before the real thing?", fr: "Envie de l’avis d’un examinateur certifié sur un examen blanc ?" })}</span>

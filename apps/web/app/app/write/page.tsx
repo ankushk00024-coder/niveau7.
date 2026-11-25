@@ -61,7 +61,7 @@ export default function WriteHub() {
             <h2 className="text-[15px] font-semibold text-navy">
               {g.exam} · {t({ en: "Expression écrite", fr: "Expression écrite" })}
             </h2>
-            {goal?.exam === g.key && <span className="rounded-full bg-teal/10 px-2.5 py-0.5 text-[11px] font-semibold text-teal">{t({ en: "Your exam", fr: "Votre examen" })}</span>}
+            {goal?.exam === g.key && <span className="rounded-full bg-teal/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#1f5677]">{t({ en: "Your exam", fr: "Votre examen" })}</span>}
           </div>
           <div className={cn("grid gap-4", g.list.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
             {g.list.map((b, i) => (

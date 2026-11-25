@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BellRing } from "lucide-react";
 import { Kpi, PageHead, Sparkline } from "@/components/admin/bits";
+import { alertsFrom } from "@/lib/ops/alerts";
 import { data } from "@/lib/data";
 import type { AgentRun, QueueStat } from "@/lib/types";
 
@@ -48,6 +49,15 @@ export default function AdminOverview() {
   return (
     <div>
       <PageHead title="Overview" sub="Model Gateway and job health. Sample data until Supabase is connected." />
+      {alertsFrom(queues).length > 0 && (
+        <Link href="/admin/launch" className="mb-4 flex items-center gap-3 rounded-2xl bg-gold/15 px-4 py-3 text-[13.5px] text-[#7a5300] ring-1 ring-gold/30 transition hover:ring-gold/60" data-testid="alert-banner">
+          <BellRing size={16} className="shrink-0" />
+          <span className="flex-1">
+            <b>{alertsFrom(queues).length} alert{alertsFrom(queues).length > 1 ? "s" : ""}</b> — {alertsFrom(queues)[0].title}
+          </span>
+          <span className="text-[12px] font-semibold underline">View</span>
+        </Link>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi i={0} label="AI calls" value={runs.length || "—"} hint="logged in agent_runs" />
         <Kpi i={1} tone="gold" label="AI cost" value={stats ? `$${(stats.cost / 100).toFixed(2)}` : "—"} hint="sum of cost_cents" />

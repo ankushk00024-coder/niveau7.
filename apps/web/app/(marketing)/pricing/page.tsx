@@ -12,13 +12,15 @@ import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import type { Currency } from "@/lib/billing/guarantee";
 
 export default function PricingPage() {
   const { t, locale } = useI18n();
   const [products, setProducts] = useState<Product[]>([]);
+  const [currency, setCurrency] = useState<Currency>("CAD");
   useEffect(() => {
-    data.listProducts().then(setProducts);
-  }, []);
+    data.getPricing(currency).then(setProducts);
+  }, [currency]);
   const free = [
     { en: "Gap Radar diagnostic (writing + speaking)", fr: "Radar d’écart (écrit + oral)" },
     { en: "3 scored attempts a week", fr: "3 essais notés par semaine" },
@@ -40,10 +42,19 @@ export default function PricingPage() {
           </motion.p>
         </div>
       </section>
-      <section className="relative z-10 mx-auto -mt-28 grid max-w-6xl gap-5 px-4 sm:px-6 md:grid-cols-3">
-        <Card i={0} title={t({ en: "Free", fr: "Gratuit" })} price={formatPrice(0, locale)} period={t({ en: "forever", fr: "pour toujours" })} features={free.map((f) => t(f))} cta={t({ en: "Start free", fr: "Commencer" })} />
+      <div className="relative z-20 -mt-36 mb-8 flex justify-center">
+        <div className="inline-grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur" role="radiogroup" aria-label="currency">
+          {(["CAD", "INR"] as Currency[]).map((c) => (
+            <button key={c} role="radio" aria-checked={currency === c} onClick={() => setCurrency(c)} className={cn("rounded-full px-4 py-1.5 text-[13px] font-semibold transition", currency === c ? "bg-white text-ink-900" : "text-white/70 hover:text-white")}>
+              {c === "CAD" ? "🇨🇦 CAD" : "🇮🇳 INR"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <section className="relative z-10 mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 md:grid-cols-3">
+        <Card i={0} title={t({ en: "Free", fr: "Gratuit" })} price={formatPrice(0, locale, currency)} period={t({ en: "forever", fr: "pour toujours" })} features={free.map((f) => t(f))} cta={t({ en: "Start free", fr: "Commencer" })} />
         {products.map((p, i) => (
-          <Card key={p.id} i={i + 1} title={t({ en: p.name_en, fr: p.name_fr })} price={formatPrice(p.price_cents, locale)} period={t({ en: p.period_en, fr: p.period_fr })} features={PLAN_FEATURES[p.id].map((f) => t(f))} cta={t({ en: "Get started", fr: "Commencer" })} featured={p.id === "exam_pack_12w"} />
+          <Card key={p.id} i={i + 1} title={t({ en: p.name_en, fr: p.name_fr })} price={formatPrice(p.price_cents, locale, p.currency)} period={t({ en: p.period_en, fr: p.period_fr })} features={PLAN_FEATURES[p.id].map((f) => t(f))} cta={t({ en: "Get started", fr: "Commencer" })} featured={p.id === "exam_pack_12w"} />
         ))}
       </section>
       <section className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
@@ -55,7 +66,7 @@ export default function PricingPage() {
             fr: "Nous ne revendons jamais une série perdue, ne culpabilisons jamais et ne faisons jamais payer l’accès à vos données. Annulez en deux gestes ; l’accès dure jusqu’à la fin de la période payée.",
           })}
         </p>
-        <p className="mt-6 text-[12px] text-slate-ink">{t({ en: "Prices in CAD. Placeholder pricing during preview.", fr: "Prix en CAD. Tarifs provisoires pendant l’aperçu." })}</p>
+        <p className="mt-6 text-[12px] text-slate-ink">{t({ en: `Prices in ${currency}. Regional prices are set for purchasing power, not exchange rates. Placeholder pricing during preview.`, fr: `Prix en ${currency}. Les prix régionaux tiennent compte du pouvoir d’achat, pas du taux de change. Tarifs provisoires pendant l’aperçu.` })}</p>
       </section>
       <Footer />
     </main>

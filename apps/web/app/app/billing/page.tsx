@@ -11,6 +11,8 @@ import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/goals";
 import type { Entitlement2, Product } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { currencyFor } from "@/lib/billing/guarantee";
+import { GuaranteeCard } from "@/components/billing/GuaranteeCard";
 
 export default function BillingPage() {
   const { t, locale } = useI18n();
@@ -22,7 +24,7 @@ export default function BillingPage() {
   const [busy, setBusy] = useState<"cancel" | "restore" | null>(null);
 
   const load = async () => {
-    const [e, p, a] = await Promise.all([data.getEntitlement(), data.listProducts(), data.getScoringAllowance("practice")]);
+    const [e, p, a] = await Promise.all([data.getEntitlement(), data.getPricing(currencyFor(profile?.country)), data.getScoringAllowance("practice")]);
     setEnt(e);
     setProducts(p);
     setAllow(a);
@@ -111,6 +113,8 @@ export default function BillingPage() {
         </div>
       </div>
 
+      <GuaranteeCard onClaimed={load} />
+
       <section className="grid gap-4 md:grid-cols-2">
         {products.map((p, i) => (
           <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }} className={cn("rounded-[22px] border bg-white p-6", ent?.product_id === p.id ? "border-navy" : "border-navy/[0.07]")}>
@@ -118,7 +122,7 @@ export default function BillingPage() {
               <span className="text-[16px] font-semibold text-navy">{t({ en: p.name_en, fr: p.name_fr })}</span>
               {ent?.product_id === p.id && <span className="rounded-full bg-navy px-2.5 py-0.5 text-[11px] font-semibold text-white">{t({ en: "Current", fr: "Actuel" })}</span>}
             </div>
-            <div className="mt-2 font-display text-[2.2rem] leading-none text-navy">{formatPrice(p.price_cents, locale)}</div>
+            <div className="mt-2 font-display text-[2.2rem] leading-none text-navy">{formatPrice(p.price_cents, locale, p.currency)}</div>
             <div className="text-[12.5px] text-slate-ink">{t({ en: p.period_en, fr: p.period_fr })}</div>
             <ul className="mt-4 space-y-1.5">
               {PLAN_FEATURES[p.id].map((f, k) => (
@@ -130,7 +134,7 @@ export default function BillingPage() {
           </motion.div>
         ))}
       </section>
-      <p className="text-[12px] text-slate-ink">{t({ en: "Prices in CAD are placeholders until store pricing is set. Preview checkout takes no payment.", fr: "Les prix en CAD sont provisoires. Le paiement d’aperçu ne prélève rien." })}</p>
+      <p className="text-[12px] text-slate-ink">{t({ en: `Prices in ${products[0]?.currency ?? "CAD"} (set by your country) are placeholders until store pricing is set. Preview checkout takes no payment.`, fr: `Les prix en ${products[0]?.currency ?? "CAD"} (selon votre pays) sont provisoires. Le paiement d’aperçu ne prélève rien.` })}</p>
       <Paywall open={paywall} trigger="manual" onClose={() => (setPaywall(false), load())} />
     </div>
   );

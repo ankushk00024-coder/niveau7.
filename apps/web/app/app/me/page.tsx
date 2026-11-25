@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Award, Check, ChevronRight, Crown, GraduationCap, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone, Shield } from "lucide-react";
+import { Award, Briefcase, Check, ChevronRight, Crown, GraduationCap, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone, Shield } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/app/AppShell";
 import { ExperimentOverride, NotificationSettings } from "@/components/engage/NotificationSettings";
@@ -11,6 +11,8 @@ import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
 import type { Profile, UserRole } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { ConsultantCard } from "@/components/b2b/ConsultantCard";
+import { YourData } from "@/components/privacy/YourData";
 
 const L1_OPTIONS = [
   ["en", "English"],
@@ -106,7 +108,7 @@ export default function MePage() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <Card title={t({ en: "Profile", fr: "Profil" })}>
           <Field label={t({ en: "Display name", fr: "Nom affiché" })}>
             <input value={draft.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} className={inputCls} />
@@ -196,6 +198,10 @@ export default function MePage() {
 
           <NotificationSettings />
 
+          <ConsultantCard />
+
+          <YourData />
+
           <Card title={t({ en: "Preview tools", fr: "Outils d’aperçu" })}>
             <p className="text-[12.5px] text-slate-ink">
               {t({ en: "Until Supabase is connected, switch your role to preview staff-only screens.", fr: "En attendant Supabase, changez de rôle pour voir les écrans réservés au personnel." })}
@@ -207,11 +213,15 @@ export default function MePage() {
                 ["examiner", "examiner"],
                 ["content_editor", "editor"],
                 ["admin", "admin"],
+                ["b2b_admin", "consultant"],
               ]}
               onChange={(v) => switchRole(v as UserRole)}
             />
             <Link href="/admin" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-navy underline-offset-4 hover:underline">
               <Shield size={14} /> {t({ en: "Open admin", fr: "Ouvrir l’admin" })}
+            </Link>
+            <Link href="/b2b" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-navy underline-offset-4 hover:underline">
+              <Briefcase size={14} /> {t({ en: "Open B2B console", fr: "Ouvrir la console B2B" })}
             </Link>
             <ExperimentOverride />
           </Card>
@@ -278,9 +288,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Segmented({ value, options, onChange }: { value: string; options: readonly (readonly [string, string])[]; onChange: (v: string) => void }) {
   const id = options.map((o) => o[0]).join("-");
   return (
-    <div className="flex rounded-xl bg-light p-1">
+    <div className="flex flex-wrap rounded-xl bg-light p-1">
       {options.map(([v, l]) => (
-        <button key={v} type="button" onClick={() => onChange(v)} className={cn("relative flex-1 rounded-lg px-2 py-2 text-[13px] font-medium transition-colors", value === v ? "text-white" : "text-navy/60 hover:text-navy")}>
+        <button key={v} type="button" onClick={() => onChange(v)} className={cn("relative min-w-[4.5rem] flex-1 rounded-lg px-2 py-2 text-[13px] font-medium transition-colors", value === v ? "text-white" : "text-navy/80 hover:text-navy")}>
           {value === v && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-lg bg-navy" transition={{ type: "spring", stiffness: 450, damping: 34 }} />}
           <span className="relative">{l}</span>
         </button>

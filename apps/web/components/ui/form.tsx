@@ -46,7 +46,7 @@ export function Segmented<T extends string | number>({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={cn("relative flex-1 rounded-lg font-medium transition-colors", size === "sm" ? "px-2 py-1.5 text-[12.5px]" : "px-3 py-2.5 text-[13.5px]", on ? "text-white" : "text-navy/60 hover:text-navy")}
+            className={cn("relative flex-1 rounded-lg font-medium transition-colors", size === "sm" ? "px-2 py-1.5 text-[12.5px]" : "px-3 py-2.5 text-[13.5px]", on ? "text-white" : "text-navy/75 hover:text-navy")}
           >
             {on && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-lg bg-navy shadow-sm" transition={{ type: "spring", stiffness: 450, damping: 34 }} />}
             <span className="relative">{o.label}</span>

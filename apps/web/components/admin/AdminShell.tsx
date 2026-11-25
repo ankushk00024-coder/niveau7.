@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight, FileCheck2, Cpu, GraduationCap } from "lucide-react";
+import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight, FileCheck2, Cpu, GraduationCap, Swords, Rocket, Inbox, Briefcase } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -28,8 +28,10 @@ const NAV = [
   { href: "/admin/certificates", label: "Certificates", icon: FileCheck2 },
   { href: "/admin/models", label: "Models", icon: Cpu },
   { href: "/admin/reviews", label: "Human reviews", icon: GraduationCap },
+  { href: "/admin/arena", label: "Arena", icon: Swords },
+  { href: "/admin/feedback", label: "Support inbox", icon: Inbox },
+  { href: "/admin/launch", label: "Launch", icon: Rocket },
 ];
-const LATER = ["B2B · M10"];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, profile } = useAuth();
@@ -72,14 +74,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-6 px-3 text-[10.5px] font-semibold uppercase tracking-wider text-white/30">Coming next</div>
-        <div className="mt-2 space-y-1">
-          {LATER.map((l) => (
-            <div key={l} className="px-3 py-1.5 text-[13px] text-white/30">
-              {l}
-            </div>
-          ))}
-        </div>
+        <Link href="/b2b" className="mt-4 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-white/55 transition hover:bg-white/5 hover:text-white">
+          <Briefcase size={15} /> B2B console
+        </Link>
         <Link href="/app" className="mt-auto flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-white/55 transition hover:bg-white/5 hover:text-white">
           <ArrowLeft size={15} /> Learner app
         </Link>

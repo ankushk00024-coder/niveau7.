@@ -8,9 +8,10 @@ import { useAuth } from "@/lib/auth";
 import { useI18n, type Bi } from "@/lib/i18n";
 import type { PaywallTrigger, Product, ProductId } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { currencyFor, formatMoney, type Currency } from "@/lib/billing/guarantee";
 
-export function formatPrice(cents: number, locale: "en" | "fr") {
-  return new Intl.NumberFormat(locale === "fr" ? "fr-CA" : "en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
+export function formatPrice(cents: number, locale: "en" | "fr", currency: Currency = "CAD") {
+  return formatMoney(cents, currency, locale);
 }
 
 export const PLAN_FEATURES: Record<ProductId, Bi[]> = {
@@ -49,7 +50,7 @@ const COPY: Record<PaywallTrigger, { title: Bi; sub: Bi }> = {
 
 export function Paywall({ open, trigger, onClose, onUnlocked }: { open: boolean; trigger: PaywallTrigger; onClose: () => void; onUnlocked?: () => void }) {
   const { t, locale } = useI18n();
-  const { refresh } = useAuth();
+  const { refresh, profile } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [sel, setSel] = useState<ProductId>("exam_pack_12w");
   const [busy, setBusy] = useState<"buy" | "restore" | null>(null);
@@ -58,7 +59,7 @@ export function Paywall({ open, trigger, onClose, onUnlocked }: { open: boolean;
 
   useEffect(() => {
     if (open) {
-      data.listProducts().then(setProducts);
+      data.getPricing(currencyFor(profile?.country)).then(setProducts);
       setDone(null);
       setNote(null);
       data.track({ name: "paywall_viewed", props: { trigger } });
@@ -151,7 +152,7 @@ export function Paywall({ open, trigger, onClose, onUnlocked }: { open: boolean;
                           <span className="text-[15px] font-semibold text-navy">{t({ en: p.name_en, fr: p.name_fr })}</span>
                           <span className={cn("grid h-5 w-5 place-items-center rounded-full border-2", on ? "border-navy bg-navy" : "border-navy/20")}>{on && <Check size={11} className="text-white" strokeWidth={3} />}</span>
                         </div>
-                        <div className="mt-2 font-display text-[2.2rem] leading-none text-navy">{formatPrice(p.price_cents, locale)}</div>
+                        <div className="mt-2 font-display text-[2.2rem] leading-none text-navy">{formatPrice(p.price_cents, locale, p.currency)}</div>
                         <div className="text-[12.5px] text-slate-ink">{t({ en: p.period_en, fr: p.period_fr })}</div>
                         <ul className="mt-4 space-y-1.5">
                           {PLAN_FEATURES[p.id].map((f, i) => (

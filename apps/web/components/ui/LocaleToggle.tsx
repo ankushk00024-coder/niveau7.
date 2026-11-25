@@ -12,7 +12,7 @@ export function LocaleToggle({ dark = false, className }: { dark?: boolean; clas
     <div
       role="radiogroup"
       aria-label="Language"
-      className={cn("relative flex rounded-full p-0.5 text-[11px] font-semibold", dark ? "bg-white/[0.08] text-white/60" : "bg-navy/[0.06] text-navy/60", className)}
+      className={cn("relative flex rounded-full p-0.5 text-[11px] font-semibold", dark ? "bg-white/[0.08] text-white/60" : "bg-navy/[0.06] text-navy/80", className)}
     >
       {(["en", "fr"] as Locale[]).map((l) => (
         <button

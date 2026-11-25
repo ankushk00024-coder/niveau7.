@@ -68,6 +68,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/data/mock-trust.ts` — certificates, verification + rewards, result pairs, model_versions, accuracy reports, wall, human reviews
   - `app/app/{results,results/new,reviews,reviews/[id]}`, `app/(marketing)/{accuracy,results}`, `app/admin/{certificates,models,reviews}`,
     `app/examiner/reviews/[id]`, `components/trust/bits.tsx`
+  - `lib/b2b/cohort.ts` (consent redaction, cohort roll-up, seats, invites, invoices, brand contrast), `lib/duels/{league,content}.ts`
+    (leagues, 4-week seasons, peer weight ≤ 30%, pairing), `lib/themes/radar.ts` (verbatim screen, decayed weights, biased pick),
+    `lib/billing/guarantee.ts` (pass guarantee, CAD/INR), `lib/privacy/export.ts` (store-only ZIP), `lib/ops/alerts.ts` (alert rules, status)
+  - `lib/data/{mock-b2b,mock-arena,mock-ops}.ts` — orgs/invites/clients/invoices; duels + theme reports; pricing, guarantee,
+    export/delete, feedback, load test, launch checklist
+  - `app/b2b/*` (B2BShell, cohort, clients/[id](+report), settings, billing), `app/join/[token]`, `app/app/{duels,theme-radar}`,
+    `app/admin/{arena,feedback,launch}`, `app/(marketing)/{privacy,terms,ai-disclosure,status}`, `components/{b2b,support,privacy}/*`
+  - `lib/ops/rules.test.ts` — architecture rules as tests; `scripts/loadtest.k6.js`; launch docs in `docs/{ops,privacy,security,a11y,store}`
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -110,6 +118,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Results Loop (14-day prediction pairs), Calibrator v1/v2 with CV gates, shadow mode and gated promotion (/admin/models),
   public /accuracy report, opt-in Results Wall (/results), Human Examiner Review marketplace (book → blind marking →
   side-by-side, gold-set consent). 296 tests.
+- Module 10 (PRD M10): B2B console (white-label org, seats, magic-link invites, consent-scoped cohort dashboard, PDF progress
+  report, draft invoices) + learner join/consent, Examiner Duels (leagues, 4-week seasons, AI + peer votes ≤ 30%, moderation),
+  Theme Radar (themes/formats only, verbatim screen, decayed weights biasing Content Studio), pass guarantee + CAD/INR pricing,
+  data export/delete, support inbox, alerts + /status, load test, axe audit (0 violations, 33 screens), legal pages, launch
+  checklist + docs. 316 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -175,6 +188,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   donation ($10, partner charity to be chosen) are placeholder admin settings.
 - 2026-11-25: Results Wall shows only verified, opted-in certificates; no names. Its empty state shows one card
   clearly labelled "Example".
+
+- 2026-11-25: B2B consent scopes default to levels/readiness/activity on, writing samples off; recordings, messages,
+  payments and first language are never shared. Preview sample clients/duel opponents/theme reports are labelled.
+- 2026-11-25: Duel score = (1 − w)·AI + w·peer, w = 0.3·min(1, votes/10); tables rank by average points per round.
+- 2026-11-25: A Theme Radar note that looks like a verbatim question rejects the whole report and the note is not stored.
+- 2026-11-25: Regional prices (CAD/INR), seat price ($15) and the guarantee extension (12 weeks) are placeholders.
+- 2026-11-25: Launch items that need production accounts (Supabase RLS suite/PITR, Stripe/RevenueCat live, PostHog)
+  are shown as "blocked" on /admin/launch rather than marked done.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

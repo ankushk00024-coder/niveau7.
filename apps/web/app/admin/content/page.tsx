@@ -26,6 +26,19 @@ export default function ContentAdminPage() {
   const [gen, setGen] = useState({ blueprintId: "TEF_EE_B", theme: "health", level: 7, count: 2 });
   const [generating, setGenerating] = useState(false);
   const [fresh, setFresh] = useState<string[]>([]);
+  const [radarHint, setRadarHint] = useState<string | null>(null);
+  // Theme Radar (M10): an explicit ?theme= wins; otherwise default to the top radar theme we can generate
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("theme");
+    data.getThemeRadar().then((r) => {
+      const top = r.weights.map((w) => w.theme as string).find((th) => GEN_THEMES.includes(th));
+      const pick = q && GEN_THEMES.includes(q) ? q : r.bias_on ? top : null;
+      if (pick) {
+        setGen((g) => ({ ...g, theme: pick }));
+        setRadarHint(pick);
+      }
+    });
+  }, []);
 
   const load = () => data.listItems({ status: "all" }).then(setAll);
   useEffect(() => {
@@ -72,6 +85,7 @@ export default function ContentAdminPage() {
               <Sel label="Count" value={String(gen.count)} onChange={(v) => setGen({ ...gen, count: Number(v) })} options={[1, 2, 3].map((n) => [String(n), String(n)])} />
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              {radarHint && <span className="rounded-full bg-aqua/15 px-2.5 py-0.5 text-[11.5px] font-medium text-aqua" data-testid="radar-hint">Theme Radar: {THEME_LABEL[radarHint]?.en ?? radarHint}</span>}
               <span className="text-[12px] text-white/50">generate → self-critique → similarity check (reject &gt; 0.90) → review</span>
               <button onClick={generate} disabled={generating} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-semibold text-ink-900 transition hover:scale-[1.02] disabled:opacity-60">
                 {generating ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} {generating ? "Generating…" : "Generate drafts"}

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Download, Gavel, Loader2, PenSquare, Plus, Users, X } from "lucide-react";
 import { PageHead } from "@/components/admin/bits";
 import { data } from "@/lib/data";
-import { needsAdjudication } from "@/lib/data/mock-writing";
+import { needsAdjudication } from "@/lib/ml/gold";
 import { WRITING_BLUEPRINTS } from "@/lib/writing/content";
 import { L1_OPTIONS } from "@/lib/goals";
 import { GOLD_TARGET } from "@/lib/ml/metrics";
