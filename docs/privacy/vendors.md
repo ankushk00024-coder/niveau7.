@@ -4,7 +4,7 @@ Fill in and sign DPAs before launch. Region = where personal information is proc
 
 | Vendor | Purpose | Data | Region | DPA |
 |--------|---------|------|--------|-----|
-| Supabase | Database, auth, storage | All app data | Canada (ca-central-1) | ☐ |
+| Supabase | Database, auth, storage | All app data | US East (us-east-1) during preview → move to ca-central-1 before commercial launch | ☐ |
 | Vercel / Cloudflare | Hosting, edge | Request metadata | Global edge; origin in Canada | ☐ |
 | LLM provider(s) via Model Gateway | Scoring, coaching, generation | Task text only (no name/email), no training | TBD | ☐ |
 | Speech provider | STT / TTS / pronunciation | Audio clips for the task | TBD | ☐ |

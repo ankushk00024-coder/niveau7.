@@ -21,6 +21,22 @@ export interface Session {
   email: string;
 }
 
+/** Live backend report for /admin/backend (staff only; `infra_report()` in Postgres). */
+export interface BackendStatus {
+  connected: boolean;
+  project_ref: string | null;
+  report: {
+    generated_at: string;
+    postgres: string;
+    tables: { name: string; rls: boolean; policies: number; rows: number }[];
+    buckets: { id: string; public: boolean; objects: number }[] | null;
+    extensions: string[];
+    users: number;
+    profiles_by_role: Record<string, number> | null;
+  } | null;
+  error?: string;
+}
+
 export interface AgentRunFilter {
   agent?: AgentName | "all";
   status?: AgentRunStatus | "all";
@@ -34,6 +50,7 @@ export interface DataSource {
   verifyEmailOtp(email: string, code: string): Promise<Session>;
   signInWithProvider(provider: "google" | "apple"): Promise<Session>;
   signOut(): Promise<void>;
+  getBackendStatus(): Promise<BackendStatus>;
 
   // Profile — GET/PATCH /api/v1/me
   getMe(): Promise<{ profile: Profile; entitlement: Entitlement }>;

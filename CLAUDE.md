@@ -1,10 +1,10 @@
 # Niveau 7 — working notes for Claude Code
 
 ## Source of truth
-docs/PRD.md (the PRD). Build one module at a time. Current phase: **front-end only**; Supabase is wired in at the end.
+docs/PRD.md (the PRD). Build one module at a time. Front end (M1–M10) done; **Supabase is live** (project `hzlwwryahcwkvwvbqbba`, see docs/SUPABASE.md) — auth + core data on Supabase, other features on the mock until migrated.
 
 ## Commands
-pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web test · pnpm -F web evals --suite writing
+pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web test · pnpm -F web evals --suite writing · pnpm -F web seed:gen (→ supabase/seed.sql)
 
 ## Layout
 - `apps/web` — Next.js 15 (App Router), Tailwind v4, `motion` for animation, lucide icons.
@@ -76,6 +76,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `app/b2b/*` (B2BShell, cohort, clients/[id](+report), settings, billing), `app/join/[token]`, `app/app/{duels,theme-radar}`,
     `app/admin/{arena,feedback,launch}`, `app/(marketing)/{privacy,terms,ai-disclosure,status}`, `components/{b2b,support,privacy}/*`
   - `lib/ops/rules.test.ts` — architecture rules as tests; `scripts/loadtest.k6.js`; launch docs in `docs/{ops,privacy,security,a11y,store}`
+  - `supabase/migrations/*` (0001–0009, applied live), `supabase/seed.sql` (generated from TS content), `supabase/tests/rls_test.sql` (45 checks)
+  - `lib/supabase/client.ts` — browser client (public URL + publishable key only); `lib/data/supabase.ts` — hybrid DataSource
+    (auth, profile, entitlement, goals, draws, leads, events, support, deletion, `infra_report`), rest delegates to the mock
+    keyed to the real user id; `app/auth/callback` — OAuth/magic-link return; `app/admin/backend` — live backend portal + Google guide
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -123,6 +127,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Theme Radar (themes/formats only, verbatim screen, decayed weights biasing Content Studio), pass guarantee + CAD/INR pricing,
   data export/delete, support inbox, alerts + /status, load test, axe audit (0 violations, 33 screens), legal pages, launch
   checklist + docs. 316 tests.
+
+- Supabase (SB1–SB4): 9 migrations live (63 tables, all RLS, 160 policies, 5 buckets, 14 queues, purge cron), RLS suite 45/45,
+  advisors clean except intentional notices, content seeded, auth + core data wired, /admin/backend portal, Google OAuth guide.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -196,6 +203,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-11-25: Regional prices (CAD/INR), seat price ($15) and the guarantee extension (12 weeks) are placeholders.
 - 2026-11-25: Launch items that need production accounts (Supabase RLS suite/PITR, Stripe/RevenueCat live, PostHog)
   are shown as "blocked" on /admin/launch rather than marked done.
+
+- 2026-11-25: Supabase project is in us-east-1 for the preview; UI/privacy copy says so. Move to ca-central-1 before commercial launch.
+- 2026-11-25: Hybrid data layer — features not yet migrated stay in localStorage keyed to the Supabase user id; a different user on
+  the same browser clears `n7.mock.*`. Paid tier comes from DB `entitlements`; until Stripe webhooks exist the PREVIEW checkout applies.
+- 2026-11-25: Auth uses PKCE; email sends a magic link + 6-digit code (template needs `{{ .Token }}`). Apple stays off until an
+  Apple developer account exists. Staff roles are granted only via `admin_set_role` / SQL — never self-assigned.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

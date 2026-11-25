@@ -121,3 +121,15 @@
 - **Hardening:** data export (ZIP: data.json + recordings + certificates, never the session token) and delete-account (typed confirmation; hard delete ≤ 30 days); in-app “Help & feedback” → `/admin/feedback` support inbox; DLQ/backlog/failure-rate alert rules on the admin overview, `/admin/launch` and the public `/status` page; in-browser load test of 100 concurrent scoring submissions + `scripts/loadtest.k6.js` for production; axe-core WCAG A/AA audit — 0 violations on 33 screens after fixes; architecture rule tests (screens never import Supabase or the mock, no secrets in client code, page export contract, Web-standard route handlers).
 - **Launch:** `/admin/launch` Appendix E checklist with honest statuses (done / pending / blocked on production accounts); public `/privacy` (Law 25, privacy-officer section), `/terms`, `/ai-disclosure` (EN/FR, marked draft for legal review); docs: on-call runbook, Law 25 PIA checklist, vendors & DPAs, RLS/storage test plan, accessibility audit, store listing + phone screenshots.
 - 316 unit tests (20 new). Browser suite m10 passes with no console errors.
+
+## Supabase backend (SB1–SB4)
+- 9 migrations applied to the live project: 63 tables with RLS (160 policies), column-level grants on profiles, certificate
+  verification guard, consent-scoped B2B cohort RPC, 5 private/public storage buckets with folder-owner policies, pgmq queues + DLQs,
+  nightly account purge (pg_cron), feature flags and settings, staff-only `infra_report()`.
+- Security/performance advisors: function EXECUTE hardened, one permissive policy per role and action.
+- RLS test suite (45 checks) passes live and rolls back.
+- Seed generated from the front-end content modules (60 micro-skills, 4 rubrics, 10 blueprints, 28 stimuli, 107 items, 8 episodes).
+- App: real sign-in (email code + magic link, Google via PKCE, /auth/callback), profile, consents, goals, draws, leads, analytics
+  events, support inbox and account deletion on Supabase; other features keep working on the per-user mock.
+- /admin/backend: live tables/RLS/policies/accounts/buckets, copy-ready Google OAuth values. docs/SUPABASE.md guide.
+- Honest hosting copy: preview data is in US East; Canadian region before commercial launch.

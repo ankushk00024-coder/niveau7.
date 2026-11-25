@@ -327,7 +327,7 @@ export function Footer() {
         </div>
         <div className="mt-8 flex flex-col justify-between gap-3 text-[12.5px] text-white/60 sm:flex-row">
           <span>© {new Date().getFullYear()} Niveau 7</span>
-          <span>{t({ en: "Made in Canada · Données hébergées au Canada", fr: "Fait au Canada · Data hosted in Canada" })}</span>
+          <span>{t({ en: "Made in Canada · Privacy-first (Law 25)", fr: "Fait au Canada · Confidentialité d’abord (Loi 25)" })}</span>
         </div>
       </div>
     </footer>

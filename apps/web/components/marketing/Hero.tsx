@@ -100,7 +100,7 @@ export function Hero() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }} className="mt-10 flex flex-wrap gap-x-6 gap-y-3 text-[13px] text-white/50">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck size={15} className="text-aqua" />
-              {t({ en: "Data stored in Canada", fr: "Données hébergées au Canada" })}
+              {t({ en: "Privacy-first · Law 25", fr: "Confidentialité d’abord · Loi 25" })}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Sparkles size={15} className="text-gold" />

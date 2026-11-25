@@ -179,6 +179,10 @@ export const mockSource: DataSource = {
     await writingMock.getLevelEstimates();
     return mcqMock.listMocks();
   },
+  async getBackendStatus() {
+    await wait(200);
+    return { connected: false, project_ref: null, report: null };
+  },
   async getSession() {
     await wait(120);
     return read<Session>(KEY_SESSION);

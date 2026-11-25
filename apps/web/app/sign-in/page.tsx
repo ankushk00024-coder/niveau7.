@@ -65,8 +65,14 @@ function SignIn() {
     try {
       await data.sendEmailOtp(email.trim());
       setStep("code");
-    } catch {
-      setError(t({ en: "That email doesn’t look right. Check it and try again.", fr: "Cette adresse ne semble pas valide. Vérifiez-la et réessayez." }));
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message === "rate_limited"
+          ? t({ en: "We’ve sent a few emails already. Wait a minute, then try again.", fr: "Nous avons déjà envoyé quelques courriels. Attendez une minute, puis réessayez." })
+          : err instanceof Error && err.message !== "invalid_email"
+            ? t({ en: "We couldn’t send the email right now. Try again in a moment.", fr: "Impossible d’envoyer le courriel pour l’instant. Réessayez dans un instant." })
+            : t({ en: "That email doesn’t look right. Check it and try again.", fr: "Cette adresse ne semble pas valide. Vérifiez-la et réessayez." }),
+      );
     } finally {
       setBusy(null);
     }
@@ -91,8 +97,13 @@ function SignIn() {
     try {
       await data.signInWithProvider(p);
       await finish();
-    } catch {
-      setError(t({ en: "Sign-in was cancelled. Try again whenever you’re ready.", fr: "Connexion annulée. Réessayez quand vous voulez." }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : "";
+      setError(
+        msg.includes("not enabled") || msg.includes("unsupported provider")
+          ? t({ en: "That sign-in option isn’t switched on yet. Use your email for now.", fr: "Cette option de connexion n’est pas encore activée. Utilisez votre courriel pour l’instant." })
+          : t({ en: "Sign-in was cancelled. Try again whenever you’re ready.", fr: "Connexion annulée. Réessayez quand vous voulez." }),
+      );
     } finally {
       setBusy(null);
     }
@@ -219,7 +230,7 @@ function SignIn() {
                   )}
                 </p>
                 <p className="mt-6 text-center text-[11.5px] leading-relaxed text-slate-ink/80">
-                  {t({ en: "18+ only. By continuing you agree to our Terms and Privacy Policy. Your data is stored in Canada.", fr: "18 ans et plus. En continuant, vous acceptez nos conditions et notre politique de confidentialité. Vos données sont hébergées au Canada." })}
+                  {t({ en: "18+ only. By continuing you agree to our Terms and Privacy Policy. Preview: data is stored in the US until we move to a Canadian region before launch.", fr: "18 ans et plus. En continuant, vous acceptez nos conditions et notre politique de confidentialité. Aperçu : les données sont hébergées aux États-Unis jusqu’au passage à une région canadienne avant le lancement." })}
                 </p>
               </motion.div>
             )}

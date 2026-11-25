@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight, FileCheck2, Cpu, GraduationCap, Swords, Rocket, Inbox, Briefcase } from "lucide-react";
+import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight, FileCheck2, Cpu, GraduationCap, Swords, Rocket, Inbox, Briefcase, Database } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -31,6 +31,7 @@ const NAV = [
   { href: "/admin/arena", label: "Arena", icon: Swords },
   { href: "/admin/feedback", label: "Support inbox", icon: Inbox },
   { href: "/admin/launch", label: "Launch", icon: Rocket },
+  { href: "/admin/backend", label: "Backend", icon: Database },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {

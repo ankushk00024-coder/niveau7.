@@ -341,8 +341,8 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
                 </div>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-slate-ink">
                   {t({
-                    en: `Your answers are recorded so you can replay your mistakes. Kept ${profile?.audio_retention_days ?? 90} days, stored in Canada, delete any time in your profile.`,
-                    fr: `Vos réponses sont enregistrées pour réécouter vos erreurs. Conservées ${profile?.audio_retention_days ?? 90} jours, hébergées au Canada, supprimables en tout temps.`,
+                    en: `Your answers are recorded so you can replay your mistakes. Kept ${profile?.audio_retention_days ?? 90} days on this device, delete any time in your profile.`,
+                    fr: `Vos réponses sont enregistrées pour réécouter vos erreurs. Conservées ${profile?.audio_retention_days ?? 90} jours sur cet appareil, supprimables en tout temps.`,
                   })}
                 </p>
                 <button onClick={giveConsent} className="mt-3 rounded-xl bg-navy px-4 py-2 text-[13px] font-semibold text-white">

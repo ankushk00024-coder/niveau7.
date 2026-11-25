@@ -10,7 +10,7 @@ Status: **draft** — to be completed with counsel before the commercial launch.
 | 4 | Data minimisation for AI providers (no name/email sent) | ☑ design | Model Gateway contract (PRD §9) |
 | 5 | Retention limits (audio 30/90/365 days; deletion ≤ 30 days) | ☑ built | audio retention purge; delete-account flow |
 | 6 | Access & portability (machine-readable export) | ☑ built | Me → Your data → ZIP (JSON + audio + certificates) |
-| 7 | Cross-border transfer assessment (Canadian region; vendors outside Canada) | ☐ to do | docs/privacy/vendors.md |
+| 7 | Cross-border transfer assessment (preview in us-east-1 → Canadian region before launch; vendors outside Canada) | ☐ to do | docs/privacy/vendors.md |
 | 8 | Security safeguards (RLS, private buckets, signed URLs ≤ 1 h, secrets server-only) | ◐ partial | docs/security/rls-test-plan.md; rules test |
 | 9 | Incident response & breach register (CAI notification) | ☐ to do | docs/ops/runbook.md |
 | 10 | Privacy by default (most protective settings on by default) | ☑ built | consultant samples off by default; wall opt-in |

@@ -31,7 +31,7 @@ const S: LegalSection[] = [
   },
   {
     h: { en: "Where it is stored", fr: "Où c’est stocké" },
-    p: [{ en: "In a Canadian data region, in private storage buckets with links that expire within an hour. Our vendors and data-processing agreements are listed and reviewed before launch.", fr: "Dans une région de données canadienne, dans des espaces privés avec des liens qui expirent en moins d’une heure. Nos fournisseurs et ententes de traitement sont listés et revus avant le lancement." }],
+    p: [{ en: "During this preview, account data is stored with Supabase in a US East (North Virginia) data region, protected by row-level security, in private storage buckets with links that expire within an hour. Practice recordings stay on your device. We will move to a Canadian data region before the commercial launch and tell you when we do. Our vendors and data-processing agreements are listed and reviewed before launch.", fr: "Pendant cet aperçu, les données de compte sont stockées chez Supabase dans une région de données de l’est des États-Unis (Virginie du Nord), protégées par la sécurité au niveau des lignes, dans des espaces privés avec des liens qui expirent en moins d’une heure. Les enregistrements d’entraînement restent sur votre appareil. Nous passerons à une région de données canadienne avant le lancement commercial et vous en informerons. Nos fournisseurs et ententes de traitement sont listés et revus avant le lancement." }],
   },
   {
     h: { en: "Your rights", fr: "Vos droits" },
