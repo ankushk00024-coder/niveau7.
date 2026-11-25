@@ -161,6 +161,9 @@ export type AnalyticsEvent =
   | { name: "draw_day_viewed"; props: { cutoff: number } }
   | { name: "weekly_reset_viewed"; props: { week: string } }
   | { name: "experiment_exposure"; props: { flag: string; variant: string } }
+  | { name: "episode_started"; props: { id: string } }
+  | { name: "episode_completed"; props: { id: string } }
+  | { name: "shadow_attempt"; props: { accuracy: number; input: string } }
 
 // ── M3: writing, scoring, gold set, content ──
 export type ItemStatus = "draft" | "in_review" | "live" | "retired";
@@ -435,6 +438,8 @@ export interface SpeakingSession {
   /** M6: Boss Mock section / Ghost Run source attempt */
   mock_id?: string | null;
   ghost_of?: string | null;
+  /** M8: voice provider for this session (realtime_voice A/B) */
+  voice_provider?: "turn" | "realtime";
 }
 
 export interface SpeechSignals {
@@ -477,6 +482,8 @@ export interface LatencyLog {
   llm_ms: number;
   tts_ms: number;
   total_ms: number;
+  /** M8: which voice provider served the turn (A/B behind the realtime_voice flag) */
+  provider?: "turn" | "realtime";
 }
 
 // ── M5: plan, missions, streak, genome, armour, billing ──
@@ -866,4 +873,108 @@ export interface BanditArmRow {
   b: number;
   n: number;
   mean: number;
+}
+
+// ── M8: Canada Life story mode, Shadow Studio, L1 Coach, realtime voice flag ──
+export type StoryCity = "moncton" | "montreal" | "ottawa" | "sudbury";
+export interface StoryCharacter {
+  id: string;
+  name: string;
+  role_en: string;
+  role_fr: string;
+  hue: number;
+  accent: ListenAccent;
+  gender: "f" | "m";
+}
+/** `{{name}}` = learner first name, `{{mem.key}}` = a remembered fact. `when` shows a line only if memory matches. */
+export interface StoryLine {
+  who: string; // character id or "narrator"
+  fr: string;
+  en: string;
+  when?: { key: string; eq: string };
+}
+export interface StoryListening {
+  stimulus: Stimulus;
+  questions: { stem: string; options: string[]; answer: number; evidence: string }[];
+}
+export type StoryTask =
+  | { type: "speaking"; scenario_id: string; blueprint_id: string }
+  | { type: "writing"; item_id: string; blueprint_id: string }
+  | { type: "listening"; listening: StoryListening };
+export type StoryNode =
+  | { id: string; kind: "scene"; place_fr: string; place_en: string; lines: StoryLine[]; next: string }
+  | { id: string; kind: "choice"; who: string; prompt_fr: string; prompt_en: string; options: { label_fr: string; label_en: string; next: string; remember?: { key: string; value: string }; bond?: { who: string; delta: number } }[] }
+  | { id: string; kind: "task"; intro_fr: string; intro_en: string; task: StoryTask; next: string }
+  | { id: string; kind: "end"; cliffhanger_fr: string; cliffhanger_en: string; teaser_fr: string; teaser_en: string };
+export interface StoryEpisode {
+  id: string; // s1e1
+  season: number;
+  number: number;
+  city: StoryCity;
+  title_fr: string;
+  title_en: string;
+  synopsis_fr: string;
+  synopsis_en: string;
+  minutes: number;
+  characters: string[];
+  start: string;
+  nodes: Record<string, StoryNode>;
+  live: boolean;
+  version: number;
+}
+export type EpisodeStatus = "locked" | "unlocked" | "in_progress" | "completed" | "coming";
+export interface EpisodeProgress {
+  episode_id: string;
+  status: EpisodeStatus;
+  node: string | null;
+  history: string[];
+  tasks: Record<string, { status: "done" | "skipped"; ref: string | null; score: number | null }>;
+  started_at: string | null;
+  completed_at: string | null;
+  missions_needed: number;
+}
+export interface StoryMemory {
+  facts: Record<string, string>;
+  bonds: Record<string, number>;
+}
+
+export type PhonemeKey = "nasal" | "r" | "liaison" | "u_ou" | "e_closed";
+export interface ShadowSentence {
+  id: string;
+  fr: string;
+  en: string;
+  source: "studio" | "story" | "items";
+  level: number;
+}
+export interface ShadowWord {
+  word: string;
+  status: "ok" | "missed" | "changed";
+  heard: string | null;
+}
+export interface ShadowResult {
+  id: string;
+  sentence_id: string;
+  at: string;
+  input: "voice" | "typed";
+  heard: string;
+  words: ShadowWord[];
+  accuracy: number; // 0–100
+  phonemes: { key: PhonemeKey; score: number; words: string[] }[]; // worst first
+  duration_ms: number;
+  model_ms: number;
+  pace: number; // learner / model duration
+  wpm: number;
+}
+export interface FeatureFlag {
+  key: "story_s1" | "realtime_voice";
+  on: boolean;
+  description: string;
+}
+export interface GlossaryReview {
+  l1: string;
+  key: string;
+  status: "draft" | "approved" | "needs_fix";
+  note: string | null;
+  reviewer: string | null;
+  at: string | null;
 }

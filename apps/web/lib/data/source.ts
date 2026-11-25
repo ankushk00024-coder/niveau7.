@@ -1,4 +1,5 @@
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
+import type { EpisodeProgress, EpisodeStatus, FeatureFlag, GlossaryReview, ShadowResult, ShadowSentence, StoryCharacter, StoryEpisode, StoryMemory } from "@/lib/types";
 import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, NotificationPrefs, SquadState, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
 import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
@@ -79,7 +80,7 @@ export interface DataSource {
   runEvals(suite: "writing"): Promise<EvalReport>;
 
   // Examiner Twin (PRD M4) — POST /speaking/sessions · /turns · /complete
-  listSpeakingScenarios(blueprintId?: string): Promise<SpeakingScenario[]>;
+  listSpeakingScenarios(blueprintId?: string, includeId?: string): Promise<SpeakingScenario[]>;
   startSpeaking(input: { scenarioId: string; mode: SpeakingMode; pressure: number; accent: Accent; context: AttemptContext; privateNoScore: boolean; inputMode: "voice" | "typed"; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }): Promise<SpeakingSession>;
   speakingTurn(sessionId: string, input: { text: string; input: "voice" | "typed"; durationMs: number; audioKey: string | null; sttConfidence: number | null; startedMs: number; timeRemainingSec: number | null }): Promise<{ session: SpeakingSession; reply: SpeakingTurn; shouldEnd: boolean }>;
   redoLastAnswer(sessionId: string): Promise<SpeakingSession>;
@@ -171,6 +172,27 @@ export interface DataSource {
   getWeeklyReset(): Promise<WeeklyResetCard>;
   dismissWeeklyReset(weekStart: string): Promise<void>;
   setExperimentOverride(variant: "squad" | "solo" | null): Promise<void>;
+
+  // Canada Life story mode (PRD M8) — episode graph, progress, character memory
+  listEpisodes(): Promise<{ episode: StoryEpisode; status: EpisodeStatus; missions_needed: number; progress: EpisodeProgress | null; enabled: boolean }[]>;
+  getEpisodeState(id: string): Promise<{ episode: StoryEpisode; status: EpisodeStatus; missions_needed: number; progress: EpisodeProgress | null; memory: StoryMemory; characters: StoryCharacter[] } | null>;
+  startEpisode(id: string): Promise<EpisodeProgress>;
+  advanceEpisode(id: string, input?: { choice?: number; missionId?: string | null }): Promise<EpisodeProgress>;
+  completeStoryTask(id: string, nodeId: string, result: { status: "done" | "skipped"; ref: string | null; score: number | null }): Promise<EpisodeProgress>;
+  restartEpisode(id: string): Promise<EpisodeProgress>;
+  // /admin/story editor
+  saveEpisode(ep: StoryEpisode): Promise<{ episode: StoryEpisode; errors: string[] }>;
+  setEpisodeLive(id: string, live: boolean): Promise<{ episode: StoryEpisode; errors: string[] }>;
+  validateStoryEpisode(ep: StoryEpisode): Promise<string[]>;
+  // Shadow Studio
+  listShadowSentences(): Promise<ShadowSentence[]>;
+  submitShadow(input: { sentenceId: string; heard: string; durationMs: number; input: "voice" | "typed"; missionId?: string | null }): Promise<ShadowResult>;
+  listShadowResults(): Promise<ShadowResult[]>;
+  // L1 Coach glossary review + feature flags
+  listGlossaryReviews(): Promise<GlossaryReview[]>;
+  reviewGlossary(l1: string, key: string, status: GlossaryReview["status"], note?: string): Promise<GlossaryReview>;
+  listFeatureFlags(): Promise<FeatureFlag[]>;
+  setFeatureFlag(key: FeatureFlag["key"], on: boolean): Promise<FeatureFlag[]>;
 
   // Admin (PRD M1)
   listAgentRuns(filter: AgentRunFilter): Promise<AgentRun[]>;

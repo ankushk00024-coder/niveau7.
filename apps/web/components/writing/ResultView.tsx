@@ -9,6 +9,7 @@ import { wordDiff } from "@/lib/writing/diff";
 import { L1_OPTIONS } from "@/lib/goals";
 import { useI18n } from "@/lib/i18n";
 import type { Attempt, Highlight, TaskBlueprint, WritingResult } from "@/lib/types";
+import { L1Terms } from "@/components/coach/L1Hint";
 import { cn } from "@/lib/cn";
 
 export const CRIT_LABEL: Record<string, { en: string; fr: string }> = {
@@ -135,6 +136,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
               <p className="font-display text-[1.08rem] leading-snug text-navy">{r.feedback.top_fix.example_after}</p>
             </motion.div>
           </div>
+          <L1Terms errorTypes={r.errors.map((e) => e.type)} />
         </motion.section>
       </div>
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare } from "lucide-react";
+import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -22,8 +22,11 @@ const NAV = [
   { href: "/admin/evals", label: "Evals", icon: FlaskConical },
   { href: "/admin/speaking", label: "Speaking", icon: Mic },
   { href: "/admin/community", label: "Community", icon: MessagesSquare },
+  { href: "/admin/story", label: "Story", icon: BookHeart },
+  { href: "/admin/l1", label: "L1 Coach", icon: Languages },
+  { href: "/admin/flags", label: "Flags", icon: ToggleRight },
 ];
-const LATER = ["Story · M8", "Models · M9", "B2B · M10"];
+const LATER = ["Models · M9", "B2B · M10"];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, profile } = useAuth();

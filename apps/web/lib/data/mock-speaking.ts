@@ -10,7 +10,9 @@ import { read, uuid, wait, write } from "./store";
 import { insertAttempt, insertGold } from "./mock-writing";
 import { linkMockAttempt } from "./mock-mcq";
 import { logEffort, scoringAllowance } from "./mock-plan";
-import { PERSONAS, SPEAKING_SCENARIOS } from "@/lib/speaking/content";
+import { personaById, scenarioById, SPEAKING_SCENARIOS } from "@/lib/speaking/content";
+import { providerFor } from "@/lib/speaking/voice-provider";
+import { flagOn } from "@/lib/flags";
 import { examinerReply, openingTurn } from "@/lib/speaking/examiner";
 import { scoreSpeaking } from "@/lib/speaking/scorer";
 import { deleteAllClips, purgeOlderThan } from "@/lib/speaking/audio-store";
@@ -52,9 +54,11 @@ export const speakingMock: Pick<
   DataSource,
   "listSpeakingScenarios" | "startSpeaking" | "speakingTurn" | "redoLastAnswer" | "completeSpeaking" | "abandonSpeaking" | "getSpeakingSession" | "getAbandonStreak" | "listLatency" | "createSpeakingGoldSample" | "purgeExpiredAudio"
 > = {
-  async listSpeakingScenarios(blueprintId) {
+  async listSpeakingScenarios(blueprintId, includeId) {
     await wait(80);
-    return SPEAKING_SCENARIOS.filter((s) => !blueprintId || s.blueprint_id === blueprintId);
+    // story scenarios (Canada Life) are only served when a story task asks for one by id
+    const story = includeId ? scenarioById(includeId) : undefined;
+    return [...SPEAKING_SCENARIOS.filter((s) => !blueprintId || s.blueprint_id === blueprintId), ...(story && !SPEAKING_SCENARIOS.includes(story) ? [story] : [])];
   },
 
   async startSpeaking({ scenarioId, mode, pressure, accent, context: ctx, privateNoScore, inputMode, missionId, mockId, ghostOf }) {
@@ -67,9 +71,9 @@ export const speakingMock: Pick<
     if (inputMode === "voice" && !profile?.consent_voice) throw new Error("CONSENT_REQUIRED");
     // private Confidence-Mode practice is never scored, so it never counts against the free limit
     if (!privateNoScore && !scoringAllowance(context).allowed) throw new Error("ENTITLEMENT_REQUIRED");
-    const sc = SPEAKING_SCENARIOS.find((s) => s.id === scenarioId);
+    const sc = scenarioById(scenarioId);
     if (!sc) throw new Error("NOT_FOUND");
-    const persona = PERSONAS.find((p) => p.id === sc.persona_id)!;
+    const persona = personaById(sc.persona_id);
     const p = mode === "confidence" ? Math.min(2, Math.max(1, pressure)) : Math.min(5, Math.max(1, pressure));
     const open = openingTurn(sc, persona, p, mode);
     const first: SpeakingTurn = { idx: 0, speaker: "examiner", text: open.reply_fr, started_ms: 0, ended_ms: 0, audio_key: null, stt_confidence: null, words: [], input: "examiner", voice_style: open.voice_style };
@@ -94,6 +98,7 @@ export const speakingMock: Pick<
       mission_id: missionId ?? null,
       mock_id: mockId ?? null,
       ghost_of: ghostOf ?? null,
+      voice_provider: flagOn("realtime_voice") ? "realtime" : "turn",
     };
     save(s);
     return s;
@@ -107,11 +112,12 @@ export const speakingMock: Pick<
     if (!text) throw new Error("VALIDATION");
     // simulated pipeline latency: STT → examiner LLM → first TTS byte (target < 2.5 s)
     const seed = s.turns.length + text.length;
-    const lat = { stt_ms: input.input === "typed" ? 0 : Math.round(260 + rnd(seed) * 380), llm_ms: Math.round(480 + rnd(seed + 1) * 650), tts_ms: Math.round(170 + rnd(seed + 2) * 260), total_ms: 0 };
-    lat.total_ms = lat.stt_ms + lat.llm_ms + lat.tts_ms;
+    // voice provider chosen per session (A/B behind the realtime_voice flag)
+    const provider = providerFor(s.voice_provider === "realtime");
+    const lat = provider.latency([rnd(seed), rnd(seed + 1), rnd(seed + 2)], input.input === "typed");
     await wait(Math.min(1800, lat.stt_ms + lat.llm_ms));
-    const sc = SPEAKING_SCENARIOS.find((x) => x.id === s.scenario_id)!;
-    const persona = PERSONAS.find((p) => p.id === s.persona_id)!;
+    const sc = scenarioById(s.scenario_id)!;
+    const persona = personaById(s.persona_id);
     const learner: SpeakingTurn = {
       idx: s.turns.length,
       speaker: "learner",
@@ -128,7 +134,7 @@ export const speakingMock: Pick<
     const next: SpeakingSession = { ...s, state_history: [...(s.state_history ?? []), s.state], state: out.state, turns: [...s.turns, learner, reply] };
     save(next);
     const logs = read<LatencyLog[]>(K.latency) ?? [];
-    write(K.latency, [{ session_id: s.id, blueprint_id: s.blueprint_id, at: new Date().toISOString(), ...lat }, ...logs].slice(0, 400));
+    write(K.latency, [{ session_id: s.id, blueprint_id: s.blueprint_id, at: new Date().toISOString(), ...lat, provider: provider.kind }, ...logs].slice(0, 400));
     return { session: next, reply, shouldEnd: out.should_end };
   },
 
@@ -161,7 +167,7 @@ export const speakingMock: Pick<
       save(ended);
       throw new Error("ENTITLEMENT_REQUIRED");
     }
-    const sc = SPEAKING_SCENARIOS.find((x) => x.id === s.scenario_id)!;
+    const sc = scenarioById(s.scenario_id)!;
     const profile = read<Profile>(K.profile);
     const result = scoreSpeaking(ended, sc, profile?.l1 ?? null);
     const transcript = learnerTurns.map((t) => t.text).join(" ");
@@ -220,7 +226,7 @@ export const speakingMock: Pick<
     if (!s) throw new Error("NOT_FOUND");
     const profile = read<Profile>(K.profile);
     if (!profile?.consent_research) throw new Error("CONSENT_REQUIRED");
-    const sc = SPEAKING_SCENARIOS.find((x) => x.id === s.scenario_id)!;
+    const sc = scenarioById(s.scenario_id)!;
     const text = s.turns.map((t) => `${t.speaker === "examiner" ? "Examinateur" : "Candidat"} : ${t.text}`).join("\n");
     const g: GoldSample = {
       id: `gs-sp-${uuid().slice(0, 6)}`,

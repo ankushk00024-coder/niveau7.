@@ -44,6 +44,10 @@ export interface PlannerInput {
   hoursSoFar?: Partial<Record<Skill, number>>;
   /** Canada Ear rung for listening missions */
   listenAccent?: string;
+  /** M8: a Canada Life episode is available (reward slot 1–2×/week) */
+  storyAvailable?: boolean;
+  /** M8: pronunciation work is useful (shadowing every other training day) */
+  pronunciationFocus?: boolean;
 }
 
 const DAY = 864e5;
@@ -197,7 +201,11 @@ export function buildPlan(input: PlannerInput, id = "plan"): Plan {
           used[s] = (used[s] ?? 0) + minutes;
           left -= minutes;
         }
+        // Shadow Studio: a short pronunciation slot every other training day
+        if (available.has("shadowing") && input.pronunciationFocus && i % 2 === 1 && missions.length < 5) add("shadowing", "speaking", 8, {});
       }
+      // Canada Life: a reward slot twice a week, on top of the practice minutes
+      if (available.has("story_episode") && input.storyAvailable && (i % 7 === 2 || i % 7 === 5) && !mockDays.has(i)) add("story_episode", null, 15, {});
     }
     days.push({ date, rest, missions });
   }

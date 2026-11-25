@@ -16,6 +16,7 @@ import { updateLevel } from "@/lib/ml/level";
 import { GOLD_TARGET, writingGates } from "@/lib/ml/metrics";
 import { logEffort, recordScored, scoringAllowance } from "./mock-plan";
 import { linkMockAttempt } from "./mock-mcq";
+import { STORY_WRITING_ITEMS } from "@/lib/story/season1";
 
 const K = {
   session: "n7.mock.session",
@@ -317,7 +318,7 @@ export const writingMock: Pick<
   async getItem(id) {
     await wait(60);
     if (id === DIAGNOSTIC_ITEM.id) return DIAGNOSTIC_ITEM;
-    return items().find((i) => i.id === id) ?? null;
+    return items().find((i) => i.id === id) ?? STORY_WRITING_ITEMS.find((i) => i.id === id) ?? null;
   },
   async getDiagnosticItem() {
     await wait(60);
@@ -331,7 +332,7 @@ export const writingMock: Pick<
     if (!scoringAllowance(context).allowed) throw new Error("ENTITLEMENT_REQUIRED");
     const bp = WRITING_BLUEPRINTS.find((b) => b.id === blueprintId);
     if (!bp) throw new Error("VALIDATION");
-    const item = itemId === DIAGNOSTIC_ITEM.id ? DIAGNOSTIC_ITEM : items().find((i) => i.id === itemId);
+    const item = itemId === DIAGNOSTIC_ITEM.id ? DIAGNOSTIC_ITEM : (items().find((i) => i.id === itemId) ?? STORY_WRITING_ITEMS.find((i) => i.id === itemId));
     const profile = read<Profile>(K.profile);
     const result = scoreWriting({ text, blueprint: bp, requiredElements: item?.content.required_elements ?? [], l1: profile?.l1 ?? null });
     const a: StoredAttempt = {

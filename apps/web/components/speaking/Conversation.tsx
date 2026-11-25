@@ -11,7 +11,7 @@ import { useRecorder } from "@/lib/speaking/useRecorder";
 import { speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
 import { typedDurationMs } from "@/lib/ml/speech";
-import { ACCENTS, VOICES, type SpeakingBlueprint } from "@/lib/speaking/content";
+import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
 import type { Persona, SpeakingScenario, SpeakingSession, SpeakingTurn } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -53,7 +53,7 @@ export function Conversation({
   const listRef = useRef<HTMLDivElement>(null);
   const timed = session.mode !== "confidence";
   const lang = ACCENTS.find((a) => a.id === session.accent)?.lang ?? "fr-CA";
-  const voice = VOICES.find((v) => v.persona === persona.id && v.accent === session.accent) ?? VOICES[0];
+  const voice = voiceFor(persona.id, session.accent);
 
   const stopRef = useRef<() => void>(() => {});
   const rec = useRecorder({ lang, vad: capture === "vad", onAutoStop: () => stopRef.current() });

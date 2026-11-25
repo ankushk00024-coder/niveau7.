@@ -13,13 +13,13 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { warmUpVoices } from "@/lib/speaking/tts";
-import { ACCENTS, PERSONAS, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
+import { ACCENTS, personaById, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
 import type { Accent, AttemptContext, SpeakingMode, SpeakingScenario, SpeakingSession } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 type Stage = "setup" | "prep" | "talk";
 
-export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMode = "exam", missionId = null, mockId = null, ghostOf = null }: { blueprintId: string; context: AttemptContext; fixedScenarioId?: string; defaultMode?: SpeakingMode; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }) {
+export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMode = "exam", missionId = null, mockId = null, ghostOf = null, onDone }: { blueprintId: string; context: AttemptContext; fixedScenarioId?: string; defaultMode?: SpeakingMode; missionId?: string | null; mockId?: string | null; ghostOf?: string | null; onDone?: (r: { sessionId: string; attemptId: string | null }) => void }) {
   const { t } = useI18n();
   const router = useRouter();
   const { profile, setProfile } = useAuth();
@@ -28,7 +28,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   const [idx, setIdx] = useState(0);
   const [mode, setMode] = useState<SpeakingMode>(defaultMode);
   // the mock "boss" runs at pressure 4
-  const [pressure, setPressure] = useState(defaultMode === "confidence" ? 1 : mockId ? 4 : 3);
+  const [pressure, setPressure] = useState(defaultMode === "confidence" ? 1 : mockId ? 4 : defaultMode === "story" ? 2 : 3);
   const [accent, setAccent] = useState<Accent>("qc");
   const [inputMode, setInputMode] = useState<"voice" | "typed">("voice");
   const [capture, setCapture] = useState<"hold" | "vad">("vad");
@@ -45,7 +45,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
 
   useEffect(() => {
     warmUpVoices();
-    data.listSpeakingScenarios(blueprintId).then((list) => {
+    data.listSpeakingScenarios(blueprintId, fixedScenarioId).then((list) => {
       setScenarios(list);
       const fixed = fixedScenarioId ? list.findIndex((s) => s.id === fixedScenarioId) : -1;
       setIdx(fixed >= 0 ? fixed : Math.floor(Math.random() * Math.max(1, list.length)));
@@ -69,7 +69,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   }, [stage, prepLeft]);
 
   const scenario = scenarios[idx % Math.max(1, scenarios.length)];
-  const persona = useMemo(() => PERSONAS.find((p) => p.id === scenario?.persona_id) ?? PERSONAS[0], [scenario]);
+  const persona = useMemo(() => personaById(scenario?.persona_id), [scenario]);
   const needsConsent = inputMode === "voice" && !profile?.consent_voice;
 
   async function giveConsent() {
@@ -144,7 +144,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
         capture={capture}
         canRecord={!!profile?.consent_voice}
         onFinish={({ sessionId, attemptId }) =>
-          router.push(mockId ? `/app/mock/${mockId}` : ghostOf && attemptId ? `/app/ghost/compare?kind=speaking&a=${ghostOf}&b=${attemptId}` : attemptId ? `/app/attempts/${attemptId}` : `/app/speak/session/${sessionId}`)
+          onDone ? onDone({ sessionId, attemptId }) : router.push(mockId ? `/app/mock/${mockId}` : ghostOf && attemptId ? `/app/ghost/compare?kind=speaking&a=${ghostOf}&b=${attemptId}` : attemptId ? `/app/attempts/${attemptId}` : `/app/speak/session/${sessionId}`)
         }
       />
     );
@@ -225,7 +225,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
             ] as [SpeakingMode, React.ReactNode, string, string][]
           )
             // a Boss Mock is always exam mode
-            .filter(([m]) => !mockId || m === "exam")
+            .filter(([m]) => defaultMode !== "story" && (!mockId || m === "exam"))
             .map(([m, icon, title, sub]) => (
             <button
               key={m}

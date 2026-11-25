@@ -14,6 +14,7 @@ import { updateMastery } from "@/lib/ml/bkt";
 import { CRITERION_MAP, ERROR_MICRO, microSkill } from "@/lib/core/microskills";
 import { ARMOUR_DRILLS, GENOME_DRILLS } from "@/lib/engage/drills";
 import { scoreArmour } from "@/lib/engage/armour";
+import { flagOn } from "@/lib/flags";
 
 const K = {
   session: "n7.mock.session",
@@ -35,8 +36,8 @@ const K = {
   lastPractice: "n7.mock.lastPracticeAt",
 };
 
-/** Mission types that exist in the app (M8 adds shadowing and story_episode). */
-export const AVAILABLE_TYPES: MissionType[] = ["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock"];
+/** Mission types that exist in the app. */
+export const AVAILABLE_TYPES: MissionType[] = ["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "shadowing", "story_episode"];
 
 export function todayIso() {
   const d = new Date();
@@ -211,6 +212,8 @@ function plannerInput(today: string) {
     genomeDue: gen.filter((x) => isDue(x.card)).length,
     lastMockDate: lastMockDate(),
     listenAccent: listenRung(),
+    storyAvailable: flagOn("story_s1"),
+    pronunciationFocus: !!lv.speaking,
     restWeekdays: read<number[]>(K.rest) ?? [3, 0],
     available: AVAILABLE_TYPES,
   };

@@ -7,7 +7,7 @@ import type { Bi } from "@/lib/i18n";
 
 export type NextActivity = { mission: Mission | null; href: string; label: Bi; framing: Bi; minutes: number };
 
-const AVAILABLE = new Set(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "draw_challenge"]);
+const AVAILABLE = new Set(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "draw_challenge", "shadowing", "story_episode"]);
 
 export function hrefFor(m: Pick<Mission, "type" | "payload" | "id">) {
   const q = `mission=${encodeURIComponent(m.id)}`;
@@ -26,6 +26,10 @@ export function hrefFor(m: Pick<Mission, "type" | "payload" | "id">) {
       return `/app/read?${q}${m.payload.timed ? "&timed=1" : ""}`;
     case "mock":
       return `/app/mock?${q}`;
+    case "shadowing":
+      return `/app/shadow?${q}`;
+    case "story_episode":
+      return `/app/story?${q}`;
     case "draw_challenge":
       return `/app/draw/${encodeURIComponent(String(m.payload.draw_id ?? ""))}?${q}`;
     default:

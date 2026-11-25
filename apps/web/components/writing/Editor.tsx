@@ -8,12 +8,12 @@ import { data } from "@/lib/data";
 import { Paywall } from "@/components/billing/Paywall";
 import { useI18n } from "@/lib/i18n";
 import { countWords } from "@/lib/writing/scorer";
-import type { AttemptContext, ContentItem, TaskBlueprint } from "@/lib/types";
+import type { Attempt, AttemptContext, ContentItem, TaskBlueprint } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 const MIN_TO_SUBMIT = 20;
 
-export function WritingEditor({ blueprint, item, context, headerExtra, missionId = null, mockId = null, ghostOf = null }: { blueprint: TaskBlueprint; item: ContentItem; context: AttemptContext; headerExtra?: React.ReactNode; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }) {
+export function WritingEditor({ blueprint, item, context, headerExtra, missionId = null, mockId = null, ghostOf = null, onSubmitted }: { blueprint: TaskBlueprint; item: ContentItem; context: AttemptContext; headerExtra?: React.ReactNode; missionId?: string | null; mockId?: string | null; ghostOf?: string | null; onSubmitted?: (attempt: Attempt) => void }) {
   const { t } = useI18n();
   const router = useRouter();
   const draftKey = `n7.draft.${item.id}`;
@@ -86,6 +86,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
       try {
         localStorage.removeItem(draftKey);
       } catch {}
+      if (onSubmitted) return onSubmitted(a);
       router.push(mockId ? `/app/mock/${mockId}` : ghostOf ? `/app/ghost/compare?kind=writing&a=${ghostOf}&b=${a.id}` : `/app/attempts/${a.id}`);
     } catch (e) {
       if ((e as Error).message === "ENTITLEMENT_REQUIRED") setPaywall(true);

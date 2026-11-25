@@ -57,6 +57,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/data/mock-social.ts` — squads + chat, notifications/devices, bandit_state + reward job, draw-day events, weekly reset
   - `components/engage/*` (Notifications bell + MotivationRunner, NotificationSettings, DrawDayBanner, WeeklyReset),
     `components/share/ShareCard.tsx`; `app/app/{squad,notifications,draw/[id]}`, `app/admin/community`
+  - `lib/story/{season1,director}.ts` — Canada Life S1 episode graphs + Story Director (memory, validation, unlocks);
+    `lib/shadow/phonemes.ts` — Shadow Studio sound tagging, word alignment, scoring; `lib/coach/glossaries.ts` — 9 L1
+    glossaries; `lib/flags.ts` — feature flags; `lib/speaking/voice-provider.ts` — turn-based vs realtime provider
+  - `lib/data/mock-story.ts` — episodes, progress, memory, editor saves, shadow results, glossary reviews, flags
+  - `app/app/{story,story/[id],shadow}`, `components/story/*`, `components/coach/L1Hint.tsx`, `app/admin/{story,l1,flags}`
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -91,6 +96,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   tone-linted en/fr copy, quiet hours, 1/day, pause after 2 ignored, 24 h reward job), Draw-Day events
   (banner, CRS explainer, 15-min challenge, bonus rest day), Clip & Share PNG card, weekly reset, squad-vs-solo
   experiment, admin Community page. 261 tests.
+- Module 8 (PRD M8): Canada Life S1 (8 episodes, 1–4 live behind `story_s1`, graph JSON, Story Director memory,
+  2–3 embedded exam tasks, cliffhanger + teaser, mission-based unlocks), /admin/story editor + validator, Shadow
+  Studio (5 sound families, worst 2 with L1 tips, pace/wpm, retry), L1 Coach glossaries for 9 languages with review
+  in /admin/l1, `realtime_voice` flag + A/B panel in /admin/flags. 281 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -137,6 +146,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Web Push via a service worker. The 24 h reward job is approximated from the daily effort ledger.
 - 2026-11-24: A learner who has practised today gets no nudge. Draw-day pushes obey the same caps.
 - 2026-11-24: Squad-vs-solo assignment = FNV-1a hash of user id (mirrors PostHog flag `squad_vs_solo`).
+
+- 2026-11-25: Story scenes are hand-written (no LLM at runtime yet); the Story Director agent will add in-character
+  replies later. Story speaking/writing tasks reuse Examiner Twin and X-Ray and count against the free allowance
+  like any scored task — "Skip task" is always available so the story never blocks.
+- 2026-11-25: Shadow Studio scores from the recogniser transcript (word alignment + sound tagging), not acoustics,
+  and says so. When anything is missed it always shows the 2 weakest sounds (PRD AC).
+- 2026-11-25: L1 glossary text is hand-written and labelled "draft · native review pending" until a reviewer approves
+  it in /admin/l1. Flags live in localStorage (`n7.flags`) until PostHog flags are wired.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

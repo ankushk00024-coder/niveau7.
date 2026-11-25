@@ -273,3 +273,20 @@ export const SPEAKING_SCENARIOS: SpeakingScenario[] = [
 
 /** Short speaking diagnostic (≈ 3 minutes) for the Gap Radar. */
 export const SPEAKING_DIAGNOSTIC_SCENARIO_ID = "s-tcf1-1";
+
+// ── M8: Canada Life story personas + scenarios run through the same Examiner Twin ──
+import { STORY_CHARACTERS, STORY_PERSONAS, STORY_SCENARIOS } from "@/lib/story/season1";
+export const ALL_PERSONAS: Persona[] = [...PERSONAS, ...STORY_PERSONAS];
+export function personaById(id: string | null | undefined): Persona {
+  return ALL_PERSONAS.find((p) => p.id === id) ?? PERSONAS[0];
+}
+export function scenarioById(id: string | null | undefined): SpeakingScenario | undefined {
+  return SPEAKING_SCENARIOS.find((s) => s.id === id) ?? STORY_SCENARIOS.find((s) => s.id === id);
+}
+/** Voice for a persona + accent; story characters get a voice matching their gender. */
+export function voiceFor(personaId: string, accent: Accent): VoiceConfig {
+  const v = VOICES.find((x) => x.persona === personaId && x.accent === accent);
+  if (v) return v;
+  const ch = STORY_CHARACTERS.find((c) => `st-${c.id}` === personaId);
+  return { persona: personaId, accent, voice_id: `el_${personaId}_${accent}`, gender: ch?.gender ?? "f", speed: 1 };
+}

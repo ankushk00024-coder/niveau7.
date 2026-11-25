@@ -14,8 +14,9 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { getClip } from "@/lib/speaking/audio-store";
 import { speak } from "@/lib/speaking/tts";
-import { PERSONAS, SPEAKING_BLUEPRINTS, VOICES } from "@/lib/speaking/content";
+import { personaById, SPEAKING_BLUEPRINTS, voiceFor } from "@/lib/speaking/content";
 import type { Attempt, SpeakingMoment, SpeakingSession } from "@/lib/types";
+import { L1Terms } from "@/components/coach/L1Hint";
 import { cn } from "@/lib/cn";
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.09 } } };
@@ -53,8 +54,8 @@ function usePlayer(session: SpeakingSession | null) {
   }
   function say(id: string, text: string) {
     stop();
-    const persona = PERSONAS.find((p) => p.id === session?.persona_id) ?? PERSONAS[0];
-    const v = VOICES.find((x) => x.persona === persona.id && x.accent === (session?.accent ?? "qc")) ?? VOICES[0];
+    const persona = personaById(session?.persona_id);
+    const v = voiceFor(persona.id, session?.accent ?? "qc");
     setPlaying(id);
     const s = speak(text, { accent: session?.accent ?? "qc", style: "neutral", speed: v.speed * 0.95, gender: v.gender });
     cancel.current = s.cancel;
@@ -77,7 +78,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
     if (attempt.session_id) data.getSpeakingSession(attempt.session_id).then(setSession);
   }, [attempt.session_id]);
 
-  const persona = PERSONAS.find((p) => p.id === session?.persona_id) ?? PERSONAS[0];
+  const persona = personaById(session?.persona_id);
   const turn = (idx: number) => session?.turns.find((x) => x.idx === idx) ?? null;
   const sig = r.signals;
 
@@ -185,6 +186,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
               <PlayBtn on={player.playing === "fix"} onClick={() => (player.playing === "fix" ? player.stop() : player.say("fix", r.feedback.top_fix.example_after))} label={t({ en: "Hear it", fr: "Écouter" })} />
             </div>
           </div>
+          <L1Terms errorTypes={r.errors.map((e) => e.type)} />
         </motion.section>
       </div>
 
