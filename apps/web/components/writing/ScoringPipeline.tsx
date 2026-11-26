@@ -105,7 +105,7 @@ export function ScoringPipeline({ createdAt, text, kind = "writing" }: { created
             </AnimatePresence>
           </div>
         </div>
-        <p className="mt-6 text-[12.5px] text-white/40">{kind === "speaking" ? t({ en: "Usually under 30 seconds. You can leave — the result will be waiting in Examiner Twin.", fr: "En général moins de 30 secondes. Vous pouvez partir — le résultat vous attendra dans l’Examinateur jumeau." }) : t({ en: "Usually under 30 seconds. You can leave — the result will be waiting in Writing X-Ray.", fr: "En général moins de 30 secondes. Vous pouvez partir — le résultat vous attendra dans la Radiographie." })}</p>
+        <p className="mt-6 text-[12.5px] text-white/40">{kind === "speaking" ? t({ en: "Usually under 30 seconds. You can leave — the result will be waiting in AI examiner.", fr: "En général moins de 30 secondes. Vous pouvez partir — le résultat vous attendra dans l’Examinateur jumeau." }) : t({ en: "Usually under 30 seconds. You can leave — the result will be waiting in Writing feedback.", fr: "En général moins de 30 secondes. Vous pouvez partir — le résultat vous attendra dans la Radiographie." })}</p>
       </div>
     </div>
   );

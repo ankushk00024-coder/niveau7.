@@ -45,7 +45,7 @@ export default function SessionSummary({ params }: { params: Promise<{ id: strin
     <div className="space-y-5">
       <Paywall open={paywall} trigger="weekly_limit" onClose={() => setPaywall(false)} onUnlocked={scoreIt} />
       <Link href="/app/speak" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> Examiner Twin
+        <ArrowLeft size={15} /> AI examiner
       </Link>
       <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-mint/30 blur-3xl" />
@@ -61,7 +61,7 @@ export default function SessionSummary({ params }: { params: Promise<{ id: strin
           <p className="mt-2 max-w-lg text-[15px] text-white/65">
             {learnerTurns.length
               ? t({ en: `You spoke ${learnerTurns.length} time${learnerTurns.length > 1 ? "s" : ""} with no score attached. This stays private.`, fr: `Vous avez pris la parole ${learnerTurns.length} fois, sans note. Cela reste privé.` })
-              : t({ en: "Starting is the hardest part. Confidence Mode is gentler if you want to warm up.", fr: "Commencer, c’est le plus dur. Le mode confiance est plus doux pour vous échauffer." })}
+              : t({ en: "Starting is the hardest part. Calm practice is gentler if you want to warm up.", fr: "Commencer, c’est le plus dur. Le pratique sans stress est plus doux pour vous échauffer." })}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             {learnerTurns.length > 0 && (

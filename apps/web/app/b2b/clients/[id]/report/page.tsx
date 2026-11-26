@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Printer } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { formatDate } from "@/lib/goals";
+import { formatDate, formatMonth } from "@/lib/goals";
 import { activityStatus, onBrand, SKILLS, weakestSkill, type ClientSnapshot } from "@/lib/b2b/cohort";
 import { SKILL_NAME } from "@/components/trust/bits";
 import { useOrg } from "@/components/b2b/B2BShell";
@@ -60,7 +60,7 @@ export default function ClientReportPage() {
             <div className="text-right text-[13px] text-slate-ink">
               {c.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada"} · {t({ en: "target", fr: "cible" })} NCLC {c.target}
               <br />
-              {c.exam_date ? `${t({ en: "Exam", fr: "Examen" })}: ${formatDate(c.exam_date, locale)}` : t({ en: "Exam date not set", fr: "Date d’examen non fixée" })}
+              {c.exam_date ? `${t({ en: "Exam", fr: "Examen" })}: ${formatMonth(c.exam_date, locale)}` : t({ en: "Exam date not set", fr: "Date d’examen non fixée" })}
             </div>
           </div>
           <section>

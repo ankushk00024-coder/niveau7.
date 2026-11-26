@@ -22,10 +22,10 @@ export default function PricingPage() {
     data.getPricing(currency).then(setProducts);
   }, [currency]);
   const free = [
-    { en: "Gap Radar diagnostic (writing + speaking)", fr: "Radar d’écart (écrit + oral)" },
+    { en: "Level test diagnostic (writing + speaking)", fr: "Test de niveau (écrit + oral)" },
     { en: "3 scored attempts a week", fr: "3 essais notés par semaine" },
-    { en: "Unlimited Confidence Mode practice", fr: "Mode confiance illimité" },
-    { en: "Error Genome reviews and Argument Armour", fr: "Révisions du génome et Armure d’arguments" },
+    { en: "Unlimited Calm practice practice", fr: "Pratique sans stress illimité" },
+    { en: "Repeat mistakes reviews and Opinion practice", fr: "Révisions du génome et Défendre une opinion" },
     { en: "CRS calculator and Score Translator", fr: "Calculateur SCG et traducteur de scores" },
   ];
   return (

@@ -20,7 +20,7 @@ const LABELS: Record<Skill, { en: string; fr: string; short: string }> = {
 };
 
 /**
- * PRD §13 Seven Meter: 4 bars (L, R, W, S) on a 4–10 scale, a target line at 7,
+ * PRD §13 Level meter: 4 bars (L, R, W, S) on a 4–10 scale, a target line at 7,
  * a shaded CI band and the weakest bar flagged as the "weakest link".
  */
 export function SevenMeter({

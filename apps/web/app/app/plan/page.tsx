@@ -12,7 +12,7 @@ import { Stepper } from "@/components/ui/form";
 import { useActiveGoal } from "@/lib/useGoal";
 import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
-import { SKILL_LABEL, formatDate, todayIso } from "@/lib/goals";
+import { SKILL_LABEL, formatDate, formatMonth, todayIso } from "@/lib/goals";
 import { SKILLS, weekday } from "@/lib/plan/planner";
 import type { Plan, PlanDay } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -78,7 +78,7 @@ export default function PlanPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[2rem] font-semibold tracking-[-0.03em] text-navy">{t({ en: "Plan", fr: "Plan" })}</h1>
-          <p className="mt-1 text-slate-ink">{goal?.exam_date ? t({ en: `Your route to ${formatDate(goal.exam_date, locale)}.`, fr: `Votre trajet jusqu’au ${formatDate(goal.exam_date, locale)}.` }) : t({ en: "Your next four weeks.", fr: "Vos quatre prochaines semaines." })}</p>
+          <p className="mt-1 text-slate-ink">{goal?.exam_date ? t({ en: `Your route to ${formatMonth(goal.exam_date, locale)}.`, fr: `Votre trajet jusqu’à ${formatMonth(goal.exam_date, locale)}.` }) : t({ en: "Your next four weeks.", fr: "Vos quatre prochaines semaines." })}</p>
         </div>
         {goal && (
           <button onClick={() => setEditing(!editing)} aria-expanded={editing} className={cn("inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-[13.5px] font-medium transition", editing ? "border-navy bg-navy text-white" : "border-navy/10 bg-white text-navy hover:border-navy/30")}>

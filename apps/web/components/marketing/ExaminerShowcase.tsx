@@ -40,7 +40,7 @@ export function ExaminerShowcase() {
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
           <Reveal>
-            <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-teal">{t({ en: "Examiner Twin", fr: "Examinateur jumeau" })}</span>
+            <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-teal">{t({ en: "AI examiner", fr: "Examinateur jumeau" })}</span>
           </Reveal>
           <h2 className="mt-4 text-[clamp(2rem,4.6vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-navy">
             <WordsReveal text={t({ en: "Practise with an examiner", fr: "Pratiquez avec un examinateur" })} />{" "}
@@ -78,7 +78,7 @@ export function ExaminerShowcase() {
             <AnimatePresence mode="wait">
               <motion.p key={pressure <= 2 ? "c" : pressure >= 4 ? "h" : "m"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} className="mt-3 text-[13px] text-slate-ink">
                 {pressure <= 2
-                  ? t({ en: "Confidence Mode — warm persona, no timer, no interruptions, scoring optional.", fr: "Mode confiance — ton chaleureux, sans minuterie ni interruption, note facultative." })
+                  ? t({ en: "Calm practice — warm persona, no timer, no interruptions, scoring optional.", fr: "Pratique sans stress — ton chaleureux, sans minuterie ni interruption, note facultative." })
                   : pressure >= 4
                     ? t({ en: "Exam pressure — brisk pace, stronger objections, interruptions.", fr: "Pression d’examen — rythme soutenu, objections fortes, interruptions." })
                     : t({ en: "Balanced — realistic objections at a natural pace.", fr: "Équilibré — objections réalistes à un rythme naturel." })}

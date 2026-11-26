@@ -1,11 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BadgeCheck, Heart, Languages, TrendingUp } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Heart, TrendingUp } from "lucide-react";
 import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { Disclaimer } from "@/components/ui/Disclaimer";
-import { Chip, Field, Segmented, Stepper, Switch, inputCls } from "@/components/ui/form";
+import { Chip, Field, Segmented, Switch, inputCls } from "@/components/ui/form";
 import { crsFrenchImpact, uniform, type CrsNote, type CrsOutput } from "@/lib/core/crs";
 import { data } from "@/lib/data";
 import { formatDate } from "@/lib/goals";
@@ -46,7 +46,7 @@ export function computeCrs(f: CrsForm): CrsOutput {
 
 const NOTE_TEXT: Record<CrsNote, Bi> = {
   complex_case: { en: "", fr: "" },
-  unknown_current: { en: "We counted your current French as 0 points. The Gap Radar will give you a real estimate.", fr: "Nous avons compté votre français actuel à 0 point. Le Radar d’écart vous donnera une vraie estimation." },
+  unknown_current: { en: "We counted your current French as 0 points. The Level test will give you a real estimate.", fr: "Nous avons compté votre français actuel à 0 point. Le Test de niveau vous donnera une vraie estimation." },
   spouse_cap: { en: "With a spouse, second-language points are capped at 22.", fr: "Avec un conjoint, les points de langue seconde sont plafonnés à 22." },
   needs_all_four: { en: "The +50 / +25 French bonus needs NCLC 7 in all four skills.", fr: "Le bonus francophone de +50 / +25 exige le NCLC 7 dans les quatre compétences." },
   english_clb_low: { en: "You’d get +25, not +50: the full bonus needs English CLB 5+ in all four abilities.", fr: "Vous obtiendriez +25, pas +50 : le bonus complet exige un NCLC anglais de 5+ dans les quatre habiletés." },
@@ -114,16 +114,6 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
         </Field>
 
         <div className="space-y-4 rounded-2xl bg-light/70 p-4">
-          <Switch icon={<Languages size={18} />} on={value.hasEnglishTest} onChange={(v) => set("hasEnglishTest", v)} label={t({ en: "I have an English test result", fr: "J’ai un résultat de test d’anglais" })} hint="IELTS, CELPIP, PTE Core" />
-          <AnimatePresence initial={false}>
-            {value.hasEnglishTest && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                <Field label={t({ en: "Lowest English CLB across the four abilities", fr: "NCLC anglais le plus bas des quatre habiletés" })}>
-                  <Stepper ariaLabel="English CLB" value={value.englishClbMin} min={1} max={12} onChange={(v) => set("englishClbMin", v)} format={(v) => `CLB ${v}`} />
-                </Field>
-              </motion.div>
-            )}
-          </AnimatePresence>
           <Switch icon={<Heart size={18} />} on={value.hasSpouse} onChange={(v) => set("hasSpouse", v)} label={t({ en: "My spouse or partner is coming with me", fr: "Mon conjoint m’accompagne" })} />
           <Switch
             icon={<AlertTriangle size={18} />}
@@ -132,6 +122,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
             label={t({ en: "My French is stronger than my English", fr: "Mon français est plus fort que mon anglais" })}
             hint={t({ en: "French would be your first official language.", fr: "Le français serait votre première langue officielle." })}
           />
+          <p className="text-[12px] text-slate-ink">{t({ en: "Assumes you have an English test (IELTS, CELPIP or PTE) with 5+ in each part.", fr: "Suppose un test d’anglais (IELTS, CELPIP ou PTE) avec 5+ dans chaque partie." })}</p>
         </div>
       </div>
 

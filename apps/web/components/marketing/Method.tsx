@@ -15,7 +15,7 @@ export function Method() {
   const cards: Card[] = [
     {
       layer: { en: "01 · Measure", fr: "01 · Mesurer" },
-      title: { en: "Gap Radar", fr: "Radar d’écart" },
+      title: { en: "Level test", fr: "Test de niveau" },
       body: { en: "A 25-minute adaptive diagnostic across all four skills — every estimate comes with an honest margin.", fr: "Un diagnostic adaptatif de 25 minutes sur les quatre compétences — chaque estimation affiche une marge honnête." },
       icon: <Radar size={18} />,
       className: "md:col-span-2",
@@ -24,7 +24,7 @@ export function Method() {
     },
     {
       layer: { en: "02 · Train", fr: "02 · S’entraîner" },
-      title: { en: "Examiner Twin", fr: "Examinateur jumeau" },
+      title: { en: "AI examiner", fr: "Examinateur jumeau" },
       body: { en: "Live speaking practice in exact TEF and TCF formats, with an examiner who pushes back.", fr: "Pratique orale en direct, aux formats exacts du TEF et du TCF, avec un examinateur qui réplique." },
       icon: <Mic size={18} />,
       visual: <WaveVisual />,
@@ -32,7 +32,7 @@ export function Method() {
     },
     {
       layer: { en: "02 · Train", fr: "02 · S’entraîner" },
-      title: { en: "Writing X-Ray", fr: "Radiographie écrite" },
+      title: { en: "Writing feedback", fr: "Radiographie écrite" },
       body: { en: "Three AI graders and a judge score your essay. You get one Top Fix and a minimal rewrite.", fr: "Trois correcteurs IA et un juge notent votre texte. Vous recevez une seule correction prioritaire et une réécriture minimale." },
       icon: <PenLine size={18} />,
       visual: <XRayVisual />,
@@ -56,7 +56,7 @@ export function Method() {
     },
     {
       layer: { en: "04 · Engage", fr: "04 · S’engager" },
-      title: { en: "Mastery Streak", fr: "Série de maîtrise" },
+      title: { en: "Streak", fr: "Série" },
       body: { en: "Counts effortful minutes on your weakest skill, not app opens. Rest days never break it.", fr: "Compte les minutes d’effort sur votre point faible, pas les ouvertures. Les jours de repos ne la cassent jamais." },
       icon: <Flame size={18} />,
       visual: <StreakVisual />,

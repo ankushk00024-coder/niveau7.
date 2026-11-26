@@ -16,13 +16,13 @@ export function Hidden({ label, className }: { label?: string; className?: strin
   );
 }
 
-/** Seven Meter in miniature: four skill bars on a 3–12 scale with the target tick. */
+/** Level meter in miniature: four skill bars on a 3–12 scale with the target tick. */
 export function MiniMeter({ c, tall }: { c: ClientSnapshot; tall?: boolean }) {
   const { t } = useI18n();
   if (!c.levels) return <Hidden label={t({ en: "levels not shared", fr: "niveaux non partagés" })} />;
   const pos = (v: number) => `${((Math.min(12, Math.max(3, v)) - 3) / 9) * 100}%`;
   return (
-    <div className={cn("space-y-1.5", tall && "space-y-2.5")} aria-label="Seven Meter">
+    <div className={cn("space-y-1.5", tall && "space-y-2.5")} aria-label="Level meter">
       {SKILLS.map((s, i) => {
         const lv = c.levels![s];
         const Icon = SKILL_ICON[s];
@@ -76,7 +76,7 @@ export function ActivityPill({ c }: { c: ClientSnapshot }) {
 }
 
 export const SCOPE_LABEL: Record<keyof ShareScope, { en: string; fr: string }> = {
-  levels: { en: "Skill levels (Seven Meter)", fr: "Niveaux (Septomètre)" },
+  levels: { en: "Skill levels (Level meter)", fr: "Niveaux (Septomètre)" },
   readiness: { en: "Readiness to book", fr: "Préparation à l’examen" },
   activity: { en: "Practice activity", fr: "Activité d’entraînement" },
   samples: { en: "Writing samples", fr: "Extraits d’écrits" },

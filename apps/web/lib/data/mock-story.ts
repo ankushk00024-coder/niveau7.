@@ -1,6 +1,6 @@
 /**
  * Mock of the M8 surface: Canada Life episodes (graph + progress + character memory, unlocks tied to
- * completed missions), the /admin/story editor (validated saves, go-live), Shadow Studio results,
+ * completed missions), the /admin/story editor (validated saves, go-live), Pronunciation results,
  * L1 glossary reviews and feature flags.
  * TODO(supabase): story_episodes, story_progress, story_memory, shadow_attempts, glossary_reviews;
  * Story Director agent (A9) for in-character replies; speech provider for phoneme scoring.

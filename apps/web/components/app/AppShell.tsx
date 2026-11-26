@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const tabs = [
     { href: "/app", label: t({ en: "Home", fr: "Accueil" }), icon: Home },
-    { href: "/app/train", label: t({ en: "Train", fr: "Pratique" }), icon: Dumbbell },
+    { href: "/app/train", label: t({ en: "Practice", fr: "Pratique" }), icon: Dumbbell },
     { href: "/app/plan", label: t({ en: "Plan", fr: "Plan" }), icon: CalendarRange },
     { href: "/app/squad", label: t({ en: "Squad", fr: "Escouade" }), icon: Users },
     { href: "/app/me", label: t({ en: "Me", fr: "Moi" }), icon: User },

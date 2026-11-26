@@ -41,15 +41,15 @@ export default function WriteHub() {
         <div className="absolute -bottom-24 left-1/3 h-60 w-60 rounded-full bg-maple/30 blur-3xl" />
         <div className="relative max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-            <PenLine size={13} className="text-gold" /> Writing X-Ray
+            <PenLine size={13} className="text-gold" /> Writing feedback
           </span>
           <h1 className="mt-4 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-            {t({ en: "Write it. We’ll", fr: "Écrivez. On fait" })} <span className="font-display font-normal italic text-gold">{t({ en: "X-ray it.", fr: "la radio." })}</span>
+            {t({ en: "Write it. Get", fr: "Écrivez. Recevez" })} <span className="font-display font-normal italic text-gold">{t({ en: "clear feedback.", fr: "une correction claire." })}</span>
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">
             {t({
-              en: "Three graders and a judge score your text against the rubric. You get one Top Fix, a minimal rewrite and an honest range — never a fake-precise number.",
-              fr: "Trois correcteurs et un juge évaluent votre texte selon la grille. Vous recevez une correction clé, une réécriture minimale et une fourchette honnête — jamais un chiffre faussement précis.",
+              en: "Scored like the real exam. You get one key fix, a corrected version and an honest score range.",
+              fr: "Noté comme le vrai examen. Une correction clé, une version corrigée et une note honnête.",
             })}
           </p>
         </div>
@@ -98,7 +98,7 @@ export default function WriteHub() {
         {!attempts && <div className="h-24 animate-pulse rounded-[22px] bg-white" />}
         {attempts?.length === 0 && (
           <div className="rounded-[22px] border border-dashed border-navy/15 bg-white/60 px-6 py-10 text-center text-[14px] text-slate-ink">
-            {t({ en: "Nothing yet. Your first X-Ray takes about 15 minutes.", fr: "Rien pour l’instant. Votre première radio prend environ 15 minutes." })}
+            {t({ en: "Nothing yet. Your first one takes about 15 minutes.", fr: "Rien pour l’instant. Le premier prend environ 15 minutes." })}
           </div>
         )}
         <div className="space-y-2">
@@ -112,7 +112,7 @@ export default function WriteHub() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-medium text-navy">
                       {bp?.name ?? a.blueprint_id} · {bp ? t({ en: bp.short_en, fr: bp.short_fr }) : ""}
-                      {a.context === "diagnostic" && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10.5px] font-semibold uppercase text-amber-700">Gap Radar</span>}
+                      {a.context === "diagnostic" && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10.5px] font-semibold uppercase text-amber-700">Level test</span>}
                     </div>
                     <div className="truncate text-[12.5px] text-slate-ink">
                       {formatDate(a.created_at.slice(0, 10), locale, { month: "short", day: "numeric" })} · {a.word_count} {t({ en: "words", fr: "mots" })}

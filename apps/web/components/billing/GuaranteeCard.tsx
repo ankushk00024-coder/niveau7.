@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 const LABEL: Record<GuaranteeKey, Bi & { href: string }> = {
   plan: { en: "Exam Pack (12 weeks)", fr: "Forfait Examen (12 semaines)", href: "/app/billing" },
   plan_completion: { en: "Complete at least 80% of your plan’s missions", fr: "Terminer au moins 80 % des missions du plan", href: "/app/plan" },
-  mocks: { en: "Finish at least 2 Boss Mocks", fr: "Terminer au moins 2 examens blancs", href: "/app/mock" },
+  mocks: { en: "Finish at least 2 Practice exams", fr: "Terminer au moins 2 examens blancs", href: "/app/mock" },
   official_result: { en: "Upload an official result below your target (verified)", fr: "Téléverser un résultat officiel sous votre cible (vérifié)", href: "/app/results/new" },
 };
 

@@ -80,6 +80,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/supabase/client.ts` — browser client (public URL + publishable key only); `lib/data/supabase.ts` — hybrid DataSource
     (auth, profile, entitlement, goals, draws, leads, events, support, deletion, `infra_report`), rest delegates to the mock
     keyed to the real user id; `app/auth/callback` — OAuth/magic-link return; `app/admin/backend` — live backend portal + Google guide
+  - `lib/placement/check.ts` — onboarding quick level check (12 original items, A1→B2, stops at first failed stage);
+    `components/onboarding/LevelCheck.tsx`; `data.applyPlacement` seeds wide-SD starting estimates (source `placement`)
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -130,6 +132,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 
 - Supabase (SB1–SB4): 9 migrations live (63 tables, all RLS, 160 policies, 5 buckets, 14 queues, purge cron), RLS suite 45/45,
   advisors clean except intentional notices, content seeded, auth + core data wired, /admin/backend portal, Google OAuth guide.
+
+- Onboarding v2 (meeting notes 24–25 Nov): short copy, goals ordered Express Entry → Work permit → Citizenship (others as chips),
+  exam month instead of date, no English CLB input, no outbound links in-app, quick level check + "preparing your plan" screen,
+  Home goal card (target · exam month · hours this week), plain feature names, compact Practice page, voice-first speaking,
+  natural listening voices, realistic forecaster, ₹2,500/month. 325 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -209,6 +216,19 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the same browser clears `n7.mock.*`. Paid tier comes from DB `entitlements`; until Stripe webhooks exist the PREVIEW checkout applies.
 - 2026-11-25: Auth uses PKCE; email sends a magic link + 6-digit code (template needs `{{ .Token }}`). Apple stays off until an
   Apple developer account exists. Staff roles are granted only via `admin_set_role` / SQL — never self-assigned.
+
+- 2026-11-26: Plain feature names in the learner UI (team decision): Gap Radar → Level test, Seven Meter → Your level,
+  Error Genome → Repeat mistakes, Argument Armour → Opinion practice, Ghost Run → Beat your score, Boss Mock → Practice exam,
+  Canada Ear/Reading Speed Lab → Listening/Reading practice, Shadow Studio → Pronunciation, Confidence Mode → Calm practice,
+  Theme Radar → Exam topics. Code identifiers and routes keep their old names. Staff console keeps the internal names.
+- 2026-11-26: Exams are booked by month: `goals.exam_date` stores the 1st of the month and the UI shows "May 2027".
+- 2026-11-26: Forecaster prior = population study-hours curve (A2 ≈ 180 h, B1 ≈ 340 h, B2/NCLC 7 ≈ 600 h; exam practice counts
+  1.5×; a skill moves with half the weekly hours plus twice its share). The old log prior made near-target skills look
+  "3 weeks away". The learner's own fitted curve still wins once there are ≥ 3 history points.
+- 2026-11-26: CRS maths assume an English test with CLB 5+ (users know IELTS bands, not CLB); the panel says so.
+- 2026-11-26: Speaking is voice-first; typing is a fallback link. Browser voices: real male/female names only, novelty voices
+  excluded, pitch never shifted (pitch-shifted voices caused the "cracking" male speaker).
+- 2026-11-26: INR prices ₹2,500/month and ₹6,499 per 12 weeks (placeholders until Stripe products exist).
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

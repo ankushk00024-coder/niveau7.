@@ -240,7 +240,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
           </div>
           <div className="rounded-[22px] bg-white/[0.05] p-5 ring-1 ring-white/10">
             <div className="mb-4 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
-              <span>{t({ en: "Squad Seven Meter", fr: "Seven Meter de l’escouade" })}</span>
+              <span>{t({ en: "Squad Level meter", fr: "Jauge de niveau de l’escouade" })}</span>
               <span className="normal-case tracking-normal text-white/45">{t({ en: `average of ${shown.length} sharing`, fr: `moyenne de ${shown.length} partages` })}</span>
             </div>
             <div className="space-y-3.5">
@@ -273,7 +273,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
               </span>
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-navy">{t({ en: "This week’s squad challenge", fr: "Défi de la semaine" })}</div>
-                <div className="text-[12.5px] text-slate-ink">{t({ en: "Everyone completes one Boss Mock (full or output-only).", fr: "Chacun fait un examen blanc (complet ou production)." })}</div>
+                <div className="text-[12.5px] text-slate-ink">{t({ en: "Everyone completes one Practice exam (full or output-only).", fr: "Chacun fait un examen blanc (complet ou production)." })}</div>
               </div>
               <span className="font-display text-3xl text-navy" aria-label="challenge progress">
                 {done}/{sq.members.length}

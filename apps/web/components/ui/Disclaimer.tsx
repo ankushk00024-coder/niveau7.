@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowUpRight, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 
 export const RCIC_URL = "https://college-ic.ca/protecting-the-public/find-an-immigration-consultant";
 
-/** PRD §16: immigration disclaimer on every Strategist screen. */
+/** PRD §16: immigration disclaimer on every Strategist screen. No outbound link: in-app screens never send learners to another tab. */
 export function Disclaimer({ dark = false, className }: { dark?: boolean; className?: string }) {
   const { t } = useI18n();
   return (
@@ -17,10 +17,7 @@ export function Disclaimer({ dark = false, className }: { dark?: boolean; classN
           en: "Informational only — not immigration advice. Rules and draws change; confirm with IRCC. For your situation, ",
           fr: "À titre indicatif seulement — ce n’est pas un conseil en immigration. Les règles et les tirages changent ; vérifiez auprès d’IRCC. Pour votre situation, ",
         })}
-        <a href={RCIC_URL} target="_blank" rel="noreferrer" className={cn("inline-flex items-center gap-0.5 font-medium underline-offset-4 hover:underline", dark ? "text-white" : "text-navy")}>
-          {t({ en: "talk to a licensed consultant (RCIC)", fr: "consultez un consultant agréé (CRIC)" })}
-          <ArrowUpRight size={12} />
-        </a>
+        <span className={cn("font-medium", dark ? "text-white" : "text-navy")}>{t({ en: "talk to a licensed consultant (RCIC).", fr: "consultez un consultant agréé (CRIC)." })}</span>
       </span>
     </p>
   );

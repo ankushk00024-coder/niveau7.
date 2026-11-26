@@ -50,7 +50,7 @@ export function SetResult({ set, actions, title }: { set: McqSet; actions?: Reac
             </div>
           </div>
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">{title ?? (set.skill === "listening" ? "Canada Ear" : "Reading Speed Lab")}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">{title ?? (set.skill === "listening" ? "Listening practice" : "Reading practice")}</div>
             <div className="mt-2 flex flex-wrap items-end gap-3">
               <motion.span initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3, type: "spring" }} className="font-display text-6xl leading-none text-gold">
                 {r.nclc.toFixed(1)}

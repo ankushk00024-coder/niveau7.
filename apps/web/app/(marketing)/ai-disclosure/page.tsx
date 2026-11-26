@@ -9,7 +9,7 @@ const S: LegalSection[] = [
   {
     h: { en: "Where we use AI", fr: "Où nous utilisons l’IA" },
     p: [
-      { en: "Scoring and feedback on writing and speaking (three graders, a judge, then a calibrator), the AI examiner in Examiner Twin, Coach explanations, generated practice content, and motivation messages.", fr: "Notation et retours à l’écrit et à l’oral (trois correcteurs, un juge, puis un calibrateur), l’examinateur IA d’Examiner Twin, les explications du Coach, le contenu d’entraînement généré et les messages de motivation." },
+      { en: "Scoring and feedback on writing and speaking (three graders, a judge, then a calibrator), the AI examiner in AI examiner, Coach explanations, generated practice content, and motivation messages.", fr: "Notation et retours à l’écrit et à l’oral (trois correcteurs, un juge, puis un calibrateur), l’examinateur IA d’Examinateur IA, les explications du Coach, le contenu d’entraînement généré et les messages de motivation." },
       { en: "During the public preview, scoring runs on deterministic rules labelled “Preview scoring”; AI models replace them once our accuracy gates are met.", fr: "Pendant l’aperçu public, la notation utilise des règles déterministes indiquées « Notation d’aperçu » ; les modèles d’IA les remplaceront une fois nos seuils de précision atteints." },
     ],
   },

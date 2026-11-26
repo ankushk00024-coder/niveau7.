@@ -23,7 +23,7 @@ export const PLAN_FEATURES: Record<ProductId, Bi[]> = {
   ],
   exam_pack_12w: [
     { en: "Everything in Sprint, for 12 weeks", fr: "Tout Sprint, pendant 12 semaines" },
-    { en: "Boss Mocks and readiness (as they open)", fr: "Examens blancs et préparation (dès leur ouverture)" },
+    { en: "Practice exams and readiness (as they open)", fr: "Examens blancs et préparation (dès leur ouverture)" },
     { en: "Largest AI budget for exam season", fr: "Le plus gros budget IA pour la période d’examen" },
     { en: "One payment, no renewal", fr: "Un seul paiement, sans renouvellement" },
   ],
@@ -32,14 +32,14 @@ export const PLAN_FEATURES: Record<ProductId, Bi[]> = {
 const COPY: Record<PaywallTrigger, { title: Bi; sub: Bi }> = {
   weekly_limit: {
     title: { en: "That’s your 3 free scored attempts this week", fr: "Vos 3 essais notés gratuits de la semaine sont utilisés" },
-    sub: { en: "They reset on Monday. Genome reviews, Armour drills and private Confidence Mode practice stay free and unlimited.", fr: "Ils reviennent lundi. Les révisions du génome, l’Armure et le mode confiance privé restent gratuits et illimités." },
+    sub: { en: "They reset on Monday. Genome reviews, Armour drills and private Calm practice practice stay free and unlimited.", fr: "Ils reviennent lundi. Les révisions du génome, l’Armure et le pratique sans stress privé restent gratuits et illimités." },
   },
   diagnostic_result: {
     title: { en: "Your starting point is in. Want the full path to 7?", fr: "Votre point de départ est prêt. Le chemin complet vers le 7 ?" },
     sub: { en: "Unlimited scored practice on your weakest skill, re-planned after every attempt.", fr: "Pratique notée illimitée sur votre point faible, replanifiée après chaque essai." },
   },
   mock: {
-    title: { en: "A Boss Mock needs 2 scored tasks", fr: "Un examen blanc demande 2 tâches notées" },
+    title: { en: "A Practice exam needs 2 scored tasks", fr: "Un examen blanc demande 2 tâches notées" },
     sub: { en: "The writing and speaking sections are scored like real attempts, and this week’s free ones are used. Listening and reading practice stays free and unlimited.", fr: "Les sections écrite et orale sont notées comme de vrais essais, et vos essais gratuits de la semaine sont utilisés. L’écoute et la lecture restent gratuites et illimitées." },
   },
   manual: {

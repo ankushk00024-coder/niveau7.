@@ -1,6 +1,6 @@
 /**
  * Mock of the M4 speaking API: sessions, turn-based voice loop (STT → Examiner → TTS) with
- * simulated latency, Confidence Mode redo / private sessions, scoring via the preview speaking
+ * simulated latency, Calm practice redo / private sessions, scoring via the preview speaking
  * scorer, latency logs, speaking gold samples and audio retention.
  * TODO(supabase): /api/v1/speaking/* + Storage `audio` bucket + score_speaking queue.
  */

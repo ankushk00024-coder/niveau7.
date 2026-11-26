@@ -42,7 +42,7 @@ export interface PlannerInput {
   available: MissionType[];
   horizonDays?: number;
   hoursSoFar?: Partial<Record<Skill, number>>;
-  /** Canada Ear rung for listening missions */
+  /** Listening practice rung for listening missions */
   listenAccent?: string;
   /** M8: a Canada Life episode is available (reward slot 1–2×/week) */
   storyAvailable?: boolean;
@@ -201,7 +201,7 @@ export function buildPlan(input: PlannerInput, id = "plan"): Plan {
           used[s] = (used[s] ?? 0) + minutes;
           left -= minutes;
         }
-        // Shadow Studio: a short pronunciation slot every other training day
+        // Pronunciation: a short pronunciation slot every other training day
         if (available.has("shadowing") && input.pronunciationFocus && i % 2 === 1 && missions.length < 5) add("shadowing", "speaking", 8, {});
       }
       // Canada Life: a reward slot twice a week, on top of the practice minutes
@@ -231,10 +231,10 @@ export function buildPlan(input: PlannerInput, id = "plan"): Plan {
     forecast,
     rationale_en: wkName && pct
       ? `${pct}% of your time goes to ${wkName.en}, your weakest link right now. ${input.hoursPerWeek} h a week with ${7 - trainingDays} rest days${locked.length ? `; ${locked.join(" and ")} join the plan when their practice opens` : ""}.`
-      : `Your plan spreads ${input.hoursPerWeek} h a week across the skills you can train today. Take the Gap Radar so we can aim at your weakest link.`,
+      : `Your plan spreads ${input.hoursPerWeek} h a week across the skills you can train today. Take the level test so we can aim at your weakest link.`,
     rationale_fr: wkName && pct
       ? `${pct} % de votre temps va à ${wkName.fr}, votre maillon faible actuel. ${input.hoursPerWeek} h par semaine avec ${7 - trainingDays} jours de repos${locked.length ? ` ; d’autres activités s’ajouteront dès leur ouverture` : ""}.`
-      : `Votre plan répartit ${input.hoursPerWeek} h par semaine entre les compétences disponibles. Passez le Radar d’écart pour viser votre maillon faible.`,
+      : `Votre plan répartit ${input.hoursPerWeek} h par semaine entre les compétences disponibles. Passez le test de niveau pour viser votre maillon faible.`,
     days,
     version: 1,
   };

@@ -62,7 +62,7 @@ function Armour() {
               <div className="absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-maple/25 blur-3xl" />
               <div className="relative max-w-xl">
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-                  <Swords size={13} className="text-mint" /> Argument Armour
+                  <Swords size={13} className="text-mint" /> Opinion practice
                 </span>
                 <h1 className="mt-4 text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em]">
                   {t({ en: "Build arguments that", fr: "Construisez des arguments qui" })} <span className="font-display font-normal italic text-mint">{t({ en: "don’t crack.", fr: "tiennent." })}</span>

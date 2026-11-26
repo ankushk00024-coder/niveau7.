@@ -60,10 +60,10 @@ function Read() {
               <BookOpen size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              Reading Speed Lab. <span className="font-display font-normal italic text-gold">{t({ en: "Read like the clock is real.", fr: "Lisez comme si le chrono était réel." })}</span>
+              Reading practice. <span className="font-display font-normal italic text-gold">{t({ en: "Read like the clock is real.", fr: "Lisez comme si le chrono était réel." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">
-              {t({ en: "Notices, emails, articles and opinion pieces from level 4 to 10. We time every question and coach your skimming and inference.", fr: "Avis, courriels, articles et textes d’opinion du niveau 4 au 10. Chaque question est chronométrée, et nous vous coachons sur le survol et l’inférence." })}
+              {t({ en: "Real-life texts at your level, timed like the exam.", fr: "Des textes de la vie réelle à votre niveau, chronométrés." })}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2.5">

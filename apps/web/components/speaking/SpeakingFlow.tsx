@@ -114,7 +114,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       }
       const s = await data.startSpeaking({ scenarioId: scenario.id, mode, pressure, accent, context: mockId ? "mock" : missionId ? "mission" : context, privateNoScore, inputMode, missionId, mockId, ghostOf });
       setSession(s);
-      // Confidence Mode has no timers at all, so it skips the prep countdown
+      // Calm practice has no timers at all, so it skips the prep countdown
       setStage(bp.prep_time_sec > 0 && mode !== "confidence" ? "prep" : "talk");
     } catch (e) {
       if ((e as Error).message === "ENTITLEMENT_REQUIRED") {
@@ -224,7 +224,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
               ["confidence", <HeartHandshake key="i" size={18} />, t({ en: "Confidence", fr: "Confiance" }), t({ en: "Gentle, no timer, redo answers", fr: "Doux, sans minuterie, refaire" })],
             ] as [SpeakingMode, React.ReactNode, string, string][]
           )
-            // a Boss Mock is always exam mode
+            // a practice exam is always exam mode
             .filter(([m]) => defaultMode !== "story" && (!mockId || m === "exam"))
             .map(([m, icon, title, sub]) => (
             <button
@@ -291,21 +291,18 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
               </button>
             ))}
           </div>
-          <div className="mt-4 text-[13px] font-medium text-navy">{t({ en: "How you’ll answer", fr: "Comment vous répondrez" })}</div>
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
-            {(
-              [
-                ["voice", <Mic key="i" size={16} />, t({ en: "Speak", fr: "Parler" })],
-                ["typed", <Keyboard key="i" size={16} />, t({ en: "Type", fr: "Écrire" })],
-              ] as ["voice" | "typed", React.ReactNode, string][]
-            ).map(([v, icon, l]) => (
-              <button key={v} type="button" onClick={() => setInputMode(v)} aria-pressed={inputMode === v} className={cn("flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[13.5px] font-medium transition", inputMode === v ? "border-navy bg-navy text-white" : "border-navy/10 text-navy hover:border-navy/30")}>
-                {icon} {l}
+          {inputMode === "typed" && (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-light/80 px-3 py-2.5 text-[12.5px] text-slate-ink">
+              <span className="flex items-center gap-1.5">
+                <Keyboard size={14} /> {t({ en: "You’ll type your answers.", fr: "Vous écrirez vos réponses." })}
+              </span>
+              <button type="button" onClick={() => setInputMode("voice")} className="font-medium text-teal hover:underline">
+                {t({ en: "Use my voice", fr: "Utiliser ma voix" })}
               </button>
-            ))}
-          </div>
+            </div>
+          )}
           {inputMode === "voice" && (
-            <div className="mt-3 space-y-3">
+            <div className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-2 text-[12.5px]">
                 {(
                   [
@@ -325,9 +322,12 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
                 <Waveform level={mic.level} bars={26} color="bg-teal" className="h-8 flex-1" />
               </div>
               {(mic.status === "denied" || mic.status === "unsupported") && (
-                <p className="text-[12px] text-maple">{mic.status === "denied" ? t({ en: "Mic blocked. Allow it in your browser, or choose Type.", fr: "Micro bloqué. Autorisez-le ou choisissez Écrire." }) : t({ en: "This browser can’t record. Choose Type.", fr: "Ce navigateur ne peut pas enregistrer. Choisissez Écrire." })}</p>
+                <p className="text-[12px] text-maple">{mic.status === "denied" ? t({ en: "Mic blocked. Allow it in your browser, or type instead.", fr: "Micro bloqué. Autorisez-le ou écrivez plutôt." }) : t({ en: "This browser can’t record. Type instead.", fr: "Ce navigateur ne peut pas enregistrer. Écrivez plutôt." })}</p>
               )}
-              {!mic.sttSupported && <p className="text-[12px] text-slate-ink">{t({ en: "Live transcription isn’t available in this browser — you’ll confirm each answer by typing it.", fr: "La transcription en direct n’est pas disponible ici — vous confirmerez chaque réponse au clavier." })}</p>}
+              {!mic.sttSupported && <p className="text-[12px] text-slate-ink">{t({ en: "This browser can’t transcribe. You’ll check each answer as text.", fr: "Ce navigateur ne transcrit pas. Vous vérifierez chaque réponse en texte." })}</p>}
+              <button type="button" onClick={() => setInputMode("typed")} className="text-[12px] text-slate-ink underline-offset-4 hover:text-navy hover:underline">
+                {t({ en: "Can’t speak right now? Type instead", fr: "Impossible de parler ? Écrivez plutôt" })}
+              </button>
             </div>
           )}
         </div>
@@ -365,7 +365,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
         </motion.button>
         {mode === "exam" && (
           <p className="text-center text-[12px] text-slate-ink">
-            {t({ en: "Nervous? Confidence Mode with “Private — no score” is always free.", fr: "Stressé ? Le mode confiance « privé — sans note » est toujours gratuit." })}
+            {t({ en: "Nervous? Calm practice with “Private — no score” is always free.", fr: "Stressé ? Le pratique sans stress « privé — sans note » est toujours gratuit." })}
           </p>
         )}
       </motion.section>

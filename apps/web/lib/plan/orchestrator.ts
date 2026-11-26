@@ -1,6 +1,6 @@
 /**
  * PRD A1 Orchestrator — rules decide, the LLM only writes the one-line framing (templated here).
- * Order: an in-progress mission → today’s first open mission → due Error Genome reviews → weakest-skill drill.
+ * Order: an in-progress mission → today’s first open mission → due Repeat mistakes reviews → weakest-skill drill.
  */
 import type { Mission, Skill } from "@/lib/types";
 import type { Bi } from "@/lib/i18n";
@@ -39,12 +39,12 @@ export function hrefFor(m: Pick<Mission, "type" | "payload" | "id">) {
 
 export const MISSION_LABEL: Record<string, Bi> = {
   examiner_session: { en: "Examiner session", fr: "Séance avec l’examinateur" },
-  xray: { en: "Writing X-Ray", fr: "Radiographie écrite" },
-  armour_drill: { en: "Argument Armour", fr: "Armure d’arguments" },
-  genome_review: { en: "Genome review", fr: "Révision du génome" },
+  xray: { en: "Writing feedback", fr: "Radiographie écrite" },
+  armour_drill: { en: "Opinion practice", fr: "Défendre une opinion" },
+  genome_review: { en: "Review your mistakes", fr: "Revoir vos erreurs" },
   listening_set: { en: "Listening set", fr: "Série d’écoute" },
   reading_set: { en: "Reading set", fr: "Série de lecture" },
-  mock: { en: "Boss Mock", fr: "Examen blanc" },
+  mock: { en: "Practice exam", fr: "Examen blanc" },
   draw_challenge: { en: "Draw-day challenge", fr: "Défi du jour de tirage" },
   shadowing: { en: "Shadowing", fr: "Répétition" },
   story_episode: { en: "Canada Life episode", fr: "Épisode Canada Life" },

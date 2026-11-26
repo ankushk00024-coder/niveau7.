@@ -9,7 +9,7 @@ import { Transcript } from "@/components/mcq/Transcript";
 import type { StoryListening as SL } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
-/** A Canada Ear clip inside an episode: listen (replay allowed), answer, then see the transcript. */
+/** A Listening practice clip inside an episode: listen (replay allowed), answer, then see the transcript. */
 export function StoryListening({ task, onDone }: { task: SL; onDone: (score: number) => void }) {
   const { t } = useI18n();
   const [plays, setPlays] = useState(0);

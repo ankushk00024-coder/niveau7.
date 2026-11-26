@@ -73,12 +73,12 @@ function Listen() {
               <Headphones size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              Canada Ear. <span className="font-display font-normal italic text-aqua">{t({ en: "Every accent you’ll meet.", fr: "Tous les accents que vous rencontrerez." })}</span>
+              Listening practice. <span className="font-display font-normal italic text-aqua">{t({ en: "Every accent you’ll meet.", fr: "Tous les accents que vous rencontrerez." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">
               {t({
-                en: "Climb the accent ladder from Québec to Acadie to West Africa, then a mix. Each set adapts to your level after every answer.",
-                fr: "Montez l’échelle des accents : Québec, Acadie, Afrique de l’Ouest, puis un mélange. Chaque série s’adapte à votre niveau après chaque réponse.",
+                en: "Québec, Acadie, West Africa, then a mix. Each set adapts to your level.",
+                fr: "Québec, Acadie, Afrique de l’Ouest, puis un mélange. Chaque série s’adapte à votre niveau.",
               })}
             </p>
           </div>

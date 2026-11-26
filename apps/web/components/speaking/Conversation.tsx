@@ -226,7 +226,7 @@ export function Conversation({
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{blueprint.name}</span>
           {session.mode === "confidence" ? (
-            <span className="rounded-full bg-mint/20 px-3 py-1 text-[11px] font-semibold text-mint">{t({ en: "Confidence Mode", fr: "Mode confiance" })}</span>
+            <span className="rounded-full bg-mint/20 px-3 py-1 text-[11px] font-semibold text-mint">{t({ en: "Calm practice", fr: "Pratique sans stress" })}</span>
           ) : (
             <span className="flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1" title={`Pressure ${session.pressure_level}/5`}>
               {[1, 2, 3, 4, 5].map((p) => (

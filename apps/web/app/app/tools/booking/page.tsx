@@ -120,7 +120,7 @@ export default function BookingPage() {
               {adv.status === "conflict" && needH == null && <div className="mt-0.5">{t({ en: "Consider a later deadline, or sit once as a benchmark.", fr: "Envisagez une échéance plus tardive, ou passez-le une fois comme repère." })}</div>}
               {adv.status === "unknown" && (
                 <Link href="/app/diagnostic" className="mt-1 inline-block font-semibold underline-offset-4 hover:underline">
-                  {t({ en: "Finish the Gap Radar", fr: "Terminer le Radar d’écart" })}
+                  {t({ en: "Finish the level test", fr: "Terminer le test de niveau" })}
                 </Link>
               )}
             </div>

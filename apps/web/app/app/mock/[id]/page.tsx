@@ -88,7 +88,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
       <div className="rounded-[24px] bg-white p-10 text-center text-navy">
         {t({ en: "This mock doesn’t exist.", fr: "Cet examen blanc n’existe pas." })}{" "}
         <Link href="/app/mock" className="text-teal hover:underline">
-          Boss Mocks
+          Practice exams
         </Link>
       </div>
     );
@@ -100,7 +100,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
   return (
     <div className="space-y-5">
       <Link href="/app/mock" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> Boss Mocks
+        <ArrowLeft size={15} /> Practice exams
       </Link>
 
       {/* stepper */}

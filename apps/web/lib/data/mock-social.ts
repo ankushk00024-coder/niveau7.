@@ -178,7 +178,7 @@ const REPLIES = [
   "Courage, on avance tous à notre rythme.",
   "J'ai fait 20 minutes d'écoute aujourd'hui, l'accent acadien c'est pas facile 😅",
   "Same here! Writing connectors are my weak spot.",
-  "Super ! Tu as essayé le Ghost Run ? C'est motivant de battre son ancien score.",
+  "Super ! Tu as essayé le Beat your score ? C'est motivant de battre son ancien score.",
 ];
 function materializeReplies() {
   const pending = read<{ due: number; squad_id: string; member_id: string; text: string }[]>(K.pendingReplies) ?? [];

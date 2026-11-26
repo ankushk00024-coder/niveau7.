@@ -45,8 +45,8 @@ export function planCompletion(missions: { for_date: string; status: string }[],
 export type Currency = "CAD" | "INR";
 /** Placeholder prices until the store / Stripe products exist (INR set for purchasing power, not FX). */
 export const REGIONAL_PRICES: Record<ProductId, Record<Currency, number>> = {
-  sprint_monthly: { CAD: 2900, INR: 79900 },
-  exam_pack_12w: { CAD: 11900, INR: 299900 },
+  sprint_monthly: { CAD: 2900, INR: 250000 }, // ₹2,500 a month (team decision, 25 Nov 2026)
+  exam_pack_12w: { CAD: 11900, INR: 649900 }, // ₹6,499 — less than 3 months of monthly
 };
 export const REVIEW_PRICE_INR_FACTOR = 25; // CAD cents → INR paise display factor for human reviews (placeholder)
 

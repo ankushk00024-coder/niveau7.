@@ -60,7 +60,7 @@ export default function ThemeRadarPage() {
             <Radar size={26} />
           </div>
           <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
-            Theme Radar. <span className="font-display font-normal italic text-aqua">{t({ en: "Help the next person prepare.", fr: "Aidez la prochaine personne à se préparer." })}</span>
+            Exam topics. <span className="font-display font-normal italic text-aqua">{t({ en: "Help the next person prepare.", fr: "Aidez la prochaine personne à se préparer." })}</span>
           </h1>
           <p className="mt-3 text-[15px] text-white/65">{t({ en: "Just took the exam? Tell us the topic area and task type — never the questions themselves. Reports shape the practice topics we write next.", fr: "Vous venez de passer l’examen ? Indiquez le domaine et le type de tâche — jamais les questions elles-mêmes. Vos réponses orientent les sujets d’entraînement." })}</p>
         </div>
@@ -76,7 +76,7 @@ export default function ThemeRadarPage() {
               <h2 className="mt-4 text-xl font-semibold text-navy">{done.status === "accepted" ? t({ en: "Thank you — that helps.", fr: "Merci — ça aide." }) : t({ en: "We kept the theme, not the note.", fr: "Nous avons gardé le thème, pas la note." })}</h2>
               <p className="mx-auto mt-2 max-w-sm text-[14px] text-slate-ink">
                 {done.status === "accepted"
-                  ? t({ en: "Your report joins this week’s Theme Radar.", fr: "Votre signalement rejoint le radar de la semaine." })
+                  ? t({ en: "Your report joins this week’s Exam topics.", fr: "Votre signalement rejoint le radar de la semaine." })
                   : t({ en: "Your note looked like it quoted the exam, which exam rules don’t allow — so the whole report was set aside. You can send it again without the note.", fr: "Votre note semblait citer l’examen, ce que les règles interdisent — le signalement a été mis de côté. Vous pouvez le renvoyer sans la note." })}
               </p>
               <button onClick={() => (setDone(null), setNote(""))} className="mt-5 inline-flex h-11 items-center rounded-2xl bg-navy px-5 text-[14px] font-semibold text-white">

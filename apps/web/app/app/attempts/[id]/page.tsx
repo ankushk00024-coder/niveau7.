@@ -43,7 +43,7 @@ export default function AttemptPage({ params }: { params: Promise<{ id: string }
   const pending = attempt.status === "queued" || attempt.status === "processing" || attempt.status === "draft";
   const speaking = attempt.skill === "speaking";
   const target = goal?.target_nclc?.[attempt.skill] ?? 7;
-  const back = speaking ? { href: "/app/speak", label: "Examiner Twin" } : { href: "/app/write", label: "Writing X-Ray" };
+  const back = speaking ? { href: "/app/speak", label: "AI examiner" } : { href: "/app/write", label: "Writing feedback" };
 
   return (
     <div>
@@ -69,8 +69,8 @@ export default function AttemptPage({ params }: { params: Promise<{ id: string }
                 <span className="flex items-center gap-2.5 text-[14.5px] font-medium text-navy">
                   <Radar size={18} className="text-amber-600" />
                   {speaking
-                    ? t({ en: "Gap Radar · speaking done — your Seven Meter has another bar.", fr: "Radar d’écart · oral terminé — votre jauge a une barre de plus." })
-                    : t({ en: "Gap Radar · writing done — your Seven Meter just lit up.", fr: "Radar d’écart · écrit terminé — votre jauge vient de s’allumer." })}
+                    ? t({ en: "Level test · speaking done — your Level meter has another bar.", fr: "Test de niveau · oral terminé — votre jauge a une barre de plus." })
+                    : t({ en: "Level test · writing done — your Level meter just lit up.", fr: "Test de niveau · écrit terminé — votre jauge vient de s’allumer." })}
                 </span>
                 <span className="text-[12.5px] text-slate-ink">{t({ en: "Listening and reading parts come next.", fr: "L’écoute et la lecture suivront." })}</span>
               </motion.div>

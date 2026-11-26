@@ -39,8 +39,8 @@ export function HowItWorks() {
   const h = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
   const steps = [
     { n: "01", title: { en: "Set your goal", fr: "Fixez votre objectif" }, body: { en: "Express Entry, Quebec, citizenship or career. Pick TEF, TCF — or let us help you choose.", fr: "Entrée express, Québec, citoyenneté ou carrière. Choisissez le TEF, le TCF — ou laissez-nous vous aider." }, min: "3 min" },
-    { n: "02", title: { en: "Find your gap", fr: "Trouvez votre écart" }, body: { en: "The Gap Radar estimates all four skills, each with a margin, and names your weakest link.", fr: "Le Radar d’écart estime les quatre compétences, chacune avec sa marge, et identifie votre maillon faible." }, min: "25 min" },
-    { n: "03", title: { en: "Train what matters", fr: "Entraînez l’essentiel" }, body: { en: "Daily missions sized to your hours. Speaking with the Examiner Twin, essays through the X-Ray.", fr: "Des missions quotidiennes adaptées à vos heures. L’oral avec l’Examinateur jumeau, l’écrit avec la Radiographie." }, min: "15–30 min/day" },
+    { n: "02", title: { en: "Find your gap", fr: "Trouvez votre écart" }, body: { en: "The Level test estimates all four skills, each with a margin, and names your weakest link.", fr: "Le Test de niveau estime les quatre compétences, chacune avec sa marge, et identifie votre maillon faible." }, min: "25 min" },
+    { n: "03", title: { en: "Train what matters", fr: "Entraînez l’essentiel" }, body: { en: "Daily missions sized to your hours. Speaking with the AI examiner, essays through the X-Ray.", fr: "Des missions quotidiennes adaptées à vos heures. L’oral avec l’Examinateur jumeau, l’écrit avec la Radiographie." }, min: "15–30 min/day" },
     { n: "04", title: { en: "Book when you’re ready", fr: "Réservez quand vous êtes prêt" }, body: { en: "Readiness above 80% means every skill is likely to clear seven. Then — and only then — we say book.", fr: "Au-dessus de 80 %, chaque compétence devrait dépasser sept. Alors — et seulement alors — nous disons de réserver." }, min: "≥ 80%" },
   ];
   return (
@@ -269,7 +269,7 @@ export function FinalCta() {
         </h2>
         <Reveal delay={0.2}>
           <p className="mx-auto mt-5 max-w-xl text-[17px] text-white/65">
-            {t({ en: "Start with the free Gap Radar. In 25 minutes you’ll know exactly where you stand — and what to do tonight.", fr: "Commencez par le Radar d’écart gratuit. En 25 minutes, vous saurez où vous en êtes — et quoi faire ce soir." })}
+            {t({ en: "Start with the free Level test. In 25 minutes you’ll know exactly where you stand — and what to do tonight.", fr: "Commencez par le test de niveau gratuit. En 25 minutes, vous saurez où vous en êtes — et quoi faire ce soir." })}
           </p>
         </Reveal>
         <Reveal delay={0.3} className="mt-10 flex justify-center">
@@ -297,7 +297,7 @@ export function Footer() {
             <p className="mt-4 max-w-xs text-[14px] leading-relaxed">{t({ en: "Your shortest path to seven — and an honest answer about when you’re ready.", fr: "Votre chemin le plus court vers le sept — et une réponse honnête sur le moment où vous êtes prêt." })}</p>
           </div>
           {[
-            { h: t({ en: "Product", fr: "Produit" }), l: [t({ en: "Gap Radar", fr: "Radar d’écart" }), "Examiner Twin", "Writing X-Ray", t({ en: "CRS calculator", fr: "Calculateur SCG" })] },
+            { h: t({ en: "Product", fr: "Produit" }), l: [t({ en: "Level test", fr: "Test de niveau" }), "AI examiner", "Writing feedback", t({ en: "CRS calculator", fr: "Calculateur SCG" })] },
             { h: t({ en: "Company", fr: "Entreprise" }), l: [t({ en: "Accuracy report", fr: "Rapport de précision" }), t({ en: "Results Wall", fr: "Mur des résultats" }), t({ en: "For consultants", fr: "Pour consultants" }), t({ en: "Contact", fr: "Contact" })] },
             { h: t({ en: "Legal", fr: "Légal" }), l: [t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }), t({ en: "Terms", fr: "Conditions" }), t({ en: "AI disclosure", fr: "Divulgation IA" }), t({ en: "Status", fr: "État du service" })] },
           ].map((c) => (
@@ -306,7 +306,7 @@ export function Footer() {
               <ul className="mt-4 space-y-2.5 text-[14px]">
                 {c.l.map((x) => (
                   <li key={x}>
-                    <a href={x === t({ en: "CRS calculator", fr: "Calculateur SCG" }) ? "/crs-calculator" : x === t({ en: "Gap Radar", fr: "Radar d’écart" }) ? "/sign-in?mode=signup" : x === t({ en: "Accuracy report", fr: "Rapport de précision" }) ? "/accuracy" : x === t({ en: "Results Wall", fr: "Mur des résultats" }) ? "/results" : x === t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }) ? "/privacy" : x === t({ en: "Terms", fr: "Conditions" }) ? "/terms" : x === t({ en: "AI disclosure", fr: "Divulgation IA" }) ? "/ai-disclosure" : x === t({ en: "Status", fr: "État du service" }) ? "/status" : x === t({ en: "For consultants", fr: "Pour consultants" }) ? "/b2b" : x === t({ en: "Contact", fr: "Contact" }) ? "/privacy#s8" : "/#method"} className="inline-flex items-center gap-1 transition hover:text-white">
+                    <a href={x === t({ en: "CRS calculator", fr: "Calculateur SCG" }) ? "/crs-calculator" : x === t({ en: "Level test", fr: "Test de niveau" }) ? "/sign-in?mode=signup" : x === t({ en: "Accuracy report", fr: "Rapport de précision" }) ? "/accuracy" : x === t({ en: "Results Wall", fr: "Mur des résultats" }) ? "/results" : x === t({ en: "Privacy (Law 25)", fr: "Confidentialité (Loi 25)" }) ? "/privacy" : x === t({ en: "Terms", fr: "Conditions" }) ? "/terms" : x === t({ en: "AI disclosure", fr: "Divulgation IA" }) ? "/ai-disclosure" : x === t({ en: "Status", fr: "État du service" }) ? "/status" : x === t({ en: "For consultants", fr: "Pour consultants" }) ? "/b2b" : x === t({ en: "Contact", fr: "Contact" }) ? "/privacy#s8" : "/#method"} className="inline-flex items-center gap-1 transition hover:text-white">
                       {x}
                     </a>
                   </li>

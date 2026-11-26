@@ -14,6 +14,8 @@ const SEED_RUBRICS = [...WRITING_RUBRICS, ...SPEAKING_RUBRICS];
 import { GOLD_SEED } from "@/lib/writing/gold-seed";
 import { scoreWriting } from "@/lib/writing/scorer";
 import { updateLevel } from "@/lib/ml/level";
+import { pAtTarget } from "@/lib/core/readiness";
+import { PLACEMENT_SD } from "@/lib/placement/check";
 import { GOLD_TARGET, writingGates } from "@/lib/ml/metrics";
 import { logEffort, recordScored, scoringAllowance } from "./mock-plan";
 import { linkMockAttempt } from "./mock-mcq";
@@ -199,7 +201,7 @@ function applySideEffects(a: StoredAttempt) {
   // mocks are full-length and timed → a lower measurement SD (PRD M6)
   const tau = Math.max(0.3, (result.ci_high - result.ci_low) / 2 / 1.28) * (a.context === "mock" ? 0.75 : 1);
   const now = new Date();
-  // Gap Radar: the diagnostic prior σ₀ = 1.0 is combined with this first measurement (keeps SD ≤ 0.8)
+  // Level test: the diagnostic prior σ₀ = 1.0 is combined with this first measurement (keeps SD ≤ 0.8)
   const start = !prev && a.context === "diagnostic" ? { mean: result.overall, sd: 1, updatedAt: now.toISOString() } : null;
   const next = updateLevel(prev ? { mean: prev.nclc_mean, sd: prev.nclc_sd, updatedAt: prev.updated_at } : start, result.overall, tau, now, target);
   lv[skill] = {
@@ -211,7 +213,7 @@ function applySideEffects(a: StoredAttempt) {
     updated_at: new Date().toISOString(),
   };
   write(K.levels, lv);
-  // M5: Error Genome (FSRS), BKT, level history, plan refresh
+  // M5: Repeat mistakes (FSRS), BKT, level history, plan refresh
   recordScored(a, result);
 }
 
@@ -290,6 +292,7 @@ export const writingMock: Pick<
   | "getAttempt"
   | "listAttempts"
   | "getLevelEstimates"
+  | "applyPlacement"
   | "updateItem"
   | "generateItems"
   | "listRubrics"
@@ -383,6 +386,18 @@ export const writingMock: Pick<
       .map((a) => advance(a))
       .filter((a) => !filter?.skill || a.skill === filter.skill)
       .map(({ applied: _a, ...pub }) => (pub.status === "scored" || pub.status === "uncertain" ? pub : { ...pub, result: null, speaking_result: null }));
+  },
+  async applyPlacement(nclc) {
+    // quick level check → a rough starting estimate for skills nothing has measured yet (wide SD)
+    const goal = read<Goal>(K.goal);
+    const lv = levels();
+    const now = new Date().toISOString();
+    for (const skill of ["listening", "reading", "writing", "speaking"] as Skill[]) {
+      if (lv[skill]) continue;
+      const target = goal?.target_nclc?.[skill] ?? 7;
+      lv[skill] = { skill, nclc_mean: nclc, nclc_sd: PLACEMENT_SD, p_at_target: Math.round(pAtTarget(nclc, PLACEMENT_SD, target) * 1000) / 1000, source: "placement", updated_at: now };
+    }
+    write(K.levels, lv);
   },
   async getLevelEstimates() {
     await wait(80);

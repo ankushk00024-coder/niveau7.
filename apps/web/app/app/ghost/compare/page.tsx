@@ -97,7 +97,7 @@ function Compare() {
       <div className="rounded-[24px] bg-white p-10 text-center text-navy">
         {t({ en: "We couldn’t find one of these runs.", fr: "Une de ces courses est introuvable." })}{" "}
         <Link href="/app/ghost" className="text-teal hover:underline">
-          Ghost Run
+          Beat your score
         </Link>
       </div>
     );
@@ -125,7 +125,7 @@ function Compare() {
   return (
     <div className="space-y-5">
       <Link href="/app/ghost" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> Ghost Run
+        <ArrowLeft size={15} /> Beat your score
       </Link>
       <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#9b8cff]/35 blur-3xl" aria-hidden />
@@ -136,7 +136,7 @@ function Compare() {
           </motion.div>
           <div>
             <h1 className="text-[2.1rem] font-semibold leading-tight tracking-[-0.03em]">
-              {wins > metrics.length / 2 ? t({ en: "You beat your ghost.", fr: "Vous avez battu votre fantôme." }) : wins > 0 ? t({ en: "Neck and neck.", fr: "Au coude à coude." }) : t({ en: "The ghost wins this one.", fr: "Le fantôme gagne cette fois." })}
+              {wins > metrics.length / 2 ? t({ en: "You beat your last score.", fr: "Vous avez battu votre score." }) : wins > 0 ? t({ en: "Neck and neck.", fr: "Au coude à coude." }) : t({ en: "Your last score wins this time.", fr: "Votre ancien score gagne cette fois." })}
             </h1>
             <p className="mt-1 text-[15px] text-white/65">{t({ en: `Better on ${wins} of ${metrics.length} metrics.`, fr: `Meilleur sur ${wins} indicateurs sur ${metrics.length}.` })}</p>
           </div>

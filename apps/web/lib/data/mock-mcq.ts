@@ -1,7 +1,7 @@
 /**
  * Mock of the M6 surface: MCQ item bank + QA (Content Studio for MCQ), Rasch IRT calibration,
- * adaptive sets (Canada Ear, Reading Speed Lab), the full Gap Radar status, Boss Mocks,
- * Readiness, Ghost Run candidates.
+ * adaptive sets (Listening practice, Reading practice), the full Level test status, Practice exams,
+ * Readiness, Beat your score candidates.
  * TODO(supabase): POST /mcq/sets · /mcq/answer · /mocks · /mocks/:id/finish · GET /readiness ·
  * /diagnostic/* · nightly `irt_refit` job.
  */
@@ -141,7 +141,7 @@ function finish(set: McqSet): McqSet {
   saveSet(done);
   if (result.total > 0) {
     applyLevel(set.skill, result.nclc, result.nclc_sd, set.context);
-    // BKT evidence (+ accent / speed / noise micro-skills for Canada Ear)
+    // BKT evidence (+ accent / speed / noise micro-skills for Listening practice)
     const obs: { micro: string; correct: boolean }[] = [];
     for (const r of responses) {
       const it = items.get(r.item_id)!;
@@ -158,7 +158,7 @@ function finish(set: McqSet): McqSet {
   return done;
 }
 
-// ── Boss Mocks ──
+// ── Practice exams ──
 const MOCK_SPEC = {
   TEF_CANADA: { writing: "TEF_EE_B", speaking: "TEF_EO_B", writingSec: 35 * 60, speakingSec: 10 * 60 },
   TCF_CANADA: { writing: "TCF_EE_T3", speaking: "TCF_EO_T3", writingSec: 30 * 60, speakingSec: 4 * 60 + 30 },
@@ -434,7 +434,7 @@ export const mcqMock: Pick<
   },
   async getListeningLadder() {
     await wait(60);
-    // the ladder tracks Canada Ear practice (diagnostic and mock sections mix accents)
+    // the ladder tracks Listening practice practice (diagnostic and mock sections mix accents)
     const mine = sets().filter((s) => s.skill === "listening" && s.user_id === me()?.userId && s.context !== "diagnostic" && s.context !== "mock");
     const rungs: (ListenAccent | "mix")[] = ["qc", "acadian", "west_africa", "mix"];
     let unlocked = true;

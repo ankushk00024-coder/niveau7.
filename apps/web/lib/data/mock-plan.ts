@@ -1,6 +1,6 @@
 /**
  * Mock of the M5 surface: plans & missions (Planner A5 + plan_refresh), Orchestrator state, effort
- * ledger + Mastery Streak, Error Genome (FSRS), BKT skill states, level history, Argument Armour and
+ * ledger + Streak, Repeat mistakes (FSRS), BKT skill states, level history, Opinion practice and
  * billing / entitlements (RevenueCat + Stripe → `entitlements`, simulated).
  * TODO(supabase): /api/v1/plan/*, /genome/*, /streak/*, /entitlements + webhooks.
  */
@@ -111,10 +111,10 @@ function weekIndex(iso: string) {
   return Math.floor((Date.now() - new Date(iso).getTime()) / (7 * 864e5));
 }
 
-/** Called once per scored attempt (worker side effects): BKT, Error Genome, level history, re-plan. */
+/** Called once per scored attempt (worker side effects): BKT, Repeat mistakes, level history, re-plan. */
 export function recordScored(a: Attempt, result: Pick<WritingResult, "criteria" | "errors" | "overall">) {
   const now = new Date().toISOString();
-  // Error Genome: counts, weekly trend, FSRS card per error type
+  // Repeat mistakes: counts, weekly trend, FSRS card per error type
   const g = genome();
   for (const e of result.errors) {
     const prev = g[e.type];
@@ -154,7 +154,7 @@ export function recordScored(a: Attempt, result: Pick<WritingResult, "criteria" 
   refresh();
 }
 
-/** Effort minutes feed the Mastery Streak; a mission id marks that mission done. */
+/** Effort minutes feed the Streak; a mission id marks that mission done. */
 export function logEffort(skill: Skill | null, minutes: number, missionId?: string | null) {
   const day = todayIso();
   const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
@@ -187,7 +187,7 @@ function lastMockDate(): string | null {
   const d = mocks.map((m) => (m.finished_at ?? m.started_at).slice(0, 10)).sort().pop();
   return d ?? null;
 }
-/** Current Canada Ear rung: the first accent with < 70% correct over its last answers (qc → acadian → west_africa → mix). */
+/** Current Listening practice rung: the first accent with < 70% correct over its last answers (qc → acadian → west_africa → mix). */
 export function listenRung(): string {
   const sets = (read<{ skill: string; accent: string | null; context: string; responses: { correct: boolean }[] }[]>("n7.mock.mcqSets") ?? []).filter((x) => x.context !== "diagnostic" && x.context !== "mock");
   for (const a of ["qc", "acadian", "west_africa"]) {
@@ -257,6 +257,7 @@ export { refresh as refreshPlanNow };
 export const planMock: Pick<
   DataSource,
   | "getPlan"
+  | "getWeekProgress"
   | "refreshPlan"
   | "updateMission"
   | "setActiveMission"
@@ -312,6 +313,16 @@ export const planMock: Pick<
   },
   async getActiveMission() {
     return read<string>(K.active);
+  },
+  async getWeekProgress() {
+    // Monday-based week (the weekly reset runs on Mondays)
+    const today = todayIso();
+    const [y, m, d] = today.split("-").map(Number);
+    const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+    const start = new Date(Date.UTC(y, m - 1, d - dow)).toISOString().slice(0, 10);
+    const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
+    const minutes = Object.values(ledger).filter((e) => e.day >= start && e.day <= today).reduce((a, e) => a + e.effort_minutes, 0);
+    return { week_start: start, minutes, goal_minutes: Math.round((goal()?.hours_per_week ?? 5) * 60) };
   },
   async getStreak() {
     await wait(100);

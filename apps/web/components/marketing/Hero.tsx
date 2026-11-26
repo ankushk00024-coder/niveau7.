@@ -113,7 +113,7 @@ export function Hero() {
           </motion.div>
         </motion.div>
 
-        {/* Floating Seven Meter card */}
+        {/* Floating Level meter card */}
         <motion.div style={{ y: cardY, rotate: cardRotate }} className="relative">
           <motion.div
             initial={{ opacity: 0, y: 60, rotateX: 18 }}
@@ -124,7 +124,7 @@ export function Hero() {
           >
             <div className="mb-6 flex items-start justify-between gap-4">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">Seven Meter</div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">Level meter</div>
                 <div className="mt-1 text-lg font-semibold">
                   {t({ en: "Week", fr: "Semaine" })}{" "}
                   <motion.span key={j.week} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="inline-block tabular-nums">
@@ -158,7 +158,7 @@ export function Hero() {
             className="glass absolute -top-20 right-6 hidden max-w-[250px] animate-float rounded-2xl px-4 py-3 text-[12.5px] shadow-2xl sm:block lg:-right-8"
           >
             <div className="mb-1 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-aqua">
-              <Mic size={12} /> Examiner Twin
+              <Mic size={12} /> AI examiner
             </div>
             <span className="text-white/85">«&nbsp;D’accord, mais pourquoi ce serait mieux pour la ville&nbsp;?&nbsp;»</span>
           </motion.div>

@@ -38,7 +38,7 @@ export function lintTone(text: string): string[] {
 type Tpl = (c: NudgeContext) => Bi;
 export const TEMPLATES: Record<NudgeArm, Tpl[]> = {
   progress: [
-    (c) => ({ en: `${c.name}, every session moves your Seven Meter. ${c.minutes} minutes today?`, fr: `${c.name}, chaque séance fait bouger votre Seven Meter. ${c.minutes} minutes aujourd’hui ?` }),
+    (c) => ({ en: `${c.name}, every session moves your Level meter. ${c.minutes} minutes today?`, fr: `${c.name}, chaque séance fait bouger votre Jauge de niveau. ${c.minutes} minutes aujourd’hui ?` }),
     (c) => ({ en: `You’re building something real, ${c.name}. A short ${c.minutes}-minute mission is ready.`, fr: `Vous construisez quelque chose de solide, ${c.name}. Une mission de ${c.minutes} minutes vous attend.` }),
   ],
   weakest_link: [
@@ -48,7 +48,7 @@ export const TEMPLATES: Record<NudgeArm, Tpl[]> = {
     (c) => (c.streak > 0 ? { en: `${c.streak} qualified days so far. Today’s ${c.minutes} minutes keep the rhythm going.`, fr: `${c.streak} jours validés. Les ${c.minutes} minutes d’aujourd’hui gardent le rythme.` } : { en: `A fresh streak starts with one session. ${c.minutes} minutes is plenty.`, fr: `Une nouvelle série commence par une séance. ${c.minutes} minutes suffisent.` }),
   ],
   tiny_step: [
-    () => ({ en: `Short on time? A 3-minute Genome review still counts as practice.`, fr: `Peu de temps ? Une révision du génome de 3 minutes compte quand même.` }),
+    () => ({ en: `Short on time? A 3-minute mistake review still counts.`, fr: `Peu de temps ? Revoir vos erreurs 3 minutes compte quand même.` }),
     () => ({ en: `Two minutes, one sentence, out loud. Small steps add up.`, fr: `Deux minutes, une phrase, à voix haute. Les petits pas s’additionnent.` }),
   ],
   social: [

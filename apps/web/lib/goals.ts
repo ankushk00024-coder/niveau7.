@@ -4,6 +4,8 @@ import type { ExamType, GoalType, Skill } from "@/lib/types";
 /** Target levels prefilled by goal (PRD M2: "target levels prefilled by goal"). */
 export const DEFAULT_TARGETS: Record<GoalType, Record<Skill, number>> = {
   EXPRESS_ENTRY: { listening: 7, reading: 7, writing: 7, speaking: 7 },
+  // Francophone Mobility work permits ask for NCLC 5 in speaking and listening
+  WORK_PERMIT: { listening: 5, reading: 5, writing: 5, speaking: 5 },
   QUEBEC_PEQ: { listening: 7, reading: 5, writing: 5, speaking: 7 },
   QUEBEC_PSTQ: { listening: 7, reading: 5, writing: 5, speaking: 7 },
   CITIZENSHIP: { listening: 4, reading: 4, writing: 4, speaking: 4 },
@@ -14,6 +16,7 @@ export const DEFAULT_TARGETS: Record<GoalType, Record<Skill, number>> = {
 
 export const GOAL_LABEL: Record<GoalType, Bi> = {
   EXPRESS_ENTRY: { en: "Express Entry", fr: "Entrée express" },
+  WORK_PERMIT: { en: "Work permit extension", fr: "Prolonger mon permis de travail" },
   QUEBEC_PEQ: { en: "Quebec — PEQ", fr: "Québec — PEQ" },
   QUEBEC_PSTQ: { en: "Quebec — PSTQ", fr: "Québec — PSTQ" },
   CITIZENSHIP: { en: "Citizenship", fr: "Citoyenneté" },
@@ -80,4 +83,21 @@ export function weeksUntil(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   const ms = Date.UTC(y, m - 1, d) - Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   return Math.round(ms / (7 * 864e5));
+}
+
+/** Exams are booked by month: the goal stores the 1st of that month (YYYY-MM-01). */
+export function examMonthIso(year: number, month: number) {
+  return `${year}-${String(month).padStart(2, "0")}-01`;
+}
+
+/** The next 24 months, starting with the current one, as YYYY-MM-01. */
+export function monthOptions(now = new Date()) {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  return Array.from({ length: 24 }, (_, i) => examMonthIso(y + Math.floor((m + i) / 12), ((m + i) % 12) + 1));
+}
+
+/** "May 2027" / "mai 2027" */
+export function formatMonth(iso: string, locale: "en" | "fr", short = false) {
+  return formatDate(iso.slice(0, 7) + "-01", locale, { year: "numeric", month: short ? "short" : "long" });
 }

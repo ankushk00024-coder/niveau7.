@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Award,
   Briefcase,
-  CalendarDays,
   Check,
   Compass,
   FlaskConical,
@@ -19,6 +18,7 @@ import {
   Mic,
   Plane,
   Sparkles,
+  BadgeCheck,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { Aurora } from "@/components/fx/Aurora";
@@ -27,7 +27,8 @@ import { ChoiceCard, Chip, Field, Segmented, Stepper, Switch, inputCls } from "@
 import { CrsPanel, DEFAULT_CRS_FORM, computeCrs, parseCrs, type CrsForm } from "@/components/strategist/CrsPanel";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
-import { ANCHOR_CHIPS, DEFAULT_TARGETS, EXAM_LABEL, GOAL_LABEL, L1_OPTIONS, SKILL_LABEL, examOptionsFor, formatDate, todayIso, weeksUntil } from "@/lib/goals";
+import { ANCHOR_CHIPS, DEFAULT_TARGETS, EXAM_LABEL, GOAL_LABEL, L1_OPTIONS, SKILL_LABEL, examOptionsFor, formatDate, formatMonth, monthOptions, weeksUntil } from "@/lib/goals";
+import { EMPTY_CHECK, LevelCheck, type LevelCheckState } from "@/components/onboarding/LevelCheck";
 import { useI18n, type Bi } from "@/lib/i18n";
 import { SKILLS } from "@/lib/core/nclc";
 import type { ExamType, Goal, GoalType, Skill } from "@/lib/types";
@@ -46,9 +47,15 @@ type Draft = {
   consentVoice: boolean;
   consentResearch: boolean;
   crs: CrsForm;
+  level: LevelCheckState;
 };
 
-type StepId = "welcome" | "goal" | "exam" | "targets" | "date" | "hours" | "anchor" | "language" | "consent" | "crs";
+type StepId = "welcome" | "goal" | "exam" | "targets" | "date" | "hours" | "anchor" | "language" | "consent" | "level" | "crs";
+/** exams are booked by month — normalise any older full date to the 1st of its month */
+const toMonth = (iso: string | null | undefined) => (iso ? iso.slice(0, 7) + "-01" : "");
+const thisMonth = () => monthOptions()[0];
+/** placement NCLC → the closest "French today" chip on the CRS step */
+const crsChip = (n: number) => (n < 5 ? 4 : Math.min(9, Math.floor(n)));
 const DRAFT_KEY = "n7.onboarding.draft";
 
 export default function OnboardingPage() {
@@ -70,6 +77,7 @@ export default function OnboardingPage() {
     consentVoice: false,
     consentResearch: false,
     crs: DEFAULT_CRS_FORM,
+    level: EMPTY_CHECK,
   }));
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
@@ -92,7 +100,7 @@ export default function OnboardingPage() {
         const raw = localStorage.getItem(DRAFT_KEY);
         if (raw) saved = JSON.parse(raw) as Draft;
       } catch {}
-      if (saved) setD(saved);
+      if (saved) setD({ ...saved, examDate: toMonth(saved.examDate), level: saved.level ?? EMPTY_CHECK });
       else
         setD((x) => ({
           ...x,
@@ -105,7 +113,7 @@ export default function OnboardingPage() {
                 goal: g.goal,
                 exam: g.exam ?? "HELP",
                 targets: g.target_nclc,
-                examDate: g.exam_date ?? "",
+                examDate: toMonth(g.exam_date),
                 notBooked: !g.exam_date,
                 hours: g.hours_per_week,
                 anchor: g.practice_anchor ?? "",
@@ -132,7 +140,7 @@ export default function OnboardingPage() {
   }, [d, existing, done]);
 
   const steps = useMemo<StepId[]>(() => {
-    const base: StepId[] = ["welcome", "goal", "exam", "targets", "date", "hours", "anchor", "language", "consent"];
+    const base: StepId[] = ["welcome", "goal", "exam", "targets", "date", "hours", "anchor", "language", "consent", "level"];
     return d.goal === "EXPRESS_ENTRY" ? [...base, "crs"] : base;
   }, [d.goal]);
   const step = steps[Math.min(i, steps.length - 1)];
@@ -149,8 +157,10 @@ export default function OnboardingPage() {
   }, [step]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+  // switching goal resets exam + targets to sensible defaults for that goal
+  const pickGoal = (g: GoalType) => setD((x) => ({ ...x, goal: g, targets: DEFAULT_TARGETS[g], exam: x.goal === g ? x.exam : null }));
 
-  const dateInvalid = !d.notBooked && d.examDate !== "" && d.examDate < todayIso();
+  const dateInvalid = !d.notBooked && d.examDate !== "" && d.examDate < thisMonth();
   const canNext: Record<StepId, boolean> = {
     welcome: true,
     goal: !!d.goal,
@@ -161,12 +171,14 @@ export default function OnboardingPage() {
     anchor: d.anchor.trim().length > 0,
     language: true,
     consent: true,
+    level: !!d.level.result || d.level.skipped,
     crs: d.crs.currentCrs.trim() === "" || parseCrs(d.crs.currentCrs) != null,
   };
   const isLast = i === steps.length - 1;
 
   function go(delta: number) {
     setError(null);
+    if (delta > 0 && step === "level" && d.level.result && d.crs.french == null) set("crs", { ...d.crs, french: crsChip(d.level.result.nclc) });
     setDir(delta);
     setI((x) => Math.min(steps.length - 1, Math.max(0, x + delta)));
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -178,6 +190,7 @@ export default function OnboardingPage() {
     setError(null);
     try {
       const isEE = d.goal === "EXPRESS_ENTRY";
+      const placed = d.level.result?.nclc ?? null;
       const input = {
         goal: d.goal,
         exam: d.exam === "HELP" ? null : d.exam,
@@ -190,10 +203,11 @@ export default function OnboardingPage() {
         has_english_test: isEE ? d.crs.hasEnglishTest : null,
         english_clb_min: isEE && d.crs.hasEnglishTest ? d.crs.englishClbMin : null,
         has_spouse: isEE ? d.crs.hasSpouse : null,
-        french_estimate: isEE ? d.crs.french : null,
+        french_estimate: isEE && d.crs.french != null ? d.crs.french : placed,
       };
       if (existing) await data.updateGoal(existing.id, input);
       else await data.createGoal(input);
+      if (placed != null) await data.applyPlacement(placed);
       const p = await data.updateMe({ l1: d.l1 || null, ui_locale: d.uiLocale, consent_voice: d.consentVoice, consent_research: d.consentResearch });
       setProfile(p);
       setLocale(d.uiLocale);
@@ -201,7 +215,7 @@ export default function OnboardingPage() {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
       setDone(true);
-      setTimeout(() => router.push("/app"), 1800);
+      setTimeout(() => router.push("/app"), 3200);
     } catch {
       setError(t({ en: "We couldn’t save that. Your answers are kept — try again in a moment.", fr: "Impossible d’enregistrer. Vos réponses sont conservées — réessayez dans un instant." }));
     } finally {
@@ -273,16 +287,13 @@ export default function OnboardingPage() {
                     {t({ en: "Bienvenue,", fr: "Bienvenue," })} <span className="font-display font-normal italic text-gold">{profile.display_name?.split(" ")[0]}</span>.
                   </h1>
                   <p className="mt-4 max-w-md text-[16px] leading-relaxed text-white/70">
-                    {t({
-                      en: "Three minutes of questions, then we’ll show you exactly what reaching your level is worth — and the shortest way there.",
-                      fr: "Trois minutes de questions, puis nous vous montrerons ce que vaut votre niveau cible — et le chemin le plus court pour l’atteindre.",
-                    })}
+                    {t({ en: "A few quick questions. Then you’ll know:", fr: "Quelques questions rapides. Ensuite, vous saurez :" })}
                   </p>
-                  <div className="mt-8 grid gap-2.5 text-[14px] text-white/75">
+                  <div className="mt-6 grid gap-2.5 text-[15px] font-medium text-white/85">
                     {[
-                      { en: "Your goal and exam", fr: "Votre objectif et votre examen" },
-                      { en: "Your date and weekly time", fr: "Votre date et votre temps par semaine" },
-                      { en: "When and where you’ll practise", fr: "Quand et où vous pratiquerez" },
+                      { en: "Your French level today", fr: "Votre niveau de français" },
+                      { en: "When to book your exam", fr: "Quand réserver votre examen" },
+                      { en: "Your shortest way to Canadian PR", fr: "Le chemin le plus court vers la RP" },
                     ].map((x, k) => (
                       <motion.div key={k} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + k * 0.1 }} className="flex items-center gap-3">
                         <span className="grid h-6 w-6 place-items-center rounded-full bg-white/10 font-mono text-[11px]">{k + 1}</span>
@@ -295,38 +306,36 @@ export default function OnboardingPage() {
             )}
 
             {step === "goal" && (
-              <StepFrame eyebrow={t({ en: "Your goal", fr: "Votre objectif" })} title={t({ en: "What’s the French for?", fr: "Le français, c’est pour quoi ?" })}>
+              <StepFrame eyebrow={t({ en: "Your goal", fr: "Votre objectif" })} title={t({ en: "Why French?", fr: "Pourquoi le français ?" })}>
                 <div className="grid gap-3">
                   {(
                     [
-                      ["EXPRESS_ENTRY", <Plane key="i" size={20} />, { en: "Permanent residence through the federal system", fr: "Résidence permanente par le système fédéral" }, "maple"],
-                      ["QUEBEC_PEQ", <Landmark key="i" size={20} />, { en: "Quebec Experience Program", fr: "Programme de l’expérience québécoise" }, "teal"],
-                      ["QUEBEC_PSTQ", <Landmark key="i" size={20} />, { en: "Quebec skilled worker selection", fr: "Programme de sélection des travailleurs qualifiés" }, "teal"],
-                      ["CITIZENSHIP", <Flag key="i" size={20} />, { en: "Show language ability for citizenship", fr: "Prouver vos compétences linguistiques" }, "gold"],
-                      ["SLE", <Award key="i" size={20} />, { en: "Second Language Evaluation for federal jobs", fr: "Évaluation de langue seconde, postes fédéraux" }, "mint"],
-                      ["CAREER", <Briefcase key="i" size={20} />, { en: "Bilingual roles and promotions", fr: "Postes et promotions bilingues" }, "mint"],
+                      ["EXPRESS_ENTRY", <Plane key="i" size={20} />, { en: "Canadian PR · most popular", fr: "RP canadienne · le plus courant" }, "maple"],
+                      ["WORK_PERMIT", <Briefcase key="i" size={20} />, { en: "Stay and work in Canada", fr: "Rester et travailler au Canada" }, "teal"],
+                      ["CITIZENSHIP", <Flag key="i" size={20} />, { en: "Language proof for citizenship", fr: "Preuve de langue pour la citoyenneté" }, "gold"],
                     ] as [GoalType, React.ReactNode, Bi, "maple" | "teal" | "gold" | "mint"][]
                   ).map(([g, icon, sub, accent], k) => (
                     <motion.div key={g} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.04 }}>
-                      <ChoiceCard
-                        selected={d.goal === g}
-                        onClick={() => {
-                          // switching goal resets exam + targets to sensible defaults for that goal
-                          setD((x) => ({ ...x, goal: g, targets: DEFAULT_TARGETS[g], exam: x.goal === g ? x.exam : null }));
-                        }}
-                        title={t(GOAL_LABEL[g])}
-                        sub={t(sub)}
-                        icon={icon}
-                        accent={accent}
-                      />
+                      <ChoiceCard selected={d.goal === g} onClick={() => pickGoal(g)} title={t(GOAL_LABEL[g])} sub={t(sub)} icon={icon} accent={accent} />
                     </motion.div>
                   ))}
+                </div>
+                <div className="mt-5">
+                  <div className="mb-2 text-[12.5px] font-medium text-slate-ink">{t({ en: "Something else", fr: "Autre chose" })}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {(["QUEBEC_PEQ", "QUEBEC_PSTQ", "SLE", "CAREER"] as GoalType[]).map((g) => (
+                      <Chip key={g} selected={d.goal === g} onClick={() => pickGoal(g)}>
+                        {g.startsWith("QUEBEC") ? <Landmark size={13} className="mr-1 inline" aria-hidden /> : g === "SLE" ? <Award size={13} className="mr-1 inline" aria-hidden /> : null}
+                        {t(GOAL_LABEL[g])}
+                      </Chip>
+                    ))}
+                  </div>
                 </div>
               </StepFrame>
             )}
 
             {step === "exam" && d.goal && (
-              <StepFrame eyebrow={t({ en: "Your exam", fr: "Votre examen" })} title={t({ en: "Which test are you taking?", fr: "Quel test passez-vous ?" })} sub={t({ en: "Both TEF Canada and TCF Canada are accepted by IRCC.", fr: "Le TEF Canada et le TCF Canada sont tous deux acceptés par IRCC." })}>
+              <StepFrame eyebrow={t({ en: "Your exam", fr: "Votre examen" })} title={t({ en: "Which test are you taking?", fr: "Quel test passez-vous ?" })} sub={t({ en: "Both are accepted by IRCC.", fr: "Les deux sont acceptés par IRCC." })}>
                 <div className="grid gap-3">
                   {examOptionsFor(d.goal).map((e, k) => (
                     <motion.div key={e} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.05 }}>
@@ -336,9 +345,9 @@ export default function OnboardingPage() {
                         title={EXAM_LABEL[e]}
                         sub={
                           e === "TEF_CANADA"
-                            ? t({ en: "Speaking: get information (A) and persuade (B). 20-day retake gap.", fr: "Oral : s’informer (A) et convaincre (B). Reprise après 20 jours." })
+                            ? t({ en: "Most popular · retake after 20 days", fr: "Le plus courant · reprise après 20 jours" })
                             : e === "TCF_CANADA"
-                              ? t({ en: "Speaking: interview, interaction, opinion. 30-day retake gap.", fr: "Oral : entretien, interaction, opinion. Reprise après 30 jours." })
+                              ? t({ en: "Retake after 30 days", fr: "Reprise après 30 jours" })
                               : t({ en: "Quebec immigration version.", fr: "Version pour l’immigration au Québec." })
                         }
                         icon={<span className="font-mono text-[12px] font-bold">{EXAM_LABEL[e].split(" ")[0]}</span>}
@@ -350,7 +359,7 @@ export default function OnboardingPage() {
                     selected={d.exam === "HELP"}
                     onClick={() => set("exam", "HELP")}
                     title={t({ en: "Help me choose", fr: "Aidez-moi à choisir" })}
-                    sub={t({ en: "We’ll recommend one after a short taste of both formats.", fr: "Nous vous en recommanderons un après un court essai des deux formats." })}
+                    sub={t({ en: "We’ll suggest one later.", fr: "Nous vous en suggérerons un plus tard." })}
                     icon={<Compass size={20} />}
                     accent="gold"
                   />
@@ -362,7 +371,7 @@ export default function OnboardingPage() {
               <StepFrame
                 eyebrow={t({ en: "Your target", fr: "Votre cible" })}
                 title={t({ en: "The level you need", fr: "Le niveau dont vous avez besoin" })}
-                sub={t({ en: `Prefilled for ${GOAL_LABEL[d.goal].en}. Adjust if your program asks for something different.`, fr: `Prérempli pour ${GOAL_LABEL[d.goal].fr}. Ajustez si votre programme exige autre chose.` })}
+                sub={t({ en: `Set for ${GOAL_LABEL[d.goal].en}. Change it if you need to.`, fr: `Réglé pour ${GOAL_LABEL[d.goal].fr}. Modifiable au besoin.` })}
               >
                 <div className="space-y-3">
                   {SKILLS.map((s, k) => (
@@ -376,7 +385,7 @@ export default function OnboardingPage() {
                   ))}
                   {d.goal === "EXPRESS_ENTRY" && SKILLS.some((s) => d.targets[s] < 7) && (
                     <p className="rounded-xl bg-gold/15 px-4 py-3 text-[13px] text-navy">
-                      {t({ en: "Heads up: Express Entry’s French bonus needs NCLC 7 in all four skills.", fr: "À noter : le bonus francophone d’Entrée express exige le NCLC 7 dans les quatre compétences." })}
+                      {t({ en: "The French bonus needs NCLC 7 in all four skills.", fr: "Le bonus francophone exige le NCLC 7 partout." })}
                     </p>
                   )}
                   <button type="button" onClick={() => set("targets", DEFAULT_TARGETS[d.goal!])} className="text-[13px] font-medium text-teal hover:underline">
@@ -387,23 +396,39 @@ export default function OnboardingPage() {
             )}
 
             {step === "date" && (
-              <StepFrame eyebrow={t({ en: "Your date", fr: "Votre date" })} title={t({ en: "When is your exam?", fr: "Quand est votre examen ?" })} sub={t({ en: "A date helps us pace your plan. You can change it any time.", fr: "Une date nous aide à doser votre plan. Vous pourrez la changer à tout moment." })}>
+              <StepFrame eyebrow={t({ en: "Your exam month", fr: "Le mois de l’examen" })} title={t({ en: "When will you take it?", fr: "Quand allez-vous le passer ?" })} sub={t({ en: "Roughly is fine. You can change it later.", fr: "Une idée suffit. Modifiable plus tard." })}>
                 <div className="space-y-4">
-                  <div className={cn("rounded-2xl border bg-white p-5 transition-opacity", d.notBooked ? "pointer-events-none border-navy/[0.05] opacity-40" : "border-navy/[0.07]")}>
-                    <Field htmlFor="exam-date" label={t({ en: "Exam date", fr: "Date de l’examen" })}>
-                      <div className="relative">
-                        <CalendarDays size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-ink" />
-                        <input id="exam-date" type="date" min={todayIso()} value={d.examDate} onChange={(e) => set("examDate", e.target.value)} className={cn(inputCls, "pl-11", dateInvalid && "border-maple/60")} />
+                  <div className={cn("rounded-2xl border bg-white p-4 transition-opacity", d.notBooked ? "border-navy/[0.05] opacity-50" : "border-navy/[0.07]")}>
+                    {Array.from(new Set(monthOptions().map((m) => m.slice(0, 4)))).map((year) => (
+                      <div key={year} className="mb-3 last:mb-0">
+                        <div className="mb-2 font-mono text-[12px] text-slate-ink">{year}</div>
+                        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="radiogroup" aria-label={`${t({ en: "Exam month", fr: "Mois de l’examen" })} ${year}`}>
+                          {monthOptions()
+                            .filter((m) => m.startsWith(year))
+                            .map((m) => {
+                              const on = !d.notBooked && d.examDate === m;
+                              return (
+                                <motion.button
+                                  key={m}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={on}
+                                  whileTap={{ scale: 0.95 }}
+                                  onClick={() => setD((x) => ({ ...x, examDate: m, notBooked: false }))}
+                                  className={cn("h-11 rounded-xl text-[13.5px] font-medium capitalize transition-colors", on ? "bg-navy text-white" : "bg-light/70 text-navy hover:bg-navy/10")}
+                                >
+                                  {formatDate(m, locale, { month: "short" }).replace(".", "")}
+                                </motion.button>
+                              );
+                            })}
+                        </div>
                       </div>
-                    </Field>
-                    {dateInvalid && <p className="mt-2 text-[12.5px] text-maple">{t({ en: "Pick a date from today onward.", fr: "Choisissez une date à partir d’aujourd’hui." })}</p>}
-                    {d.examDate && !dateInvalid && (
-                      <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-3 text-[14px] text-navy">
-                        {formatDate(d.examDate, locale)} ·{" "}
+                    ))}
+                    {d.examDate && !d.notBooked && (
+                      <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-3 text-[14px] text-navy" data-testid="exam-month">
+                        <span className="capitalize">{formatMonth(d.examDate, locale)}</span> ·{" "}
                         <span className="font-semibold">
-                          {weeksUntil(d.examDate) <= 0
-                            ? t({ en: "this week", fr: "cette semaine" })
-                            : t({ en: `${weeksUntil(d.examDate)} weeks away`, fr: `dans ${weeksUntil(d.examDate)} semaines` })}
+                          {weeksUntil(d.examDate) <= 4 ? t({ en: "this month", fr: "ce mois-ci" }) : t({ en: `about ${Math.round(weeksUntil(d.examDate) / 4.35)} months away`, fr: `dans environ ${Math.round(weeksUntil(d.examDate) / 4.35)} mois` })}
                         </span>
                       </motion.p>
                     )}
@@ -411,8 +436,8 @@ export default function OnboardingPage() {
                   <ChoiceCard
                     selected={d.notBooked}
                     onClick={() => set("notBooked", !d.notBooked)}
-                    title={t({ en: "Not booked yet", fr: "Pas encore réservé" })}
-                    sub={t({ en: "We’ll suggest when to book once we know your readiness.", fr: "Nous vous dirons quand réserver selon votre préparation." })}
+                    title={t({ en: "Not sure yet", fr: "Je ne sais pas encore" })}
+                    sub={t({ en: "We’ll tell you when to book.", fr: "Nous vous dirons quand réserver." })}
                     icon={<Compass size={20} />}
                     accent="gold"
                   />
@@ -421,7 +446,7 @@ export default function OnboardingPage() {
             )}
 
             {step === "hours" && (
-              <StepFrame eyebrow={t({ en: "Your time", fr: "Votre temps" })} title={t({ en: "How many hours a week can you give it?", fr: "Combien d’heures par semaine pouvez-vous y consacrer ?" })} sub={t({ en: "Be honest — a plan you can keep beats an ambitious one.", fr: "Soyez honnête — un plan tenable vaut mieux qu’un plan ambitieux." })}>
+              <StepFrame eyebrow={t({ en: "Your time", fr: "Votre temps" })} title={t({ en: "Hours a week?", fr: "Combien d’heures par semaine ?" })} sub={t({ en: "Pick what you can really keep.", fr: "Choisissez ce que vous pouvez tenir." })}>
                 <div className="rounded-[24px] border border-navy/[0.07] bg-white p-6">
                   <div className="flex items-end justify-center gap-2">
                     <motion.span key={d.hours} initial={{ y: -10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-display text-[5.5rem] leading-none text-navy tabular-nums">
@@ -448,7 +473,7 @@ export default function OnboardingPage() {
               <StepFrame
                 eyebrow={t({ en: "Your habit", fr: "Votre habitude" })}
                 title={t({ en: "When and where will you practise?", fr: "Quand et où allez-vous pratiquer ?" })}
-                sub={t({ en: "People who name a time and place are far more likely to follow through.", fr: "Nommer un moment et un lieu aide beaucoup à passer à l’action." })}
+                sub={t({ en: "Naming it makes it happen.", fr: "Le nommer aide à le faire." })}
               >
                 <div className="flex flex-wrap gap-2">
                   {ANCHOR_CHIPS.map((c, k) => (
@@ -479,7 +504,7 @@ export default function OnboardingPage() {
             )}
 
             {step === "language" && (
-              <StepFrame eyebrow={t({ en: "Your languages", fr: "Vos langues" })} title={t({ en: "What’s your strongest language?", fr: "Quelle est votre langue la plus forte ?" })} sub={t({ en: "Feedback will explain grammar in it, alongside English or French.", fr: "Les explications de grammaire seront données dans cette langue, en plus de l’anglais ou du français." })}>
+              <StepFrame eyebrow={t({ en: "Your languages", fr: "Vos langues" })} title={t({ en: "What’s your strongest language?", fr: "Quelle est votre langue la plus forte ?" })} sub={t({ en: "We’ll explain grammar in it too.", fr: "Nous expliquerons aussi la grammaire dans cette langue." })}>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {L1_OPTIONS.map(([code, label], k) => (
                     <motion.button
@@ -517,14 +542,14 @@ export default function OnboardingPage() {
             )}
 
             {step === "consent" && (
-              <StepFrame eyebrow={t({ en: "Your privacy", fr: "Votre vie privée" })} title={t({ en: "You decide what we keep", fr: "Vous décidez de ce que nous gardons" })} sub={t({ en: "Your data stays in Canada. Change these any time in your profile.", fr: "Vos données restent au Canada. Modifiables en tout temps dans votre profil." })}>
+              <StepFrame eyebrow={t({ en: "Your privacy", fr: "Votre vie privée" })} title={t({ en: "You decide what we keep", fr: "Vous décidez de ce que nous gardons" })} sub={t({ en: "Both optional. Change any time.", fr: "Facultatif. Modifiable en tout temps." })}>
                 <div className="space-y-4 rounded-[24px] border border-navy/[0.07] bg-white p-5">
                   <Switch
                     icon={<Mic size={18} />}
                     on={d.consentVoice}
                     onChange={(v) => set("consentVoice", v)}
                     label={t({ en: "Record my voice for speaking practice", fr: "Enregistrer ma voix pour la pratique orale" })}
-                    hint={t({ en: "Needed for the AI examiner. Kept 90 days by default; delete in one tap.", fr: "Nécessaire pour l’examinateur IA. Conservé 90 jours par défaut ; supprimable en un geste." })}
+                    hint={t({ en: "For speaking practice. Kept 90 days; delete any time.", fr: "Pour l’oral. Gardé 90 jours ; supprimable." })}
                   />
                   <div className="h-px bg-navy/[0.06]" />
                   <Switch
@@ -532,10 +557,15 @@ export default function OnboardingPage() {
                     on={d.consentResearch}
                     onChange={(v) => set("consentResearch", v)}
                     label={t({ en: "Help make scoring fairer", fr: "Aider à rendre la notation plus juste" })}
-                    hint={t({ en: "Anonymised samples may be double-marked by certified examiners.", fr: "Des échantillons anonymisés peuvent être notés par des examinateurs certifiés." })}
+                    hint={t({ en: "Anonymous samples checked by real examiners.", fr: "Échantillons anonymes vérifiés par des examinateurs." })}
                   />
                 </div>
-                <p className="mt-4 text-[12.5px] text-slate-ink">{t({ en: "Both are optional. You can skip and decide later.", fr: "Les deux sont facultatifs. Vous pouvez décider plus tard." })}</p>
+              </StepFrame>
+            )}
+
+            {step === "level" && (
+              <StepFrame eyebrow={t({ en: "Your level", fr: "Votre niveau" })} title={t({ en: "Quick level check", fr: "Test de niveau rapide" })} sub={t({ en: "Easy first, then harder. It stops when it gets too hard.", fr: "Facile d’abord, puis plus dur. Ça s’arrête quand c’est trop difficile." })}>
+                <LevelCheck value={d.level} onChange={(v) => set("level", v)} />
               </StepFrame>
             )}
 
@@ -546,9 +576,9 @@ export default function OnboardingPage() {
                     <Sparkles size={14} /> {t({ en: "Your Express Entry picture", fr: "Votre portrait Entrée express" })}
                   </span>
                   <h1 className="mt-3 text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] text-navy sm:text-[2.6rem]">
-                    {t({ en: "Here’s what seven is worth to you.", fr: "Voici ce que vaut le sept pour vous." })}
+                    {t({ en: "What NCLC 7 is worth to you", fr: "Ce que vaut le NCLC 7 pour vous" })}
                   </h1>
-                  <p className="mt-2 text-[15px] text-slate-ink">{t({ en: "Fill in what you know — everything updates as you go.", fr: "Remplissez ce que vous savez — tout se met à jour en direct." })}</p>
+                  <p className="mt-2 text-[15px] text-slate-ink">{t({ en: "Add your CRS score if you know it.", fr: "Ajoutez votre score SCG si vous le connaissez." })}</p>
                 </div>
                 <CrsPanel value={d.crs} onChange={(f) => set("crs", f)} />
               </div>
@@ -565,6 +595,15 @@ export default function OnboardingPage() {
           </button>
           <div className="flex items-center gap-3">
             {error && <span className="hidden max-w-xs text-[12.5px] text-maple sm:block">{error}</span>}
+            {step === "level" && !d.level.result && (
+              <button type="button" onClick={() => {
+                  set("level", { ...EMPTY_CHECK, skipped: true });
+                  if (isLast) void finish();
+                  else go(1);
+                }} className="text-[13.5px] text-slate-ink hover:text-navy">
+                {t({ en: "Later", fr: "Plus tard" })}
+              </button>
+            )}
             {step === "consent" && !isLast && !d.consentVoice && !d.consentResearch && (
               <button type="button" onClick={() => go(1)} className="text-[13.5px] text-slate-ink hover:text-navy">
                 {t({ en: "Skip", fr: "Passer" })}
@@ -625,32 +664,31 @@ function RangeSlider({ value, min, max, onChange }: { value: number; min: number
 
 function DoneScreen() {
   const { t } = useI18n();
+  const steps = [
+    { en: "Reading your answers", fr: "Lecture de vos réponses" },
+    { en: "Matching your level", fr: "Ajustement à votre niveau" },
+    { en: "Building your first week", fr: "Création de votre première semaine" },
+  ];
   return (
-    <main className="grain relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-center text-white">
+    <main className="grain relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-white" data-testid="preparing">
       <Aurora />
-      <div className="relative">
-        {Array.from({ length: 14 }).map((_, k) => {
-          const a = (k / 14) * Math.PI * 2;
-          return (
-            <motion.span
-              key={k}
-              className="absolute left-1/2 top-12 h-2 w-2 rounded-full"
-              style={{ background: ["#ff4458", "#f6c453", "#5fd4f4", "#34d399"][k % 4] }}
-              initial={{ x: 0, y: 0, opacity: 1, scale: 0 }}
-              animate={{ x: Math.cos(a) * 150, y: Math.sin(a) * 150, opacity: 0, scale: 1.4 }}
-              transition={{ duration: 1.4, delay: 0.25, ease: "easeOut" }}
-            />
-          );
-        })}
-        <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 180, damping: 12 }} className="mx-auto grid h-24 w-24 place-items-center rounded-[28px] bg-gradient-to-br from-maple-400 to-maple shadow-[0_20px_60px_-10px_rgba(200,16,46,0.8)]">
-          <span className="font-display text-6xl italic">7</span>
+      <div className="relative w-full max-w-sm">
+        <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 180, damping: 12 }} className="mx-auto grid h-20 w-20 place-items-center rounded-[24px] bg-gradient-to-br from-maple-400 to-maple shadow-[0_20px_60px_-10px_rgba(200,16,46,0.8)]">
+          <span className="font-display text-5xl italic">7</span>
         </motion.div>
-        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mt-8 text-[2.2rem] font-semibold tracking-[-0.03em]">
-          {t({ en: "Your path is set.", fr: "Votre parcours est prêt." })}
+        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="mt-7 text-center text-[1.9rem] font-semibold tracking-[-0.03em]">
+          {t({ en: "Preparing your plan…", fr: "Préparation de votre plan…" })}
         </motion.h1>
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }} className="mt-2 text-white/60">
-          {t({ en: "Taking you home…", fr: "Retour à l’accueil…" })}
-        </motion.p>
+        <ul className="mt-7 space-y-3" role="status" aria-live="polite">
+          {steps.map((x, k) => (
+            <motion.li key={k} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + k * 0.8 }} className="flex items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3 text-[14.5px] text-white/85">
+              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1 + k * 0.8, type: "spring", stiffness: 300, damping: 15 }} className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-mint text-ink-900">
+                <BadgeCheck size={15} />
+              </motion.span>
+              {t(x)}
+            </motion.li>
+          ))}
+        </ul>
       </div>
     </main>
   );

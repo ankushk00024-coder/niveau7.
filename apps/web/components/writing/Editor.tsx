@@ -18,7 +18,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
   const router = useRouter();
   const draftKey = `n7.draft.${item.id}`;
   const [text, setText] = useState("");
-  // Boss Mocks always run on exam timing
+  // Practice exams always run on exam timing
   const [examTiming, setExamTiming] = useState(context === "diagnostic" || !!mockId);
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());

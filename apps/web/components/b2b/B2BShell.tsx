@@ -140,7 +140,7 @@ function CreateOrg({ onDone }: { onDone: (o: Org) => void }) {
           <Briefcase size={22} />
         </span>
         <h1 className="text-[1.8rem] font-semibold leading-tight tracking-tight">{t({ en: "Set up your client console", fr: "Créez votre console clients" })}</h1>
-        <p className="text-[14px] text-white/60">{t({ en: "See every client’s Seven Meter and readiness in one place — only what each client chooses to share.", fr: "Voyez le Septomètre et la préparation de chaque client — uniquement ce que chacun choisit de partager." })}</p>
+        <p className="text-[14px] text-white/60">{t({ en: "See every client’s Level meter and readiness in one place — only what each client chooses to share.", fr: "Voyez le Septomètre et la préparation de chaque client — uniquement ce que chacun choisit de partager." })}</p>
         <label className="block text-[13px] text-white/70">
           {t({ en: "Organisation name", fr: "Nom de l’organisation" })}
           <input value={name} onChange={(e) => setName(e.target.value)} required aria-label="organisation name" className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-[15px] text-white outline-none placeholder:text-white/35 focus:border-aqua" placeholder="Maple Immigration Conseil" />

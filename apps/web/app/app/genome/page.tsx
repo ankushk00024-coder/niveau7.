@@ -40,15 +40,15 @@ export default function GenomePage() {
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-              <Dna size={13} className="text-[#c4b5fd]" /> Error Genome
+              <Dna size={13} className="text-[#c4b5fd]" /> Repeat mistakes
             </span>
             <h1 className="mt-4 text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em]">
               {t({ en: "Your mistakes have a pattern.", fr: "Vos erreurs suivent un motif." })} <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Break it.", fr: "Cassez-le." })}</span>
             </h1>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/65">
               {t({
-                en: "Every error from your scored texts and sessions lands here. Reviews come back just before you’d forget them — 2 minutes each.",
-                fr: "Chaque erreur de vos textes et séances arrive ici. Les révisions reviennent juste avant l’oubli — 2 minutes chacune.",
+                en: "Your repeat mistakes, back just before you forget them. 2 minutes each.",
+                fr: "Vos erreurs fréquentes, juste avant de les oublier. 2 minutes chacune.",
               })}
             </p>
           </div>
@@ -70,9 +70,9 @@ export default function GenomePage() {
         <div className="rounded-[24px] border border-dashed border-navy/15 bg-white/70 px-6 py-12 text-center">
           <Dna className="mx-auto text-[#9b8cff]" size={30} />
           <p className="mt-3 font-medium text-navy">{t({ en: "No errors tracked yet.", fr: "Aucune erreur suivie pour l’instant." })}</p>
-          <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Write or speak once and your genome starts building itself.", fr: "Écrivez ou parlez une fois et votre génome se construit." })}</p>
+          <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Write or speak once — your repeat mistakes will show up here.", fr: "Écrivez ou parlez une fois — vos erreurs fréquentes apparaîtront ici." })}</p>
           <Link href="/app/write" className="mt-5 inline-block rounded-xl bg-navy px-4 py-2.5 text-[13.5px] font-semibold text-white">
-            Writing X-Ray
+            Writing feedback
           </Link>
         </div>
       )}
@@ -179,7 +179,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label="Genome review"
+        aria-label="Mistake review"
         initial={{ opacity: 0, y: 40, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 40, scale: 0.97 }}

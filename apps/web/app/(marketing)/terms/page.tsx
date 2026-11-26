@@ -20,12 +20,12 @@ const S: LegalSection[] = [
     h: { en: "Plans, renewals and refunds", fr: "Forfaits, renouvellements et remboursements" },
     p: [
       { en: "Sprint renews monthly until you cancel; the Exam Pack is a single payment for 12 weeks. Cancelling keeps access until the end of the paid period. Purchases in the App Store or Google Play follow their refund rules.", fr: "Sprint se renouvelle chaque mois jusqu’à l’annulation ; le Forfait Examen est un paiement unique de 12 semaines. Annuler conserve l’accès jusqu’à la fin de la période payée. Les achats App Store ou Google Play suivent leurs règles de remboursement." },
-      { en: "Pass guarantee (Exam Pack): if you complete at least 80% of your plan’s missions, finish at least two Boss Mocks, and then upload a verified official result below your target, we add 12 free weeks. One claim per Exam Pack.", fr: "Garantie de réussite (Forfait Examen) : si vous terminez au moins 80 % des missions, au moins deux examens blancs, puis téléversez un résultat officiel vérifié sous votre cible, nous ajoutons 12 semaines gratuites. Une demande par Forfait Examen." },
+      { en: "Pass guarantee (Exam Pack): if you complete at least 80% of your plan’s missions, finish at least two Practice exams, and then upload a verified official result below your target, we add 12 free weeks. One claim per Exam Pack.", fr: "Garantie de réussite (Forfait Examen) : si vous terminez au moins 80 % des missions, au moins deux examens blancs, puis téléversez un résultat officiel vérifié sous votre cible, nous ajoutons 12 semaines gratuites. Une demande par Forfait Examen." },
     ],
   },
   {
     h: { en: "Fair use and exam integrity", fr: "Usage loyal et intégrité de l’examen" },
-    p: [{ en: "Don’t share real exam questions anywhere in Niveau 7 (chat, duels, Theme Radar) — we remove them. Be kind in squads and duels; we moderate abuse and spam.", fr: "Ne partagez jamais de vraies questions d’examen dans Niveau 7 (discussion, duels, Theme Radar) — nous les retirons. Soyez bienveillant dans les escouades et les duels ; nous modérons les abus." }],
+    p: [{ en: "Don’t share real exam questions anywhere in Niveau 7 (chat, duels, Exam topics) — we remove them. Be kind in squads and duels; we moderate abuse and spam.", fr: "Ne partagez jamais de vraies questions d’examen dans Niveau 7 (discussion, duels, Sujets d’examen) — nous les retirons. Soyez bienveillant dans les escouades et les duels ; nous modérons les abus." }],
   },
   {
     h: { en: "Your content", fr: "Votre contenu" },

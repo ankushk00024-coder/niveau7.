@@ -34,7 +34,7 @@ export default function WritingDiagnosticPage() {
   return (
     <div>
       <Link href="/app/diagnostic" className="mb-5 inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> Gap Radar
+        <ArrowLeft size={15} /> Level test
       </Link>
       <AnimatePresence mode="wait">
         {!started ? (
@@ -46,7 +46,7 @@ export default function WritingDiagnosticPage() {
                 <Radar className="text-aqua" size={28} />
               </motion.div>
               <h1 className="mt-6 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-                Gap Radar · <span className="font-display font-normal italic text-gold">{t({ en: "writing", fr: "écrit" })}</span>
+                Level test · <span className="font-display font-normal italic text-gold">{t({ en: "writing", fr: "écrit" })}</span>
               </h1>
               <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-white/65">
                 {t({
@@ -76,7 +76,7 @@ export default function WritingDiagnosticPage() {
           item &&
           bp && (
             <motion.div key="ed" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-              <WritingEditor blueprint={bp} item={item} context="diagnostic" headerExtra={<span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase text-gold">Gap Radar</span>} />
+              <WritingEditor blueprint={bp} item={item} context="diagnostic" headerExtra={<span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase text-gold">Level test</span>} />
             </motion.div>
           )
         )}

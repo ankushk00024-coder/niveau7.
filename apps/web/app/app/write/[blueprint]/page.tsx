@@ -33,7 +33,7 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
   useEffect(() => {
     Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" })]).then(async ([bps, its]) => {
       setBp(bps.find((b) => b.id === blueprintId) ?? null);
-      // Ghost Run on an item that is no longer in the live list (e.g. the diagnostic prompt)
+      // Beat your score on an item that is no longer in the live list (e.g. the diagnostic prompt)
       if (fixedItem && !its.some((i) => i.id === fixedItem)) {
         const it = fixedItem === (await data.getDiagnosticItem()).id ? await data.getDiagnosticItem() : await data.getItem(fixedItem);
         if (it) its = [it, ...its];
@@ -60,10 +60,10 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
     <div>
       <div className="mb-5 flex items-center justify-between">
         <Link href={mockId ? `/app/mock/${mockId}` : ghostOf ? "/app/ghost" : "/app/write"} className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-          <ArrowLeft size={15} /> {mockId ? "Boss Mock" : ghostOf ? "Ghost Run" : "Writing X-Ray"}
+          <ArrowLeft size={15} /> {mockId ? "Practice exam" : ghostOf ? "Beat your score" : "Writing feedback"}
         </Link>
         {mockId && <span className="rounded-full bg-ink-900 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-gold">{t({ en: "Mock · writing section", fr: "Examen blanc · écrit" })}</span>}
-        {ghostOf && <span className="rounded-full bg-[#9b8cff]/15 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#6d5dfc]">{t({ en: "Racing your ghost", fr: "Course contre votre fantôme" })}</span>}
+        {ghostOf && <span className="rounded-full bg-[#9b8cff]/15 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#6d5dfc]">{t({ en: "Beat your last score", fr: "Battez votre score" })}</span>}
         {items.length > 1 && !mockId && !ghostOf && (
           <button onClick={() => setIdx(idx + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/10 bg-white px-3 py-1.5 text-[12.5px] font-medium text-navy transition hover:border-navy/30">
             <Shuffle size={13} /> {t({ en: "Another prompt", fr: "Autre sujet" })}

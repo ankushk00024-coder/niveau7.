@@ -58,7 +58,7 @@ export default function ReviewsPage() {
           <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
             {t({ en: "A certified examiner,", fr: "Un examinateur certifié," })} <span className="font-display font-normal italic text-aqua">{t({ en: "beside the AI.", fr: "à côté de l’IA." })}</span>
           </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Book a human review of a Boss Mock. A certified TEF/TCF examiner marks your writing and speaking blind — without seeing our score — and leaves comments. You see both side by side.", fr: "Réservez une correction humaine d’un examen blanc. Un examinateur TEF/TCF certifié note votre écrit et votre oral à l’aveugle — sans voir notre score — et laisse des commentaires. Vous voyez les deux côte à côte." })}</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Book a human review of a practice exam. A certified TEF/TCF examiner marks your writing and speaking blind — without seeing our score — and leaves comments. You see both side by side.", fr: "Réservez une correction humaine d’un examen blanc. Un examinateur TEF/TCF certifié note votre écrit et votre oral à l’aveugle — sans voir notre score — et laisse des commentaires. Vous voyez les deux côte à côte." })}</p>
           {settings && (
             <div className="mt-5 flex flex-wrap gap-2 text-[13px]">
               <span className="rounded-full bg-white/10 px-3 py-1.5">{formatPrice(settings.review_price_cents, locale)} {t({ en: "per mock", fr: "par examen blanc" })}</span>
@@ -80,9 +80,9 @@ export default function ReviewsPage() {
           ) : mocks.length === 0 ? (
             <div className="mt-4 rounded-2xl bg-light/70 px-5 py-6 text-center">
               <Trophy className="mx-auto text-gold" />
-              <p className="mt-2 text-[14px] text-navy">{t({ en: "Finish a Boss Mock with writing and speaking first.", fr: "Terminez d’abord un examen blanc avec écrit et oral." })}</p>
+              <p className="mt-2 text-[14px] text-navy">{t({ en: "Finish a practice exam with writing and speaking first.", fr: "Terminez d’abord un examen blanc avec écrit et oral." })}</p>
               <Link href="/app/mock" className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-teal">
-                {t({ en: "Go to Boss Mocks", fr: "Aller aux examens blancs" })} <ArrowRight size={14} />
+                {t({ en: "Go to Practice exams", fr: "Aller aux examens blancs" })} <ArrowRight size={14} />
               </Link>
             </div>
           ) : (
@@ -93,7 +93,7 @@ export default function ReviewsPage() {
                     <span className={cn("grid h-5 w-5 place-items-center rounded-full border-2", pick === m.id ? "border-navy bg-navy text-white" : "border-navy/20")}>{pick === m.id && <Check size={11} strokeWidth={3} />}</span>
                     <span className="flex-1">
                       <span className="block text-[14px] font-semibold text-navy">
-                        {EXAM_NAME[m.exam]} · {t({ en: "Boss Mock", fr: "Examen blanc" })}
+                        {EXAM_NAME[m.exam]} · {t({ en: "Practice exam", fr: "Examen blanc" })}
                       </span>
                       <span className="block text-[12.5px] text-slate-ink">{formatDate(m.finished_at!, locale)}</span>
                     </span>

@@ -9,7 +9,7 @@ import { ACCENT_LABEL } from "@/lib/mcq/bank";
 import type { McqMode, Stimulus } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
-/** Plays a Canada Ear clip. Exam mode: one listen only. Practice: replay allowed. */
+/** Plays a Listening practice clip. Exam mode: one listen only. Practice: replay allowed. */
 export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPlayingChange }: { stimulus: Stimulus; mode: McqMode; speed: number; noise: boolean; plays: number; onPlayed: () => void; onPlayingChange?: (p: boolean) => void }) {
   const { t } = useI18n();
   const [playing, setPlaying] = useState(false);

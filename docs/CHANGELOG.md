@@ -133,3 +133,16 @@
   events, support inbox and account deletion on Supabase; other features keep working on the per-user mock.
 - /admin/backend: live tables/RLS/policies/accounts/buckets, copy-ready Google OAuth values. docs/SUPABASE.md guide.
 - Honest hosting copy: preview data is in US East; Canadian region before commercial launch.
+
+## Onboarding v2 + plain language (team meetings 24–25 Nov 2026)
+- Onboarding: one-line welcome ("your level · when to book · shortest way to PR"), goals ordered Express Entry → Work permit
+  extension (new) → Citizenship with the rest as chips, exam **month** picker, shorter questions, no English CLB input,
+  quick **level check** (A1 → B2, stops when it gets too hard, "I'm starting from zero" option), "Preparing your plan" screen.
+- Level check seeds starting estimates so beginners start at their real level; the full level test stays available.
+- Home: goal card at the top — target, exam month, hours done this week vs goal.
+- Plain names everywhere a learner looks (Level test, Repeat mistakes, Practice exam, Beat your score, Pronunciation…);
+  compact Practice page; shorter intro copy; in-app disclaimer no longer opens another tab.
+- Plan: realistic time-to-target forecasts (fixes "speaking: 3 weeks to 7").
+- Speaking: voice-first, typing only as a fallback. Listening: natural voices per speaker, no pitch-shifted "male" voice.
+- Pricing: ₹2,500 a month, ₹6,499 for 12 weeks. Migration 0010 (WORK_PERMIT goal, `placement` source, INR prices). 325 tests.
+

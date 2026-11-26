@@ -41,15 +41,15 @@ export default function SpeakHub() {
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-              <Mic size={13} className="text-aqua" /> Examiner Twin
+              <Mic size={13} className="text-aqua" /> AI examiner
             </span>
             <h1 className="mt-4 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.03em]">
               {t({ en: "Speak with an examiner", fr: "Parlez avec un examinateur" })} <span className="font-display font-normal italic text-aqua">{t({ en: "who answers back.", fr: "qui vous répond." })}</span>
             </h1>
             <p className="mt-3 text-[15px] leading-relaxed text-white/65">
               {t({
-                en: "Exact TEF and TCF speaking formats, in Québécois, European or Acadian French. Turn the pressure up for exam nerves, or down with Confidence Mode.",
-                fr: "Formats oraux exacts du TEF et du TCF, avec un accent québécois, européen ou acadien. Montez la pression, ou baissez-la avec le mode confiance.",
+                en: "Real TEF and TCF speaking tasks with an AI examiner. Québécois, European or Acadian accent.",
+                fr: "Vraies tâches orales TEF et TCF avec un examinateur IA. Accent québécois, européen ou acadien.",
               })}
             </p>
           </div>
@@ -71,7 +71,7 @@ export default function SpeakHub() {
                 <HeartHandshake size={20} />
               </span>
               <div>
-                <div className="font-semibold text-navy">{t({ en: "Want to try Confidence Mode?", fr: "Envie d’essayer le mode confiance ?" })}</div>
+                <div className="font-semibold text-navy">{t({ en: "Want to try Calm practice?", fr: "Envie d’essayer le pratique sans stress ?" })}</div>
                 <p className="text-[13.5px] text-slate-ink">
                   {t({ en: "Speaking under pressure is hard. A gentle examiner, no timer, redo any answer — and no score unless you ask.", fr: "Parler sous pression, c’est difficile. Un examinateur doux, sans minuterie, des réponses à refaire — et aucune note sauf si vous la demandez." })}
                 </p>
@@ -142,7 +142,7 @@ export default function SpeakHub() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-medium text-navy">
                       {bp?.name} · {bp ? t({ en: bp.short_en, fr: bp.short_fr }) : ""}
-                      {a.context === "diagnostic" && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10.5px] font-semibold uppercase text-amber-700">Gap Radar</span>}
+                      {a.context === "diagnostic" && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10.5px] font-semibold uppercase text-amber-700">Level test</span>}
                     </div>
                     <div className="truncate text-[12.5px] text-slate-ink">
                       {formatDate(a.created_at.slice(0, 10), locale, { month: "short", day: "numeric" })} · {a.word_count} {t({ en: "words spoken", fr: "mots prononcés" })}

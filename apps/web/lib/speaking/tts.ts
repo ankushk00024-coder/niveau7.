@@ -5,6 +5,7 @@
  * browser has no French voice, so the conversation flow is identical.
  */
 import type { Accent, VoiceStyle } from "@/lib/types";
+import { pickVoices } from "@/lib/listening/player";
 
 export function ttsAvailable() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -16,10 +17,8 @@ function pickVoice(accent: Accent, gender: "f" | "m") {
   if (!voices.length) return null;
   const want = accent === "fr_eu" ? "fr-fr" : "fr-ca";
   const byLang = voices.filter((v) => v.lang.toLowerCase().replace("_", "-") === want);
-  const pool = byLang.length ? byLang : voices;
-  const femaleHint = /(amélie|amelie|chantal|marie|audrey|aurelie|julie|female|femme|sylvie|céline|celine|léa|lea)/i;
-  const g = pool.filter((v) => (gender === "f" ? femaleHint.test(v.name) : !femaleHint.test(v.name)));
-  return (g.length ? g : pool)[0] ?? null;
+  // same rules as the listening player: real male/female voices, no novelty voices, no fake pitch
+  return pickVoices([{ speaker: "examiner", gender }], byLang.length ? byLang : voices, voices)({ speaker: "examiner", gender });
 }
 
 export function estimateSpeechMs(text: string, rate = 1) {
@@ -41,7 +40,7 @@ export function speak(text: string, opts: { accent: Accent; style: VoiceStyle; s
   u.voice = voice;
   u.lang = voice.lang;
   u.rate = rate;
-  u.pitch = opts.style === "warm" ? 1.05 : opts.style === "brisk" ? 0.96 : 1;
+  u.pitch = 1; // natural pitch only — style comes from the rate
   u.onend = () => resolveFn();
   u.onerror = () => resolveFn();
   // safety net: some browsers never fire onend

@@ -1,9 +1,9 @@
 /**
- * Mock of the M10 Examiner Duels + Theme Radar surface.
+ * Mock of the M10 Examiner Duels + Exam topics surface.
  * - Duels: weekly prompt per league; AI score (preview scorer on the transcript) + peer votes capped at 30%;
  *   4-week seasons with promotion/relegation; submissions screened by the Community Moderator rules.
  *   Preview opponents and their votes are SAMPLE learners (deterministic, labelled in the UI).
- * - Theme Radar: structured post-exam reports (themes and formats only), free text screened for verbatim
+ * - Exam topics: structured post-exam reports (themes and formats only), free text screened for verbatim
  *   questions, weekly decayed weights that bias Content Studio. Seeded SAMPLE reports are labelled.
  * TODO(supabase): duel_prompts, duel_submissions, duel_votes, theme_reports; weekly `theme_weights` job.
  */
@@ -195,7 +195,7 @@ export const arenaMock: Pick<
     }
   },
 
-  // ── Theme Radar ──
+  // ── Exam topics ──
   async submitThemeReport(input) {
     await wait(300);
     const uid = me();

@@ -74,7 +74,7 @@ export interface DataSource {
   // Analytics (PostHog + `events` mirror)
   track(event: AnalyticsEvent): void;
 
-  // Writing X-Ray (PRD M3) — GET /tasks · GET /items/:id · POST /writing/submissions · GET /attempts/:id (+ realtime)
+  // Writing feedback (PRD M3) — GET /tasks · GET /items/:id · POST /writing/submissions · GET /attempts/:id (+ realtime)
   listBlueprints(skill: "writing"): Promise<TaskBlueprint[]>;
   listItems(filter: { blueprintId?: string; status?: ItemStatus | "all" }): Promise<ContentItem[]>;
   getItem(id: string): Promise<ContentItem | null>;
@@ -83,6 +83,8 @@ export interface DataSource {
   getAttempt(id: string): Promise<Attempt | null>;
   listAttempts(filter?: { skill?: Skill }): Promise<Attempt[]>;
   getLevelEstimates(): Promise<LevelEstimate[]>;
+  /** Quick level check (onboarding): starting estimate for skills not yet measured. */
+  applyPlacement(nclc: number): Promise<void>;
 
   // Content Studio + review queue (/admin/content)
   updateItem(id: string, patch: Partial<Pick<ContentItem, "status" | "content" | "theme" | "level_target">>): Promise<ContentItem>;
@@ -103,7 +105,7 @@ export interface DataSource {
   adjudicate(sampleId: string, nclc: number): Promise<GoldSample>;
   runEvals(suite: "writing"): Promise<EvalReport>;
 
-  // Examiner Twin (PRD M4) — POST /speaking/sessions · /turns · /complete
+  // AI examiner (PRD M4) — POST /speaking/sessions · /turns · /complete
   listSpeakingScenarios(blueprintId?: string, includeId?: string): Promise<SpeakingScenario[]>;
   startSpeaking(input: { scenarioId: string; mode: SpeakingMode; pressure: number; accent: Accent; context: AttemptContext; privateNoScore: boolean; inputMode: "voice" | "typed"; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }): Promise<SpeakingSession>;
   speakingTurn(sessionId: string, input: { text: string; input: "voice" | "typed"; durationMs: number; audioKey: string | null; sttConfidence: number | null; startedMs: number; timeRemainingSec: number | null }): Promise<{ session: SpeakingSession; reply: SpeakingTurn; shouldEnd: boolean }>;
@@ -111,7 +113,7 @@ export interface DataSource {
   completeSpeaking(sessionId: string, opts: { score: boolean }): Promise<{ session: SpeakingSession; attempt: Attempt | null }>;
   abandonSpeaking(sessionId: string): Promise<void>;
   getSpeakingSession(id: string): Promise<SpeakingSession | null>;
-  /** consecutive abandoned speaking sessions (anxiety signal → suggest Confidence Mode) */
+  /** consecutive abandoned speaking sessions (anxiety signal → suggest Calm practice) */
   getAbandonStreak(): Promise<number>;
   listLatency(): Promise<LatencyLog[]>;
   createSpeakingGoldSample(sessionId: string): Promise<GoldSample>;
@@ -124,6 +126,8 @@ export interface DataSource {
   setActiveMission(id: string | null): Promise<void>;
   getActiveMission(): Promise<string | null>;
   getStreak(): Promise<StreakInfo>;
+  /** Practice minutes this week (Mon–today) vs the weekly goal — Home goal card. */
+  getWeekProgress(): Promise<{ week_start: string; minutes: number; goal_minutes: number }>;
   setRestDay(day: string, on: boolean): Promise<StreakInfo>;
   getRestWeekdays(): Promise<number[]>;
   setRestWeekdays(days: number[]): Promise<void>;
@@ -157,12 +161,12 @@ export interface DataSource {
   simulatePilot(personsPerItem?: number): Promise<number>;
   refitIrt(): Promise<IrtReportT>;
   getIrtReport(): Promise<IrtReportT | null>;
-  // Boss Mocks — POST /mocks · POST /mocks/:id/finish
+  // Practice exams — POST /mocks · POST /mocks/:id/finish
   createMock(input: { exam: "TEF_CANADA" | "TCF_CANADA"; kind: MockKind; missionId?: string | null }): Promise<Mock>;
   getMock(id: string): Promise<Mock | null>;
   listMocks(): Promise<Mock[]>;
   startMockSection(mockId: string, idx: number): Promise<Mock>;
-  // Readiness + full Gap Radar — GET /readiness · /diagnostic/*
+  // Readiness + full Level test — GET /readiness · /diagnostic/*
   getReadiness(): Promise<ReadinessInfo>;
   getDiagnosticStatus(): Promise<DiagnosticStatus>;
   startDiagnostic(): Promise<void>;
@@ -208,7 +212,7 @@ export interface DataSource {
   saveEpisode(ep: StoryEpisode): Promise<{ episode: StoryEpisode; errors: string[] }>;
   setEpisodeLive(id: string, live: boolean): Promise<{ episode: StoryEpisode; errors: string[] }>;
   validateStoryEpisode(ep: StoryEpisode): Promise<string[]>;
-  // Shadow Studio
+  // Pronunciation
   listShadowSentences(): Promise<ShadowSentence[]>;
   submitShadow(input: { sentenceId: string; heard: string; durationMs: number; input: "voice" | "typed"; missionId?: string | null }): Promise<ShadowResult>;
   listShadowResults(): Promise<ShadowResult[]>;
@@ -262,7 +266,7 @@ export interface DataSource {
   updateMembershipScope(scope: ShareScope): Promise<OrgMembership>;
   leaveOrg(): Promise<void>;
   listInvoices(): Promise<Invoice[]>;
-  // ── M10 Examiner Duels + Theme Radar ──
+  // ── M10 Examiner Duels + Exam topics ──
   getDuelHome(): Promise<{ season: ReturnType<typeof seasonFor>; league: League; prompt: DuelPrompt; mine: DuelSubmission | null; field: DuelSubmission[]; table: (Standing & { alias: string; sample: boolean; rounds: number; mine: boolean })[]; votes_cast: number }>;
   submitDuel(input: { text: string; input: "voice" | "typed"; durationMs: number }): Promise<DuelSubmission>;
   getDuelPair(): Promise<[{ id: string; text: string; input: "voice" | "typed" }, { id: string; text: string; input: "voice" | "typed" }] | null>;

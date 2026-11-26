@@ -331,7 +331,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
           )}
         </div>
         <Link href="/app" className="group inline-flex items-center gap-2 rounded-xl bg-navy px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-navy-700">
-          {t({ en: "See my Seven Meter", fr: "Voir ma jauge" })} <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
+          {t({ en: "See my Level meter", fr: "Voir ma jauge" })} <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
         </Link>
       </motion.div>
     </motion.div>

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, CalendarDays, Check, Clock, FileDown, Info, PenLine, ShieldCheck, X } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { formatDate } from "@/lib/goals";
+import { formatDate, formatMonth } from "@/lib/goals";
 import { weakestSkill, type ClientSnapshot, type ShareScope } from "@/lib/b2b/cohort";
 import { ActivityPill, Hidden, MiniMeter, ReadinessRing, SCOPE_LABEL } from "@/components/b2b/bits";
 import { SKILL_NAME } from "@/components/trust/bits";
@@ -51,7 +51,7 @@ export default function ClientPage() {
               {c.sample && <span className="rounded bg-navy/[0.06] px-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "sample client", fr: "client exemple" })}</span>}
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-[13.5px] text-slate-ink">
-              <CalendarDays size={14} /> {c.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada"} · {c.exam_date ? `${formatDate(c.exam_date, locale)} (${days! >= 0 ? t({ en: `in ${days} days`, fr: `dans ${days} jours` }) : t({ en: "passed", fr: "passé" })})` : t({ en: "no date yet", fr: "pas encore de date" })} · {t({ en: "target", fr: "cible" })} NCLC {c.target}
+              <CalendarDays size={14} /> {c.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada"} · {c.exam_date ? `${formatMonth(c.exam_date, locale)} (${days! >= 0 ? t({ en: `in ${days} days`, fr: `dans ${days} jours` }) : t({ en: "passed", fr: "passé" })})` : t({ en: "no date yet", fr: "pas encore de date" })} · {t({ en: "target", fr: "cible" })} NCLC {c.target}
             </p>
           </div>
           <Link href={`/b2b/clients/${encodeURIComponent(c.id)}/report`} className="inline-flex h-11 items-center gap-2 rounded-2xl px-4 text-[14px] font-semibold" style={{ background: org.brand_color, color: onBrand(org.brand_color) }} data-testid="open-report">

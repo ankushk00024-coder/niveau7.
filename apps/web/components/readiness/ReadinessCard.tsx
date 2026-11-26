@@ -56,7 +56,7 @@ export function ReadinessCard({ dark = false, className }: { dark?: boolean; cla
           </div>
         </div>
         <Link href="/app/diagnostic" className={cn("mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold", dark ? "bg-white text-ink-900" : "bg-navy text-white")}>
-          <Radar size={14} /> {t({ en: "Finish the Gap Radar", fr: "Terminer le Radar d’écart" })}
+          <Radar size={14} /> {t({ en: "Finish the level test", fr: "Terminer le test de niveau" })}
         </Link>
       </section>
     );

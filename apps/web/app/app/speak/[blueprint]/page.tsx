@@ -33,7 +33,7 @@ function BackLink() {
   const ghost = sp.get("ghost");
   return (
     <Link href={mock ? `/app/mock/${mock}` : ghost ? "/app/ghost" : "/app/speak"} className="mb-5 inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-      <ArrowLeft size={15} /> {mock ? "Boss Mock" : ghost ? "Ghost Run" : "Examiner Twin"}
+      <ArrowLeft size={15} /> {mock ? "Practice exam" : ghost ? "Beat your score" : "AI examiner"}
     </Link>
   );
 }

@@ -96,7 +96,7 @@ export const STAFF_ROLES: UserRole[] = ["admin", "content_editor", "examiner"];
 export const ADMIN_ROLES: UserRole[] = ["admin", "content_editor"];
 
 // ── M2: goals, draws, leads ──
-export type GoalType = "EXPRESS_ENTRY" | "QUEBEC_PEQ" | "QUEBEC_PSTQ" | "CITIZENSHIP" | "SLE" | "CAREER" | "OTHER";
+export type GoalType = "EXPRESS_ENTRY" | "WORK_PERMIT" | "QUEBEC_PEQ" | "QUEBEC_PSTQ" | "CITIZENSHIP" | "SLE" | "CAREER" | "OTHER";
 
 export interface Goal {
   id: string;
@@ -311,7 +311,7 @@ export interface LevelEstimate {
   nclc_mean: number;
   nclc_sd: number;
   p_at_target: number;
-  source: "diagnostic" | "rolling" | "mock";
+  source: "diagnostic" | "rolling" | "mock" | "placement";
   updated_at: string;
 }
 

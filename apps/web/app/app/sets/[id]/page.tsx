@@ -61,11 +61,11 @@ export default function SetPage({ params }: { params: Promise<{ id: string }> })
   return (
     <div className="space-y-4">
       <Link href={back} className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> {set.mock_id ? "Boss Mock" : set.context === "diagnostic" ? "Gap Radar" : set.skill === "listening" ? "Canada Ear" : "Reading Speed Lab"}
+        <ArrowLeft size={15} /> {set.mock_id ? "Practice exam" : set.context === "diagnostic" ? "Level test" : set.skill === "listening" ? "Listening practice" : "Reading practice"}
       </Link>
       {set.ghost_of && !set.finished_at && (
         <div className="flex items-center gap-2 rounded-2xl bg-[#9b8cff]/12 px-4 py-2.5 text-[13.5px] text-[#4c3fd1]">
-          <Ghost size={16} /> {t({ en: "Ghost Run — same questions, same order. Beat your past self.", fr: "Course fantôme — mêmes questions, même ordre. Battez votre ancien vous." })}
+          <Ghost size={16} /> {t({ en: "Beat your score — same questions, same order. Beat your past self.", fr: "Battre votre score — mêmes questions, même ordre. Battez votre ancien vous." })}
         </div>
       )}
       {!set.finished_at ? (
@@ -73,11 +73,11 @@ export default function SetPage({ params }: { params: Promise<{ id: string }> })
       ) : (
         <SetResult
           set={set}
-          title={set.context === "diagnostic" ? `Gap Radar · ${set.skill === "listening" ? t({ en: "listening", fr: "écoute" }) : t({ en: "reading", fr: "lecture" })}` : undefined}
+          title={set.context === "diagnostic" ? `Level test · ${set.skill === "listening" ? t({ en: "listening", fr: "écoute" }) : t({ en: "reading", fr: "lecture" })}` : undefined}
           actions={
             set.mock_id ? undefined : set.context === "diagnostic" ? (
               <Link href="/app/diagnostic" className={`${btn} bg-navy text-white hover:bg-navy-600`}>
-                <Radar size={16} /> {t({ en: "Back to the Gap Radar", fr: "Retour au Radar d’écart" })}
+                <Radar size={16} /> {t({ en: "Back to the level test", fr: "Retour au test de niveau" })}
               </Link>
             ) : (
               <>
@@ -85,7 +85,7 @@ export default function SetPage({ params }: { params: Promise<{ id: string }> })
                   <RotateCcw size={16} /> {t({ en: "Another set", fr: "Une autre série" })}
                 </button>
                 <button onClick={ghost} disabled={busy} className={`${btn} border border-[#9b8cff]/40 bg-white text-[#4c3fd1] hover:bg-[#9b8cff]/10`}>
-                  <Ghost size={16} /> {t({ en: "Ghost Run this set", fr: "Course fantôme sur cette série" })}
+                  <Ghost size={16} /> {t({ en: "Beat your score this set", fr: "Battre votre score sur cette série" })}
                 </button>
                 <Link href="/app" className={`${btn} border border-navy/10 bg-white text-navy hover:border-navy/30`}>
                   <Home size={16} /> {t({ en: "Home", fr: "Accueil" })}

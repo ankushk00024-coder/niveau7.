@@ -35,7 +35,39 @@ export function accentVoiceAvailable(accent: ListenAccent) {
   return fr.some((v) => LANGS[accent].slice(0, accent === "west_africa" ? 5 : 1).includes(v.lang.toLowerCase().replace("_", "-")));
 }
 
-const FEMALE = /(amélie|amelie|chantal|marie|audrey|aurelie|julie|female|femme|sylvie|céline|celine|léa|lea|denise|hortense|sabina|ariane|sylvie)/i;
+const FEMALE = /(amélie|amelie|chantal|marie|audrey|aurelie|aurélie|julie|female|femme|sylvie|céline|celine|léa|lea|denise|hortense|sabina|ariane|eloise|éloïse|vivienne|brigitte|caroline|coralie|jacqueline|josephine|joséphine|yvette|sylvie|aria|google français)/i;
+const MALE = /(thomas|nicolas|daniel|henri|antoine|paul|jacques|mathieu|claude|guillaume|félix|felix|jean|rémy|remy|yves|fabrice|alain|gérard|gerard|maurice|lucien|thierry|jerome|jérôme|male|homme)/i;
+/** Novelty / robotic system voices (e.g. macOS Eloquence + effects) — they crackle and sound unnatural. */
+const NOVELTY = /(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|bad news|bubbles|whisper|jester|zarvox|albert|bahh|bells|boing|cellos|good news|organ|superstar|trinoids|wobble|fred|junior|ralph|kathy|compact)/i;
+const QUALITY = /(premium|enhanced|natural|neural|online|google)/i;
+
+function rank(v: SpeechSynthesisVoice) {
+  return (QUALITY.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+}
+
+/**
+ * One natural voice per speaker: real male voices for men (from any French locale if this accent has none), never
+ * novelty voices, never a pitch-shifted female voice pretending to be a man (that is what made men sound cracked).
+ */
+export function pickVoices(lines: { speaker: string; gender: "f" | "m" }[], accentPool: SpeechSynthesisVoice[], allFrench: SpeechSynthesisVoice[]) {
+  const clean = (l: SpeechSynthesisVoice[]) => l.filter((v) => !NOVELTY.test(v.name)).sort((a, b) => rank(b) - rank(a));
+  const pool = clean(accentPool);
+  const all = clean(allFrench);
+  const fem = (l: SpeechSynthesisVoice[]) => l.filter((v) => FEMALE.test(v.name) && !MALE.test(v.name));
+  const mal = (l: SpeechSynthesisVoice[]) => l.filter((v) => MALE.test(v.name));
+  const used = new Map<string, SpeechSynthesisVoice | null>();
+  const taken = new Set<string>();
+  for (const ln of lines) {
+    const key = `${ln.gender}:${ln.speaker}`;
+    if (used.has(key)) continue;
+    const cands = ln.gender === "m" ? [...mal(pool), ...mal(all)] : [...fem(pool), ...fem(all)];
+    const fallback = [...pool, ...all];
+    const v = cands.find((c) => !taken.has(c.name)) ?? cands[0] ?? fallback.find((c) => !taken.has(c.name)) ?? fallback[0] ?? null;
+    if (v) taken.add(v.name);
+    used.set(key, v);
+  }
+  return (ln: { speaker: string; gender: "f" | "m" }) => used.get(`${ln.gender}:${ln.speaker}`) ?? null;
+}
 
 function fastAudio() {
   try {
@@ -155,6 +187,7 @@ export function playClip(stim: Stimulus, opts: { speed: number; noise: boolean; 
       return;
     }
     const pool = opts.muted ? [] : voicesFor(accent);
+    const voiceOf = pickVoices(lines, pool, opts.muted || !synthOk() ? [] : window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("fr")));
     for (let i = 0; i < lines.length && !cancelled; i++) {
       opts.onLine?.(i, lines.length);
       const ln = lines[i];
@@ -162,14 +195,13 @@ export function playClip(stim: Stimulus, opts: { speed: number; noise: boolean; 
       if (!pool.length || fastAudio()) {
         await new Promise<void>((res) => (timer = setTimeout(res, est)));
       } else {
-        const g = pool.filter((v) => (ln.gender === "f" ? FEMALE.test(v.name) : !FEMALE.test(v.name)));
-        const v = (g.length ? g : pool)[0];
+        const v = voiceOf(ln) ?? pool[0];
         await new Promise<void>((res) => {
           const u = new SpeechSynthesisUtterance(ln.text);
           u.voice = v;
           u.lang = v.lang;
           u.rate = opts.speed;
-          u.pitch = ln.gender === "f" ? 1.04 : 0.95;
+          u.pitch = 1; // natural pitch only — shifting causes the "cracking" artefacts
           u.onend = () => res();
           u.onerror = () => res();
           timer = setTimeout(res, est + 5000); // safety net

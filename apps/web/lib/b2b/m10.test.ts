@@ -155,7 +155,8 @@ describe("Billing completion", () => {
     expect(currencyFor("IN")).toBe("INR");
     expect(currencyFor("CA")).toBe("CAD");
     expect(currencyFor(null)).toBe("CAD");
-    expect(formatMoney(REGIONAL_PRICES.exam_pack_12w.INR, "INR", "en")).toMatch(/₹\s?2,999/);
+    expect(formatMoney(REGIONAL_PRICES.sprint_monthly.INR, "INR", "en")).toMatch(/₹\s?2,500/);
+    expect(formatMoney(REGIONAL_PRICES.exam_pack_12w.INR, "INR", "en")).toMatch(/₹\s?6,499/);
     expect(formatMoney(2900, "CAD", "en")).toMatch(/\$29/);
   });
 });

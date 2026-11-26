@@ -85,7 +85,7 @@ function Lobby() {
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
-              <Trophy size={14} /> Boss Mocks
+              <Trophy size={14} /> Practice exams
             </div>
             <h1 className="mt-3 text-[2.4rem] font-semibold leading-[1.02] tracking-[-0.03em]">
               {t({ en: "The full exam, before the exam.", fr: "L’examen complet, avant l’examen." })} <span className="font-display font-normal italic text-gold">{t({ en: `Meet ${boss.name}.`, fr: `Voici ${boss.name}.` })}</span>
@@ -152,7 +152,7 @@ function Lobby() {
         </ol>
         <p className="mt-4 text-[12px] leading-relaxed text-slate-ink">
           {kind === "full"
-            ? t({ en: "Preview length: listening and reading sections use 12 questions with proportional time while the item bank grows to full exam length. Writing and speaking use the real task timing.", fr: "Durée d’aperçu : l’écoute et la lecture comptent 12 questions avec un temps proportionnel, le temps que la banque atteigne la longueur réelle. L’écrit et l’oral suivent le minutage réel." })
+            ? t({ en: "Preview: listening and reading use 12 questions for now. Writing and speaking use real exam timing.", fr: "Aperçu : l’écoute et la lecture comptent 12 questions pour l’instant. L’écrit et l’oral suivent le vrai minutage." })
             : t({ en: "The mini mock covers the two scored production tasks with real timing.", fr: "Le mini examen couvre les deux tâches de production notées, avec le minutage réel." })}
         </p>
       </section>

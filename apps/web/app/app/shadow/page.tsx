@@ -115,7 +115,7 @@ function Studio() {
               <AudioLines size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
-              Shadow Studio. <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Listen. Repeat. Sound French.", fr: "Écoutez. Répétez. Sonnez français." })}</span>
+              Pronunciation. <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Listen. Repeat. Sound French.", fr: "Écoutez. Répétez. Sonnez français." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">{t({ en: "Shadow short sentences and see which sounds landed: nasal vowels, the French R, liaison, u vs ou and the closed é.", fr: "Répétez de courtes phrases et voyez quels sons passent : voyelles nasales, R français, liaison, u ou ou, et le é fermé." })}</p>
           </div>

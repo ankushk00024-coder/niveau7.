@@ -1,5 +1,5 @@
 /**
- * PRD M5 Mastery Streak. A day qualifies at ≥ 15 effort minutes of which ≥ 8 on the weakest skill.
+ * PRD M5 Streak. A day qualifies at ≥ 15 effort minutes of which ≥ 8 on the weakest skill.
  * Two rest days per ISO week — chosen in advance, or applied automatically to missed past days —
  * never break the streak. Today never breaks it while still in progress. No streak-loss paywall, ever.
  */

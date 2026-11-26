@@ -38,13 +38,15 @@ export default function HomePage() {
   const [genome, setGenome] = useState<GenomeEntry[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [readiness, setReadiness] = useState<ReadinessInfo | null>(null);
+  const [week, setWeek] = useState<{ minutes: number; goal_minutes: number } | null>(null);
 
   useEffect(() => {
     (async () => {
       const est = await data.getLevelEstimates();
       setEstimates(est);
-      const [p, s, g, a, r] = await Promise.all([data.getPlan(), data.getStreak(), data.getGenome(), data.getActiveMission(), data.getReadiness()]);
+      const [p, s, g, a, r, w] = await Promise.all([data.getPlan(), data.getStreak(), data.getGenome(), data.getActiveMission(), data.getReadiness(), data.getWeekProgress()]);
       setReadiness(r);
+      setWeek(w);
       setPlan(p);
       setStreak(s);
       setGenome(g);
@@ -95,6 +97,11 @@ export default function HomePage() {
           <GoalCta />
         </motion.div>
       )}
+      {goal && (
+        <motion.div variants={item}>
+          <GoalSummary goal={goal} week={week} />
+        </motion.div>
+      )}
 
       <DrawDayBanner />
       <WeeklyReset />
@@ -107,21 +114,21 @@ export default function HomePage() {
           <div className="rounded-[22px] bg-white/[0.04] p-5 ring-1 ring-white/10">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
-                <Radar size={13} className="text-aqua" /> Seven Meter
+                <Radar size={13} className="text-aqua" /> {t({ en: "Your level", fr: "Votre niveau" })}
               </span>
               {weakest && weakEst ? (
                 <span className="rounded-full bg-maple/20 px-3 py-1 text-[12px] font-medium text-maple-300">
-                  {t({ en: "Weakest link", fr: "Maillon faible" })}: {t(SKILL_LABEL[weakest])} · {weakEst.nclc_mean.toFixed(1)}
+                  {t({ en: "Weakest", fr: "Plus faible" })}: {t(SKILL_LABEL[weakest])} · {weakEst.nclc_mean.toFixed(1)}
                 </span>
               ) : (
-                <span className="text-[12px] text-white/50">{t({ en: "Take the Gap Radar to light it up", fr: "Passez le Radar d’écart pour l’allumer" })}</span>
+                <span className="text-[12px] text-white/50">{t({ en: "Take the level test to see it", fr: "Faites le test de niveau pour le voir" })}</span>
               )}
             </div>
             <SevenMeter levels={estimates ? levels : null} dark animateKey={estimates?.length ?? 0} />
             <div className="mt-5 flex flex-wrap items-center gap-2">
               {nextRadar && (
                 <Link href={nextRadar} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-white/20">
-                  <Radar size={13} /> {measured === 0 ? t({ en: "Start the Gap Radar", fr: "Lancer le Radar" }) : t({ en: `Finish the Gap Radar · ${4 - measured} left`, fr: `Terminer le Radar · ${4 - measured} restante(s)` })}
+                  <Radar size={13} /> {measured === 0 ? t({ en: "Start the level test", fr: "Faire le test de niveau" }) : t({ en: `Finish the level test · ${4 - measured} left`, fr: `Terminer le test · encore ${4 - measured}` })}
                 </Link>
               )}
               {readiness?.value != null && readiness.band && (
@@ -137,7 +144,7 @@ export default function HomePage() {
               <div>
                 <BedDouble className="text-aqua" size={26} />
                 <h2 className="mt-3 text-[1.5rem] font-semibold leading-tight">{t({ en: "Rest day.", fr: "Jour de repos." })}</h2>
-                <p className="mt-1.5 text-[14px] text-white/65">{t({ en: "Recovery is part of the plan — your streak is safe. Practise anyway if you feel like it.", fr: "La récupération fait partie du plan — votre série est protégée. Pratiquez quand même si vous en avez envie." })}</p>
+                <p className="mt-1.5 text-[14px] text-white/65">{t({ en: "Your streak is safe. Practise if you feel like it.", fr: "Votre série est protégée. Pratiquez si vous voulez." })}</p>
               </div>
             ) : (
               <div>
@@ -204,7 +211,7 @@ export default function HomePage() {
             <Link href="/app/streak" className="block rounded-[24px] border border-navy/[0.06] bg-white p-5 transition hover:border-navy/20">
               <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-[15px] font-semibold text-navy">
-                  <Flame size={17} className="text-maple" /> {t({ en: "Mastery Streak", fr: "Série de maîtrise" })}
+                  <Flame size={17} className="text-maple" /> {t({ en: "Streak", fr: "Série" })}
                 </h3>
                 <ArrowRight size={16} className="text-slate-ink" />
               </div>
@@ -212,7 +219,7 @@ export default function HomePage() {
                 <>
                   <div className="mt-3 flex items-end gap-2">
                     <span className="font-display text-5xl leading-none text-navy">{streak.current}</span>
-                    <span className="mb-1 text-[13px] text-slate-ink">{t({ en: "qualified days", fr: "jours validés" })}</span>
+                    <span className="mb-1 text-[13px] text-slate-ink">{t({ en: "days", fr: "jours" })}</span>
                     {streak.today.qualified && <span className="mb-1 ml-auto rounded-full bg-mint/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">{t({ en: "today ✓", fr: "aujourd’hui ✓" })}</span>}
                   </div>
                   <div className="mt-4 space-y-2">
@@ -232,13 +239,13 @@ export default function HomePage() {
                 <Dna size={22} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-navy">Error Genome</div>
+                <div className="font-semibold text-navy">{t({ en: "Repeat mistakes", fr: "Erreurs fréquentes" })}</div>
                 <div className="text-[13px] text-slate-ink">
                   {genome.length === 0
-                    ? t({ en: "Your recurring errors will appear here.", fr: "Vos erreurs récurrentes apparaîtront ici." })
+                    ? t({ en: "They’ll show up here.", fr: "Elles apparaîtront ici." })
                     : due
-                      ? t({ en: `${due} review${due > 1 ? "s" : ""} due · about 2 min each`, fr: `${due} révision${due > 1 ? "s" : ""} à faire · environ 2 min` })
-                      : t({ en: `${genome.length} error types tracked · nothing due`, fr: `${genome.length} types d’erreurs suivis · rien à revoir` })}
+                      ? t({ en: `${due} to review · 2 min each`, fr: `${due} à revoir · 2 min chacune` })
+                      : t({ en: `${genome.length} tracked · all done`, fr: `${genome.length} suivies · tout est fait` })}
                 </div>
               </div>
               <ArrowRight size={16} className="shrink-0 text-slate-ink" />
@@ -247,11 +254,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {goal && (
-        <motion.div variants={item}>
-          <GoalSummary goal={goal} />
-        </motion.div>
-      )}
     </motion.div>
   );
 }

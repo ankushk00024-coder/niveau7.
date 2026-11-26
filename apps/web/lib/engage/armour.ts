@@ -1,4 +1,4 @@
-/** Light Argument Armour grader (PRD M5: single grader + rules for drills). Preview, deterministic. */
+/** Light Opinion practice grader (PRD M5: single grader + rules for drills). Preview, deterministic. */
 import type { ArmourDrill, ArmourResult } from "@/lib/types";
 import { applyFixes, findErrors } from "@/lib/writing/scorer";
 import { norm } from "@/lib/speaking/examiner";

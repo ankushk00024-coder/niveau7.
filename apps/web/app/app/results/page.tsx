@@ -134,7 +134,7 @@ export default function ResultsPage() {
       })}
       <Link href="/app/theme-radar" className="flex items-center justify-between rounded-[22px] bg-gradient-to-r from-teal/10 to-aqua/10 px-5 py-4 text-[14px] text-navy ring-1 ring-teal/20 transition hover:ring-teal/40" data-testid="theme-radar-link">
         <span>
-          <b>Theme Radar</b> · {t({ en: "Just took the exam? Share the topic area (never the questions) to help others prepare.", fr: "Vous venez de passer l’examen ? Partagez le domaine (jamais les questions) pour aider les autres." })}
+          <b>Exam topics</b> · {t({ en: "Just took the exam? Share the topic area (never the questions) to help others prepare.", fr: "Vous venez de passer l’examen ? Partagez le domaine (jamais les questions) pour aider les autres." })}
         </span>
         <ArrowRight size={16} />
       </Link>

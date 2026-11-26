@@ -44,7 +44,7 @@ export default function GhostRunPage() {
           key: x.id,
           kind: "mcq" as const,
           icon: x.skill === "listening" ? Ear : BookOpen,
-          title: x.skill === "listening" ? `Canada Ear${x.accent ? ` · ${t(ACCENT_LABEL[x.accent])}` : ""}` : "Reading Speed Lab",
+          title: x.skill === "listening" ? `Listening practice${x.accent ? ` · ${t(ACCENT_LABEL[x.accent])}` : ""}` : "Reading practice",
           sub: t({ en: `${x.result!.correct}/${x.result!.total} correct`, fr: `${x.result!.correct}/${x.result!.total} correctes` }),
           at: x.started_at,
           score: x.result!.nclc,
@@ -75,7 +75,7 @@ export default function GhostRunPage() {
             <Ghost size={28} />
           </motion.div>
           <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
-            Ghost Run. <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Race the person you were.", fr: "Faites la course contre votre ancien vous." })}</span>
+            Beat your score. <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Race the person you were.", fr: "Faites la course contre votre ancien vous." })}</span>
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Pick something you did before, redo exactly the same task, and see the difference side by side — score, speed, errors and more.", fr: "Choisissez une tâche déjà faite, refaites exactement la même, et comparez côte à côte — score, vitesse, erreurs et plus." })}</p>
         </div>

@@ -3,7 +3,7 @@
  * TODO(M5/M6): move to packages/core and share with the API.
  */
 import type { Skill } from "@/lib/types";
-import { priorSlope } from "@/lib/ml/forecast";
+import { effectiveHours, levelAfterHours } from "@/lib/ml/forecast";
 
 /** Standard normal CDF (Abramowitz–Stegun 7.1.26). */
 export function phi(z: number) {
@@ -41,8 +41,8 @@ export function readinessDetail(levels: Partial<Record<Skill, { mean: number; sd
 }
 
 /**
- * Weeks until readiness ≥ 80%: each skill’s mean follows the §10.5 log curve with the population
- * prior slope, fed by its share of weekly hours; SDs stay as they are (conservative). null = > maxWeeks.
+ * Weeks until readiness ≥ 80%: each skill’s mean follows the §10.5 population study-hours curve, fed by its
+ * effective weekly hours; SDs stay as they are (conservative). null = > maxWeeks.
  */
 export function weeksToReadiness(levels: Record<Skill, { mean: number; sd: number }>, targets: Record<Skill, number>, hoursPerWeek: number, shares: Partial<Record<Skill, number>>, maxWeeks = 104, threshold = READY): number | null {
   const share = (s: Skill) => shares[s] ?? 0.25;
@@ -50,8 +50,7 @@ export function weeksToReadiness(levels: Record<Skill, { mean: number; sd: numbe
     let r = 1;
     for (const s of ALL_SKILLS) {
       const lv = levels[s];
-      const hours = w * hoursPerWeek * share(s);
-      const mean = lv.mean + priorSlope(lv.mean) * Math.log(1 + hours);
+      const mean = levelAfterHours(lv.mean, w * effectiveHours(hoursPerWeek, share(s)));
       r *= pAtTarget(mean, lv.sd, targets[s]);
     }
     if (r >= threshold) return w;
