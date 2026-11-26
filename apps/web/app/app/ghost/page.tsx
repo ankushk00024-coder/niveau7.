@@ -65,7 +65,7 @@ export default function GhostRunPage() {
   return (
     <div className="space-y-5">
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> {t({ en: "Train", fr: "Pratique" })}
+        <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
       <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#9b8cff]/40 blur-3xl" aria-hidden />
@@ -75,9 +75,9 @@ export default function GhostRunPage() {
             <Ghost size={28} />
           </motion.div>
           <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
-            Beat your score. <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Race the person you were.", fr: "Faites la course contre votre ancien vous." })}</span>
+            {t({ en: "Beat your score.", fr: "Battez votre score." })} <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Redo it. Do better.", fr: "Refaites. Faites mieux." })}</span>
           </h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Pick something you did before, redo exactly the same task, and see the difference side by side — score, speed, errors and more.", fr: "Choisissez une tâche déjà faite, refaites exactement la même, et comparez côte à côte — score, vitesse, erreurs et plus." })}</p>
+          <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Redo a past task and compare: score, speed, mistakes.", fr: "Refaites une tâche et comparez : score, vitesse, erreurs." })}</p>
         </div>
       </section>
 
@@ -87,13 +87,13 @@ export default function GhostRunPage() {
         <div className="rounded-[24px] border border-dashed border-navy/15 bg-white p-10 text-center text-[14px] text-slate-ink">
           {t({ en: "Nothing to race yet — finish any scored task or set first.", fr: "Rien à rejouer pour l’instant — terminez d’abord une tâche ou une série notée." })}{" "}
           <Link href="/app/train" className="font-medium text-teal hover:underline">
-            {t({ en: "Go to Train", fr: "Aller à Pratique" })}
+            {t({ en: "Go to Practice", fr: "Aller à Pratique" })}
           </Link>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((r, i) => (
-            <motion.div key={r.key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04 }} className="flex items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white p-4">
+            <motion.div key={r.key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04 }} className="flex min-w-0 items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white p-4">
               <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white", r.kind === "writing" ? "bg-gradient-to-br from-gold to-[#f59e0b]" : r.kind === "speaking" ? "bg-gradient-to-br from-maple to-maple-400" : "bg-gradient-to-br from-teal to-aqua")}>
                 <r.icon size={19} />
               </span>

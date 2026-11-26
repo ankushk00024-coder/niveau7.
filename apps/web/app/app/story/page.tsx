@@ -44,7 +44,7 @@ function Hub() {
   return (
     <div className="space-y-5">
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> {t({ en: "Train", fr: "Pratique" })}
+        <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
       <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-maple/30 blur-3xl" aria-hidden />

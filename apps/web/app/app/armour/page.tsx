@@ -48,7 +48,7 @@ function Armour() {
   return (
     <div className="space-y-5">
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> {t({ en: "Train", fr: "Pratique" })}
+        <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
       <AnimatePresence mode="wait">
         {drill ? (
