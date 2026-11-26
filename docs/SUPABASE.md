@@ -17,6 +17,7 @@ Live status for staff: **/admin/backend**.
 | `0009_policy_tuning` | one permissive policy per role and action (performance advisor clean) |
 | `0010_onboarding_v2` | WORK_PERMIT goal, `placement` estimate source, INR prices |
 | `0011_ai_quota` | `ai_usage` + `ai_quota_take()` — per-learner daily AI quota used by `/api/ai/*` |
+| `0012_pronunciation_quota` | `pronunciation` quota kind (15/day) for `/api/speech/pronunciation` |
 
 63 tables, all with RLS. `supabase/seed.sql` (generated: `pnpm -F web seed:gen`) loads the original practice content — 60 micro-skills,
 4 rubrics, 10 blueprints, 28 stimuli, 107 items, 8 story episodes. Sample draw cut-offs are **not** seeded (real draws come from /admin/draws).

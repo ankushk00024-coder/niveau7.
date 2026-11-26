@@ -43,6 +43,10 @@ function Studio() {
   const [needTypeAfterRec, setNeedTypeAfterRec] = useState<number | null>(null);
   const rec = useRecorder({ lang: "fr-CA" });
   const canVoice = !!profile?.consent_voice;
+  const [speech, setSpeech] = useState(false);
+  useEffect(() => {
+    void data.getAiStatus().then((s) => setSpeech(s.speech));
+  }, []);
 
   useEffect(() => {
     Promise.all([data.listShadowSentences(), data.listShadowResults()]).then(([l, r]) => {
@@ -76,10 +80,10 @@ function Studio() {
     await speak(cur.fr, { accent: "qc", style: "neutral", speed, gender: "f" }).done;
     setListening(false);
   }
-  async function submit(heard: string, durationMs: number, input: "voice" | "typed") {
+  async function submit(heard: string, durationMs: number, input: "voice" | "typed", audio: Blob | null = null) {
     if (!cur) return;
     setBusy(true);
-    const r = await data.submitShadow({ sentenceId: cur.id, heard, durationMs, input, missionId: mission && !missionUsed.current ? mission : null });
+    const r = await data.submitShadow({ sentenceId: cur.id, heard, durationMs, input, audio, missionId: mission && !missionUsed.current ? mission : null });
     missionUsed.current = true;
     data.track({ name: "shadow_attempt", props: { accuracy: r.accuracy, input } });
     setRes(r);
@@ -90,7 +94,8 @@ function Studio() {
     if (rec.recording) {
       const out = await rec.stop();
       if (!out) return;
-      if (out.transcript.trim()) await submit(out.transcript, out.durationMs, "voice");
+      // with sound-based scoring the recording itself is enough — no typing needed even without speech recognition
+      if (out.transcript.trim() || (speech && out.blob)) await submit(out.transcript, out.durationMs, "voice", out.blob);
       else setNeedTypeAfterRec(out.durationMs);
       return;
     }
@@ -115,7 +120,7 @@ function Studio() {
               <AudioLines size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
-              Pronunciation. <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Listen. Repeat. Sound French.", fr: "Écoutez. Répétez. Sonnez français." })}</span>
+              {t({ en: "Pronunciation.", fr: "Prononciation." })} <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Listen. Repeat. Sound French.", fr: "Écoutez. Répétez. Sonnez français." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">{t({ en: "Shadow short sentences and see which sounds landed: nasal vowels, the French R, liaison, u vs ou and the closed é.", fr: "Répétez de courtes phrases et voyez quels sons passent : voyelles nasales, R français, liaison, u ou ou, et le é fermé." })}</p>
           </div>
@@ -258,7 +263,10 @@ function Studio() {
               pick(shown[(i + 1) % shown.length]);
             }} />}</AnimatePresence>
             <p className="flex items-start gap-2 text-[12px] text-slate-ink">
-              <Info size={13} className="mt-0.5 shrink-0" /> {t({ en: "Preview: we estimate which sounds landed from what the speech recogniser heard. Acoustic phoneme scoring (fr-CA) arrives with the speech provider.", fr: "Aperçu : nous estimons les sons réussis à partir de ce que la reconnaissance vocale a entendu. La notation phonétique acoustique (fr-CA) arrivera avec le fournisseur vocal." })}
+              <Info size={13} className="mt-0.5 shrink-0" />{" "}
+              {speech
+                ? t({ en: "Recordings are scored from the sound itself, syllable by syllable (standard French model). Typed answers and busy moments fall back to what the speech recogniser heard. Audio is processed once and not stored by the scorer.", fr: "Les enregistrements sont notés à partir du son, syllabe par syllabe (modèle de français standard). Les réponses écrites, ou en cas d’indisponibilité, utilisent ce que la reconnaissance vocale a entendu. L’audio est traité une fois et n’est pas conservé par le service de notation." })
+                : t({ en: "Preview: we estimate which sounds landed from what the speech recogniser heard. Sound-based scoring arrives with the speech provider.", fr: "Aperçu : nous estimons les sons réussis à partir de ce que la reconnaissance vocale a entendu. La notation par le son arrivera avec le fournisseur vocal." })}
             </p>
           </div>
         )}
@@ -303,6 +311,7 @@ function ResultCard({ r, onRetry, onNext }: { r: ShadowResult; onRetry: () => vo
           </div>
         </div>
       </div>
+      {r.acoustic && <SyllableView a={r.acoustic} />}
       {worst.length ? (
         <div className="grid gap-3 md:grid-cols-2">
           {worst.map((p, i) => (
@@ -333,3 +342,44 @@ function ResultCard({ r, onRetry, onNext }: { r: ShadowResult; onRetry: () => vo
     </motion.section>
   );
 }
+
+/** Sound-based view: each word split into syllables, coloured by how close it sounded; tap for expected vs heard IPA. */
+function SyllableView({ a }: { a: NonNullable<ShadowResult["acoustic"]> }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState<string | null>(null);
+  const col = (x: number) => (x >= 0.8 ? "bg-mint/20 text-emerald-800" : x >= 0.5 ? "bg-gold/25 text-[#7a5300]" : "bg-maple/12 text-maple");
+  return (
+    <div className="rounded-2xl bg-light/60 p-4" data-testid="syllables">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "How it sounded, syllable by syllable", fr: "Comment ça sonnait, syllabe par syllabe" })}</span>
+        <span className="text-[11.5px] text-slate-ink">{t({ en: "Scored from your audio", fr: "Noté à partir de votre audio" })}</span>
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-2">
+        {a.words.map((w, i) => (
+          <span key={i} className="inline-flex gap-px">
+            {w.syllables.map((sy, j) => {
+              const id = `${i}-${j}`;
+              return (
+                <button key={id} type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className={cn("rounded-md px-1 py-0.5 text-[16px] transition", col(sy.accuracy), sy.missing && "line-through")} title={`/${sy.expected}/ → /${sy.heard || "—"}/`}>
+                  {sy.text.replace(/[.,!?;:]+$/, "")}
+                </button>
+              );
+            })}
+          </span>
+        ))}
+      </div>
+      {open &&
+        (() => {
+          const [i, j] = open.split("-").map(Number);
+          const sy = a.words[i]?.syllables[j];
+          if (!sy) return null;
+          return (
+            <p className="mt-3 text-[13px] text-navy" aria-live="polite">
+              <b>{sy.text}</b> · {t({ en: "expected", fr: "attendu" })} <span className="font-mono">/{sy.expected}/</span> · {t({ en: "we heard", fr: "entendu" })} <span className="font-mono">/{sy.heard || "—"}/</span> · {Math.round(sy.accuracy * 100)}%
+            </p>
+          );
+        })()}
+    </div>
+  );
+}
+

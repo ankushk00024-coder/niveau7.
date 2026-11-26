@@ -52,7 +52,7 @@ export interface DataSource {
   signOut(): Promise<void>;
   getBackendStatus(): Promise<BackendStatus>;
   /** Model Gateway: is AI scoring switched on, which provider/models (no secrets). */
-  getAiStatus(): Promise<{ configured: boolean; provider: string | null; models: string[] }>;
+  getAiStatus(): Promise<{ configured: boolean; provider: string | null; models: string[]; speech: boolean }>;
 
   // Profile — GET/PATCH /api/v1/me
   getMe(): Promise<{ profile: Profile; entitlement: Entitlement }>;
@@ -216,7 +216,8 @@ export interface DataSource {
   validateStoryEpisode(ep: StoryEpisode): Promise<string[]>;
   // Pronunciation
   listShadowSentences(): Promise<ShadowSentence[]>;
-  submitShadow(input: { sentenceId: string; heard: string; durationMs: number; input: "voice" | "typed"; missionId?: string | null }): Promise<ShadowResult>;
+  /** `audio` (the learner's recording) is scored by the speech provider when it's connected; `acoustic` is set internally. */
+  submitShadow(input: { sentenceId: string; heard: string; durationMs: number; input: "voice" | "typed"; missionId?: string | null; audio?: Blob | null; acoustic?: import("@/lib/types").AcousticScore | null }): Promise<ShadowResult>;
   listShadowResults(): Promise<ShadowResult[]>;
   // L1 Coach glossary review + feature flags
   listGlossaryReviews(): Promise<GlossaryReview[]>;

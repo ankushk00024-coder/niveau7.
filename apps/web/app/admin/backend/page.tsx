@@ -55,7 +55,7 @@ export default function BackendPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [origin, setOrigin] = useState(PROD);
-  const [ai, setAi] = useState<{ configured: boolean; provider: string | null; models: string[] } | null>(null);
+  const [ai, setAi] = useState<{ configured: boolean; provider: string | null; models: string[]; speech: boolean } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -195,6 +195,10 @@ export default function BackendPage() {
                   ))}
                 </div>
                 <p className="text-[12px] text-slate-ink">Daily limit per learner: 20 writing · 20 speaking · 300 examiner turns. Without AI, rule-based preview scoring is used.</p>
+                <div className="flex items-center gap-2 border-t border-navy/[0.06] pt-2">
+                  {ai.speech ? <CheckCircle2 size={15} className="text-mint" /> : <CircleDashed size={15} className="text-gold" />}
+                  Pronunciation by sound — {ai.speech ? "Lingolix (per syllable, 15 checks/learner/day)" : "off (add LINGOLIX_API_KEY)"}
+                </div>
               </div>
             ) : (
               <p className="flex items-center gap-2 text-[13.5px] text-navy">

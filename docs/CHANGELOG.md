@@ -156,3 +156,9 @@
 - Scoring runs in the background; if the AI is busy for 60 s the clearly labelled preview score is used.
 - /admin/backend shows AI status; AI disclosure page and vendor list updated. 330 tests.
 
+## Sound-based pronunciation (Lingolix)
+- Pronunciation feature: recordings are scored from the audio, syllable by syllable (accuracy, completeness, expected vs heard IPA);
+  the sound profile (nasal vowels, French R, liaison, u/ou, é) now reflects real sound scores. Works without browser speech
+  recognition. Falls back to transcript scoring when typed or unavailable.
+- `/api/speech/pronunciation` (JWT, 15/day quota, ≤ 2 MB / 60 s, audio never stored), migration 0012, AI disclosure + vendors updated.
+

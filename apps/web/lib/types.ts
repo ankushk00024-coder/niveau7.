@@ -957,6 +957,17 @@ export interface ShadowWord {
   status: "ok" | "missed" | "changed";
   heard: string | null;
 }
+/** Acoustic pronunciation scores from the speech provider (Lingolix) — per word and syllable. */
+export interface AcousticScore {
+  provider: "lingolix";
+  model_version: string | null;
+  accuracy: number; // 0–1
+  completeness: number; // 0–1
+  fluency: number | null;
+  speaking_rate: number | null;
+  text: string;
+  words: { word: string; accuracy: number; syllables: { text: string; expected: string; heard: string; accuracy: number; missing: boolean }[] }[];
+}
 export interface ShadowResult {
   id: string;
   sentence_id: string;
@@ -970,6 +981,8 @@ export interface ShadowResult {
   model_ms: number;
   pace: number; // learner / model duration
   wpm: number;
+  /** present when the recording was scored acoustically (sound-based); absent = transcript-based */
+  acoustic?: AcousticScore | null;
 }
 export interface FeatureFlag {
   key: "story_s1" | "realtime_voice";

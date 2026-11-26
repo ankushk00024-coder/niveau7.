@@ -86,6 +86,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
     `lib/ai/auth.ts` — route guard (Supabase JWT check + `ai_quota_take` daily quota); `lib/ai/{writing,speaking}.ts` — shared
     result types + pure merge into Writing/SpeakingResult (AI grader 2/3 + rule grader 1/3); `lib/ai/writing-prompt.ts`
   - `app/api/ai/{writing,speaking,examiner,status}/route.ts` — AI grader/coach, examiner phrasing (engine picks the move, AI phrases it)
+  - `lib/speech/acoustic.ts` — Lingolix per-syllable pronunciation → Pronunciation (Shadow) results (normalise + merge, tested);
+    `app/api/speech/pronunciation/route.ts` — multipart audio proxy (JWT + `pronunciation` quota 15/day)
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -143,7 +145,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   natural listening voices, realistic forecaster, ₹2,500/month. 325 tests.
 
 - AI (Gemini): Model Gateway routes, per-user daily quota (migration 0011), AI writing + speaking feedback with first-language
-  summaries, AI-phrased examiner turns, background scoring with 60 s preview fallback, AI status on /admin/backend. 330 tests.
+  summaries, AI-phrased examiner turns, background scoring with 60 s preview fallback, AI status on /admin/backend.
+- Speech (Lingolix): sound-based per-syllable pronunciation scoring in the Pronunciation feature, IPA tap-to-see, quota 0012. 334 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -246,6 +249,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   signal layer and pronunciation is never claimed. Only the 14 known error types feed the Error Genome; OTHER is highlight-only.
 - 2026-11-26: AI routes require the learner's Supabase JWT and take `ai_quota_take` (20 writing / 20 speaking / 300 examiner per day).
   Before launch: move Gemini to a paid tier (free-tier data may be used by Google) and sign the DPA.
+
+- 2026-11-26: Pronunciation feature scores recordings by sound via Lingolix (`LINGOLIX_API_KEY`, server-only; free tier = 15 audio
+  minutes/month for the whole app → 15 checks per learner per day). Word status, accuracy and the sound profile come from the
+  audio; transcript scoring stays the fallback (typed answers, quota/outage). Browsers without speech recognition no longer need
+  to type. Lingolix scores standard French, not Québécois specifically. Speaking-practice answers are not sent (quota).
+  Local testing note: the container needs NODE_USE_ENV_PROXY=1 for server-side fetch to non-Google hosts.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

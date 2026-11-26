@@ -180,7 +180,7 @@ export const mockSource: DataSource = {
     return mcqMock.listMocks();
   },
   async getAiStatus() {
-    return { configured: false, provider: null, models: [] };
+    return { configured: false, provider: null, models: [], speech: false };
   },
   async getBackendStatus() {
     await wait(200);

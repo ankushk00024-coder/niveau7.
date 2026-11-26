@@ -3,7 +3,7 @@
  * messages, account deletion and the backend report go to Supabase (RLS-protected). Every other feature
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
-import type { DrawEvent, DrawInput, Entitlement, Goal, GoalInput, Profile } from "@/lib/types";
+import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, Profile } from "@/lib/types";
 import { supabase, projectRef, supabaseEnabled } from "@/lib/supabase/client";
 import type { BackendStatus, DataSource, Session } from "./source";
 import { mockSource } from "./mock";
@@ -89,13 +89,41 @@ function toDraw(r: Record<string, unknown>): DrawEvent {
 const sortDraws = (l: DrawEvent[]) => [...l].sort((a, b) => b.draw_date.localeCompare(a.draw_date));
 
 // ── Model Gateway (server routes /api/ai/*) ──────────────────────────────────
-let aiStatus: Promise<boolean> | null = null;
+type GatewayStatus = { configured?: boolean; provider?: string; models?: string[]; speech?: boolean };
+let statusP: Promise<GatewayStatus> | null = null;
+function gatewayStatus() {
+  statusP ??= fetch("/api/ai/status")
+    .then((r) => (r.ok ? (r.json() as Promise<GatewayStatus>) : {}))
+    .catch(() => ({}));
+  return statusP;
+}
 export function aiAvailable() {
-  aiStatus ??= fetch("/api/ai/status")
-    .then((r) => (r.ok ? r.json() : { configured: false }))
-    .then((j: { configured?: boolean }) => !!j.configured)
-    .catch(() => false);
-  return aiStatus;
+  return gatewayStatus().then((j) => !!j.configured);
+}
+export function speechAvailable() {
+  return gatewayStatus().then((j) => !!j.speech);
+}
+
+/** Sound-based pronunciation scores for one recording (null → fall back to the transcript-based score). */
+async function scorePronunciation(audio: Blob, sentence: string): Promise<AcousticScore | null> {
+  if (!(await speechAvailable()) || audio.size < 1000) return null;
+  const token = await accessToken();
+  if (!token) return null;
+  const form = new FormData();
+  form.append("audio", audio, "speech");
+  form.append("sentence", sentence);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 25_000);
+  try {
+    const r = await fetch("/api/speech/pronunciation", { method: "POST", body: form, signal: ctl.signal, headers: { authorization: `Bearer ${token}` } });
+    if (!r.ok) return null;
+    const a = (await r.json()) as AcousticScore;
+    return a && Array.isArray(a.words) ? a : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 async function accessToken() {
   const { data } = await supabase().auth.getSession();
@@ -323,13 +351,16 @@ export const supabaseSource: DataSource = {
 
   // ── Backend portal ──────────────────────────────────────────────────────
   async getAiStatus() {
-    try {
-      const r = await fetch("/api/ai/status");
-      const j = (await r.json()) as { configured?: boolean; provider?: string; models?: string[] };
-      return { configured: !!j.configured, provider: j.provider ?? null, models: j.models ?? [] };
-    } catch {
-      return { configured: false, provider: null, models: [] };
+    const j = await gatewayStatus();
+    return { configured: !!j.configured, provider: j.provider ?? null, models: j.models ?? [], speech: !!j.speech };
+  },
+  async submitShadow(input) {
+    let acoustic: AcousticScore | null = null;
+    if (input.audio) {
+      const sentence = (await mockSource.listShadowSentences()).find((x) => x.id === input.sentenceId);
+      if (sentence) acoustic = await scorePronunciation(input.audio, sentence.fr);
     }
+    return mockSource.submitShadow({ ...input, audio: null, acoustic });
   },
   async getBackendStatus(): Promise<BackendStatus> {
     const ref = projectRef();

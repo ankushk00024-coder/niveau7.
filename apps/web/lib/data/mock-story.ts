@@ -7,6 +7,7 @@
  */
 import type { EpisodeProgress, FeatureFlag, GlossaryReview, Plan, Profile, ShadowResult, ShadowSentence, StoryEpisode, StoryMemory } from "@/lib/types";
 import type { DataSource } from "./source";
+import { mergeAcoustic } from "@/lib/speech/acoustic";
 import { read, uuid, wait, write } from "./store";
 import { SEASON_1, STORY_CHARACTERS, STORY_SCENARIOS, STORY_WRITING_ITEMS, storyLinesFor } from "@/lib/story/season1";
 import { applyChoice, EMPTY_MEMORY, episodeStatuses, validateEpisode } from "@/lib/story/director";
@@ -183,11 +184,13 @@ export const storyMock: Pick<
     await wait(80);
     return shadowSentences();
   },
-  async submitShadow({ sentenceId, heard, durationMs, input, missionId }) {
-    await wait(350);
+  async submitShadow({ sentenceId, heard, durationMs, input, missionId, acoustic }) {
+    await wait(acoustic ? 0 : 350);
     const s = shadowSentences().find((x) => x.id === sentenceId);
     if (!s) throw new Error("NOT_FOUND");
-    const r: ShadowResult = scoreShadow({ sentence: s, heard, durationMs, input, id: uuid(), at: new Date().toISOString() });
+    const base: ShadowResult = scoreShadow({ sentence: s, heard, durationMs, input, id: uuid(), at: new Date().toISOString() });
+    // sound-based scores (speech provider) replace the transcript-based estimate when we have them
+    const r: ShadowResult = acoustic ? mergeAcoustic(base, s.fr, acoustic) : base;
     write(K.shadow, [r, ...(read<ShadowResult[]>(K.shadow) ?? [])].slice(0, 300));
     // each repetition is a short burst of focused speaking practice
     logEffort("speaking", Math.min(3, Math.max(0.5, (durationMs / 60000) * 4)), missionId ?? null);

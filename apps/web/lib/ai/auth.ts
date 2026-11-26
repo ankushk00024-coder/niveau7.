@@ -5,7 +5,7 @@
 const URL_ = () => process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
-export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content";
+export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content" | "pronunciation";
 
 export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
