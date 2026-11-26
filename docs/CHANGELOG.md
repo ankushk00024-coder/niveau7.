@@ -146,3 +146,13 @@
 - Speaking: voice-first, typing only as a fallback. Listening: natural voices per speaker, no pitch-shifted "male" voice.
 - Pricing: ₹2,500 a month, ₹6,499 for 12 weeks. Migration 0010 (WORK_PERMIT goal, `placement` source, INR prices). 325 tests.
 
+## AI scoring and examiner (Google Gemini)
+- Model Gateway: `/api/ai/writing`, `/api/ai/speaking`, `/api/ai/examiner`, `/api/ai/status` — Web-standard route handlers,
+  Supabase-JWT auth, per-learner daily quota (`ai_quota_take`, migration 0011), model fallback chain with cooldown.
+- Writing: real AI grading on the four TEF/TCF criteria, exact-quote highlights, one top fix, minimal rewrite, summary in the
+  learner's first language. Rule scorer kept as second grader; range widens when they disagree.
+- Speaking: the AI examiner reacts to what the learner said while the exam engine keeps the task format; AI feedback from the
+  transcript with "say it better" and tap-to-replay moments; fluency from timing, pronunciation not claimed.
+- Scoring runs in the background; if the AI is busy for 60 s the clearly labelled preview score is used.
+- /admin/backend shows AI status; AI disclosure page and vendor list updated. 330 tests.
+

@@ -82,6 +82,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
     keyed to the real user id; `app/auth/callback` — OAuth/magic-link return; `app/admin/backend` — live backend portal + Google guide
   - `lib/placement/check.ts` — onboarding quick level check (12 original items, A1→B2, stops at first failed stage);
     `components/onboarding/LevelCheck.tsx`; `data.applyPlacement` seeds wide-SD starting estimates (source `placement`)
+  - `lib/ai/gemini.ts` — Model Gateway (server only): Gemini REST, model fallback chain + cooldown, JSON schema output;
+    `lib/ai/auth.ts` — route guard (Supabase JWT check + `ai_quota_take` daily quota); `lib/ai/{writing,speaking}.ts` — shared
+    result types + pure merge into Writing/SpeakingResult (AI grader 2/3 + rule grader 1/3); `lib/ai/writing-prompt.ts`
+  - `app/api/ai/{writing,speaking,examiner,status}/route.ts` — AI grader/coach, examiner phrasing (engine picks the move, AI phrases it)
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -137,6 +141,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   exam month instead of date, no English CLB input, no outbound links in-app, quick level check + "preparing your plan" screen,
   Home goal card (target · exam month · hours this week), plain feature names, compact Practice page, voice-first speaking,
   natural listening voices, realistic forecaster, ₹2,500/month. 325 tests.
+
+- AI (Gemini): Model Gateway routes, per-user daily quota (migration 0011), AI writing + speaking feedback with first-language
+  summaries, AI-phrased examiner turns, background scoring with 60 s preview fallback, AI status on /admin/backend. 330 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -229,6 +236,16 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-11-26: Speaking is voice-first; typing is a fallback link. Browser voices: real male/female names only, novelty voices
   excluded, pitch never shifted (pitch-shifted voices caused the "cracking" male speaker).
 - 2026-11-26: INR prices ₹2,500/month and ₹6,499 per 12 weeks (placeholders until Stripe products exist).
+
+- 2026-11-26: Model Gateway = Google Gemini (key `GEMINI_API_KEY`, server-only, Vercel sensitive). Free-tier keys hit 503/429 on big
+  models, so calls walk `GEMINI_MODELS` (default 3.8-flash → 3.5-flash → lite models) with a 4-min cooldown per failing model;
+  examiner turns use lite models only (fast) with a 7 s client cap, else the engine's own line. APMix key (`AI_API_KEY`) is
+  stored but unused (free plan has no models).
+- 2026-11-26: AI scoring merges with the rule scorer (AI 2/3, rules 1/3); disagreement widens the range. Results say "AI scoring ·
+  not yet examiner-checked" until the calibrator gates pass. Speaking AI reads the transcript only: fluency stays with the
+  signal layer and pronunciation is never claimed. Only the 14 known error types feed the Error Genome; OTHER is highlight-only.
+- 2026-11-26: AI routes require the learner's Supabase JWT and take `ai_quota_take` (20 writing / 20 speaking / 300 examiner per day).
+  Before launch: move Gemini to a paid tier (free-tier data may be used by Google) and sign the DPA.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

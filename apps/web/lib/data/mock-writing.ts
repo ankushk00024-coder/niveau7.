@@ -3,7 +3,7 @@
  * Scoring goes through the PREVIEW scorer; status moves queued → processing → scored on a timer,
  * the same way Supabase Realtime will push it. TODO(supabase): replace with API + realtime.
  */
-import type { Attempt, ContentItem, EvalReport, Examiner, Goal, GoldSample, LevelEstimate, Profile, Rubric, Skill } from "@/lib/types";
+import type { Attempt, ContentItem, EvalReport, Examiner, Goal, GoldSample, LevelEstimate, Profile, Rubric, Skill, SpeakingResult, WritingResult } from "@/lib/types";
 import type { DataSource, Session } from "./source";
 import { applyCalibration } from "./calib-runtime";
 import { read, uuid, wait, write } from "./store";
@@ -35,7 +35,37 @@ const K = {
 import { QUEUED_MS, SCORED_MS } from "@/lib/writing/timing";
 export { QUEUED_MS, SCORED_MS };
 
-type StoredAttempt = Attempt & { applied?: boolean };
+type StoredAttempt = Attempt & { applied?: boolean; ai_pending_until?: string | null };
+
+/** AI scoring runs in the background (Model Gateway); the attempt stays "processing" until it lands or times out. */
+export const AI_WAIT_MS = 60_000;
+export function markAiPending(id: string, pending: boolean) {
+  const list = attempts();
+  const i = list.findIndex((a) => a.id === id);
+  if (i < 0) return;
+  (list[i] as StoredAttempt).ai_pending_until = pending ? new Date(Date.now() + AI_WAIT_MS).toISOString() : null;
+  write(K.attempts, list);
+}
+/** Same for speaking attempts (their result lives in `speaking_result`). */
+export function patchSpeakingResult(id: string, fn: (r: SpeakingResult) => SpeakingResult) {
+  const list = attempts();
+  const i = list.findIndex((a) => a.id === id);
+  const a = list[i] as StoredAttempt | undefined;
+  if (!a || a.applied || !a.speaking_result) return false;
+  list[i] = { ...a, speaking_result: fn(a.speaking_result), ai_pending_until: null } as StoredAttempt;
+  write(K.attempts, list);
+  return true;
+}
+/** Replace the stored result (before scoring completes) — used when the AI result arrives. */
+export function patchAttemptResult(id: string, fn: (r: WritingResult) => WritingResult) {
+  const list = attempts();
+  const i = list.findIndex((a) => a.id === id);
+  const a = list[i] as StoredAttempt | undefined;
+  if (!a || a.applied || !a.result) return false;
+  list[i] = { ...a, result: fn(a.result), ai_pending_until: null } as StoredAttempt;
+  write(K.attempts, list);
+  return true;
+}
 
 // ── content ──
 function items(): ContentItem[] {
@@ -179,9 +209,10 @@ function advance(a: StoredAttempt): StoredAttempt {
   if (a.status === "scored" || a.status === "uncertain" || a.status === "failed") return a;
   if (age < QUEUED_MS) return { ...a, status: "queued" };
   if (age < SCORED_MS) return { ...a, status: "processing" };
+  if (a.ai_pending_until && Date.now() < new Date(a.ai_pending_until).getTime()) return { ...a, status: "processing" };
   const r = a.result ?? a.speaking_result;
   if (!r) return { ...a, status: "failed", error_message: "scoring_unavailable" };
-  const done: StoredAttempt = { ...a, status: r.uncertain ? "uncertain" : "scored", scored_at: new Date(new Date(a.created_at).getTime() + SCORED_MS).toISOString() };
+  const done: StoredAttempt = { ...a, status: r.uncertain ? "uncertain" : "scored", scored_at: new Date(Math.max(new Date(a.created_at).getTime() + SCORED_MS, Math.min(Date.now(), a.ai_pending_until ? new Date(a.ai_pending_until).getTime() : 0))).toISOString(), ai_pending_until: null };
   if (!a.applied) {
     applySideEffects(done);
     done.applied = true;

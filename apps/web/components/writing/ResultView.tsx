@@ -40,11 +40,15 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{blueprint?.name ?? attempt.blueprint_id}</span>
             <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
-            {r.model_version.startsWith("preview") && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55" title="Rule-based preview scorer — replaced by the AI grader panel when the backend is connected">
+            {r.model_version.startsWith("preview") ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55" title="Rule-based preview scorer — used when AI scoring is unavailable">
                 <FlaskConical size={11} /> {t({ en: "Preview scoring (simulated)", fr: "Notation d’aperçu (simulée)" })}
               </span>
-            )}
+            ) : r.model_version.startsWith("gemini") ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" title={`${r.model_version} + rule checks · not yet calibrated against certified examiners`} data-testid="ai-scored">
+                <Sparkles size={11} /> {t({ en: "AI scoring · not yet examiner-checked", fr: "Notation IA · pas encore vérifiée par examinateur" })}
+              </span>
+            ) : null}
           </div>
 
           <div className="mt-6 grid gap-8 md:grid-cols-[auto_1fr] md:items-end">

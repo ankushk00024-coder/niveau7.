@@ -9,8 +9,9 @@ const S: LegalSection[] = [
   {
     h: { en: "Where we use AI", fr: "Où nous utilisons l’IA" },
     p: [
-      { en: "Scoring and feedback on writing and speaking (three graders, a judge, then a calibrator), the AI examiner in AI examiner, Coach explanations, generated practice content, and motivation messages.", fr: "Notation et retours à l’écrit et à l’oral (trois correcteurs, un juge, puis un calibrateur), l’examinateur IA d’Examinateur IA, les explications du Coach, le contenu d’entraînement généré et les messages de motivation." },
-      { en: "During the public preview, scoring runs on deterministic rules labelled “Preview scoring”; AI models replace them once our accuracy gates are met.", fr: "Pendant l’aperçu public, la notation utilise des règles déterministes indiquées « Notation d’aperçu » ; les modèles d’IA les remplaceront une fois nos seuils de précision atteints." },
+      { en: "Writing and speaking feedback, the AI examiner’s replies in speaking practice, first-language explanations, and (later) generated practice content and motivation messages.", fr: "Les retours à l’écrit et à l’oral, les répliques de l’examinateur IA, les explications dans votre langue et, plus tard, le contenu d’entraînement généré et les messages de motivation." },
+      { en: "During the preview we use Google Gemini models. Your text or transcript is sent without your name or email. A rule-based checker gives a second opinion, and when the AI isn’t available you get rule-based “Preview scoring”, clearly labelled.", fr: "Pendant l’aperçu, nous utilisons les modèles Google Gemini. Votre texte ou transcription est envoyé sans votre nom ni votre courriel. Un vérificateur à base de règles donne un second avis ; si l’IA n’est pas disponible, vous recevez une « Notation d’aperçu » à base de règles, clairement indiquée." },
+      { en: "Speaking feedback reads your transcript only — pronunciation isn’t scored yet.", fr: "Les retours à l’oral lisent seulement votre transcription — la prononciation n’est pas encore notée." },
     ],
   },
   {

@@ -15,6 +15,13 @@ import { personaById, scenarioById, SPEAKING_SCENARIOS } from "@/lib/speaking/co
 import { providerFor } from "@/lib/speaking/voice-provider";
 import { flagOn } from "@/lib/flags";
 import { examinerReply, openingTurn } from "@/lib/speaking/examiner";
+
+/** Optional AI phrasing of the examiner's next line (set by the Supabase data source when the gateway is on). */
+export type ExaminerPhraser = (c: { scenarioId: string; blueprintId: string; personaId: string; pressure: number; history: { speaker: string; text: string }[]; planned: string; shouldEnd: boolean }) => Promise<string | null>;
+let phraser: ExaminerPhraser | null = null;
+export function setExaminerPhraser(fn: ExaminerPhraser | null) {
+  phraser = fn;
+}
 import { scoreSpeaking } from "@/lib/speaking/scorer";
 import { deleteAllClips, purgeOlderThan } from "@/lib/speaking/audio-store";
 import { estimateTimings } from "@/lib/ml/speech";
@@ -116,7 +123,7 @@ export const speakingMock: Pick<
     // voice provider chosen per session (A/B behind the realtime_voice flag)
     const provider = providerFor(s.voice_provider === "realtime");
     const lat = provider.latency([rnd(seed), rnd(seed + 1), rnd(seed + 2)], input.input === "typed");
-    await wait(Math.min(1800, lat.stt_ms + lat.llm_ms));
+    if (!phraser) await wait(Math.min(1800, lat.stt_ms + lat.llm_ms)); // simulated latency only without the real model
     const sc = scenarioById(s.scenario_id)!;
     const persona = personaById(s.persona_id);
     const learner: SpeakingTurn = {
@@ -131,6 +138,11 @@ export const speakingMock: Pick<
       input: input.input,
     };
     const out = examinerReply({ scenario: sc, blueprintId: s.blueprint_id, persona, pressure: s.pressure_level, mode: s.mode, state: s.state, learnerText: text, timeRemainingSec: input.timeRemainingSec });
+    // Model Gateway: the engine picks the move, the AI phrases it (falls back to the engine's line)
+    if (phraser) {
+      const ai = await phraser({ scenarioId: sc.id, blueprintId: s.blueprint_id, personaId: persona.id, pressure: s.pressure_level, history: [...s.turns, learner].map((t) => ({ speaker: t.speaker, text: t.text })), planned: out.reply_fr, shouldEnd: out.should_end }).catch(() => null);
+      if (ai) out.reply_fr = ai;
+    }
     const reply: SpeakingTurn = { idx: s.turns.length + 1, speaker: "examiner", text: out.reply_fr, started_ms: learner.ended_ms + lat.total_ms, ended_ms: learner.ended_ms + lat.total_ms, audio_key: null, stt_confidence: null, words: [], input: "examiner", latency: lat, voice_style: out.voice_style };
     const next: SpeakingSession = { ...s, state_history: [...(s.state_history ?? []), s.state], state: out.state, turns: [...s.turns, learner, reply] };
     save(next);

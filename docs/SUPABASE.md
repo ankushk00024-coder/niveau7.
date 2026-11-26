@@ -15,6 +15,8 @@ Live status for staff: **/admin/backend**.
 | `0007_storage_queues_ops` | 5 storage buckets + folder-owner policies, 14 pgmq queues (7 + DLQs), nightly purge cron, default flags/settings, `infra_report()` |
 | `0008_harden_function_grants` | EXECUTE revoked from PUBLIC/anon on every SECURITY DEFINER function except the two intended public RPCs |
 | `0009_policy_tuning` | one permissive policy per role and action (performance advisor clean) |
+| `0010_onboarding_v2` | WORK_PERMIT goal, `placement` estimate source, INR prices |
+| `0011_ai_quota` | `ai_usage` + `ai_quota_take()` — per-learner daily AI quota used by `/api/ai/*` |
 
 63 tables, all with RLS. `supabase/seed.sql` (generated: `pnpm -F web seed:gen`) loads the original practice content — 60 micro-skills,
 4 rubrics, 10 blueprints, 28 stimuli, 107 items, 8 story episodes. Sample draw cut-offs are **not** seeded (real draws come from /admin/draws).

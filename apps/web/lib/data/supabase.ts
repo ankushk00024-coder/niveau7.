@@ -4,12 +4,16 @@
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
 import type { DrawEvent, DrawInput, Entitlement, Goal, GoalInput, Profile } from "@/lib/types";
-import { supabase, projectRef } from "@/lib/supabase/client";
+import { supabase, projectRef, supabaseEnabled } from "@/lib/supabase/client";
 import type { BackendStatus, DataSource, Session } from "./source";
 import { mockSource } from "./mock";
 import { onDrawCreated } from "./mock-social";
 import { entitlement as previewEntitlement } from "./mock-plan";
 import { read, write } from "./store";
+import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
+import { mergeAiSpeaking, type AiSpeaking } from "@/lib/ai/speaking";
+import { setExaminerPhraser } from "./mock-speaking";
+import { mergeAiWriting, type AiWriting } from "@/lib/ai/writing";
 
 const KEY_SESSION = "n7.mock.session";
 const KEY_PROFILE = "n7.mock.profile";
@@ -84,8 +88,96 @@ function toDraw(r: Record<string, unknown>): DrawEvent {
 }
 const sortDraws = (l: DrawEvent[]) => [...l].sort((a, b) => b.draw_date.localeCompare(a.draw_date));
 
+// ── Model Gateway (server routes /api/ai/*) ──────────────────────────────────
+let aiStatus: Promise<boolean> | null = null;
+export function aiAvailable() {
+  aiStatus ??= fetch("/api/ai/status")
+    .then((r) => (r.ok ? r.json() : { configured: false }))
+    .then((j: { configured?: boolean }) => !!j.configured)
+    .catch(() => false);
+  return aiStatus;
+}
+async function accessToken() {
+  const { data } = await supabase().auth.getSession();
+  return data.session?.access_token ?? null;
+}
+export async function callAi<T>(path: string, body: unknown, timeoutMs = 58_000): Promise<T | null> {
+  if (!(await aiAvailable())) return null;
+  const token = await accessToken();
+  if (!token) return null;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(path, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** AI grader + coach in the background; the attempt shows "processing" until it lands (or falls back to preview). */
+async function aiScoreWriting(attemptId: string, input: { itemId: string; blueprintId: string; text: string }) {
+  if (!(await aiAvailable())) return;
+  markAiPending(attemptId, true);
+  try {
+    const item = (await mockSource.getItem(input.itemId)) ?? (input.itemId === (await mockSource.getDiagnosticItem()).id ? await mockSource.getDiagnosticItem() : null);
+    const profile = read<Profile>(KEY_PROFILE);
+    const goal = read<Goal>(KEY_GOAL);
+    const ai = await callAi<AiWriting>("/api/ai/writing", {
+      blueprint_id: input.blueprintId,
+      item_id: input.itemId,
+      prompt_fr: item?.content.prompt_fr,
+      required_elements: item?.content.required_elements,
+      text: input.text,
+      l1: profile?.l1 ?? null,
+      target: goal?.target_nclc?.writing ?? 7,
+    });
+    if (ai && ai.criteria) patchAttemptResult(attemptId, (r) => mergeAiWriting(r, ai, input.text, profile?.l1 ?? null));
+    else markAiPending(attemptId, false);
+  } catch {
+    markAiPending(attemptId, false);
+  }
+}
+
+/** AI speaking grader + coach from the transcript, in the background. */
+async function aiScoreSpeaking(attemptId: string, session: { scenario_id: string; turns: import("@/lib/types").SpeakingTurn[] }) {
+  if (!(await aiAvailable())) return;
+  markAiPending(attemptId, true);
+  try {
+    const profile = read<Profile>(KEY_PROFILE);
+    const goal = read<Goal>(KEY_GOAL);
+    const learner = session.turns.filter((t) => t.speaker === "learner" && t.text.trim());
+    const ai = await callAi<AiSpeaking>("/api/ai/speaking", {
+      scenario_id: session.scenario_id,
+      turns: session.turns.map((t) => ({ speaker: t.speaker, text: t.text })),
+      l1: profile?.l1 ?? null,
+      target: goal?.target_nclc?.speaking ?? 7,
+      typed: learner.every((t) => t.input === "typed"),
+    });
+    if (ai && ai.criteria) patchSpeakingResult(attemptId, (r) => mergeAiSpeaking(r, ai, learner, profile?.l1 ?? null));
+    else markAiPending(attemptId, false);
+  } catch {
+    markAiPending(attemptId, false);
+  }
+}
+
 export const supabaseSource: DataSource = {
   ...mockSource,
+
+  // ── Writing: AI scoring through the Model Gateway ───────────────────────
+  async submitWriting(input) {
+    const a = await mockSource.submitWriting(input);
+    void aiScoreWriting(a.id, input);
+    return a;
+  },
+
+  async completeSpeaking(sessionId, opts) {
+    const out = await mockSource.completeSpeaking(sessionId, opts);
+    if (out.attempt) void aiScoreSpeaking(out.attempt.id, out.session);
+    return out;
+  },
 
   // ── Auth ────────────────────────────────────────────────────────────────
   async getSession() {
@@ -230,6 +322,15 @@ export const supabaseSource: DataSource = {
   },
 
   // ── Backend portal ──────────────────────────────────────────────────────
+  async getAiStatus() {
+    try {
+      const r = await fetch("/api/ai/status");
+      const j = (await r.json()) as { configured?: boolean; provider?: string; models?: string[] };
+      return { configured: !!j.configured, provider: j.provider ?? null, models: j.models ?? [] };
+    } catch {
+      return { configured: false, provider: null, models: [] };
+    }
+  },
   async getBackendStatus(): Promise<BackendStatus> {
     const ref = projectRef();
     const { data, error } = await supabase().rpc("infra_report");
@@ -237,6 +338,14 @@ export const supabaseSource: DataSource = {
     return { connected: true, project_ref: ref, report: data as BackendStatus["report"] };
   },
 };
+
+// AI examiner phrasing: the exam engine picks the move, the model phrases it; 7 s cap, else the engine's line
+if (typeof window !== "undefined" && supabaseEnabled && process.env.NEXT_PUBLIC_DATA_SOURCE !== "mock") {
+  setExaminerPhraser(async (c) => {
+    const r = await callAi<{ reply_fr?: string }>("/api/ai/examiner", { scenario_id: c.scenarioId, blueprint_id: c.blueprintId, persona_id: c.personaId, pressure: c.pressure, history: c.history.slice(-8), planned_reply_fr: c.planned, should_end: c.shouldEnd }, 7000);
+    return r?.reply_fr?.trim() || null;
+  });
+}
 
 // keep the mock mirror in step with token refreshes / sign-outs in other tabs
 if (typeof window !== "undefined") {

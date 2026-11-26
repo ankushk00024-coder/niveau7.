@@ -51,6 +51,8 @@ export interface DataSource {
   signInWithProvider(provider: "google" | "apple"): Promise<Session>;
   signOut(): Promise<void>;
   getBackendStatus(): Promise<BackendStatus>;
+  /** Model Gateway: is AI scoring switched on, which provider/models (no secrets). */
+  getAiStatus(): Promise<{ configured: boolean; provider: string | null; models: string[] }>;
 
   // Profile — GET/PATCH /api/v1/me
   getMe(): Promise<{ profile: Profile; entitlement: Entitlement }>;

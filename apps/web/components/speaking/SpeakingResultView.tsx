@@ -92,9 +92,15 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{bp?.name}</span>
             <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55">
-              <FlaskConical size={11} /> {t({ en: "Preview scoring (simulated)", fr: "Notation d’aperçu (simulée)" })}
-            </span>
+            {r.model_version.startsWith("gemini") ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" title={`${r.model_version} from the transcript + speech signals · pronunciation not scored yet`} data-testid="ai-scored">
+                <Sparkles size={11} /> {t({ en: "AI scoring · not yet examiner-checked", fr: "Notation IA · pas encore vérifiée par examinateur" })}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55">
+                <FlaskConical size={11} /> {t({ en: "Preview scoring (simulated)", fr: "Notation d’aperçu (simulée)" })}
+              </span>
+            )}
           </div>
           <div className="mt-6 grid gap-8 md:grid-cols-[auto_1fr] md:items-end">
             <div className="flex items-end gap-5">
@@ -299,10 +305,15 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
               </div>
             ))}
             <p className="text-[12.5px] leading-relaxed text-slate-ink sm:col-span-3">
-              {t({
-                en: `Signals from your timing feed three graders; a judge takes the median per criterion. Disagreement ${r.disagreement.toFixed(1)} (over 1.0 shows a range). Calibrator ${r.model_version}.`,
-                fr: `Les signaux de votre débit alimentent trois correcteurs ; un juge retient la médiane par critère. Écart ${r.disagreement.toFixed(1)} (au-delà de 1,0, une fourchette). Calibrage ${r.model_version}.`,
-              })}
+              {r.model_version.startsWith("gemini")
+                ? t({
+                    en: `An AI examiner read your transcript; rule checks give a second opinion and your timing sets fluency. Disagreement ${r.disagreement.toFixed(1)}. Model ${r.model_version}. Pronunciation isn’t scored yet.`,
+                    fr: `Un examinateur IA a lu votre transcription ; des règles donnent un second avis et votre débit fixe l’aisance. Écart ${r.disagreement.toFixed(1)}. Modèle ${r.model_version}. La prononciation n’est pas encore notée.`,
+                  })
+                : t({
+                    en: `Signals from your timing feed three graders; a judge takes the median per criterion. Disagreement ${r.disagreement.toFixed(1)} (over 1.0 shows a range). Calibrator ${r.model_version}.`,
+                    fr: `Les signaux de votre débit alimentent trois correcteurs ; un juge retient la médiane par critère. Écart ${r.disagreement.toFixed(1)} (au-delà de 1,0, une fourchette). Calibrage ${r.model_version}.`,
+                  })}
             </p>
           </div>
         </motion.div>

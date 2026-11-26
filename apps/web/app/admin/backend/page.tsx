@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { Check, CheckCircle2, CircleDashed, Copy, Database, HardDrive, KeyRound, Loader2, Lock, RefreshCw, Search, ShieldCheck } from "lucide-react";
+import { Check, CheckCircle2, CircleDashed, Copy, Database, HardDrive, KeyRound, Loader2, Lock, RefreshCw, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { Kpi, PageHead } from "@/components/admin/bits";
 import { backendMode, data, type BackendStatus } from "@/lib/data";
 import { SUPABASE_URL } from "@/lib/supabase/client";
@@ -55,6 +55,7 @@ export default function BackendPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [origin, setOrigin] = useState(PROD);
+  const [ai, setAi] = useState<{ configured: boolean; provider: string | null; models: string[] } | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -69,6 +70,7 @@ export default function BackendPage() {
   useEffect(() => {
     setOrigin(window.location.origin);
     void load();
+    void data.getAiStatus().then(setAi);
   }, []);
 
   const r = st?.report ?? null;
@@ -171,6 +173,34 @@ export default function BackendPage() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="rounded-[22px] border border-navy/[0.06] bg-white p-5" data-testid="ai-status">
+            <h3 className="mb-3 flex items-center gap-2 font-semibold text-navy">
+              <Sparkles size={16} /> AI (Model Gateway)
+            </h3>
+            {!ai ? (
+              <div className="h-12 animate-pulse rounded-xl bg-light" />
+            ) : ai.configured ? (
+              <div className="space-y-2 text-[13.5px] text-navy">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 size={15} className="text-mint" /> On — {ai.provider === "google-gemini" ? "Google Gemini" : ai.provider}
+                </div>
+                <p className="text-[12.5px] text-slate-ink">Writing + speaking feedback and examiner replies. Busy models are skipped automatically, in this order:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {ai.models.map((m) => (
+                    <span key={m} className="rounded-full bg-light px-2.5 py-0.5 font-mono text-[11.5px] text-navy">
+                      {m}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-[12px] text-slate-ink">Daily limit per learner: 20 writing · 20 speaking · 300 examiner turns. Without AI, rule-based preview scoring is used.</p>
+              </div>
+            ) : (
+              <p className="flex items-center gap-2 text-[13.5px] text-navy">
+                <CircleDashed size={15} className="text-gold" /> Off — add GEMINI_API_KEY in Vercel (server-only) to switch it on.
+              </p>
+            )}
           </section>
 
           <section className="rounded-[22px] border border-navy/[0.06] bg-white p-5">
