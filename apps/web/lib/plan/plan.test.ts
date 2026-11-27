@@ -260,3 +260,16 @@ describe("Genome micro-drills", () => {
     expect(checkAnswer(item, "je pense qu'il a raison")).toBe(true);
   });
 });
+
+describe("story slots never vanish on rest days (any start weekday)", () => {
+  const days = ["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"];
+  for (const today of days) {
+    it(`plan starting ${today} schedules story missions every week`, () => {
+      const p = buildPlan(base({ today, storyAvailable: true, available: [...AVAIL_M5, "story_episode"], horizonDays: 28 }));
+      for (let w = 0; w + 7 <= p.days.length; w += 7) {
+        const n = p.days.slice(w, w + 7).flatMap((d) => d.missions).filter((m) => m.type === "story_episode").length;
+        expect(n).toBeGreaterThanOrEqual(1);
+      }
+    });
+  }
+});

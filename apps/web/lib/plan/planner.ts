@@ -153,7 +153,10 @@ export function buildPlan(input: PlannerInput, id = "plan"): Plan {
   const used: Partial<Record<Skill, number>> = {};
   const days: PlanDay[] = [];
   let mid = 0;
+  // story slots: the 2nd and 4th training day of each 7-day block (fixed day offsets could all land on rest days)
+  let trainingInBlock = 0;
   for (let i = 0; i < horizon; i++) {
+    if (i % 7 === 0) trainingInBlock = 0;
     const date = isoAdd(input.today, i);
     if (daysToExam != null && i > daysToExam) break;
     const rest = input.restWeekdays.includes(weekday(date));
@@ -205,7 +208,8 @@ export function buildPlan(input: PlannerInput, id = "plan"): Plan {
         if (available.has("shadowing") && input.pronunciationFocus && i % 2 === 1 && missions.length < 5) add("shadowing", "speaking", 8, {});
       }
       // Canada Life: a reward slot twice a week, on top of the practice minutes
-      if (available.has("story_episode") && input.storyAvailable && (i % 7 === 2 || i % 7 === 5) && !mockDays.has(i)) add("story_episode", null, 15, {});
+      trainingInBlock++;
+      if (available.has("story_episode") && input.storyAvailable && (trainingInBlock === 2 || trainingInBlock === 4) && !mockDays.has(i)) add("story_episode", null, 15, {});
     }
     days.push({ date, rest, missions });
   }
