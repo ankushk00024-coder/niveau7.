@@ -9,6 +9,7 @@ import { Conversation } from "./Conversation";
 import { Paywall } from "@/components/billing/Paywall";
 import { Waveform } from "./Waveform";
 import { data } from "@/lib/data";
+import { pickIndexForLevel, pressureForLevel } from "@/lib/core/level";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useRecorder } from "@/lib/speaking/useRecorder";
@@ -45,10 +46,12 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
 
   useEffect(() => {
     warmUpVoices();
-    data.listSpeakingScenarios(blueprintId, fixedScenarioId).then((list) => {
+    Promise.all([data.listSpeakingScenarios(blueprintId, fixedScenarioId), data.getLearnerLevel()]).then(([list, level]) => {
       setScenarios(list);
       const fixed = fixedScenarioId ? list.findIndex((s) => s.id === fixedScenarioId) : -1;
-      setIdx(fixed >= 0 ? fixed : Math.floor(Math.random() * Math.max(1, list.length)));
+      // a scenario at the learner's level, and a gentler examiner for beginners (exam/story keep their own setting)
+      setIdx(fixed >= 0 ? fixed : pickIndexForLevel(list, (s) => s.level_target, level));
+      if (!mockId && defaultMode !== "story" && defaultMode !== "confidence") setPressure(pressureForLevel(level));
     });
   }, [blueprintId, fixedScenarioId]);
 

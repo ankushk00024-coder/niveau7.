@@ -53,17 +53,26 @@ export function Hero() {
           </motion.div>
 
           <h1 className="mt-7 text-[clamp(2.6rem,7vw,5.4rem)] font-semibold leading-[0.95] tracking-[-0.035em]">
-            <HeroLine text={t({ en: "Your shortest", fr: "Le chemin le" })} delay={0.3} />
-            <HeroLine text={t({ en: "path to", fr: "plus court vers" })} delay={0.45} />
+            <HeroLine text={t({ en: "Your shortest path", fr: "Votre chemin le plus court" })} delay={0.3} />
+            <HeroLine text={t({ en: "to", fr: "vers le" })} delay={0.45} />
             <motion.span
               initial={{ opacity: 0, scale: 0.9, filter: "blur(12px)" }}
               animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
               transition={{ delay: 0.75, duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
               className="text-gradient-maple inline-block pr-3 font-display text-[1.18em] font-normal italic leading-[0.9]"
             >
-              {t({ en: "seven.", fr: "le sept." })}
+              NCLC 7.
             </motion.span>
           </h1>
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.85, duration: 0.8 }}
+            className="mt-4 text-[clamp(1.25rem,2.4vw,1.7rem)] font-semibold tracking-[-0.02em] text-white"
+            data-testid="hero-pr"
+          >
+            {t({ en: "Your path to Canadian PR.", fr: "Votre chemin vers la RP canadienne." })}
+          </motion.p>
 
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -72,8 +81,8 @@ export function Hero() {
             className="mt-7 max-w-xl text-[17px] leading-relaxed text-white/65"
           >
             {t({
-              en: "Niveau 7 measures your gap in all four skills, trains the weakest one with AI examiners and graders, and tells you honestly when you’re ready to book.",
-              fr: "Niveau 7 mesure votre écart dans les quatre compétences, entraîne la plus faible avec des examinateurs et correcteurs IA, et vous dit honnêtement quand réserver.",
+              en: "Find your French level in 3 minutes. Practise at your level with an AI examiner. Know when to book.",
+              fr: "Connaissez votre niveau de français en 3 minutes. Pratiquez à votre niveau avec un examinateur IA. Sachez quand réserver.",
             })}
           </motion.p>
 

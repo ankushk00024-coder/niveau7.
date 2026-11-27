@@ -4,12 +4,17 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, CalendarDays, Clock, Pencil, Target } from "lucide-react";
 import { EXAM_LABEL, GOAL_LABEL, SKILL_LABEL, formatMonth } from "@/lib/goals";
+import { CEFR_LABEL, cefrOf } from "@/lib/placement/check";
+import { weeksToTarget } from "@/lib/ml/forecast";
 import { SKILLS } from "@/lib/core/nclc";
 import { useI18n } from "@/lib/i18n";
 import type { Goal } from "@/lib/types";
 
-export function GoalSummary({ goal, week }: { goal: Goal; week?: { minutes: number; goal_minutes: number } | null }) {
+export function GoalSummary({ goal, week, level }: { goal: Goal; week?: { minutes: number; goal_minutes: number } | null; level?: number | null }) {
   const { t, locale } = useI18n();
+  const target = Math.min(...SKILLS.map((s) => goal.target_nclc[s]));
+  const cefr = level != null ? cefrOf(level) : null;
+  const weeks = level != null && level < target ? weeksToTarget(level, target, Math.max(1, goal.hours_per_week), 0.25) : null;
   const uniformTarget = SKILLS.every((s) => goal.target_nclc[s] === goal.target_nclc.listening);
   const doneH = week ? Math.round((week.minutes / 60) * 10) / 10 : null;
   const pct = week && week.goal_minutes > 0 ? Math.min(100, (week.minutes / week.goal_minutes) * 100) : 0;
@@ -24,12 +29,26 @@ export function GoalSummary({ goal, week }: { goal: Goal; week?: { minutes: numb
           <Pencil size={12} /> {t({ en: "Edit", fr: "Modifier" })}
         </Link>
       </div>
+      {cefr && (
+        <div className="relative mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-ink-900 px-4 py-3 text-white" data-testid="current-stage">
+          <span className="text-[12px] uppercase tracking-[0.14em] text-white/55">{t({ en: "Your current stage", fr: "Votre niveau actuel" })}</span>
+          <span className="flex items-baseline gap-2">
+            <span className="font-display text-[1.9rem] leading-none">{cefr}</span>
+            <span className="text-[13px] text-white/70">{t(CEFR_LABEL[cefr])}</span>
+          </span>
+          <span className="text-[13.5px] text-white/85 sm:ml-auto">
+            {weeks == null
+              ? t({ en: `You’re at your target — keep it sharp.`, fr: `Vous êtes à votre cible — gardez le rythme.` })
+              : t({ en: `NCLC ${target} in about ${weeks} weeks at ${goal.hours_per_week} h/week`, fr: `NCLC ${target} dans environ ${weeks} semaines à ${goal.hours_per_week} h/sem.` })}
+          </span>
+        </div>
+      )}
       <div className="relative mt-3 grid grid-cols-3 gap-2 sm:gap-3">
         <Item icon={<Target size={15} />} label={t({ en: "Target", fr: "Cible" })}>
           {uniformTarget ? `NCLC ${goal.target_nclc.listening}` : <span className="font-mono text-[12.5px]">{SKILLS.map((s) => `${SKILL_LABEL[s].code} ${goal.target_nclc[s]}`).join(" · ")}</span>}
         </Item>
         <Item icon={<CalendarDays size={15} />} label={goal.exam ? EXAM_LABEL[goal.exam] : t({ en: "Exam", fr: "Examen" })}>
-          {goal.exam_date ? <span className="capitalize">{formatMonth(goal.exam_date, locale, true)}</span> : t({ en: "Not booked", fr: "À réserver" })}
+          {goal.exam_date ? <span className="capitalize">{formatMonth(goal.exam_date, locale, true)}</span> : t({ en: "Month not set", fr: "Mois à choisir" })}
         </Item>
         <Item icon={<Clock size={15} />} label={t({ en: "This week", fr: "Cette semaine" })}>
           {doneH != null ? (

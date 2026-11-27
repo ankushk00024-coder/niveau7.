@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 export type LevelCheckState = { answers: Answers; result: PlacementResult | null; skipped: boolean };
 export const EMPTY_CHECK: LevelCheckState = { answers: {}, result: null, skipped: false };
 
-/** Quick level check: easy → hard, stops at the first stage that's too hard. No right/wrong shown — no pressure. */
+/** Quick level check: 6 questions easy → hard, a 7th for strong learners. No right/wrong shown — no pressure. */
 export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChange: (v: LevelCheckState) => void }) {
   const { t } = useI18n();
   const [started, setStarted] = useState(Object.keys(value.answers).length > 0);
@@ -73,7 +73,7 @@ export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChan
           </span>
           <span className="flex-1">
             <span className="block text-[16px] font-semibold">{t({ en: "Start the check", fr: "Commencer" })}</span>
-            <span className="block text-[13px] text-white/60">{t({ en: "Up to 12 questions · about 3 min", fr: "Jusqu’à 12 questions · environ 3 min" })}</span>
+            <span className="block text-[13px] text-white/60">{t({ en: "6–7 questions · about 2 min", fr: "6 à 7 questions · environ 2 min" })}</span>
           </span>
           <ArrowRight size={18} className="transition-transform group-hover:translate-x-0.5" />
         </button>

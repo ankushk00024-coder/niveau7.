@@ -169,9 +169,11 @@ describe("level estimation (§10.2)", () => {
 });
 
 describe("seed content", () => {
-  it("4 live prompts per writing blueprint, each with a rubric", () => {
+  it("≥ 4 live prompts per writing blueprint (incl. one beginner-level), each with a rubric", () => {
     for (const b of WRITING_BLUEPRINTS) {
-      expect(SEED_ITEMS.filter((i) => i.blueprint_id === b.id && i.status === "live")).toHaveLength(4);
+      const live = SEED_ITEMS.filter((i) => i.blueprint_id === b.id && i.status === "live");
+      expect(live.length).toBeGreaterThanOrEqual(4);
+      expect(live.some((i) => i.level_target <= 4.5)).toBe(true);
       expect(SEED_RUBRICS.find((r) => r.id === b.rubric_id)).toBeTruthy();
     }
   });

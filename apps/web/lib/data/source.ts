@@ -87,6 +87,8 @@ export interface DataSource {
   getLevelEstimates(): Promise<LevelEstimate[]>;
   /** Quick level check (onboarding): starting estimate for skills not yet measured. */
   applyPlacement(nclc: number): Promise<void>;
+  /** Overall NCLC level used to serve content at the learner's level (null = unknown). */
+  getLearnerLevel(): Promise<number | null>;
 
   // Content Studio + review queue (/admin/content)
   updateItem(id: string, patch: Partial<Pick<ContentItem, "status" | "content" | "theme" | "level_target">>): Promise<ContentItem>;

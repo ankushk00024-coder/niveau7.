@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Shuffle } from "lucide-react";
 import { WritingEditor } from "@/components/writing/Editor";
 import { data } from "@/lib/data";
+import { pickIndexForLevel } from "@/lib/core/level";
 import { THEME_LABEL } from "@/lib/writing/content";
 import { useI18n } from "@/lib/i18n";
 import type { ContentItem, TaskBlueprint } from "@/lib/types";
@@ -31,7 +32,7 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
-    Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" })]).then(async ([bps, its]) => {
+    Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" }), data.getLearnerLevel()]).then(async ([bps, its, level]) => {
       setBp(bps.find((b) => b.id === blueprintId) ?? null);
       // Beat your score on an item that is no longer in the live list (e.g. the diagnostic prompt)
       if (fixedItem && !its.some((i) => i.id === fixedItem)) {
@@ -40,7 +41,8 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
       }
       setItems(its);
       const fixed = fixedItem ? its.findIndex((i) => i.id === fixedItem) : -1;
-      setIdx(fixed >= 0 ? fixed : its.length ? Math.floor(Math.random() * its.length) : 0);
+      // serve a prompt at the learner's level (no level hike)
+      setIdx(fixed >= 0 ? fixed : pickIndexForLevel(its, (i) => i.level_target, level));
     });
   }, [blueprintId, fixedItem]);
 

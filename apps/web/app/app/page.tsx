@@ -7,6 +7,7 @@ import { ArrowRight, BedDouble, Dna, Flame, Play, Radar, Target } from "lucide-r
 import { SevenMeter, type Levels } from "@/components/ui/SevenMeter";
 import { ReadinessCard, BAND_COPY } from "@/components/readiness/ReadinessCard";
 import { GoalCta, GoalSummary } from "@/components/app/GoalSummary";
+import { ExamMonthPrompt } from "@/components/app/ExamMonthPrompt";
 import { MissionCard } from "@/components/plan/MissionCard";
 import { DrawDayBanner } from "@/components/engage/DrawDayBanner";
 import { WeeklyReset } from "@/components/engage/WeeklyReset";
@@ -31,7 +32,7 @@ function localToday() {
 export default function HomePage() {
   const { t, locale } = useI18n();
   const { profile } = useAuth();
-  const { goal } = useActiveGoal();
+  const { goal, setGoal } = useActiveGoal();
   const [estimates, setEstimates] = useState<LevelEstimate[] | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [streak, setStreak] = useState<StreakInfo | null>(null);
@@ -54,6 +55,8 @@ export default function HomePage() {
     })();
   }, []);
 
+  // one overall stage for the dashboard: mean of measured skills, else the level check / self-estimate
+  const currentLevel = estimates?.length ? estimates.reduce((a, e) => a + e.nclc_mean, 0) / estimates.length : (goal?.french_estimate ?? null);
   const levels: Partial<Levels> = Object.fromEntries((estimates ?? []).map((e) => [e.skill, { mean: e.nclc_mean, sd: e.nclc_sd }]));
   const measured = estimates?.length ?? 0;
   const nextRadar = estimates && measured < 4 ? "/app/diagnostic" : null;
@@ -99,7 +102,12 @@ export default function HomePage() {
       )}
       {goal && (
         <motion.div variants={item}>
-          <GoalSummary goal={goal} week={week} />
+          <ExamMonthPrompt goal={goal} onSaved={setGoal} />
+        </motion.div>
+      )}
+      {goal && (
+        <motion.div variants={item}>
+          <GoalSummary goal={goal} week={week} level={currentLevel} />
         </motion.div>
       )}
 

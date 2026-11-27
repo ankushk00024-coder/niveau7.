@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, AudioLines, Gauge, Info, Keyboard, Loader2, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import { data } from "@/lib/data";
+import { orderByLevel } from "@/lib/core/level";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { speak } from "@/lib/speaking/tts";
@@ -49,10 +50,12 @@ function Studio() {
   }, []);
 
   useEffect(() => {
-    Promise.all([data.listShadowSentences(), data.listShadowResults()]).then(([l, r]) => {
+    Promise.all([data.listShadowSentences(), data.listShadowResults(), data.getLearnerLevel()]).then(([raw, r, level]) => {
+      // sentences at the learner's level first (beginners start with short A1/A2 sentences)
+      const l = orderByLevel(raw, (x) => x.level, level);
       setList(l);
       setResults(r);
-      setCur(l[0] ?? null);
+      setCur(l.find((x) => x.source === "studio") ?? l[0] ?? null);
     });
   }, []);
   useEffect(() => {

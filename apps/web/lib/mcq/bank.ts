@@ -1,6 +1,6 @@
 /**
  * Seed item bank for Reading Speed Lab and Canada Ear (PRD M6). Original texts written for the
- * public task formats — never real exam items. Levels are NCLC targets (v0 IRT b comes from them).
+ * public task formats — never real exam items. Levels are NCLC targets (v0 IRT b comes from them); A1/A2 starters (NCLC 2–3.5) keep beginners at their own level.
  * Places, programmes and people are fictional. The launch target (300 reading + 300 listening)
  * is reached through Content Studio + human QA in /admin/items.
  */
@@ -137,9 +137,37 @@ const L16 = S("L16", "listening", "dialogue", "Au marché du samedi", "community
   ["Vendeuse", "f", "Malheureusement, juste l’argent comptant. Il y a un guichet automatique à côté de la boulangerie."],
 ], [["un bleuet", "a blueberry (Canada)", "un petit fruit bleu"], ["un casseau", "a small fruit basket (Acadie, Québec)", "un petit contenant pour les fruits"], ["l’argent comptant", "cash", "les billets et les pièces"]]);
 
-export const LISTENING_STIMULI: Stimulus[] = [L01, L02, L03, L04, L05, L06, L07, L08, L09, L10, L11, L12, L13, L14, L15, L16];
+
+// ── A1/A2 beginner clips (NCLC 2–3.5) so beginners practise at their own level ──
+const LA1 = S("LA1", "listening", "dialogue", "À la boulangerie", "shopping", "qc", 2, [
+  ["Vendeuse", "f", "Bonjour madame ! Vous désirez ?"],
+  ["Cliente", "f", "Bonjour. Je voudrais deux croissants et une baguette, s’il vous plaît."],
+  ["Vendeuse", "f", "Voilà. Ça fait cinq dollars."],
+], [["une baguette", "a French loaf", "un pain long"], ["ça fait", "that comes to", "le prix total est"], ["vous désirez ?", "what would you like?", "que voulez-vous ?"]]);
+const LA2 = S("LA2", "listening", "voicemail", "Rendez-vous chez le dentiste", "health", "qc", 2.5, [
+  ["Marc", "m", "Bonjour, c’est Marc du cabinet dentaire. Votre rendez-vous est mardi à neuf heures. Merci et à mardi !"],
+], [["un cabinet dentaire", "a dental office", "le lieu où travaille le dentiste"], ["un rendez-vous", "an appointment", "une rencontre à une heure fixe"], ["à mardi", "see you Tuesday", "on se voit mardi"]]);
+const LA3 = S("LA3", "listening", "announcement", "Le bus 24", "transport", "qc", 3, [
+  ["Annonce", "f", "Attention : aujourd’hui, le bus 24 ne passe pas rue Sainte-Catherine. Prenez le bus 15. Merci."],
+], [["passer", "to go by", "aller par un endroit"], ["aujourd’hui", "today", "ce jour"], ["prendre le bus", "to take the bus", "monter dans le bus"]]);
+const LA4 = S("LA4", "listening", "dialogue", "Le week-end de Sami", "leisure", "on", 3.5, [
+  ["Sami", "m", "Salut Léa ! Tu fais quoi samedi ?"],
+  ["Léa", "f", "Je vais au cinéma avec ma sœur. Tu veux venir ?"],
+  ["Sami", "m", "Oui, super ! Le film commence à quelle heure ?"],
+  ["Léa", "f", "À sept heures et demie."],
+], [["tu veux venir ?", "do you want to come?", "invitation"], ["ma sœur", "my sister", "la fille de mes parents"], ["et demie", "half past", "trente minutes après l’heure"]]);
+
+export const LISTENING_STIMULI: Stimulus[] = [LA1, LA2, LA3, LA4, L01, L02, L03, L04, L05, L06, L07, L08, L09, L10, L11, L12, L13, L14, L15, L16];
 
 const LISTENING_ITEMS: McqItem[] = [
+  Q("LA1a", LA1, 2, "detail", ["LIS_DETAIL"], "Qu’est-ce que la cliente achète ?", ["Du fromage et du lait.", "Deux croissants et une baguette.", "Un gâteau.", "Trois baguettes."], 1, "Je voudrais deux croissants et une baguette"),
+  Q("LA1b", LA1, 2.5, "numbers", ["LIS_NUMBERS_DATES"], "Combien ça coûte ?", ["Deux dollars.", "Cinq dollars.", "Dix dollars.", "Quinze dollars."], 1, "Ça fait cinq dollars."),
+  Q("LA2a", LA2, 2.5, "numbers", ["LIS_NUMBERS_DATES"], "Quand est le rendez-vous ?", ["Lundi à neuf heures.", "Mardi à neuf heures.", "Mardi à dix heures.", "Jeudi à neuf heures."], 1, "Votre rendez-vous est mardi à neuf heures."),
+  Q("LA2b", LA2, 2, "gist", ["LIS_GIST"], "Qui appelle ?", ["Le cabinet dentaire.", "L’école.", "La banque.", "Un ami."], 0, "c’est Marc du cabinet dentaire"),
+  Q("LA3a", LA3, 3, "instructions", ["LIS_ANNOUNCEMENTS", "LIS_INSTRUCTIONS"], "Quel bus faut-il prendre aujourd’hui ?", ["Le bus 24.", "Le bus 15.", "Le bus 50.", "Le métro."], 1, "Prenez le bus 15."),
+  Q("LA3b", LA3, 3, "detail", ["LIS_ANNOUNCEMENTS", "LIS_DETAIL"], "Où le bus 24 ne passe-t-il pas ?", ["Rue Sainte-Catherine.", "Rue Saint-Denis.", "Au centre-ville.", "À l’aéroport."], 0, "le bus 24 ne passe pas rue Sainte-Catherine"),
+  Q("LA4a", LA4, 3.5, "detail", ["LIS_DETAIL"], "Que fait Léa samedi ?", ["Elle travaille.", "Elle va au cinéma.", "Elle va au restaurant.", "Elle reste à la maison."], 1, "Je vais au cinéma avec ma sœur."),
+  Q("LA4b", LA4, 3.5, "numbers", ["LIS_NUMBERS_DATES"], "À quelle heure commence le film ?", ["À 7 h.", "À 7 h 30.", "À 8 h 30.", "À 9 h."], 1, "À sept heures et demie."),
   Q("L01a", L01, 4, "detail", ["LIS_ANNOUNCEMENTS", "LIS_DETAIL"], "Pourquoi le métro ne s’arrête-t-il pas à certaines stations ?", ["Il y a une grève.", "Il y a une panne.", "Il y a des travaux.", "Il neige trop."], 1, "En raison d’une panne sur la ligne verte"),
   Q("L01b", L01, 4.5, "numbers", ["LIS_NUMBERS_DATES"], "Combien de temps de plus faut-il prévoir ?", ["Dix minutes.", "Quinze minutes.", "Vingt minutes.", "Trente minutes."], 2, "Prévoyez environ vingt minutes de plus"),
   Q("L02a", L02, 4.5, "gist", ["LIS_GIST"], "Quel est le but de l’appel ?", ["Annuler un rendez-vous.", "Confirmer un rendez-vous.", "Changer de médecin.", "Demander un paiement."], 1, "pour confirmer votre rendez-vous"),
@@ -232,9 +260,41 @@ const R11 = S("R11", "reading", "opinion", "L’hiver, une épreuve ?", "culture
 
 const R12 = S("R12", "reading", "article", "Mesurer l’intégration", "society", null, 10, `On a longtemps mesuré l’intégration des immigrants à l’aune d’un seul critère : l’emploi. Si cet indicateur demeure essentiel, il masque des réalités plus subtiles. Un ingénieur qui occupe un poste de technicien est, statistiquement, « intégré » ; il n’en subit pas moins un déclassement professionnel dont les effets — sur son revenu, sa santé et sa participation civique — peuvent se faire sentir pendant des années. Les chercheurs plaident désormais pour des indicateurs composites, qui tiennent compte non seulement de l’accès à l’emploi, mais aussi de l’adéquation entre la formation et le poste occupé.`, [["à l’aune de", "by the yardstick of", "en prenant comme mesure"], ["le déclassement", "downgrading (job below one’s skills)", "occuper un poste inférieur à sa formation"], ["plaider pour", "to argue for", "défendre une idée"]]);
 
-export const READING_STIMULI: Stimulus[] = [R01, R02, R03, R04, R05, R06, R07, R08, R09, R10, R11, R12];
+
+// ── A1/A2 beginner texts (NCLC 2–3.5) ──
+const RA1 = S("RA1", "reading", "notice", "Horaire de la piscine", "leisure", null, 2, `PISCINE MUNICIPALE
+
+Ouverte du lundi au vendredi, de 7 h à 20 h.
+Samedi et dimanche : de 9 h à 17 h.
+Le bonnet de bain est obligatoire.`, [["un bonnet de bain", "a swim cap", "un chapeau pour nager"], ["obligatoire", "required", "qu’on doit faire"], ["ouverte", "open", "qui n’est pas fermée"]]);
+const RA2 = S("RA2", "reading", "email", "Invitation", "community", null, 2.5, `Salut Priya,
+
+Samedi, c’est mon anniversaire ! Je fais une petite fête chez moi à 18 h. Apporte une boisson si tu veux.
+
+À samedi,
+Camille`, [["un anniversaire", "a birthday", "le jour de la naissance"], ["apporter", "to bring", "venir avec quelque chose"], ["une fête", "a party", "une réunion pour s’amuser"]]);
+const RA3 = S("RA3", "reading", "ad", "Appartement à louer", "housing", null, 3, `À LOUER – 3 ½, 2e étage
+Près de l’école et du parc. Cuisine neuve.
+950 $ par mois. Électricité non incluse.
+Libre le 1er juillet. Pas d’animaux.
+Appelez Nadia : 514 555-0198`, [["un 3 ½", "a one-bedroom (Québec)", "un logement de trois pièces et demie"], ["libre", "available", "disponible"], ["un étage", "a floor", "un niveau d’un immeuble"]]);
+const RA4 = S("RA4", "reading", "notice", "Fermeture de la bibliothèque", "community", null, 3.5, `AVIS
+
+La bibliothèque sera fermée le lundi 2 septembre (fête du Travail).
+Vous pouvez rendre vos livres dans la boîte à l’entrée.
+Nous serons ouverts mardi à 10 h.`, [["rendre", "to return", "redonner ce qu’on a emprunté"], ["la fête du Travail", "Labour Day", "jour férié en septembre"], ["fermée", "closed", "qui n’est pas ouverte"]]);
+
+export const READING_STIMULI: Stimulus[] = [RA1, RA2, RA3, RA4, R01, R02, R03, R04, R05, R06, R07, R08, R09, R10, R11, R12];
 
 const READING_ITEMS: McqItem[] = [
+  Q("RA1a", RA1, 2, "numbers", ["REA_SCAN"], "À quelle heure ferme la piscine le samedi ?", ["À 17 h.", "À 20 h.", "À 9 h.", "À 7 h."], 0, "Samedi et dimanche : de 9 h à 17 h."),
+  Q("RA1b", RA1, 2.5, "instructions", ["REA_DOCUMENTS", "REA_DETAIL"], "Qu’est-ce qui est obligatoire ?", ["Un maillot rouge.", "Le bonnet de bain.", "Une carte de membre.", "Des lunettes."], 1, "Le bonnet de bain est obligatoire."),
+  Q("RA2a", RA2, 2.5, "gist", ["REA_SKIM"], "Pourquoi Camille écrit-elle ?", ["Pour inviter Priya à sa fête.", "Pour annuler un rendez-vous.", "Pour demander de l’argent.", "Pour parler du travail."], 0, "Je fais une petite fête chez moi"),
+  Q("RA2b", RA2, 2.5, "detail", ["REA_DETAIL"], "Qu’est-ce que Priya peut apporter ?", ["Un gâteau.", "Une boisson.", "Des fleurs.", "Un livre."], 1, "Apporte une boisson si tu veux."),
+  Q("RA3a", RA3, 3, "numbers", ["REA_SCAN"], "Combien coûte l’appartement ?", ["850 $ par mois.", "950 $ par mois.", "1 050 $ par mois.", "550 $ par mois."], 1, "950 $ par mois."),
+  Q("RA3b", RA3, 3.5, "detail", ["REA_DOCUMENTS", "REA_DETAIL"], "Qu’est-ce qui n’est pas inclus ?", ["Le chauffage.", "L’électricité.", "La cuisine.", "Le parc."], 1, "Électricité non incluse."),
+  Q("RA4a", RA4, 3.5, "gist", ["REA_DOCUMENTS", "REA_SKIM"], "Quand la bibliothèque est-elle fermée ?", ["Le lundi 2 septembre.", "Le mardi 3 septembre.", "Tous les lundis.", "Tout le mois de septembre."], 0, "La bibliothèque sera fermée le lundi 2 septembre"),
+  Q("RA4b", RA4, 3.5, "instructions", ["REA_DOCUMENTS", "REA_DETAIL"], "Où peut-on rendre ses livres ?", ["Au bureau de poste.", "Dans la boîte à l’entrée.", "À l’école.", "Chez la bibliothécaire."], 1, "Vous pouvez rendre vos livres dans la boîte à l’entrée."),
   Q("R01a", R01, 4, "gist", ["REA_DOCUMENTS", "REA_SKIM"], "Que se passe-t-il le 12 mars ?", ["L’ascenseur sera fermé.", "On nettoie les tapis des corridors.", "Le concierge part en vacances.", "Les loyers augmentent."], 1, "Le nettoyage des tapis des corridors aura lieu le mercredi 12 mars"),
   Q("R01b", R01, 4.5, "instructions", ["REA_DOCUMENTS", "REA_DETAIL"], "Qu’est-ce qu’on demande aux locataires ?", ["De rester chez eux.", "D’appeler le concierge.", "De ne rien laisser devant leur porte.", "D’utiliser l’escalier."], 2, "merci de ne pas laisser vos chaussures ni vos sacs devant votre porte"),
   Q("R02a", R02, 4.5, "gist", ["REA_SKIM", "REA_TEXT_TYPE"], "Quel est le but de ce courriel ?", ["Annoncer une fête.", "Rappeler une formation obligatoire.", "Demander des congés.", "Présenter une nouvelle employée."], 1, "la formation sur la sécurité au travail est obligatoire"),

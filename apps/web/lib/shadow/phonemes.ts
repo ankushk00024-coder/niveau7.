@@ -8,6 +8,12 @@
 import type { PhonemeKey, ShadowResult, ShadowSentence, ShadowWord } from "@/lib/types";
 
 export const STUDIO_SENTENCES: ShadowSentence[] = [
+  { id: "sh-a1", fr: "Bonjour, je m’appelle Sara.", en: "Hello, my name is Sara.", source: "studio", level: 2 },
+  { id: "sh-a2", fr: "J’habite à Toronto avec ma famille.", en: "I live in Toronto with my family.", source: "studio", level: 2 },
+  { id: "sh-a3", fr: "Il fait froid aujourd’hui.", en: "It’s cold today.", source: "studio", level: 2 },
+  { id: "sh-a4", fr: "Je voudrais un café, s’il vous plaît.", en: "I’d like a coffee, please.", source: "studio", level: 2.5 },
+  { id: "sh-a5", fr: "Où est la station de métro ?", en: "Where is the metro station?", source: "studio", level: 3 },
+  { id: "sh-a6", fr: "Mon fils va à l’école en bus.", en: "My son goes to school by bus.", source: "studio", level: 3 },
   { id: "sh-01", fr: "Je voudrais un rendez-vous demain matin.", en: "I’d like an appointment tomorrow morning.", source: "studio", level: 4 },
   { id: "sh-02", fr: "Les enfants sont allés au parc avec leurs amis.", en: "The children went to the park with their friends.", source: "studio", level: 5 },
   { id: "sh-03", fr: "Tu as tout ce qu’il te faut pour la route ?", en: "Do you have everything you need for the road?", source: "studio", level: 5 },

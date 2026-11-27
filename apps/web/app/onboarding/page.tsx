@@ -17,17 +17,15 @@ import {
   MapPin,
   Mic,
   Plane,
-  Sparkles,
-  BadgeCheck,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { Aurora } from "@/components/fx/Aurora";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { ChoiceCard, Chip, Field, Segmented, Stepper, Switch, inputCls } from "@/components/ui/form";
-import { CrsPanel, DEFAULT_CRS_FORM, computeCrs, parseCrs, type CrsForm } from "@/components/strategist/CrsPanel";
+import { DEFAULT_CRS_FORM, computeCrs, parseCrs, type CrsForm } from "@/components/strategist/CrsPanel";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
-import { ANCHOR_CHIPS, DEFAULT_TARGETS, EXAM_LABEL, GOAL_LABEL, L1_OPTIONS, SKILL_LABEL, examOptionsFor, formatDate, formatMonth, monthOptions, weeksUntil } from "@/lib/goals";
+import { ANCHOR_CHIPS, DEFAULT_TARGETS, EXAM_LABEL, GOAL_LABEL, L1_OPTIONS, SKILL_LABEL, examOptionsFor, monthOptions } from "@/lib/goals";
 import { EMPTY_CHECK, LevelCheck, type LevelCheckState } from "@/components/onboarding/LevelCheck";
 import { useI18n, type Bi } from "@/lib/i18n";
 import { SKILLS } from "@/lib/core/nclc";
@@ -140,8 +138,8 @@ export default function OnboardingPage() {
   }, [d, existing, done]);
 
   const steps = useMemo<StepId[]>(() => {
-    const base: StepId[] = ["welcome", "goal", "exam", "targets", "date", "hours", "anchor", "language", "consent", "level"];
-    return d.goal === "EXPRESS_ENTRY" ? [...base, "crs"] : base;
+    // exam month is asked later, inside the app (team decision 26 Nov); the CRS points screen lives in Tools
+    return ["welcome", "goal", "exam", "targets", "hours", "anchor", "language", "consent", "level"] as StepId[];
   }, [d.goal]);
   const step = steps[Math.min(i, steps.length - 1)];
 
@@ -195,15 +193,15 @@ export default function OnboardingPage() {
         goal: d.goal,
         exam: d.exam === "HELP" ? null : d.exam,
         target_nclc: d.targets,
-        exam_date: d.notBooked ? null : d.examDate,
-        exam_booked: !d.notBooked,
+        exam_date: existing?.exam_date ?? null,
+        exam_booked: existing?.exam_booked ?? false,
         hours_per_week: d.hours,
         practice_anchor: d.anchor.trim(),
         current_crs: isEE ? parseCrs(d.crs.currentCrs) : null,
         has_english_test: isEE ? d.crs.hasEnglishTest : null,
         english_clb_min: isEE && d.crs.hasEnglishTest ? d.crs.englishClbMin : null,
         has_spouse: isEE ? d.crs.hasSpouse : null,
-        french_estimate: isEE && d.crs.french != null ? d.crs.french : placed,
+        french_estimate: placed ?? (isEE ? d.crs.french : null) ?? existing?.french_estimate ?? null,
       };
       if (existing) await data.updateGoal(existing.id, input);
       else await data.createGoal(input);
@@ -215,7 +213,7 @@ export default function OnboardingPage() {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
       setDone(true);
-      setTimeout(() => router.push("/app"), 3200);
+      router.replace("/app");
     } catch {
       setError(t({ en: "We couldn’t save that. Your answers are kept — try again in a moment.", fr: "Impossible d’enregistrer. Vos réponses sont conservées — réessayez dans un instant." }));
     } finally {
@@ -242,7 +240,12 @@ export default function OnboardingPage() {
     );
   }
 
-  if (done) return <DoneScreen />;
+  if (done)
+    return (
+      <div className="grid min-h-dvh place-items-center bg-paper">
+        <LogoMark className="h-14 w-14" />
+      </div>
+    );
 
   const wide = step === "crs";
   const minutesPerDay = Math.round((d.hours * 60) / 5);
@@ -395,56 +398,6 @@ export default function OnboardingPage() {
               </StepFrame>
             )}
 
-            {step === "date" && (
-              <StepFrame eyebrow={t({ en: "Your exam month", fr: "Le mois de l’examen" })} title={t({ en: "When will you take it?", fr: "Quand allez-vous le passer ?" })} sub={t({ en: "Roughly is fine. You can change it later.", fr: "Une idée suffit. Modifiable plus tard." })}>
-                <div className="space-y-4">
-                  <div className={cn("rounded-2xl border bg-white p-4 transition-opacity", d.notBooked ? "border-navy/[0.05] opacity-50" : "border-navy/[0.07]")}>
-                    {Array.from(new Set(monthOptions().map((m) => m.slice(0, 4)))).map((year) => (
-                      <div key={year} className="mb-3 last:mb-0">
-                        <div className="mb-2 font-mono text-[12px] text-slate-ink">{year}</div>
-                        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6" role="radiogroup" aria-label={`${t({ en: "Exam month", fr: "Mois de l’examen" })} ${year}`}>
-                          {monthOptions()
-                            .filter((m) => m.startsWith(year))
-                            .map((m) => {
-                              const on = !d.notBooked && d.examDate === m;
-                              return (
-                                <motion.button
-                                  key={m}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={on}
-                                  whileTap={{ scale: 0.95 }}
-                                  onClick={() => setD((x) => ({ ...x, examDate: m, notBooked: false }))}
-                                  className={cn("h-11 rounded-xl text-[13.5px] font-medium capitalize transition-colors", on ? "bg-navy text-white" : "bg-light/70 text-navy hover:bg-navy/10")}
-                                >
-                                  {formatDate(m, locale, { month: "short" }).replace(".", "")}
-                                </motion.button>
-                              );
-                            })}
-                        </div>
-                      </div>
-                    ))}
-                    {d.examDate && !d.notBooked && (
-                      <motion.p initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="mt-3 text-[14px] text-navy" data-testid="exam-month">
-                        <span className="capitalize">{formatMonth(d.examDate, locale)}</span> ·{" "}
-                        <span className="font-semibold">
-                          {weeksUntil(d.examDate) <= 4 ? t({ en: "this month", fr: "ce mois-ci" }) : t({ en: `about ${Math.round(weeksUntil(d.examDate) / 4.35)} months away`, fr: `dans environ ${Math.round(weeksUntil(d.examDate) / 4.35)} mois` })}
-                        </span>
-                      </motion.p>
-                    )}
-                  </div>
-                  <ChoiceCard
-                    selected={d.notBooked}
-                    onClick={() => set("notBooked", !d.notBooked)}
-                    title={t({ en: "Not sure yet", fr: "Je ne sais pas encore" })}
-                    sub={t({ en: "We’ll tell you when to book.", fr: "Nous vous dirons quand réserver." })}
-                    icon={<Compass size={20} />}
-                    accent="gold"
-                  />
-                </div>
-              </StepFrame>
-            )}
-
             {step === "hours" && (
               <StepFrame eyebrow={t({ en: "Your time", fr: "Votre temps" })} title={t({ en: "Hours a week?", fr: "Combien d’heures par semaine ?" })} sub={t({ en: "Pick what you can really keep.", fr: "Choisissez ce que vous pouvez tenir." })}>
                 <div className="rounded-[24px] border border-navy/[0.07] bg-white p-6">
@@ -564,25 +517,11 @@ export default function OnboardingPage() {
             )}
 
             {step === "level" && (
-              <StepFrame eyebrow={t({ en: "Your level", fr: "Votre niveau" })} title={t({ en: "Quick level check", fr: "Test de niveau rapide" })} sub={t({ en: "Easy first, then harder. It stops when it gets too hard.", fr: "Facile d’abord, puis plus dur. Ça s’arrête quand c’est trop difficile." })}>
+              <StepFrame eyebrow={t({ en: "Your level", fr: "Votre niveau" })} title={t({ en: "Quick level check", fr: "Test de niveau rapide" })} sub={t({ en: "6 quick questions, easy to hard. You’ll see your level: A1, A2, B1 or B2.", fr: "6 questions rapides, du plus facile au plus difficile. Vous verrez votre niveau : A1, A2, B1 ou B2." })}>
                 <LevelCheck value={d.level} onChange={(v) => set("level", v)} />
               </StepFrame>
             )}
 
-            {step === "crs" && (
-              <div>
-                <div className="mb-7 max-w-2xl">
-                  <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.2em] text-maple">
-                    <Sparkles size={14} /> {t({ en: "Your Express Entry picture", fr: "Votre portrait Entrée express" })}
-                  </span>
-                  <h1 className="mt-3 text-[2rem] font-semibold leading-[1.05] tracking-[-0.03em] text-navy sm:text-[2.6rem]">
-                    {t({ en: "What NCLC 7 is worth to you", fr: "Ce que vaut le NCLC 7 pour vous" })}
-                  </h1>
-                  <p className="mt-2 text-[15px] text-slate-ink">{t({ en: "Add your CRS score if you know it.", fr: "Ajoutez votre score SCG si vous le connaissez." })}</p>
-                </div>
-                <CrsPanel value={d.crs} onChange={(f) => set("crs", f)} />
-              </div>
-            )}
           </motion.section>
         </AnimatePresence>
       </div>
@@ -659,37 +598,5 @@ function RangeSlider({ value, min, max, onChange }: { value: number; min: number
       <motion.div className="pointer-events-none absolute top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-teal shadow-[0_4px_14px_rgba(20,33,61,0.35)]" animate={{ left: `${p}%` }} transition={{ type: "spring", stiffness: 400, damping: 40 }} />
       <input type="range" aria-label="Hours per week" min={min} max={max} step={1} value={value} onChange={(e) => onChange(parseInt(e.target.value))} className="absolute inset-0 h-8 w-full cursor-pointer opacity-0" />
     </div>
-  );
-}
-
-function DoneScreen() {
-  const { t } = useI18n();
-  const steps = [
-    { en: "Reading your answers", fr: "Lecture de vos réponses" },
-    { en: "Matching your level", fr: "Ajustement à votre niveau" },
-    { en: "Building your first week", fr: "Création de votre première semaine" },
-  ];
-  return (
-    <main className="grain relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-white" data-testid="preparing">
-      <Aurora />
-      <div className="relative w-full max-w-sm">
-        <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 180, damping: 12 }} className="mx-auto grid h-20 w-20 place-items-center rounded-[24px] bg-gradient-to-br from-maple-400 to-maple shadow-[0_20px_60px_-10px_rgba(200,16,46,0.8)]">
-          <span className="font-display text-5xl italic">7</span>
-        </motion.div>
-        <motion.h1 initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="mt-7 text-center text-[1.9rem] font-semibold tracking-[-0.03em]">
-          {t({ en: "Preparing your plan…", fr: "Préparation de votre plan…" })}
-        </motion.h1>
-        <ul className="mt-7 space-y-3" role="status" aria-live="polite">
-          {steps.map((x, k) => (
-            <motion.li key={k} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + k * 0.8 }} className="flex items-center gap-3 rounded-2xl bg-white/[0.06] px-4 py-3 text-[14.5px] text-white/85">
-              <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1 + k * 0.8, type: "spring", stiffness: 300, damping: 15 }} className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-mint text-ink-900">
-                <BadgeCheck size={15} />
-              </motion.span>
-              {t(x)}
-            </motion.li>
-          ))}
-        </ul>
-      </div>
-    </main>
   );
 }

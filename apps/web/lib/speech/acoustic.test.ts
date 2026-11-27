@@ -53,4 +53,29 @@ describe("acoustic pronunciation (Lingolix)", () => {
     expect(r.words.find((w) => w.word === "un")!.status).toBe("missed");
     expect(r.words.find((w) => w.word === "je")!.status).toBe("ok");
   });
+  it("is strict when the sentence was read wrong: 0% overall and no word looks right", () => {
+    const wrong = normaliseLingolix({
+      text: S.fr, accuracy: 0, completeness: 1,
+      words: [
+        { text: "Je", accuracy: 0.7, syllables: [syl("Je", "ʒə", "ʒə", 0.17)] },
+        { text: "voudrais", accuracy: 0, syllables: [syl("vou", "vu", "vu", 0), syl("drais", "dʁɛz", "dʁɛ", 0)] },
+        { text: "un", accuracy: 0.7, syllables: [syl("un", "œ̃", "œ̃", 0.45)] },
+      ],
+    });
+    expect(wrong.accuracy).toBe(0);
+    expect(Math.max(...wrong.words.map((w) => w.accuracy))).toBe(0);
+    const base = scoreShadow({ sentence: S, heard: S.fr, durationMs: 4000, input: "voice", id: "z", at: "2026-11-27T00:00:00Z" });
+    const r = mergeAcoustic(base, S.fr, wrong);
+    expect(r.accuracy).toBe(0);
+  });
+  it("a word is never scored above its syllables", () => {
+    const a2 = normaliseLingolix({ text: "", accuracy: 0.8, completeness: 1, words: [{ text: "Je", accuracy: 0.9, syllables: [syl("Je", "ʒə", "ʒe", 0.4)] }] });
+    expect(a2.words[0].accuracy).toBe(0.4);
+  });
+  it("silence / noise scores 0", () => {
+    const n = normaliseLingolix({ text: "", accuracy: 0, completeness: 0, words: [{ text: "Je", accuracy: 0, syllables: [{ text: "Je", expected_ipa: "ʒə", detected_ipa: "", accuracy: 0, is_missing: true }] }] });
+    expect(n.accuracy).toBe(0);
+    expect(n.words[0].syllables[0].missing).toBe(true);
+  });
 });
+

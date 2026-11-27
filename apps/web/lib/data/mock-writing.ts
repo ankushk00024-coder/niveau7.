@@ -16,6 +16,7 @@ import { scoreWriting } from "@/lib/writing/scorer";
 import { updateLevel } from "@/lib/ml/level";
 import { pAtTarget } from "@/lib/core/readiness";
 import { PLACEMENT_SD } from "@/lib/placement/check";
+import { overallLevel } from "@/lib/core/level";
 import { GOLD_TARGET, writingGates } from "@/lib/ml/metrics";
 import { logEffort, recordScored, scoringAllowance } from "./mock-plan";
 import { linkMockAttempt } from "./mock-mcq";
@@ -324,6 +325,7 @@ export const writingMock: Pick<
   | "listAttempts"
   | "getLevelEstimates"
   | "applyPlacement"
+  | "getLearnerLevel"
   | "updateItem"
   | "generateItems"
   | "listRubrics"
@@ -417,6 +419,9 @@ export const writingMock: Pick<
       .map((a) => advance(a))
       .filter((a) => !filter?.skill || a.skill === filter.skill)
       .map(({ applied: _a, ...pub }) => (pub.status === "scored" || pub.status === "uncertain" ? pub : { ...pub, result: null, speaking_result: null }));
+  },
+  async getLearnerLevel() {
+    return overallLevel(Object.values(levels()) as LevelEstimate[], read<Goal>(K.goal)?.french_estimate ?? null);
   },
   async applyPlacement(nclc) {
     // quick level check → a rough starting estimate for skills nothing has measured yet (wide SD)

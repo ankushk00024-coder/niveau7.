@@ -136,6 +136,40 @@ export const VOICES: VoiceConfig[] = PERSONAS.flatMap((p, i) =>
 );
 
 export const SPEAKING_SCENARIOS: SpeakingScenario[] = [
+  // ── easier scenarios (A2 → B1): short, everyday, slow-paced; picked for beginners ──
+  {
+    id: "s-tcf1-e1",
+    blueprint_id: "TCF_EO_T1",
+    level_target: 3,
+    theme: "daily_life",
+    persona_id: "elise",
+    title_fr: "Entretien simple : vous et votre famille",
+    task_fr: "L’examinatrice vous pose des questions simples sur vous. Répondez avec des phrases courtes.",
+    opening_fr: "Bonjour ! Comment vous appelez-vous ?",
+    questions: ["Où habitez-vous ?", "Vous avez des enfants ou des frères et sœurs ?", "Qu’est-ce que vous aimez manger ?", "Qu’est-ce que vous faites le week-end ?"],
+  },
+  {
+    id: "s-tcf3-e1",
+    blueprint_id: "TCF_EO_T3",
+    level_target: 4,
+    theme: "leisure",
+    persona_id: "marc",
+    title_fr: "Le sport, c’est important ?",
+    task_fr: "Question : « Est-ce que le sport est important dans la vie ? » Donnez votre avis avec un exemple.",
+    opening_fr: "Voici la question : est-ce que le sport est important dans la vie ? Qu’en pensez-vous ?",
+    objections: ["Pourquoi ?", "Vous faites du sport, vous ?", "Et si on n’a pas le temps ?"],
+  },
+  {
+    id: "s-tefb-e1",
+    blueprint_id: "TEF_EO_B",
+    level_target: 4.5,
+    theme: "leisure",
+    persona_id: "jp",
+    title_fr: "Convaincre un ami : un cours de cuisine",
+    task_fr: "Vous avez vu une annonce : « Cours de cuisine, le mardi soir, 10 $. » Vous voulez convaincre votre ami de venir avec vous.",
+    opening_fr: "Un cours de cuisine ? Bof, je ne sais pas… Pourquoi tu veux y aller ?",
+    objections: ["Je ne sais pas cuisiner.", "Le mardi soir, je suis fatigué.", "C’est loin de chez moi ?"],
+  },
   {
     id: "s-tefa-1",
     blueprint_id: "TEF_EO_A",

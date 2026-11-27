@@ -12,12 +12,22 @@ export type LingolixResponse = { text?: string; accuracy?: number; completeness?
 const clamp01 = (n: unknown) => Math.min(1, Math.max(0, Number(n) || 0));
 const norm = (s: string) => splitWords(s).join(" ");
 
-/** Server side: keep only what the app needs (scored words with text). */
+/**
+ * Server side: keep only what the app needs (scored words with text), scored strictly:
+ * - a word is never better than its syllables (Lingolix word scores can be lenient on a wrong reading),
+ * - when the whole sentence was read wrong, no word can look right (each word ≤ 2 × the sentence score).
+ */
 export function normaliseLingolix(r: LingolixResponse): AcousticScore {
+  const overall = clamp01(r.accuracy) * Math.min(1, clamp01(r.completeness ?? 1) + 0.15);
+  const strict = (w: LxWord) => {
+    const syl = (w.syllables ?? []).filter((x) => !x.is_extra);
+    const sylMean = syl.length ? syl.reduce((a, x) => a + (x.is_missing ? 0 : clamp01(x.accuracy)), 0) / syl.length : clamp01(w.accuracy);
+    return Math.min(clamp01(w.accuracy), sylMean, overall < 0.35 ? overall * 2 : 1);
+  };
   return {
     provider: "lingolix",
     model_version: r.model_version ?? null,
-    accuracy: clamp01(r.accuracy),
+    accuracy: overall,
     completeness: clamp01(r.completeness),
     fluency: r.fluency == null ? null : clamp01(r.fluency),
     speaking_rate: Number(r.speaking_rate) || null,
@@ -26,7 +36,7 @@ export function normaliseLingolix(r: LingolixResponse): AcousticScore {
       .filter((w) => (w.text ?? "").trim() && w.is_scored !== false)
       .map((w) => ({
         word: String(w.text),
-        accuracy: clamp01(w.accuracy),
+        accuracy: strict(w),
         syllables: (w.syllables ?? []).filter((s) => !s.is_extra).map((s) => ({ text: String(s.text ?? ""), expected: String(s.expected_ipa ?? ""), heard: String(s.detected_ipa ?? ""), accuracy: clamp01(s.accuracy), missing: !!s.is_missing })),
       })),
   };
@@ -68,8 +78,12 @@ export function mergeAcoustic(r: ShadowResult, sentenceFr: string, a: AcousticSc
   const phonemes = Object.keys(by).length
     ? (Object.entries(by) as [PhonemeKey, { sum: number; n: number; words: string[] }][]).map(([key, v]) => ({ key, score: Math.round((v.sum / v.n) * 100), words: v.words })).sort((x, y) => x.score - y.score || y.words.length - x.words.length)
     : r.phonemes;
-  // no transcript (browser without speech recognition): word status comes from the audio alone
+  // word chips follow the sound, not the recogniser (which can "hear" the right words in a wrong reading)
   const heardEmpty = !r.heard.trim();
-  const wordsOut: ShadowWord[] = heardEmpty ? target.map((w, i) => ({ word: w, status: acc[i] == null ? "missed" : status(acc[i]!), heard: acc[i] == null ? null : w })) : r.words;
+  const wordsOut: ShadowWord[] = target.map((w, i) => {
+    const t = r.words[i];
+    if (acc[i] == null) return heardEmpty ? { word: w, status: "missed", heard: null } : (t ?? { word: w, status: "missed", heard: null });
+    return { word: w, status: status(acc[i]!), heard: t?.heard ?? (acc[i]! >= 0.35 ? w : null) };
+  });
   return { ...r, heard: heardEmpty ? a.text : r.heard, words: wordsOut, accuracy: Math.round(a.accuracy * 100), phonemes, acoustic: a };
 }

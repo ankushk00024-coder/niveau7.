@@ -116,6 +116,28 @@ function item(id: string, blueprint_id: string, theme: string, level: number, co
 
 /** Original practice prompts (4 per blueprint). TODO(M3 content): Content Studio tops each up to 20. */
 export const SEED_ITEMS: ContentItem[] = [
+  // ── easier prompts (A2 → B1) so beginners write at their own level; the planner picks by level ──
+  item("w-tcf1-e1", "TCF_EE_T1", "daily_life", 3.5, {
+    prompt_fr: "Écrivez un message à un ami pour l’inviter à manger chez vous samedi. Dites l’heure et ce que vous allez manger (60 à 120 mots).",
+    required_elements: ["L’invitation (jour, heure)", "Le repas", "Une question à votre ami"],
+  }),
+  item("w-tcf2-e1", "TCF_EE_T2", "daily_life", 4, {
+    prompt_fr: "Vous avez passé un bon week-end. Écrivez un court texte pour le blogue de votre cours de français : où êtes-vous allé et qu’avez-vous fait ? (120 à 150 mots)",
+    required_elements: ["Le lieu", "Deux activités au passé", "Votre impression"],
+  }),
+  item("w-tcf3-e1", "TCF_EE_T3", "daily_life", 4.5, {
+    prompt_fr: "Document 1 : « Le vélo, c’est bon pour la santé. » Document 2 : « En hiver, le vélo est dangereux. » Donnez votre avis en comparant les deux idées (120 à 180 mots).",
+    required_elements: ["Une idée du document 1", "Une idée du document 2", "Votre opinion"],
+  }),
+  item("w-tefa-e1", "TEF_EE_A", "community", 4, {
+    lead_fr: "Laval, dimanche. Ce matin, un petit chien a été retrouvé devant l’école du quartier. Il portait un collier rouge…",
+    prompt_fr: "Continuez cet article : qui a trouvé le chien, et que s’est-il passé ensuite ? (80 mots minimum)",
+    required_elements: ["Qui a trouvé le chien", "Ce qui s’est passé", "La fin de l’histoire"],
+  }),
+  item("w-tefb-e1", "TEF_EE_B", "leisure", 4.5, {
+    prompt_fr: "« Les enfants passent trop de temps devant les écrans. » Écrivez une lettre au journal pour donner votre opinion avec deux exemples (200 mots minimum).",
+    required_elements: ["Votre opinion", "Deux exemples", "Une conclusion"],
+  }),
   item("w-tefa-1", "TEF_EE_A", "community", 7, {
     lead_fr: "Sherbrooke, samedi matin. Une cinquantaine de bénévoles se sont retrouvés au parc Jacques-Cartier pour une grande corvée de nettoyage des berges. Vers 10 h, l’un d’eux a fait une découverte inattendue…",
     prompt_fr: "Rédigez la suite de cet article (80 mots minimum).",
