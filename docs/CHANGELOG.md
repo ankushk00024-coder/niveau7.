@@ -162,3 +162,13 @@
   recognition. Falls back to transcript scoring when typed or unavailable.
 - `/api/speech/pronunciation` (JWT, 15/day quota, ≤ 2 MB / 60 s, audio never stored), migration 0012, AI disclosure + vendors updated.
 
+## Team changes (26 Nov meeting)
+- Landing headline: "Your shortest path to NCLC 7. Your path to Canadian PR."
+- Onboarding: no exam-date question (asked at the top of the dashboard instead), no CRS points step; "Build my path" goes
+  straight to the dashboard.
+- Quick level check: 6 questions, a 7th only for strong learners (> 4 right), never more than 7; shows A1/A2/B1/B2.
+- Dashboard: "Your current stage: A2 · NCLC 7 in about N weeks at your weekly hours".
+- Level-matched practice: new A1/A2 listening and reading items, easier writing prompts, speaking scenarios and pronunciation
+  sentences; every feature picks content at the learner's level (never more than one level above); gentler examiner for beginners.
+- Pronunciation: strict sound-based scoring — reading the wrong sentence scores ~0%, words never look better than their syllables.
+

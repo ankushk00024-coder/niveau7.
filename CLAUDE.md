@@ -80,7 +80,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/supabase/client.ts` — browser client (public URL + publishable key only); `lib/data/supabase.ts` — hybrid DataSource
     (auth, profile, entitlement, goals, draws, leads, events, support, deletion, `infra_report`), rest delegates to the mock
     keyed to the real user id; `app/auth/callback` — OAuth/magic-link return; `app/admin/backend` — live backend portal + Google guide
-  - `lib/placement/check.ts` — onboarding quick level check (12 original items, A1→B2, stops at first failed stage);
+  - `lib/placement/check.ts` — onboarding quick level check (6 questions A1→B1, 7th B2 only after > 4 right; result A1/A2/B1/B2);
     `components/onboarding/LevelCheck.tsx`; `data.applyPlacement` seeds wide-SD starting estimates (source `placement`)
   - `lib/ai/gemini.ts` — Model Gateway (server only): Gemini REST, model fallback chain + cooldown, JSON schema output;
     `lib/ai/auth.ts` — route guard (Supabase JWT check + `ai_quota_take` daily quota); `lib/ai/{writing,speaking}.ts` — shared
@@ -88,6 +88,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `app/api/ai/{writing,speaking,examiner,status}/route.ts` — AI grader/coach, examiner phrasing (engine picks the move, AI phrases it)
   - `lib/speech/acoustic.ts` — Lingolix per-syllable pronunciation → Pronunciation (Shadow) results (normalise + merge, tested);
     `app/api/speech/pronunciation/route.ts` — multipart audio proxy (JWT + `pronunciation` quota 15/day)
+  - `lib/core/level.ts` — level matching (overallLevel, orderByLevel, pickIndexForLevel ≤ +1 NCLC, pressureForLevel); `data.getLearnerLevel`
+  - `components/app/ExamMonthPrompt.tsx` — exam month asked at the top of the dashboard (snooze 7 days)
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
 
 ## Rules
@@ -147,6 +149,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - AI (Gemini): Model Gateway routes, per-user daily quota (migration 0011), AI writing + speaking feedback with first-language
   summaries, AI-phrased examiner turns, background scoring with 60 s preview fallback, AI status on /admin/backend.
 - Speech (Lingolix): sound-based per-syllable pronunciation scoring in the Pronunciation feature, IPA tap-to-see, quota 0012. 334 tests.
+
+- Team changes 26 Nov: NCLC 7 / Canadian PR headline, onboarding without exam date or CRS step (9 steps, straight to the dashboard),
+  6–7 question level check, current CEFR stage + weeks to NCLC 7 on the dashboard, A1/A2 content + level-matched pickers in
+  writing/speaking/pronunciation/listening/reading, strict pronunciation scoring. 343 tests.
 
 ## Decisions log
 - 2026-11-23: Learner UI built as a responsive Next.js web app first (PRD ADR-1 says Expo). Components
@@ -255,6 +261,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   audio; transcript scoring stays the fallback (typed answers, quota/outage). Browsers without speech recognition no longer need
   to type. Lingolix scores standard French, not Québécois specifically. Speaking-practice answers are not sent (quota).
   Local testing note: the container needs NODE_USE_ENV_PROXY=1 for server-side fetch to non-Google hosts.
+
+- 2026-11-27: Onboarding no longer asks the exam month or shows the CRS points screen; the month is asked at the top of the
+  dashboard ("Not sure yet" snoozes a week) and the CRS panel lives in Tools. "Build my path" goes straight to /app.
+- 2026-11-27: Level check = 6 questions (A1, A1, A2, A2, B1, B1); a 7th (B2) only after > 4 right; never more than 7.
+  NCLC start by right answers: 0→1.5, 1→2, 2→3, 3→4, 4→5, 5→6, 6→6.5; with the 7th right → 7 (7.5 if all 7).
+- 2026-11-27: Level matching: content is served closest to the learner's overall level (mean of skills, else the level check) and
+  never more than 1 NCLC above it; strong learners get hard content. MCQ adapts via IRT from the same starting level.
+- 2026-11-27: Pronunciation is strict: sentence score = Lingolix accuracy × completeness; a word can't score above its syllables;
+  when the sentence score is < 35% no word exceeds 2× it; word chips follow the sound, not the recogniser.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
