@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Quicksand } from "next/font/google";
+import localFont from "next/font/local";
 import { Providers } from "./providers";
 import "./globals.css";
 
-const quicksand = Quicksand({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-quicksand", display: "swap" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+// Fonts ship with the app (OFL): builds never depend on a Google Fonts download, and pages make no third-party font request.
+const quicksand = localFont({ src: "./fonts/quicksand-latin.woff2", weight: "300 700", variable: "--font-quicksand", display: "swap" });
+const geistMono = localFont({ src: "./fonts/geist-mono-latin.woff2", weight: "100 900", variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Parlé 7 — The shortest path to NCLC 7 and Canadian PR",
