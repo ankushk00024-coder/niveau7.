@@ -150,7 +150,7 @@ export default function CommunityAdminPage() {
                 >
                   {busy === "reward" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />} Run 24-h reward job now
                 </button>
-                {msg && <span className="text-[12.5px] text-emerald-700">{msg}</span>}
+                {msg && <span className="text-[12.5px] text-emerald-800">{msg}</span>}
               </div>
               <p className="mt-2 text-[12px] text-slate-ink">Thompson sampling, Beta(α, β) per (arm, bucket); 10% exploration floor; reward = 0.3 × opened + 0.7 × practice within 24 h (≥ 15 min = 1).</p>
             </section>
@@ -169,7 +169,7 @@ export default function CommunityAdminPage() {
                         <span>{n.bucket}</span>
                         <span>{new Date(n.sent_at).toLocaleString("en-CA")}</span>
                         <span>{n.channel}</span>
-                        {n.opened_at && <span className="text-emerald-700">opened</span>}
+                        {n.opened_at && <span className="text-emerald-800">opened</span>}
                         {n.reward != null && <span className="font-mono">r = {n.reward}</span>}
                       </div>
                       <div className="mt-1 text-navy">{n.body_en}</div>
@@ -188,7 +188,7 @@ export default function CommunityAdminPage() {
                 <div className="flex items-center gap-2">
                   <Beaker size={17} className="text-teal" />
                   <h3 className="font-semibold text-navy">{k}</h3>
-                  <span className="rounded-full bg-mint/15 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700">configured</span>
+                  <span className="rounded-full bg-mint/15 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-800">configured</span>
                 </div>
                 <p className="mt-1 text-[13.5px] text-slate-ink">{e.description}</p>
                 <dl className="mt-3 grid gap-2 text-[13px] sm:grid-cols-2">
@@ -226,13 +226,13 @@ function Playground() {
       </h3>
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} className="mt-3 w-full rounded-xl border border-navy/10 p-3 text-[13.5px] text-navy outline-none focus:border-teal" aria-label="test message" />
       <div className="mt-2 flex flex-wrap gap-2 text-[12.5px]">
-        <span className={cn("rounded-full px-2.5 py-1 font-semibold", r.action === "allow" ? "bg-mint/15 text-emerald-700" : r.action === "flag" ? "bg-gold/20 text-[#7a5300]" : "bg-maple/10 text-maple")}>chat: {r.action}</span>
+        <span className={cn("rounded-full px-2.5 py-1 font-semibold", r.action === "allow" ? "bg-mint/15 text-emerald-800" : r.action === "flag" ? "bg-gold/20 text-[#7a5300]" : "bg-maple/10 text-maple")}>chat: {r.action}</span>
         {r.reasons.map((x) => (
           <span key={x} className="rounded-full bg-light px-2.5 py-1 text-navy">
             {REASON_LABEL[x].en}
           </span>
         ))}
-        <span className={cn("rounded-full px-2.5 py-1 font-semibold", tone.length ? "bg-maple/10 text-maple" : "bg-mint/15 text-emerald-700")}>{tone.length ? `nudge copy rejected: ${tone.join(", ")}` : "nudge tone: ok"}</span>
+        <span className={cn("rounded-full px-2.5 py-1 font-semibold", tone.length ? "bg-maple/10 text-maple" : "bg-mint/15 text-emerald-800")}>{tone.length ? `nudge copy rejected: ${tone.join(", ")}` : "nudge tone: ok"}</span>
       </div>
     </section>
   );
@@ -292,7 +292,7 @@ function Simulator() {
               {a}
             </span>
           ))}
-          <span className="inline-flex items-center gap-1 text-emerald-700">
+          <span className="inline-flex items-center gap-1 text-emerald-800">
             <Check size={12} /> converges to {best}
           </span>
         </div>

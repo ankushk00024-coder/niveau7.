@@ -29,8 +29,7 @@ export function WeeklyReset() {
   return (
     <AnimatePresence>
       {w && (
-        <motion.section initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="relative overflow-hidden rounded-[26px] border border-teal/20 bg-gradient-to-br from-white via-white to-aqua/10 p-5 sm:p-6" data-testid="weekly-reset">
-          <motion.div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br from-aqua/30 to-mint/20 blur-2xl" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 5, repeat: Infinity }} aria-hidden />
+        <motion.section initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="relative overflow-hidden rounded-[26px] border border-teal/20 bg-white p-5 sm:p-6" data-testid="weekly-reset">
           <div className="relative flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">
@@ -67,7 +66,7 @@ export function WeeklyReset() {
           {w.movement.length > 0 && (
             <div className="relative mt-3 flex flex-wrap gap-2">
               {w.movement.map((m) => (
-                <span key={m.skill} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium", m.delta > 0 ? "bg-mint/15 text-emerald-700" : m.delta < 0 ? "bg-maple/10 text-maple" : "bg-navy/[0.05] text-navy")}>
+                <span key={m.skill} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium", m.delta > 0 ? "bg-mint/15 text-emerald-800" : m.delta < 0 ? "bg-maple/10 text-maple" : "bg-navy/[0.05] text-navy")}>
                   {m.delta >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />} {t(SKILL_LABEL[m.skill])} {m.from.toFixed(1)} → {m.to.toFixed(1)}
                 </span>
               ))}

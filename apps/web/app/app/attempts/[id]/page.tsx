@@ -65,7 +65,7 @@ export default function AttemptPage({ params }: { params: Promise<{ id: string }
         ) : (
           <motion.div key="r" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             {attempt.context === "diagnostic" && (
-              <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-gradient-to-r from-gold/25 to-gold/5 px-5 py-4">
+              <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-gold/25 px-5 py-4">
                 <span className="flex items-center gap-2.5 text-[14.5px] font-medium text-navy">
                   <Radar size={18} className="text-amber-600" />
                   {speaking
@@ -77,7 +77,7 @@ export default function AttemptPage({ params }: { params: Promise<{ id: string }
             )}
             {speaking ? <SpeakingResultView attempt={attempt} target={target} /> : <ResultView attempt={attempt} blueprint={bp} target={target} />}
             {attempt.context === "diagnostic" && (entitlement?.tier ?? "free") === "free" && (
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-5 flex flex-col justify-between gap-4 rounded-[24px] border border-gold/40 bg-gradient-to-r from-gold/15 to-white p-5 sm:flex-row sm:items-center">
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-5 flex flex-col justify-between gap-4 rounded-[24px] border border-gold/40 bg-gold/15 p-5 sm:flex-row sm:items-center">
                 <div className="flex items-start gap-3">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gold text-ink-900">
                     <Crown size={20} />

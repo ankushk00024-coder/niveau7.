@@ -57,15 +57,13 @@ function Armour() {
           </motion.div>
         ) : (
           <motion.div key="lib" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
-            <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
-              <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-mint/25 blur-3xl" />
-              <div className="absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-maple/25 blur-3xl" />
+            <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
               <div className="relative max-w-xl">
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
                   <Swords size={13} className="text-mint" /> Opinion practice
                 </span>
                 <h1 className="mt-4 text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em]">
-                  {t({ en: "Build arguments that", fr: "Construisez des arguments qui" })} <span className="font-display font-normal italic text-mint">{t({ en: "don’t crack.", fr: "tiennent." })}</span>
+                  {t({ en: "Build arguments that", fr: "Construisez des arguments qui" })} <span>{t({ en: "don’t crack.", fr: "tiennent." })}</span>
                 </h1>
                 <p className="mt-3 text-[15px] leading-relaxed text-white/65">
                   {t({
@@ -185,8 +183,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
   const C = 2 * Math.PI * R;
   return (
     <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-      <section className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-mint/25 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <button onClick={onBack} className="inline-flex items-center gap-1.5 text-[12.5px] text-white/60 hover:text-white">
             <ArrowLeft size={13} /> {t({ en: "All drills", fr: "Tous les exercices" })}
@@ -244,7 +241,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
                       <circle cx="40" cy="40" r={R} fill="none" stroke="rgba(20,33,61,0.08)" strokeWidth="5" />
                       <motion.circle cx="40" cy="40" r={R} fill="none" stroke="#ff4458" strokeWidth="5" strokeLinecap="round" strokeDasharray={C} animate={{ strokeDashoffset: C * (1 - left / (drill.seconds ?? 45)) }} transition={{ ease: "linear", duration: 1 }} />
                     </svg>
-                    <button onClick={recState === "rec" ? stopRec : startRec} className={cn("absolute inset-3 grid place-items-center rounded-full text-white shadow-lg", recState === "rec" ? "bg-maple-400" : "bg-maple")} aria-label={recState === "rec" ? "Stop" : "Start speaking"}>
+                    <button onClick={recState === "rec" ? stopRec : startRec} className={cn("absolute inset-3 grid place-items-center rounded-full text-white shadow-lg", recState === "rec" ? "bg-maple" : "bg-maple")} aria-label={recState === "rec" ? "Stop" : "Start speaking"}>
                       {recState === "rec" ? <Square size={20} className="fill-white" /> : <Mic size={26} />}
                     </button>
                   </div>
@@ -267,8 +264,8 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
           ) : (
             <motion.div key="res" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
               <div className="flex items-center gap-5 rounded-[24px] border border-navy/[0.07] bg-white p-5 sm:p-6">
-                <div className="relative grid h-20 w-20 shrink-0 place-items-center rounded-full bg-gradient-to-br from-mint/20 to-teal/10">
-                  <span className={cn("font-display text-[2.2rem] leading-none", result.nclc >= 7 ? "text-emerald-700" : "text-navy")}>{result.nclc.toFixed(1)}</span>
+                <div className="relative grid h-20 w-20 shrink-0 place-items-center rounded-full bg-mint/20">
+                  <span className={cn("font-display text-[2.2rem] leading-none", result.nclc >= 7 ? "text-emerald-800" : "text-navy")}>{result.nclc.toFixed(1)}</span>
                 </div>
                 <div>
                   <div className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "Drill level · quick check", fr: "Niveau de l’exercice · vérification rapide" })}</div>
@@ -279,7 +276,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
                 <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-white px-5 py-4 ring-1 ring-navy/[0.07]">
                   <span className="mr-1 text-[12.5px] text-slate-ink">{t({ en: "Connectors used:", fr: "Connecteurs utilisés :" })}</span>
                   {result.connectors_used.map((c) => (
-                    <span key={c} className="rounded-full bg-mint/15 px-2.5 py-0.5 text-[12.5px] font-medium text-emerald-700">
+                    <span key={c} className="rounded-full bg-mint/15 px-2.5 py-0.5 text-[12.5px] font-medium text-emerald-800">
                       {c}
                     </span>
                   ))}
@@ -291,7 +288,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
                   <ul className="mt-2 space-y-1.5">
                     {result.errors.map((e, i) => (
                       <li key={i} className="font-display text-[1.08rem] text-navy">
-                        <span className="text-maple line-through decoration-maple/50">{e.excerpt}</span> → <span className="text-emerald-700">{e.correction}</span>
+                        <span className="text-maple line-through decoration-maple/50">{e.excerpt}</span> → <span className="text-emerald-800">{e.correction}</span>
                       </li>
                     ))}
                   </ul>

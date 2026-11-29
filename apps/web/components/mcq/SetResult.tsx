@@ -24,9 +24,7 @@ export function SetResult({ set, actions, title }: { set: McqSet; actions?: Reac
 
   return (
     <div className="space-y-5">
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className={cn("absolute -right-20 -top-24 h-72 w-72 rounded-full blur-3xl", set.skill === "listening" ? "bg-teal/45" : "bg-navy-600/70")} aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative grid items-center gap-7 sm:grid-cols-[auto_1fr]">
           <div className="relative mx-auto h-36 w-36">
             <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
@@ -43,7 +41,7 @@ export function SetResult({ set, actions, title }: { set: McqSet; actions?: Reac
               <div>
                 <div className="font-display text-4xl leading-none">
                   {r.correct}
-                  <span className="text-xl text-white/50">/{r.total}</span>
+                  <span className="text-xl text-white/60">/{r.total}</span>
                 </div>
                 <div className="mt-1 text-[11px] text-white/55">{t({ en: "correct", fr: "correctes" })}</div>
               </div>
@@ -66,7 +64,7 @@ export function SetResult({ set, actions, title }: { set: McqSet; actions?: Reac
               {set.skill === "listening" && <Chip icon={<Gauge size={12} />}>{set.speed.toFixed(1)}×</Chip>}
               <Chip>{set.mode === "exam" ? t({ en: "exam mode", fr: "mode examen" }) : t({ en: "practice", fr: "pratique" })}</Chip>
             </div>
-            <p className="mt-3 text-[12px] text-white/45">{t({ en: "Scored with Rasch IRT on our calibrated item bank. Your level estimate blends this with everything before.", fr: "Noté par IRT (Rasch) sur notre banque calibrée. Votre estimation combine ce résultat avec tout le reste." })}</p>
+            <p className="mt-3 text-[12px] text-white/60">{t({ en: "Scored with Rasch IRT on our calibrated item bank. Your level estimate blends this with everything before.", fr: "Noté par IRT (Rasch) sur notre banque calibrée. Votre estimation combine ce résultat avec tout le reste." })}</p>
           </div>
         </div>
       </motion.section>
@@ -84,13 +82,13 @@ export function SetResult({ set, actions, title }: { set: McqSet; actions?: Reac
                   </span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-navy/[0.06]">
-                  <motion.div className={cn("h-full rounded-full", v.correct === v.total ? "bg-mint" : v.correct / v.total >= 0.5 ? "bg-gradient-to-r from-teal to-aqua" : "bg-gradient-to-r from-maple to-maple-400")} initial={{ width: 0 }} animate={{ width: `${(v.correct / v.total) * 100}%` }} transition={{ delay: 0.15 + i * 0.06, duration: 0.8 }} />
+                  <motion.div className={cn("h-full rounded-full", v.correct === v.total ? "bg-mint" : v.correct / v.total >= 0.5 ? "bg-teal" : "bg-maple")} initial={{ width: 0 }} animate={{ width: `${(v.correct / v.total) * 100}%` }} transition={{ delay: 0.15 + i * 0.06, duration: 0.8 }} />
                 </div>
               </div>
             ))}
           </div>
         </section>
-        <section className="rounded-[24px] border border-gold/30 bg-gradient-to-br from-gold/10 to-white p-5 sm:p-6">
+        <section className="rounded-[24px] border border-gold/30 bg-gold/10 p-5 sm:p-6">
           <h3 className="flex items-center gap-2 font-semibold text-navy">
             <Lightbulb size={17} className="text-[#d69e0b]" /> {t({ en: "Coach strategy tips", fr: "Conseils de stratégie" })}
           </h3>
@@ -118,7 +116,7 @@ export function SetResult({ set, actions, title }: { set: McqSet; actions?: Reac
             return (
               <div key={it.id} className="py-3">
                 <button onClick={() => setOpen(isOpen ? null : it.id)} className="flex w-full items-center gap-3 text-left" aria-expanded={isOpen}>
-                  <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white", resp.correct ? "bg-mint" : "bg-maple-400")}>{resp.correct ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}</span>
+                  <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white", resp.correct ? "bg-mint" : "bg-maple")}>{resp.correct ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}</span>
                   <span className="min-w-0 flex-1 text-[14px] text-navy">
                     <span className="mr-2 font-mono text-[12px] text-slate-ink">{i + 1}.</span>
                     {it.stem}

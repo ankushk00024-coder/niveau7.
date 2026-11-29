@@ -72,8 +72,7 @@ export default function ContentAdminPage() {
       <PageHead title="Content" sub="Content Studio drafts original prompts in public task formats. Nothing goes live without human review." />
 
       <div className="mb-5 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-        <section className="grain relative isolate overflow-hidden rounded-2xl bg-ink-900 p-5 text-white">
-          <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-gold/30 blur-3xl" />
+        <section className="relative isolate overflow-hidden rounded-2xl bg-ink-900 p-5 text-white">
           <div className="relative">
             <div className="flex items-center gap-2 text-[13px] font-semibold">
               <Sparkles size={16} className="text-gold" /> Content Studio · writing prompts
@@ -86,7 +85,7 @@ export default function ContentAdminPage() {
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               {radarHint && <span className="rounded-full bg-aqua/15 px-2.5 py-0.5 text-[11.5px] font-medium text-aqua" data-testid="radar-hint">Theme Radar: {THEME_LABEL[radarHint]?.en ?? radarHint}</span>}
-              <span className="text-[12px] text-white/50">generate → self-critique → similarity check (reject &gt; 0.90) → review</span>
+              <span className="text-[12px] text-white/60">generate → self-critique → similarity check (reject &gt; 0.90) → review</span>
               <button onClick={generate} disabled={generating} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-semibold text-ink-900 transition hover:scale-[1.02] disabled:opacity-60">
                 {generating ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} {generating ? "Generating…" : "Generate drafts"}
               </button>
@@ -173,7 +172,7 @@ export default function ContentAdminPage() {
                 {it.qa_notes.length > 0 && (
                   <ul className="mt-3 grid gap-1 text-[12px] sm:grid-cols-2">
                     {it.qa_notes.map((n) => (
-                      <li key={n} className={n.startsWith("✗") ? "text-maple" : "text-emerald-700"}>
+                      <li key={n} className={n.startsWith("✗") ? "text-maple" : "text-emerald-800"}>
                         {n}
                       </li>
                     ))}
@@ -193,7 +192,7 @@ export default function ContentAdminPage() {
                       </button>
                     )}
                     {it.status !== "live" && (
-                      <button onClick={() => setStatus(it.id, "live")} className="inline-flex items-center gap-1 rounded-lg bg-mint/15 px-2.5 py-1.5 text-[12.5px] font-medium text-emerald-700 hover:bg-mint/25">
+                      <button onClick={() => setStatus(it.id, "live")} className="inline-flex items-center gap-1 rounded-lg bg-mint/15 px-2.5 py-1.5 text-[12.5px] font-medium text-emerald-800 hover:bg-mint/25">
                         <Check size={13} /> Approve
                       </button>
                     )}
@@ -209,14 +208,14 @@ export default function ContentAdminPage() {
 }
 
 function StatusPill({ s }: { s: ItemStatus }) {
-  const c = { draft: "bg-light text-slate-ink", in_review: "bg-gold/20 text-amber-700", live: "bg-mint/15 text-emerald-700", retired: "bg-maple/10 text-maple" }[s];
+  const c = { draft: "bg-light text-slate-ink", in_review: "bg-gold/20 text-amber-700", live: "bg-mint/15 text-emerald-800", retired: "bg-maple/10 text-maple" }[s];
   return <span className={cn("rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium", c)}>{s}</span>;
 }
 
 function Sel({ label, value, onChange, options, light }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][]; light?: boolean }) {
   return (
     <label className={cn("flex flex-col gap-1 rounded-xl px-3 py-2 text-[11px]", light ? "flex-row items-center bg-white ring-1 ring-navy/[0.06]" : "bg-white/[0.07]")}>
-      <span className={light ? "text-slate-ink" : "text-white/50"}>{label}</span>
+      <span className={light ? "text-slate-ink" : "text-white/60"}>{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)} className={cn("bg-transparent text-[13px] font-medium outline-none", light ? "text-navy" : "text-white [&>option]:text-navy")}>
         {options.map(([v, l]) => (
           <option key={v} value={v}>

@@ -114,16 +114,14 @@ function Studio() {
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#9b8cff]/35 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-maple/25 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-6 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#9b8cff] to-maple">
+            <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-teal-400">
               <AudioLines size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
-              {t({ en: "Pronunciation.", fr: "Prononciation." })} <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Listen. Repeat. Sound French.", fr: "Écoutez. Répétez. Sonnez français." })}</span>
+              {t({ en: "Pronunciation.", fr: "Prononciation." })} <span>{t({ en: "Listen. Repeat. Sound French.", fr: "Écoutez. Répétez. Sonnez français." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">{t({ en: "Shadow short sentences and see which sounds landed: nasal vowels, the French R, liaison, u vs ou and the closed é.", fr: "Répétez de courtes phrases et voyez quels sons passent : voyelles nasales, R français, liaison, u ou ou, et le é fermé." })}</p>
           </div>
@@ -240,7 +238,7 @@ function Studio() {
                     </motion.button>
                     <div className="flex h-10 flex-1 items-center gap-[3px]" aria-hidden>
                       {Array.from({ length: 30 }).map((_, i) => (
-                        <motion.span key={i} className="flex-1 rounded-full bg-gradient-to-t from-[#9b8cff] to-maple-400" animate={{ height: rec.recording ? `${15 + ((rec.level * 100 + i * 23) % 85)}%` : "12%" }} transition={{ duration: 0.15 }} />
+                        <motion.span key={i} className="flex-1 rounded-full bg-teal-400" animate={{ height: rec.recording ? `${15 + ((rec.level * 100 + i * 23) % 85)}%` : "12%" }} transition={{ duration: 0.15 }} />
                       ))}
                     </div>
                   </div>
@@ -323,7 +321,7 @@ function ResultCard({ r, onRetry, onNext }: { r: ShadowResult; onRetry: () => vo
                 <span className="font-semibold text-navy">
                   {i + 1}. {t(PHONEME_LABEL[p.key])} <span className="font-mono text-[12px] text-slate-ink">/{PHONEME_LABEL[p.key].ipa}/</span>
                 </span>
-                <span className={cn("font-mono text-[13px]", p.score === 100 ? "text-emerald-700" : "text-navy")}>{p.score === 100 ? "✓ " : ""}{p.score}%</span>
+                <span className={cn("font-mono text-[13px]", p.score === 100 ? "text-emerald-800" : "text-navy")}>{p.score === 100 ? "✓ " : ""}{p.score}%</span>
               </div>
               <p className="mt-1 text-[13px] text-slate-ink">{t(PHONEME_TIP[p.key])}</p>
               {p.words.length > 0 && <p className="mt-1.5 text-[12.5px] text-navy">{t({ en: "Practise:", fr: "À travailler :" })} <b>{p.words.slice(0, 3).join(" · ")}</b></p>}

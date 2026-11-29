@@ -33,10 +33,9 @@ export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChan
   if (value.result) {
     const r = value.result;
     return (
-      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white" data-testid="level-result">
-        <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-mint/25 blur-3xl" />
+      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white" data-testid="level-result">
         <div className="relative">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{t({ en: "Your level today", fr: "Votre niveau aujourd’hui" })}</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{t({ en: "Your level today", fr: "Votre niveau aujourd’hui" })}</div>
           <div className="mt-2 flex items-end gap-3">
             <span className="font-display text-[4.5rem] leading-[0.85]">{r.cefr}</span>
             <span className="mb-1.5 text-white/70">
@@ -47,7 +46,7 @@ export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChan
             {STAGES.map((s, k) => (
               <div key={s} className="flex-1">
                 <div className={cn("h-1.5 rounded-full", k < r.passed ? "bg-mint" : k === r.passed ? "bg-gold" : "bg-white/10")} />
-                <div className="mt-1 text-center font-mono text-[10px] text-white/45">{s}</div>
+                <div className="mt-1 text-center font-mono text-[10px] text-white/60">{s}</div>
               </div>
             ))}
           </div>
@@ -82,7 +81,7 @@ export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChan
           onClick={() => onChange({ answers: {}, result: scorePlacement({}), skipped: false })}
           className="flex w-full items-center gap-4 rounded-[22px] border border-navy/[0.08] bg-white p-5 text-left transition hover:border-navy/25"
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint/15 text-emerald-700">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint/15 text-emerald-800">
             <Sprout size={20} />
           </span>
           <span>

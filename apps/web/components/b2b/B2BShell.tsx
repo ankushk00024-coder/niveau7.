@@ -82,7 +82,7 @@ export function B2BShell({ children }: { children: ReactNode }) {
               )}
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-semibold">{org.name}</span>
-                <span className="block text-[11px] opacity-70">{t({ en: "Client console · powered by Niveau 7", fr: "Console clients · propulsé par Niveau 7" })}</span>
+                <span className="block text-[11px] opacity-70">{t({ en: "Client console · powered by Parlé 7", fr: "Console clients · propulsé par Parlé 7" })}</span>
               </span>
             </Link>
             <nav className="ml-auto hidden items-center gap-1 md:flex">
@@ -122,9 +122,7 @@ function CreateOrg({ onDone }: { onDone: (o: Org) => void }) {
   const [seats, setSeats] = useState(10);
   const [busy, setBusy] = useState(false);
   return (
-    <main className="grain relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-4 py-10 text-white">
-      <div className="absolute -left-24 top-10 h-80 w-80 rounded-full bg-teal/30 blur-3xl" aria-hidden />
-      <div className="absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-maple/25 blur-3xl" aria-hidden />
+    <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-4 py-10 text-white">
       <motion.form
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -136,14 +134,14 @@ function CreateOrg({ onDone }: { onDone: (o: Org) => void }) {
         }}
         className="relative w-full max-w-md space-y-4 rounded-[28px] bg-white/[0.06] p-7 ring-1 ring-white/10 backdrop-blur"
       >
-        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-teal to-aqua">
+        <span className="grid h-12 w-12 place-items-center rounded-2xl bg-teal">
           <Briefcase size={22} />
         </span>
         <h1 className="text-[1.8rem] font-semibold leading-tight tracking-tight">{t({ en: "Set up your client console", fr: "Créez votre console clients" })}</h1>
         <p className="text-[14px] text-white/60">{t({ en: "See every client’s Level meter and readiness in one place — only what each client chooses to share.", fr: "Voyez le Septomètre et la préparation de chaque client — uniquement ce que chacun choisit de partager." })}</p>
         <label className="block text-[13px] text-white/70">
           {t({ en: "Organisation name", fr: "Nom de l’organisation" })}
-          <input value={name} onChange={(e) => setName(e.target.value)} required aria-label="organisation name" className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-[15px] text-white outline-none placeholder:text-white/35 focus:border-aqua" placeholder="Maple Immigration Conseil" />
+          <input value={name} onChange={(e) => setName(e.target.value)} required aria-label="organisation name" className="mt-1 h-11 w-full rounded-xl border border-white/15 bg-white/10 px-3 text-[15px] text-white outline-none placeholder:text-white/60 focus:border-aqua" placeholder="Maple Immigration Conseil" />
         </label>
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-white/10 p-1">
           {(

@@ -98,7 +98,7 @@ export default function NewCertificatePage() {
         <Link href="/app/results" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
           <ArrowLeft size={15} /> {t({ en: "Your results", fr: "Vos résultats" })}
         </Link>
-        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[12px]", elapsed < 120 ? "bg-mint/15 text-emerald-700" : "bg-light text-slate-ink")} aria-label="elapsed">
+        <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[12px]", elapsed < 120 ? "bg-mint/15 text-emerald-800" : "bg-light text-slate-ink")} aria-label="elapsed">
           <Timer size={13} /> {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
         </span>
       </div>
@@ -120,7 +120,7 @@ export default function NewCertificatePage() {
             }}
             className={cn("group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[22px] border-2 border-dashed px-6 py-10 text-center transition", drag ? "border-teal bg-teal/[0.06]" : "border-navy/15 hover:border-navy/30 hover:bg-light/50")}
           >
-            <motion.span animate={{ y: drag ? -4 : 0 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-navy to-teal text-white shadow-lg">
+            <motion.span animate={{ y: drag ? -4 : 0 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-navy text-white shadow-lg">
               <Upload size={22} />
             </motion.span>
             <span className="text-[15px] font-semibold text-navy">{t({ en: "Drop a photo or PDF of your results", fr: "Déposez une photo ou un PDF de vos résultats" })}</span>
@@ -287,9 +287,7 @@ function Done({ c, seconds, onSee }: { c: Certificate; seconds: number; onSee: (
   }, [c.id]);
   return (
     <div className="mx-auto max-w-2xl">
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-8 text-center text-white sm:p-10" data-testid="certificate-done">
-        <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full bg-mint/25 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 -right-10 h-72 w-72 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-8 text-center text-white sm:p-10" data-testid="certificate-done">
         {Array.from({ length: 14 }).map((_, i) => (
           <motion.span key={i} className="absolute h-2 w-2 rounded-sm" style={{ left: `${8 + i * 6.5}%`, top: "38%", background: ["#f6c453", "#34d399", "#ff4458", "#5fd4f4"][i % 4] }} initial={{ y: 0, opacity: 0 }} animate={{ y: [-10, -120 - (i % 4) * 30, 40], opacity: [0, 1, 0], rotate: 220 }} transition={{ duration: 1.8, delay: 0.1 + i * 0.04 }} aria-hidden />
         ))}
@@ -302,7 +300,7 @@ function Done({ c, seconds, onSee }: { c: Certificate; seconds: number; onSee: (
             ? t({ en: "Our team will check the document. Your thank-you is applied as soon as it’s verified.", fr: "Notre équipe va vérifier le document. Votre remerciement est appliqué dès la vérification." })
             : t({ en: "Saved as self-reported. Add a document any time to get it verified.", fr: "Enregistré comme autodéclaré. Ajoutez un document plus tard pour le faire vérifier." })}
         </p>
-        <p className="relative mt-3 font-mono text-[12px] text-white/45">
+        <p className="relative mt-3 font-mono text-[12px] text-white/60">
           {t({ en: "Done in", fr: "Terminé en" })} {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
         </p>
         {pairs.some((p) => p.predicted != null) && (
@@ -314,11 +312,11 @@ function Done({ c, seconds, onSee }: { c: Certificate; seconds: number; onSee: (
                 <span className="font-mono">
                   {p.predicted != null ? (
                     <>
-                      <span className="text-white/50">{p.predicted.toFixed(1)}</span> → <b>{p.actual}</b> <span className={cn("ml-1 text-[11.5px]", p.abs_err! <= 1 ? "text-mint" : "text-maple-300")}>±{p.abs_err!.toFixed(1)}</span>
+                      <span className="text-white/60">{p.predicted.toFixed(1)}</span> → <b>{p.actual}</b> <span className={cn("ml-1 text-[11.5px]", p.abs_err! <= 1 ? "text-mint" : "text-maple-300")}>±{p.abs_err!.toFixed(1)}</span>
                     </>
                   ) : (
                     <>
-                      <span className="text-white/40">{t({ en: "no prediction", fr: "pas de prédiction" })}</span> · <b>{p.actual}</b>
+                      <span className="text-white/60">{t({ en: "no prediction", fr: "pas de prédiction" })}</span> · <b>{p.actual}</b>
                     </>
                   )}
                 </span>

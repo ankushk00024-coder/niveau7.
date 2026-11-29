@@ -60,7 +60,7 @@ export function GoalSummary({ goal, week, level }: { goal: Goal; week?: { minute
             `${fmt(goal.hours_per_week)} h`
           )}
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-navy/[0.08]" aria-hidden>
-            <motion.div className={pct >= 100 ? "h-full rounded-full bg-mint" : "h-full rounded-full bg-gradient-to-r from-teal to-aqua"} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
+            <motion.div className={pct >= 100 ? "h-full rounded-full bg-mint" : "h-full rounded-full bg-teal"} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
           </div>
         </Item>
       </div>
@@ -82,8 +82,7 @@ function Item({ icon, label, children }: { icon: React.ReactNode; label: string;
 export function GoalCta() {
   const { t } = useI18n();
   return (
-    <Link href="/onboarding" className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-[24px] bg-gradient-to-r from-maple to-maple-400 p-6 text-white shadow-[0_20px_50px_-20px_rgba(200,16,46,0.8)]">
-      <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gold/40 blur-2xl" />
+    <Link href="/onboarding" className="group relative flex items-center justify-between gap-4 overflow-hidden rounded-[24px] bg-maple p-6 text-white">
       <div className="relative">
         <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">{t({ en: "3 minutes", fr: "3 minutes" })}</div>
         <div className="mt-1 text-xl font-semibold">{t({ en: "Set your goal", fr: "Fixez votre objectif" })}</div>

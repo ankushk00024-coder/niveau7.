@@ -85,9 +85,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-5">
       {/* hero */}
-      <motion.section variants={rise} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className={cn("absolute -right-20 -top-20 h-72 w-72 rounded-full blur-3xl", r.overall >= target ? "bg-mint/30" : "bg-maple/35")} />
-        <div className="absolute -bottom-24 left-0 h-60 w-60 rounded-full blur-3xl" style={{ background: `hsl(${persona.hue} 70% 45% / 0.35)` }} />
+      <motion.section variants={rise} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{bp?.name}</span>
@@ -106,11 +104,11 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
             <div className="flex items-end gap-5">
               <ExaminerAvatar persona={persona} state="idle" size={78} className="mb-2 hidden sm:block" />
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated speaking NCLC", fr: "NCLC oral estimé" })}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated speaking NCLC", fr: "NCLC oral estimé" })}</div>
                 {r.uncertain ? (
                   <div className="mt-2 font-display text-[4.4rem] leading-[0.9]">
                     {r.ci_low.toFixed(1)}
-                    <span className="mx-2 text-white/40">–</span>
+                    <span className="mx-2 text-white/60">–</span>
                     {r.ci_high.toFixed(1)}
                   </div>
                 ) : (
@@ -143,7 +141,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
                   <span className={cn("font-mono text-[15px] font-semibold", c.nclc >= target ? "text-mint" : c.nclc >= target - 1 ? "text-gold" : "text-maple-300")}>{c.nclc.toFixed(1)}</span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <motion.div className={cn("h-full rounded-full", c.nclc >= target ? "bg-mint" : c.nclc >= target - 1 ? "bg-gold" : "bg-maple-400")} initial={{ width: 0 }} animate={{ width: `${((c.nclc - 3) / 7) * 100}%` }} transition={{ delay: 0.7 + i * 0.07, duration: 1 }} />
+                  <motion.div className={cn("h-full rounded-full", c.nclc >= target ? "bg-mint" : c.nclc >= target - 1 ? "bg-gold" : "bg-maple")} initial={{ width: 0 }} animate={{ width: `${((c.nclc - 3) / 7) * 100}%` }} transition={{ delay: 0.7 + i * 0.07, duration: 1 }} />
                 </div>
               </motion.div>
             ))}
@@ -169,8 +167,8 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
       )}
 
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-        <motion.section variants={rise} className="rounded-[24px] border border-mint/30 bg-gradient-to-br from-mint/[0.12] to-white p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-700">
+        <motion.section variants={rise} className="rounded-[24px] border border-mint/30 bg-mint/[0.12] p-6">
+          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
             <Sparkles size={15} /> {t({ en: "Best moment", fr: "Meilleur moment" })}
           </div>
           <p className="mt-3 text-[1.2rem] font-semibold leading-snug text-navy first-letter:uppercase">{t(r.feedback.strength)}.</p>
@@ -198,15 +196,14 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
 
       {/* say it better */}
       {r.say_it_better && (
-        <motion.section variants={rise} className="grain relative isolate overflow-hidden rounded-[24px] bg-navy p-6 text-white sm:p-7">
-          <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-gold/25 blur-3xl" />
+        <motion.section variants={rise} className="relative isolate overflow-hidden rounded-[24px] bg-navy p-6 text-white sm:p-7">
           <div className="relative">
             <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-gold">
               <Mic size={15} /> {t({ en: "Say it better", fr: "Dites-le mieux" })}
             </h3>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <div className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
-                <div className="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-white/50">
+                <div className="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-white/60">
                   {t({ en: "You said", fr: "Vous avez dit" })}
                   {turn(r.say_it_better.turn_idx)?.audio_key && <PlayBtn dark on={player.playing === "mine"} onClick={() => (player.playing === "mine" ? player.stop() : player.clip("mine", turn(r.say_it_better!.turn_idx)!.audio_key))} label={t({ en: "Mine", fr: "Moi" })} />}
                 </div>
@@ -355,13 +352,13 @@ function Moment({ m, i, hasAudio, audioKey, player }: { m: SpeakingMoment; i: nu
   const err = m.type === "error";
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.1 }} className={cn("flex flex-col rounded-2xl p-4", err ? "bg-maple/[0.06]" : "bg-mint/[0.1]")}>
-      <div className={cn("text-[11.5px] font-semibold uppercase tracking-wider", err ? "text-maple" : "text-emerald-700")}>{t({ en: m.note_en, fr: m.note_fr })}</div>
+      <div className={cn("text-[11.5px] font-semibold uppercase tracking-wider", err ? "text-maple" : "text-emerald-800")}>{t({ en: m.note_en, fr: m.note_fr })}</div>
       <p className="mt-2 font-display text-[1.15rem] leading-snug text-navy">
         <span className={err ? "text-maple line-through decoration-maple/50" : ""}>« {m.excerpt} »</span>
         {m.correction && (
           <>
             {" "}
-            → <span className="text-emerald-700">{m.correction}</span>
+            → <span className="text-emerald-800">{m.correction}</span>
           </>
         )}
       </p>

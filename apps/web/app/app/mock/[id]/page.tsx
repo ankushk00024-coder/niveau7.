@@ -119,7 +119,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
             const on = i === mock.current && !mock.finished_at;
             return (
               <li key={s.skill} className="flex items-center gap-1.5">
-                <motion.span animate={on ? { scale: [1, 1.08, 1] } : {}} transition={{ duration: 1.8, repeat: Infinity }} className={cn("grid h-9 w-9 place-items-center rounded-xl", done ? "bg-mint text-white" : on ? "bg-white text-ink-900" : "bg-white/10 text-white/50")} title={t(SKILL_LABEL[s.skill])}>
+                <motion.span animate={on ? { scale: [1, 1.08, 1] } : {}} transition={{ duration: 1.8, repeat: Infinity }} className={cn("grid h-9 w-9 place-items-center rounded-xl", done ? "bg-mint text-white" : on ? "bg-white text-ink-900" : "bg-white/10 text-white/60")} title={t(SKILL_LABEL[s.skill])}>
                   {done ? <Check size={16} strokeWidth={3} /> : <Icon size={16} />}
                 </motion.span>
                 {i < mock.sections.length - 1 && <span className={cn("h-0.5 w-4 rounded-full", done ? "bg-mint" : "bg-white/15")} />}
@@ -141,9 +141,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
         <SetRunner initial={set} onFinished={sectionFinished} showEstimate={false} />
       ) : cur ? (
         <AnimatePresence mode="wait">
-          <motion.section key={cur.skill} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
-            <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-maple/30 blur-3xl" aria-hidden />
-            <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-teal/30 blur-3xl" aria-hidden />
+          <motion.section key={cur.skill} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
             <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
               <div>
                 {justDone && (
@@ -171,7 +169,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
                     {busy ? <Loader2 size={18} className="animate-spin" /> : <Play size={17} className="fill-current" />}
                     {cur.status === "active" ? t({ en: "Resume section", fr: "Reprendre la section" }) : t({ en: `Start · ${Math.round(cur.time_limit_sec / 60)} min`, fr: `Commencer · ${Math.round(cur.time_limit_sec / 60)} min` })}
                   </button>
-                  <span className="text-[12.5px] text-white/50">{cur.skill === "listening" || cur.skill === "reading" ? t({ en: "12 questions", fr: "12 questions" }) : cur.blueprint_id?.replace(/_/g, " ")}</span>
+                  <span className="text-[12.5px] text-white/60">{cur.skill === "listening" || cur.skill === "reading" ? t({ en: "12 questions", fr: "12 questions" }) : cur.blueprint_id?.replace(/_/g, " ")}</span>
                 </div>
               </div>
               <ExaminerAvatar persona={boss} state="idle" size={140} className="mx-auto" />
@@ -187,15 +185,13 @@ function Debrief({ mock }: { mock: Mock }) {
   const { t } = useI18n();
   const r = mock.result!;
   const steps = [
-    { icon: Sparkles, tone: "from-gold/30 to-gold/5 ring-gold/30", iconCls: "bg-gold text-ink-900", label: t({ en: "Your best moment", fr: "Votre meilleur moment" }), body: t(r.best) },
-    { icon: Wrench, tone: "from-maple/15 to-white ring-maple/20", iconCls: "bg-maple text-white", label: t({ en: "One thing to fix", fr: "Une chose à corriger" }), body: t(r.fix) },
-    { icon: Target, tone: "from-teal/15 to-white ring-teal/20", iconCls: "bg-teal text-white", label: t({ en: "Next step", fr: "Prochaine étape" }), body: t(r.next) },
+    { icon: Sparkles, tone: "bg-gold/30 ring-gold/30", iconCls: "bg-gold text-ink-900", label: t({ en: "Your best moment", fr: "Votre meilleur moment" }), body: t(r.best) },
+    { icon: Wrench, tone: "bg-maple/15 ring-maple/20", iconCls: "bg-maple text-white", label: t({ en: "One thing to fix", fr: "Une chose à corriger" }), body: t(r.fix) },
+    { icon: Target, tone: "bg-teal/15 ring-teal/20", iconCls: "bg-teal text-white", label: t({ en: "Next step", fr: "Prochaine étape" }), body: t(r.next) },
   ];
   return (
     <div className="space-y-5">
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold/30 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-maple/30 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
         {/* confetti burst */}
         <div className="pointer-events-none absolute inset-0" aria-hidden>
           {Array.from({ length: 18 }).map((_, i) => (
@@ -215,7 +211,7 @@ function Debrief({ mock }: { mock: Mock }) {
           </div>
           <h1 className="mt-2 text-[2.3rem] font-semibold leading-[1.04] tracking-[-0.03em]">
             {t({ en: "You faced the boss.", fr: "Vous avez affronté le boss." })}{" "}
-            {r.readiness != null && <span className="font-display font-normal italic text-gold">{t({ en: `Readiness ${Math.round(r.readiness * 100)}%.`, fr: `Préparation ${Math.round(r.readiness * 100)} %.` })}</span>}
+            {r.readiness != null && <span>{t({ en: `Readiness ${Math.round(r.readiness * 100)}%.`, fr: `Préparation ${Math.round(r.readiness * 100)} %.` })}</span>}
           </h1>
           <div className="mt-6 grid gap-2.5 sm:grid-cols-4">
             {mock.sections.map((s, i) => {
@@ -234,7 +230,7 @@ function Debrief({ mock }: { mock: Mock }) {
 
       <div className="grid gap-4 lg:grid-cols-3">
         {steps.map((s, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.25 }} className={cn("rounded-[24px] bg-gradient-to-br p-5 ring-1", s.tone)}>
+          <motion.div key={i} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.25 }} className={cn("rounded-[24px] p-5 ring-1", s.tone)}>
             <span className={cn("grid h-10 w-10 place-items-center rounded-xl", s.iconCls)}>
               <s.icon size={18} />
             </span>
@@ -266,7 +262,7 @@ function Debrief({ mock }: { mock: Mock }) {
             ))}
           </div>
           {mock.sections.some((s) => (s.skill === "writing" || s.skill === "speaking") && s.ref_id) && (
-            <Link href="/app/reviews" className="mt-3 flex items-center justify-between rounded-2xl bg-gradient-to-r from-teal/10 to-aqua/10 px-4 py-3 text-[13.5px] font-medium text-navy ring-1 ring-teal/20 hover:ring-teal/40" data-testid="book-human-review">
+            <Link href="/app/reviews" className="mt-3 flex items-center justify-between rounded-2xl bg-teal/10 px-4 py-3 text-[13.5px] font-medium text-navy ring-1 ring-teal/20 hover:ring-teal/40" data-testid="book-human-review">
               <span className="inline-flex items-center gap-2">
                 <GraduationCap size={16} className="text-teal" /> {t({ en: "Get a certified examiner’s view", fr: "Obtenir l’avis d’un examinateur certifié" })}
               </span>

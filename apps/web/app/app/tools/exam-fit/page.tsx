@@ -64,21 +64,19 @@ export default function ExamFitPage() {
       <Link href="/app/plan" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Plan", fr: "Plan" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold/30 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-teal/30 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative flex flex-wrap items-center justify-between gap-5">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
               <Scale size={14} /> Exam Fit Test
             </div>
             <h1 className="mt-2 text-[2.1rem] font-semibold leading-tight tracking-[-0.03em]">
-              TEF {t({ en: "or", fr: "ou" })} TCF? <span className="font-display font-normal italic text-gold">{t({ en: "Ten minutes to know.", fr: "Dix minutes pour savoir." })}</span>
+              TEF {t({ en: "or", fr: "ou" })} TCF? <span>{t({ en: "Ten minutes to know.", fr: "Dix minutes pour savoir." })}</span>
             </h1>
           </div>
           <ol className="flex items-center gap-2">
             {steps.map((s, i) => (
-              <li key={s} className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", i === step ? "bg-white text-ink-900" : i < step ? "bg-mint/25 text-mint" : "bg-white/10 text-white/50")}>
+              <li key={s} className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", i === step ? "bg-white text-ink-900" : i < step ? "bg-mint/25 text-mint" : "bg-white/10 text-white/60")}>
                 {i < step ? <Check size={12} className="inline" strokeWidth={3} /> : i + 1} {s}
               </li>
             ))}
@@ -173,8 +171,7 @@ export default function ExamFitPage() {
 
         {step === 3 && result && (
           <motion.section key="r" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4">
-            <div className="grain relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-navy to-ink-900 p-7 text-white">
-              <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold/30 blur-3xl" aria-hidden />
+            <div className="relative isolate overflow-hidden rounded-[28px] bg-navy p-7 text-white">
               <div className="relative">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55">
                   {result.confidence === "clear" ? t({ en: "Clear fit", fr: "Choix net" }) : result.confidence === "slight" ? t({ en: "Slight edge", fr: "Léger avantage" }) : t({ en: "Toss-up", fr: "À égalité" })}
@@ -190,7 +187,7 @@ export default function ExamFitPage() {
                         <span className="font-mono">{result.scores[k].toFixed(1)}</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                        <motion.div className={k === "tef" ? "h-full bg-maple-400" : "h-full bg-aqua"} initial={{ width: 0 }} animate={{ width: `${Math.min(100, (result.scores[k] / 7.5) * 100)}%` }} transition={{ duration: 1 }} />
+                        <motion.div className={k === "tef" ? "h-full bg-maple" : "h-full bg-aqua"} initial={{ width: 0 }} animate={{ width: `${Math.min(100, (result.scores[k] / 7.5) * 100)}%` }} transition={{ duration: 1 }} />
                       </div>
                     </div>
                   ))}

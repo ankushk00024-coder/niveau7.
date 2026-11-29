@@ -163,11 +163,11 @@ export default function McqBankAdminPage() {
                         <td className="px-4 py-2.5 text-slate-ink">{st?.accent ? ACCENT_LABEL[st.accent].en : "—"}</td>
                         <td className="px-4 py-2.5 font-mono">
                           {itemB(i).toFixed(2)}
-                          {i.irt_b != null && <span className="ml-1 rounded bg-mint/15 px-1 text-[10px] text-emerald-700">fit</span>}
+                          {i.irt_b != null && <span className="ml-1 rounded bg-mint/15 px-1 text-[10px] text-emerald-800">fit</span>}
                         </td>
                         <td className="px-4 py-2.5 font-mono">{i.irt_n}</td>
                         <td className="px-4 py-2.5">
-                          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", i.status === "live" ? "bg-mint/15 text-emerald-700" : i.status === "retired" ? "bg-navy/[0.06] text-slate-ink" : "bg-gold/20 text-[#7a5300]")}>{i.status}</span>
+                          <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", i.status === "live" ? "bg-mint/15 text-emerald-800" : i.status === "retired" ? "bg-navy/[0.06] text-slate-ink" : "bg-gold/20 text-[#7a5300]")}>{i.status}</span>
                           {i.has_human_audio && <Mic size={12} className="ml-1 inline text-teal" />}
                         </td>
                       </tr>
@@ -205,7 +205,7 @@ export default function McqBankAdminPage() {
                   </ol>
                   <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px]">
                     {(i.qa_notes ?? []).map((n, k) => (
-                      <li key={k} className={n.startsWith("✗") ? "text-maple" : n.startsWith("•") ? "text-[#7a5300]" : "text-emerald-700"}>
+                      <li key={k} className={n.startsWith("✗") ? "text-maple" : n.startsWith("•") ? "text-[#7a5300]" : "text-emerald-800"}>
                         {n}
                       </li>
                     ))}
@@ -270,7 +270,7 @@ export default function McqBankAdminPage() {
             <button onClick={generate} disabled={busy === "gen"} className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-navy px-5 text-[14px] font-semibold text-white disabled:opacity-50">
               {busy === "gen" ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} Generate drafts
             </button>
-            {genMsg && <p className="mt-3 text-[13px] text-emerald-700">{genMsg}</p>}
+            {genMsg && <p className="mt-3 text-[13px] text-emerald-800">{genMsg}</p>}
           </motion.div>
         )}
 

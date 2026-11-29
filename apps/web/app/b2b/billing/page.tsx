@@ -70,7 +70,7 @@ export default function B2BBillingPage() {
                   <tbody>
                     {open.lines.map((l) => (
                       <tr key={l.label} className="border-t border-navy/[0.06]">
-                        <td className="py-2 text-navy">{t({ en: `Niveau 7 seats × ${l.qty}`, fr: `Places Niveau 7 × ${l.qty}` })}</td>
+                        <td className="py-2 text-navy">{t({ en: `Parlé 7 seats × ${l.qty}`, fr: `Places Parlé 7 × ${l.qty}` })}</td>
                         <td className="py-2 text-right font-mono">{money(l.amount_cents)}</td>
                       </tr>
                     ))}

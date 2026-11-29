@@ -106,7 +106,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
 function Forbidden({ role }: { role: string }) {
   return (
-    <main className="grain relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-center text-white">
+    <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-center text-white">
       <div className="absolute left-1/2 top-1/3 h-80 w-80 -translate-x-1/2 rounded-full bg-maple/30 blur-[120px]" />
       <div className="relative">
         <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }} className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-maple/15 text-maple-300">

@@ -1,37 +1,45 @@
 @import "tailwindcss";
 
-/* ───────────────────────── Niveau 7 design tokens ─────────────────────────
-   Base palette from PRD §13 (navy / red / teal / light), extended with
-   deeper inks, glow tones and a "seven gold" used only for wins.          */
+/* ───────────────────────── Parlé 7 design tokens ─────────────────────────
+   Brand identity sheet v1.0: French Blue #002654 + white as the base, Signal Red #F91D27 as the accent,
+   Ink Navy #0A1A50 for text and the 7. Quicksand (Bold for headlines/UI titles, Regular for body).
+   Token names are kept from earlier modules so every screen picks the brand up automatically:
+   ink-* = French Blue surfaces · navy = Ink Navy text · maple = red (text-safe) / maple-400 = Signal Red. */
 @theme {
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-sans: var(--font-quicksand), ui-rounded, system-ui, sans-serif;
+  --font-display: var(--font-quicksand), ui-rounded, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --color-ink-950: #060a17;
-  --color-ink-900: #0a1022;
-  --color-ink-800: #0f1830;
-  --color-navy: #14213d;
-  --color-navy-700: #1b2c50;
-  --color-navy-600: #243a66;
+  /* French Blue surfaces */
+  --color-ink-950: #001a3d;
+  --color-ink-900: #002654;
+  --color-ink-800: #0a3370;
+  --color-ink: #0a1a50;
 
-  --color-maple: #c8102e;
-  --color-maple-400: #ff4458;
-  --color-maple-300: #ff7a87;
+  /* Ink Navy text + blue scale */
+  --color-navy: #0a1a50;
+  --color-navy-700: #002654;
+  --color-navy-600: #1f4e9e;
 
-  --color-teal: #2a6f97;
-  --color-teal-400: #3f9ccf;
-  --color-aqua: #5fd4f4;
+  /* Signal Red: maple-400 = exact brand red (fills, large type); maple = deeper red for small text (5.4:1) */
+  --color-maple: #d3121c;
+  --color-maple-400: #f91d27;
+  --color-maple-300: #ff6b72;
 
-  --color-gold: #f6c453;
-  --color-gold-300: #ffe08f;
+  /* secondary blues (links, focus, data) — the French Blue family, no off-brand hues */
+  --color-teal: #1f4e9e;
+  --color-teal-400: #3d6cc0;
+  --color-aqua: #9fb3d9;
 
-  --color-mint: #34d399;
+  /* semantic only: wins / success */
+  --color-gold: #f2b705;
+  --color-gold-300: #ffd866;
+  --color-mint: #22a06b;
 
-  --color-light: #f3f5f8;
-  --color-paper: #fbfaf7;
-  --color-mist: #e6eaf1;
-  --color-slate-ink: #5b6782;
+  --color-light: #f2f5fa;
+  --color-paper: #ffffff;
+  --color-mist: #e3e9f2;
+  --color-slate-ink: #4a5677;
 
   --radius-xl: 12px;
   --radius-2xl: 18px;
@@ -81,7 +89,13 @@ html {
 body {
   background: var(--color-paper);
   color: var(--color-navy);
-  font-feature-settings: "ss01", "cv11";
+}
+
+/* Quicksand has no italic — never let the browser fake one; display type is bold, tight */
+.font-display {
+  font-style: normal !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 ::selection {
@@ -89,54 +103,16 @@ body {
   color: white;
 }
 
-/* Subtle film grain used on dark surfaces */
-.grain::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.07;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.grid-lines {
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black 30%, transparent 75%);
-}
-
-.grid-lines-light {
-  background-image:
-    linear-gradient(to right, rgb(20 33 61 / 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(20 33 61 / 0.06) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 20%, transparent 70%);
-}
-
-.text-shine {
-  background: linear-gradient(110deg, #fff 35%, var(--color-gold-300) 50%, #fff 65%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: var(--animate-shine);
-}
-
-.text-gradient-maple {
-  background: linear-gradient(120deg, var(--color-maple-400), var(--color-gold) 60%, var(--color-maple-300));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
+/* Decorative effects retired with the Parlé 7 identity (no grain, grids, shine, gradient text or glass blur).
+   The class names stay so older markup renders cleanly in flat brand colours. */
+.grain::after { content: none; }
+.grid-lines,
+.grid-lines-light { background-image: none; }
+.text-shine { color: inherit; }
+.text-gradient-maple { color: var(--color-maple-400); }
 .glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
-  border: 1px solid rgb(255 255 255 / 0.12);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid rgb(255 255 255 / 0.14);
 }
 
 .glass-light {

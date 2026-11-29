@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 const S: LegalSection[] = [
   {
     h: { en: "Who we are", fr: "Qui nous sommes" },
-    p: [{ en: "Niveau 7 helps people prepare for TEF Canada and TCF Canada. This policy explains what we collect, why, where it is stored and the rights you have under Quebec’s Law 25 and Canada’s PIPEDA.", fr: "Niveau 7 aide à préparer le TEF Canada et le TCF Canada. Cette politique explique ce que nous recueillons, pourquoi, où c’est stocké et vos droits selon la Loi 25 du Québec et la LPRPDE." }],
+    p: [{ en: "Parlé 7 helps people prepare for TEF Canada and TCF Canada. This policy explains what we collect, why, where it is stored and the rights you have under Quebec’s Law 25 and Canada’s PIPEDA.", fr: "Parlé 7 aide à préparer le TEF Canada et le TCF Canada. Cette politique explique ce que nous recueillons, pourquoi, où c’est stocké et vos droits selon la Loi 25 du Québec et la LPRPDE." }],
   },
   {
     h: { en: "What we collect", fr: "Ce que nous recueillons" },
@@ -42,7 +42,7 @@ const S: LegalSection[] = [
   },
   {
     h: { en: "Age", fr: "Âge" },
-    p: [{ en: "Niveau 7 is for people 18 and over.", fr: "Niveau 7 est réservé aux 18 ans et plus." }],
+    p: [{ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." }],
   },
   {
     h: { en: "Person in charge of personal information", fr: "Responsable de la protection des renseignements personnels" },

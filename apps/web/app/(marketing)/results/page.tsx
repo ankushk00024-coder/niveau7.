@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, Sparkles, TrendingUp } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
-import { Aurora } from "@/components/fx/Aurora";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { EXAM_NAME, l1Name, SKILL_HUE, SKILL_ICON, SKILL_NAME } from "@/components/trust/bits";
@@ -23,11 +22,10 @@ export default function ResultsWallPage() {
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
-      <section className="grain relative isolate overflow-hidden bg-ink-900 pb-32 pt-32 text-white sm:pt-40">
-        <Aurora />
+      <section className="relative isolate overflow-hidden bg-ink-900 pb-32 pt-32 text-white sm:pt-40">
         <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="text-[clamp(2.2rem,6vw,4rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
-            {t({ en: "Results Wall.", fr: "Le mur des résultats." })} <span className="text-gradient-maple font-display font-normal italic">{t({ en: "Verified, not cherry-picked.", fr: "Vérifiés, pas triés sur le volet." })}</span>
+            {t({ en: "Results Wall.", fr: "Le mur des résultats." })} <span>{t({ en: "Verified, not cherry-picked.", fr: "Vérifiés, pas triés sur le volet." })}</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mx-auto mt-5 max-w-xl text-[16.5px] text-white/65">
             {t({ en: "Every story here comes from an official certificate our team checked, shared by a learner who chose to. No names — just levels, weeks and first language.", fr: "Chaque parcours ici vient d’une attestation officielle vérifiée par notre équipe, partagée par un apprenant qui l’a choisi. Aucun nom — seulement niveaux, semaines et langue maternelle." })}
@@ -74,7 +72,6 @@ function WallCard({ e, i, example }: { e: WallEntry; i: number; example?: boolea
   const l1 = l1Name(e.l1);
   return (
     <motion.article initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.6, ease: [0.16, 1, 0.3, 1] }} whileHover={{ y: -4 }} className={cn("relative overflow-hidden rounded-[24px] bg-white p-5 shadow-[0_24px_60px_-36px_rgba(20,33,61,0.45)] ring-1", example ? "border border-dashed border-navy/20 ring-0" : "ring-navy/[0.06]")} data-testid="wall-card">
-      <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full opacity-20 blur-2xl" style={{ background: SKILL_HUE[e.skill] }} aria-hidden />
       <div className="relative flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-navy">
           <Icon size={14} style={{ color: SKILL_HUE[e.skill] }} /> {t(SKILL_NAME[e.skill])}
@@ -82,7 +79,7 @@ function WallCard({ e, i, example }: { e: WallEntry; i: number; example?: boolea
         {example ? (
           <span className="rounded-full bg-navy/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "Example", fr: "Exemple" })}</span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
             <BadgeCheck size={11} /> {t({ en: "Verified", fr: "Vérifié" })}
             {e.mine && ` · ${t({ en: "you", fr: "vous" })}`}
           </span>

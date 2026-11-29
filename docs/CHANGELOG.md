@@ -172,3 +172,11 @@
   sentences; every feature picks content at the learner's level (never more than one level above); gentler examiner for beginners.
 - Pronunciation: strict sound-based scoring — reading the wrong sentence scores ~0%, words never look better than their syllables.
 
+
+## Brand — Parlé 7 (29 Nov)
+- Renamed Niveau 7 → Parlé 7. Official logo traced to SVG (icon, wordmark, reversed), favicon set from the brand favicon.
+- Brand tokens (French Blue, Signal Red, Ink Navy, white) and Quicksand across the whole app; accessible red split for small text.
+- Landing rebuilt minimal: very bold "The shortest path to Canadian PR. / The shortest path to your NCLC 7.", one red CTA, three steps, footer.
+  Removed marquee, weakest-link demo, method bento, examiner showcase, principles, exams, FAQ and final CTA.
+- Removed AI-template decoration app-wide: 97 blur blobs, aurora, grain, grid lines, gradients/glows, italic accent phrases. Share card uses the brand.
+- Sign-in panel simplified (headline + red bar, no fake meter). UI/UX Pro Max + frontend-design skills committed in `.claude/skills/`.

@@ -31,9 +31,7 @@ export default function StreakPage() {
         <ArrowLeft size={15} /> {t({ en: "Home", fr: "Accueil" })}
       </Link>
 
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-maple/35 blur-3xl" />
-        <div className="absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-gold/20 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-8 md:grid-cols-[auto_1fr]">
           <div className="relative mx-auto h-48 w-48">
             <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
@@ -50,7 +48,7 @@ export default function StreakPage() {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <motion.div animate={s.current ? { scale: [1, 1.12, 1], rotate: [0, -4, 4, 0] } : {}} transition={{ duration: 2.4, repeat: Infinity }}>
-                <Flame size={30} className={s.current ? "fill-maple-400 text-gold" : "text-white/40"} />
+                <Flame size={30} className={s.current ? "fill-maple-400 text-gold" : "text-white/60"} />
               </motion.div>
               <div className="font-display text-6xl leading-none">{s.current}</div>
               <div className="text-[11.5px] text-white/55">{t({ en: "qualified days", fr: "jours validés" })}</div>
@@ -59,11 +57,11 @@ export default function StreakPage() {
           <div>
             <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.03em]">
               {s.today.qualified ? t({ en: "Today counts. ", fr: "Aujourd’hui compte. " }) : t({ en: "Make today count. ", fr: "Faites compter aujourd’hui. " })}
-              <span className="font-display font-normal italic text-gold">{t({ en: "Quality over clicks.", fr: "La qualité avant les clics." })}</span>
+              <span>{t({ en: "Quality over clicks.", fr: "La qualité avant les clics." })}</span>
             </h1>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <Goal label={t({ en: "Effort minutes", fr: "Minutes d’effort" })} value={s.today.effort} max={QUALIFY_EFFORT} color="from-gold to-maple-400" />
-              <Goal label={s.weakest_skill ? t({ en: `On ${SKILL_LABEL[s.weakest_skill].en.toLowerCase()} (weakest)`, fr: `En ${SKILL_LABEL[s.weakest_skill].fr.toLowerCase()} (point faible)` }) : t({ en: "On your weakest skill", fr: "Sur votre point faible" })} value={s.today.weakest} max={QUALIFY_WEAKEST} color="from-maple to-maple-400" disabled={!s.weakest_skill} />
+              <Goal label={t({ en: "Effort minutes", fr: "Minutes d’effort" })} value={s.today.effort} max={QUALIFY_EFFORT} color="bg-gold" />
+              <Goal label={s.weakest_skill ? t({ en: `On ${SKILL_LABEL[s.weakest_skill].en.toLowerCase()} (weakest)`, fr: `En ${SKILL_LABEL[s.weakest_skill].fr.toLowerCase()} (point faible)` }) : t({ en: "On your weakest skill", fr: "Sur votre point faible" })} value={s.today.weakest} max={QUALIFY_WEAKEST} color="bg-maple" disabled={!s.weakest_skill} />
             </div>
             <div className="mt-5 flex flex-wrap gap-4 text-[13px] text-white/65">
               <span className="inline-flex items-center gap-1.5">
@@ -85,7 +83,7 @@ export default function StreakPage() {
               <span className="h-2.5 w-2.5 rounded-sm bg-gold" /> {t({ en: "effort", fr: "effort" })}
             </span>
             <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-maple-400" /> {t({ en: "weakest skill", fr: "point faible" })}
+              <span className="h-2.5 w-2.5 rounded-sm bg-maple" /> {t({ en: "weakest skill", fr: "point faible" })}
             </span>
           </div>
         </div>
@@ -102,7 +100,7 @@ export default function StreakPage() {
                   </span>
                 ) : (
                   <motion.div className={cn("relative w-full overflow-hidden rounded-t-md", d.future || d.before || !d.effort ? "bg-navy/[0.06]" : "bg-gold/80")} initial={{ height: 0 }} animate={{ height: `${Math.max(d.future ? 6 : 3, (d.effort / max) * 100)}%` }} transition={{ delay: i * 0.02, duration: 0.7 }}>
-                    <div className="absolute inset-x-0 bottom-0 bg-maple-400" style={{ height: `${d.effort ? (d.weakest / d.effort) * 100 : 0}%` }} />
+                    <div className="absolute inset-x-0 bottom-0 bg-maple" style={{ height: `${d.effort ? (d.weakest / d.effort) * 100 : 0}%` }} />
                   </motion.div>
                 )}
               </div>
@@ -156,7 +154,7 @@ function Goal({ label, value, max, color, disabled }: { label: string; value: nu
         </span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-        <motion.div className={cn("h-full rounded-full bg-gradient-to-r", pct >= 100 ? "from-mint to-mint" : color)} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
+        <motion.div className={cn("h-full rounded-full ", pct >= 100 ? "bg-mint" : color)} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
       </div>
     </div>
   );

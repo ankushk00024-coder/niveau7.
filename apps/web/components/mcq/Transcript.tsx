@@ -99,7 +99,7 @@ export function Transcript({ stimulus, evidence = [], dark = false, className, s
               </div>
               <div className={cn("mt-0.5 text-[13.5px] italic", dark ? "text-white/60" : "text-slate-ink")}>{open.fr}</div>
             </div>
-            <button onClick={() => setOpen(null)} aria-label={t({ en: "Close", fr: "Fermer" })} className={dark ? "text-white/50 hover:text-white" : "text-slate-ink hover:text-navy"}>
+            <button onClick={() => setOpen(null)} aria-label={t({ en: "Close", fr: "Fermer" })} className={dark ? "text-white/60 hover:text-white" : "text-slate-ink hover:text-navy"}>
               <X size={16} />
             </button>
           </motion.div>

@@ -237,7 +237,7 @@ export default function MarkSamplePage({ params }: { params: Promise<{ id: strin
 
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink-900 p-4 text-white">
             <div>
-              <div className="text-[11px] uppercase tracking-wider text-white/50">Overall NCLC</div>
+              <div className="text-[11px] uppercase tracking-wider text-white/60">Overall NCLC</div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-4xl">{overall ?? "—"}</span>
                 {computed != null && (
@@ -250,9 +250,9 @@ export default function MarkSamplePage({ params }: { params: Promise<{ id: strin
                   </div>
                 )}
               </div>
-              <div className="text-[11px] text-white/45">{draft.overrideOverall != null ? "adjusted by you" : "weighted from criteria"}</div>
+              <div className="text-[11px] text-white/60">{draft.overrideOverall != null ? "adjusted by you" : "weighted from criteria"}</div>
             </div>
-            <motion.button whileTap={{ scale: 0.97 }} onClick={submit} disabled={!complete || submitting} className="inline-flex h-12 items-center gap-2 rounded-xl bg-maple px-5 text-[14px] font-semibold transition hover:bg-maple-400 disabled:opacity-40">
+            <motion.button whileTap={{ scale: 0.97 }} onClick={submit} disabled={!complete || submitting} className="inline-flex h-12 items-center gap-2 rounded-xl bg-maple px-5 text-[14px] font-semibold transition hover:bg-maple disabled:opacity-40">
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Submit {queue.length ? "& next" : ""}
             </motion.button>
           </div>

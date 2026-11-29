@@ -75,8 +75,7 @@ export default function MePage() {
   return (
     <div className="space-y-5">
       {/* Profile header */}
-      <section className="grain relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:flex-row sm:items-center sm:p-8">
-        <div className="absolute -right-20 -top-20 h-60 w-60 rounded-full bg-maple/30 blur-3xl" aria-hidden />
+      <section className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:flex-row sm:items-center sm:p-8">
         <Avatar name={profile.display_name ?? profile.email} className="relative h-16 w-16 text-xl" />
         <div className="relative flex-1">
           <h1 className="text-2xl font-semibold tracking-tight">{profile.display_name}</h1>
@@ -85,18 +84,18 @@ export default function MePage() {
         <Link href="/app/billing" className="relative flex items-center gap-2 self-start rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] transition hover:bg-white/20 sm:self-center">
           <Crown size={15} className="text-gold" />
           <span className="capitalize">{(entitlement?.tier ?? "free").replace("_", " ")}</span>
-          <span className="text-white/40">·</span>
+          <span className="text-white/60">·</span>
           <span className="text-white/70">{t({ en: "Plan & billing", fr: "Forfait et paiement" })}</span>
         </Link>
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {[
-          { href: "/app/results", icon: Award, grad: "from-gold to-maple", title: t({ en: "Your results", fr: "Vos résultats" }), body: t({ en: "Add your TEF/TCF certificate — see how close we were.", fr: "Ajoutez votre attestation TEF/TCF — voyez si nous étions proches." }) },
-          { href: "/app/reviews", icon: GraduationCap, grad: "from-teal to-aqua", title: t({ en: "Examiner reviews", fr: "Corrections d’examinateur" }), body: t({ en: "A certified examiner marks a mock beside the AI.", fr: "Un examinateur certifié corrige un examen blanc à côté de l’IA." }) },
+          { href: "/app/results", icon: Award, grad: "bg-gold", title: t({ en: "Your results", fr: "Vos résultats" }), body: t({ en: "Add your TEF/TCF certificate — see how close we were.", fr: "Ajoutez votre attestation TEF/TCF — voyez si nous étions proches." }) },
+          { href: "/app/reviews", icon: GraduationCap, grad: "bg-teal", title: t({ en: "Examiner reviews", fr: "Corrections d’examinateur" }), body: t({ en: "A certified examiner marks a mock beside the AI.", fr: "Un examinateur certifié corrige un examen blanc à côté de l’IA." }) },
         ].map((x) => (
           <Link key={x.href} href={x.href} className="group flex items-center gap-4 rounded-[22px] border border-navy/[0.06] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(20,33,61,0.35)]">
-            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br ${x.grad} text-white`}>
+            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${x.grad} text-white`}>
               <x.icon size={20} />
             </span>
             <span className="min-w-0 flex-1">
@@ -146,7 +145,7 @@ export default function MePage() {
             </Field>
           </div>
           {draft.birth_year && new Date().getFullYear() - draft.birth_year < 18 && (
-            <p className="rounded-xl bg-maple/[0.07] px-3 py-2 text-[12.5px] text-maple">{t({ en: "Niveau 7 is for people 18 and over.", fr: "Niveau 7 est réservé aux 18 ans et plus." })}</p>
+            <p className="rounded-xl bg-maple/[0.07] px-3 py-2 text-[12.5px] text-maple">{t({ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." })}</p>
           )}
           <Field label={t({ en: "Time zone", fr: "Fuseau horaire" })}>
             <select value={draft.timezone} onChange={(e) => set("timezone", e.target.value)} className={inputCls}>
@@ -247,7 +246,7 @@ export default function MePage() {
               <button onClick={() => setDraft(profile)} className="rounded-xl px-3 py-2 text-[13px] text-white/70 hover:text-white">
                 {t({ en: "Reset", fr: "Annuler" })}
               </button>
-              <button onClick={save} disabled={saving} className="flex items-center gap-1.5 rounded-xl bg-maple px-4 py-2 text-[13px] font-semibold hover:bg-maple-400">
+              <button onClick={save} disabled={saving} className="flex items-center gap-1.5 rounded-xl bg-maple px-4 py-2 text-[13px] font-semibold hover:bg-maple">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {t({ en: "Save", fr: "Enregistrer" })}
               </button>
             </div>

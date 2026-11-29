@@ -34,16 +34,14 @@ export default function GenomePage() {
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
 
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#9b8cff]/35 blur-3xl" />
-        <div className="absolute -bottom-24 left-0 h-60 w-60 rounded-full bg-aqua/20 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
-              <Dna size={13} className="text-[#c4b5fd]" /> Repeat mistakes
+              <Dna size={13} className="text-aqua" /> Repeat mistakes
             </span>
             <h1 className="mt-4 text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em]">
-              {t({ en: "Your mistakes have a pattern.", fr: "Vos erreurs suivent un motif." })} <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Break it.", fr: "Cassez-le." })}</span>
+              {t({ en: "Your mistakes have a pattern.", fr: "Vos erreurs suivent un motif." })} <span>{t({ en: "Break it.", fr: "Cassez-le." })}</span>
             </h1>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/65">
               {t({
@@ -68,7 +66,7 @@ export default function GenomePage() {
       {!entries && <div className="h-60 animate-pulse rounded-[24px] bg-white" />}
       {entries?.length === 0 && (
         <div className="rounded-[24px] border border-dashed border-navy/15 bg-white/70 px-6 py-12 text-center">
-          <Dna className="mx-auto text-[#9b8cff]" size={30} />
+          <Dna className="mx-auto text-teal-400" size={30} />
           <p className="mt-3 font-medium text-navy">{t({ en: "No errors tracked yet.", fr: "Aucune erreur suivie pour l’instant." })}</p>
           <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Write or speak once — your repeat mistakes will show up here.", fr: "Écrivez ou parlez une fois — vos erreurs fréquentes apparaîtront ici." })}</p>
           <Link href="/app/write" className="mt-5 inline-block rounded-xl bg-navy px-4 py-2.5 text-[13.5px] font-semibold text-white">
@@ -89,21 +87,21 @@ export default function GenomePage() {
                 const max = Math.max(1, ...e.weekly);
                 const trend = e.weekly[5] - e.weekly[4];
                 return (
-                  <motion.div key={e.error_type} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={cn("flex items-center gap-4 rounded-2xl border p-3.5", e.due ? "border-[#9b8cff]/40 bg-[#9b8cff]/[0.06]" : "border-navy/[0.06]")}>
+                  <motion.div key={e.error_type} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={cn("flex items-center gap-4 rounded-2xl border p-3.5", e.due ? "border-teal-400/40 bg-teal-400/[0.06]" : "border-navy/[0.06]")}>
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-navy font-mono text-[14px] font-semibold text-white">{e.count}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[14.5px] font-medium text-navy">{t(ERROR_LABEL[e.error_type] ?? { en: e.error_type, fr: e.error_type })}</span>
-                        {e.due && <span className="rounded-full bg-[#9b8cff] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{t({ en: "due", fr: "à revoir" })}</span>}
+                        {e.due && <span className="rounded-full bg-teal-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{t({ en: "due", fr: "à revoir" })}</span>}
                       </div>
                       <div className="text-[12px] text-slate-ink">
                         {t({ en: "next review", fr: "prochaine révision" })}: {e.due ? t({ en: "now", fr: "maintenant" }) : new Date(e.card.due).toLocaleDateString()}
-                        {trend < 0 && <span className="ml-2 text-emerald-700">↓ {t({ en: "fewer this week", fr: "moins cette semaine" })}</span>}
+                        {trend < 0 && <span className="ml-2 text-emerald-800">↓ {t({ en: "fewer this week", fr: "moins cette semaine" })}</span>}
                       </div>
                     </div>
                     <div className="flex h-8 items-end gap-0.5" aria-label="weekly trend">
                       {e.weekly.map((w, k) => (
-                        <motion.span key={k} className={cn("w-1.5 rounded-sm", k === 5 ? "bg-[#9b8cff]" : "bg-navy/15")} initial={{ height: 0 }} animate={{ height: `${Math.max(8, (w / max) * 100)}%` }} transition={{ delay: 0.2 + k * 0.04 }} />
+                        <motion.span key={k} className={cn("w-1.5 rounded-sm", k === 5 ? "bg-teal-400" : "bg-navy/15")} initial={{ height: 0 }} animate={{ height: `${Math.max(8, (w / max) * 100)}%` }} transition={{ delay: 0.2 + k * 0.04 }} />
                       ))}
                     </div>
                   </motion.div>
@@ -125,7 +123,7 @@ export default function GenomePage() {
                       <span className="font-mono text-slate-ink">{Math.round(s.p_mastery * 100)}%</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-navy/[0.06]">
-                      <motion.div className={cn("h-full rounded-full", s.p_mastery >= 0.8 ? "bg-mint" : s.p_mastery >= 0.5 ? "bg-gold" : "bg-maple-400")} initial={{ width: 0 }} animate={{ width: `${s.p_mastery * 100}%` }} transition={{ delay: i * 0.06, duration: 0.9 }} />
+                      <motion.div className={cn("h-full rounded-full", s.p_mastery >= 0.8 ? "bg-mint" : s.p_mastery >= 0.5 ? "bg-gold" : "bg-maple")} initial={{ width: 0 }} animate={{ width: `${s.p_mastery * 100}%` }} transition={{ delay: i * 0.06, duration: 0.9 }} />
                     </div>
                   </div>
                 );
@@ -187,12 +185,12 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
       >
         <div className="flex items-center justify-between border-b border-navy/[0.06] px-5 py-4">
           <div className="flex items-center gap-3">
-            <Dna size={18} className="text-[#9b8cff]" />
+            <Dna size={18} className="text-teal-400" />
             <span className="text-[14px] font-semibold text-navy">{finished ? t({ en: "Done", fr: "Terminé" }) : `${i + 1} / ${entries.length}`}</span>
           </div>
           <div className="flex flex-1 justify-center gap-1 px-4">
             {entries.map((_, k) => (
-              <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < i ? "bg-[#9b8cff]" : k === i ? "bg-navy" : "bg-navy/10")} />
+              <span key={k} className={cn("h-1.5 flex-1 rounded-full", k < i ? "bg-teal-400" : k === i ? "bg-navy" : "bg-navy/10")} />
             ))}
           </div>
           <button onClick={onClose} className="rounded-full p-1.5 hover:bg-light" aria-label="Close">
@@ -202,7 +200,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
         <AnimatePresence mode="wait">
           {finished ? (
             <motion.div key="done" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center px-6 py-12 text-center">
-              <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 12 }} className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#9b8cff] to-[#c4b5fd] text-white">
+              <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 12 }} className="grid h-20 w-20 place-items-center rounded-full bg-teal-400 text-white">
                 <Sparkles size={34} />
               </motion.span>
               <h3 className="mt-5 text-xl font-semibold text-navy">{t({ en: `${done} review${done === 1 ? "" : "s"} done`, fr: `${done} révision${done === 1 ? "" : "s"} faite${done === 1 ? "" : "s"}` })}</h3>
@@ -228,7 +226,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
                         rows={2}
                         lang="fr"
                         spellCheck={false}
-                        className={cn("w-full resize-none rounded-xl border bg-white px-4 py-3 font-display text-[1.2rem] text-navy outline-none transition", checked === true ? "border-mint ring-4 ring-mint/15" : checked === false ? "border-maple/50 ring-4 ring-maple/10" : "border-navy/10 focus:border-[#9b8cff]")}
+                        className={cn("w-full resize-none rounded-xl border bg-white px-4 py-3 font-display text-[1.2rem] text-navy outline-none transition", checked === true ? "border-mint ring-4 ring-mint/15" : checked === false ? "border-maple/50 ring-4 ring-maple/10" : "border-navy/10 focus:border-teal-400")}
                       />
                     </label>
                     {checked === null && !revealed && (
@@ -243,7 +241,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
                     )}
                     {(checked !== null || revealed) && (
                       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn("rounded-xl px-4 py-3", checked ? "bg-mint/[0.12]" : "bg-light")}>
-                        <div className={cn("flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider", checked ? "text-emerald-700" : "text-slate-ink")}>
+                        <div className={cn("flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider", checked ? "text-emerald-800" : "text-slate-ink")}>
                           {checked ? <Check size={13} /> : <Lightbulb size={13} />} {checked ? t({ en: "Correct", fr: "Correct" }) : t({ en: "Answer", fr: "Réponse" })}
                         </div>
                         <p className="mt-1 font-display text-[1.15rem] text-navy">{item.answers[0]}</p>
@@ -264,7 +262,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
                           ["again", t({ en: "Again", fr: "À revoir" }), "bg-maple/10 text-maple"],
                           ["hard", t({ en: "Hard", fr: "Difficile" }), "bg-gold/20 text-amber-700"],
                           ["good", t({ en: "Good", fr: "Bien" }), "bg-teal/10 text-teal"],
-                          ["easy", t({ en: "Easy", fr: "Facile" }), "bg-mint/15 text-emerald-700"],
+                          ["easy", t({ en: "Easy", fr: "Facile" }), "bg-mint/15 text-emerald-800"],
                         ] as [ReviewGrade, string, string][]
                       ).map(([g, l, c]) => (
                         <button key={g} disabled={busy} onClick={() => grade(g)} className={cn("rounded-xl px-2 py-2.5 text-center transition hover:scale-[1.03] disabled:opacity-50", c)}>

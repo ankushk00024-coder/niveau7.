@@ -6,7 +6,7 @@ import { LegalPage, type LegalSection } from "@/components/marketing/LegalPage";
 const S: LegalSection[] = [
   {
     h: { en: "The service", fr: "Le service" },
-    p: [{ en: "Niveau 7 is a practice and coaching app for TEF Canada and TCF Canada. Our scores are practice estimates, not official results, and we are not affiliated with France Éducation international, CCI Paris Île-de-France or IRCC.", fr: "Niveau 7 est une appli d’entraînement pour le TEF Canada et le TCF Canada. Nos scores sont des estimations d’entraînement, pas des résultats officiels, et nous ne sommes affiliés ni à France Éducation international, ni à la CCI Paris Île-de-France, ni à IRCC." }],
+    p: [{ en: "Parlé 7 is a practice and coaching app for TEF Canada and TCF Canada. Our scores are practice estimates, not official results, and we are not affiliated with France Éducation international, CCI Paris Île-de-France or IRCC.", fr: "Parlé 7 est une appli d’entraînement pour le TEF Canada et le TCF Canada. Nos scores sont des estimations d’entraînement, pas des résultats officiels, et nous ne sommes affiliés ni à France Éducation international, ni à la CCI Paris Île-de-France, ni à IRCC." }],
   },
   {
     h: { en: "Not immigration advice", fr: "Pas un conseil en immigration" },
@@ -25,7 +25,7 @@ const S: LegalSection[] = [
   },
   {
     h: { en: "Fair use and exam integrity", fr: "Usage loyal et intégrité de l’examen" },
-    p: [{ en: "Don’t share real exam questions anywhere in Niveau 7 (chat, duels, Exam topics) — we remove them. Be kind in squads and duels; we moderate abuse and spam.", fr: "Ne partagez jamais de vraies questions d’examen dans Niveau 7 (discussion, duels, Sujets d’examen) — nous les retirons. Soyez bienveillant dans les escouades et les duels ; nous modérons les abus." }],
+    p: [{ en: "Don’t share real exam questions anywhere in Parlé 7 (chat, duels, Exam topics) — we remove them. Be kind in squads and duels; we moderate abuse and spam.", fr: "Ne partagez jamais de vraies questions d’examen dans Parlé 7 (discussion, duels, Sujets d’examen) — nous les retirons. Soyez bienveillant dans les escouades et les duels ; nous modérons les abus." }],
   },
   {
     h: { en: "Your content", fr: "Votre contenu" },

@@ -42,7 +42,7 @@ function Q(id: string, stimulus: Stimulus, level: number, qtype: McqQType, micro
     source: "human_written",
     irt_b: null,
     irt_n: 0,
-    reviewed_by: "Niveau 7 content team",
+    reviewed_by: "Parlé 7 content team",
     reviewed_at: T0,
     created_at: T0,
   };

@@ -104,7 +104,7 @@ export default function B2BSettingsPage() {
             {invites.map((i) => (
               <motion.li key={i.id} layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-wrap items-center gap-3 rounded-2xl bg-light/60 px-4 py-3 text-[13.5px]" data-testid="invite-row">
                 <span className="min-w-0 flex-1 truncate font-medium text-navy">{i.email}</span>
-                <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", i.status === "pending" ? "bg-gold/20 text-[#7a5300]" : i.status === "accepted" ? "bg-mint/15 text-emerald-700" : "bg-navy/10 text-slate-ink")}>{i.status === "pending" ? t({ en: "pending", fr: "en attente" }) : i.status === "accepted" ? t({ en: "joined", fr: "inscrit" }) : t({ en: "revoked", fr: "révoqué" })}</span>
+                <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", i.status === "pending" ? "bg-gold/20 text-[#7a5300]" : i.status === "accepted" ? "bg-mint/15 text-emerald-800" : "bg-navy/10 text-slate-ink")}>{i.status === "pending" ? t({ en: "pending", fr: "en attente" }) : i.status === "accepted" ? t({ en: "joined", fr: "inscrit" }) : t({ en: "revoked", fr: "révoqué" })}</span>
                 {i.status === "pending" && (
                   <>
                     <button
@@ -135,7 +135,7 @@ export default function B2BSettingsPage() {
       <section className="grid gap-5 rounded-[24px] border border-navy/[0.06] bg-white p-6 lg:grid-cols-[1fr_340px]" data-testid="brand">
         <div className="space-y-4">
           <h2 className="flex items-center gap-2 font-semibold text-navy">
-            <Palette size={16} /> {t({ en: "White label", fr: "Marque blanche" })} {saved && <span className="text-[12px] font-normal text-emerald-700">{t({ en: "saved", fr: "enregistré" })}</span>}
+            <Palette size={16} /> {t({ en: "White label", fr: "Marque blanche" })} {saved && <span className="text-[12px] font-normal text-emerald-800">{t({ en: "saved", fr: "enregistré" })}</span>}
           </h2>
           <label className="block text-[13px] text-slate-ink">
             {t({ en: "Organisation name", fr: "Nom de l’organisation" })}

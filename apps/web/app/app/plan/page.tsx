@@ -67,10 +67,10 @@ export default function PlanPage() {
   }
 
   const tools = [
-    { href: "/app/tools/crs", icon: BarChart3, title: t({ en: "CRS Impact Panel", fr: "Impact sur le SCG" }), grad: "from-maple to-maple-400" },
-    { href: "/app/tools/score-translator", icon: Languages, title: t({ en: "Score Translator", fr: "Traducteur de scores" }), grad: "from-teal to-aqua" },
-    { href: "/app/tools/exam-fit", icon: Scale, title: t({ en: "Exam Fit Test", fr: "Test TEF ou TCF" }), grad: "from-gold to-[#f59e0b]" },
-    { href: "/app/tools/booking", icon: Compass, title: t({ en: "Booking Strategist", fr: "Stratège de réservation" }), grad: "from-mint to-teal" },
+    { href: "/app/tools/crs", icon: BarChart3, title: t({ en: "CRS Impact Panel", fr: "Impact sur le SCG" }), grad: "bg-maple" },
+    { href: "/app/tools/score-translator", icon: Languages, title: t({ en: "Score Translator", fr: "Traducteur de scores" }), grad: "bg-teal" },
+    { href: "/app/tools/exam-fit", icon: Scale, title: t({ en: "Exam Fit Test", fr: "Test TEF ou TCF" }), grad: "bg-gold" },
+    { href: "/app/tools/booking", icon: Compass, title: t({ en: "Booking Strategist", fr: "Stratège de réservation" }), grad: "bg-mint" },
   ];
 
   return (
@@ -122,7 +122,7 @@ export default function PlanPage() {
               </div>
               <div className="flex items-center justify-between gap-3 sm:col-span-3">
                 <p className="text-[12.5px] text-slate-ink">{t({ en: "Only future days change — what you’ve done stays.", fr: "Seuls les jours à venir changent — ce qui est fait reste." })}</p>
-                <button onClick={save} disabled={saving || rest.length !== 2} className="inline-flex items-center gap-2 rounded-xl bg-maple px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-maple-400 disabled:opacity-40">
+                <button onClick={save} disabled={saving || rest.length !== 2} className="inline-flex items-center gap-2 rounded-xl bg-maple px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-maple disabled:opacity-40">
                   {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {t({ en: "Re-plan", fr: "Replanifier" })}
                 </button>
               </div>
@@ -132,14 +132,13 @@ export default function PlanPage() {
       </AnimatePresence>
 
       {/* forecast */}
-      <section className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-5 text-white sm:p-7">
-        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold/20 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-5 text-white sm:p-7">
         <div className="relative">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-white/60">
               <TrendingUp size={14} className="text-gold" /> {t({ en: "Forecast", fr: "Prévision" })}
             </h2>
-            {plan && <span className="text-[12px] text-white/45">{t({ en: "re-planned after every scored attempt", fr: "recalculée après chaque essai noté" })}</span>}
+            {plan && <span className="text-[12px] text-white/60">{t({ en: "re-planned after every scored attempt", fr: "recalculée après chaque essai noté" })}</span>}
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {SKILLS.map((s, i) => {
@@ -161,15 +160,15 @@ export default function PlanPage() {
                           ? t({ en: `~${f.weeks_to_target} wk to ${f.target}`, fr: `~${f.weeks_to_target} sem. → ${f.target}` })
                           : "…"}
                   </div>
-                  <div className="mt-1 text-[12px] text-white/50">
+                  <div className="mt-1 text-[12px] text-white/60">
                     {f?.current != null ? `${t({ en: "now", fr: "actuel" })} ${f.current.toFixed(1)}` : t({ en: "no estimate yet", fr: "pas encore d’estimation" })}
                     {f?.on_track === false && <span className="ml-1.5 text-gold">· {t({ en: "tight for your date", fr: "serré pour votre date" })}</span>}
                     {f?.on_track === true && <span className="ml-1.5 text-mint">· {t({ en: "on track", fr: "dans les temps" })}</span>}
                   </div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" title={share != null ? `${Math.round(share * 100)}% of practice` : undefined}>
-                    <motion.div className={cn("h-full rounded-full", weak ? "bg-maple-400" : "bg-aqua")} initial={{ width: 0 }} animate={{ width: `${(share ?? 0) * 100}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1 }} />
+                    <motion.div className={cn("h-full rounded-full", weak ? "bg-maple" : "bg-aqua")} initial={{ width: 0 }} animate={{ width: `${(share ?? 0) * 100}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1 }} />
                   </div>
-                  <div className="mt-1 text-[11px] text-white/40">{share != null ? t({ en: `${Math.round(share * 100)}% of your time`, fr: `${Math.round(share * 100)} % de votre temps` }) : ""}</div>
+                  <div className="mt-1 text-[11px] text-white/60">{share != null ? t({ en: `${Math.round(share * 100)}% of your time`, fr: `${Math.round(share * 100)} % de votre temps` }) : ""}</div>
                 </motion.div>
               );
             })}
@@ -212,7 +211,7 @@ export default function PlanPage() {
                     {d.rest ? (
                       <BedDouble size={10} className="opacity-50" />
                     ) : (
-                      d.missions.slice(0, 4).map((m) => <span key={m.id} className={cn("h-1.5 w-1.5 rounded-full bg-gradient-to-br", m.status === "done" ? "from-mint to-mint" : MISSION_TINT[m.type])} />)
+                      d.missions.slice(0, 4).map((m) => <span key={m.id} className={cn("h-1.5 w-1.5 rounded-full ", m.status === "done" ? "bg-mint" : MISSION_TINT[m.type])} />)
                     )}
                   </span>
                 </motion.button>
@@ -246,7 +245,7 @@ export default function PlanPage() {
             const inner = (
               <SpotlightCard className="h-full rounded-[20px] border border-navy/[0.06] bg-white">
                 <div className="relative flex items-center gap-3 p-4">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${x.grad} text-white`}>
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${x.grad} text-white`}>
                     <x.icon size={18} />
                   </span>
                   <span className="flex-1 text-[14px] font-semibold text-navy">{x.title}</span>

@@ -134,13 +134,13 @@ function ConsentPanel({ c, onChange }: { c: ClientSnapshot; onChange: () => void
                   await data.setSampleClientScope(c.id, { ...c.scope, [k]: !c.scope[k] });
                   onChange();
                 }}
-                className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", c.scope[k] ? "bg-mint/15 text-emerald-700" : "bg-navy/[0.06] text-slate-ink")}
+                className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", c.scope[k] ? "bg-mint/15 text-emerald-800" : "bg-navy/[0.06] text-slate-ink")}
                 aria-label={`toggle ${k}`}
               >
                 {c.scope[k] ? <Check size={11} /> : <X size={11} />} {c.scope[k] ? t({ en: "shared", fr: "partagé" }) : t({ en: "private", fr: "privé" })}
               </button>
             ) : (
-              <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", c.scope[k] ? "bg-mint/15 text-emerald-700" : "bg-navy/[0.06] text-slate-ink")}>
+              <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", c.scope[k] ? "bg-mint/15 text-emerald-800" : "bg-navy/[0.06] text-slate-ink")}>
                 {c.scope[k] ? <Check size={11} /> : <X size={11} />} {c.scope[k] ? t({ en: "shared", fr: "partagé" }) : t({ en: "private", fr: "privé" })}
               </span>
             )}

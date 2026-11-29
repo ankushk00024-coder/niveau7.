@@ -117,7 +117,7 @@ export default function EvalsPage() {
                   <div className="relative h-2.5 rounded-full bg-navy/[0.05]">
                     <div className="absolute inset-y-[-3px] left-1/2 w-px bg-navy/20" />
                     <motion.div
-                      className={cn("absolute inset-y-0 rounded-full", Math.abs(b.bias) <= 0.3 ? "bg-teal" : "bg-maple-400")}
+                      className={cn("absolute inset-y-0 rounded-full", Math.abs(b.bias) <= 0.3 ? "bg-teal" : "bg-maple")}
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.min(50, Math.abs(b.bias) * 25)}%` }}
                       style={b.bias >= 0 ? { left: "50%" } : { right: "50%" }}
@@ -132,13 +132,13 @@ export default function EvalsPage() {
             </div>
           </div>
           <div className="rounded-2xl bg-ink-900 p-5 font-mono text-[12.5px] text-white/80">
-            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-white/40">
+            <div className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-white/60">
               <Terminal size={13} /> CLI
             </div>
             <div className="mt-2">
               <span className="text-mint">$</span> pnpm -F web evals --suite writing
             </div>
-            <div className="mt-1 text-white/45">Runs the scorer over the gold set, prints these gates and exits non-zero if one fails (enforced once n ≥ 30, or with --strict).</div>
+            <div className="mt-1 text-white/60">Runs the scorer over the gold set, prints these gates and exits non-zero if one fails (enforced once n ≥ 30, or with --strict).</div>
           </div>
         </section>
       </div>

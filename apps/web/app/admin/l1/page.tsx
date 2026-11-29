@@ -10,7 +10,7 @@ import { PHONEME_LABEL } from "@/lib/shadow/phonemes";
 import type { GlossaryReview, PhonemeKey } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
-const STATUS: Record<GlossaryReview["status"], string> = { draft: "bg-gold/25 text-[#7a5300]", approved: "bg-mint/20 text-emerald-700", needs_fix: "bg-maple/10 text-maple" };
+const STATUS: Record<GlossaryReview["status"], string> = { draft: "bg-gold/25 text-[#7a5300]", approved: "bg-mint/20 text-emerald-800", needs_fix: "bg-maple/10 text-maple" };
 
 export default function L1AdminPage() {
   const [l1, setL1] = useState<CoachL1>("pa");
@@ -90,7 +90,7 @@ export default function L1AdminPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-semibold", STATUS[r?.status ?? "draft"])}>{(r?.status ?? "draft").replace("_", " ")}</span>
-                  <button onClick={() => review(key, "approved")} disabled={busy != null} aria-label={`approve ${key}`} className="grid h-8 w-8 place-items-center rounded-lg bg-mint/15 text-emerald-700 transition hover:bg-mint/30">
+                  <button onClick={() => review(key, "approved")} disabled={busy != null} aria-label={`approve ${key}`} className="grid h-8 w-8 place-items-center rounded-lg bg-mint/15 text-emerald-800 transition hover:bg-mint/30">
                     {busy === key + "approved" ? <Loader2 size={13} className="animate-spin" /> : <Check size={14} />}
                   </button>
                   <button onClick={() => review(key, "needs_fix")} disabled={busy != null} aria-label={`needs fix ${key}`} className="grid h-8 w-8 place-items-center rounded-lg bg-maple/10 text-maple transition hover:bg-maple/20">

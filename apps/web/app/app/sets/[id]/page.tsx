@@ -64,7 +64,7 @@ export default function SetPage({ params }: { params: Promise<{ id: string }> })
         <ArrowLeft size={15} /> {set.mock_id ? "Practice exam" : set.context === "diagnostic" ? "Level test" : set.skill === "listening" ? "Listening practice" : "Reading practice"}
       </Link>
       {set.ghost_of && !set.finished_at && (
-        <div className="flex items-center gap-2 rounded-2xl bg-[#9b8cff]/12 px-4 py-2.5 text-[13.5px] text-[#4c3fd1]">
+        <div className="flex items-center gap-2 rounded-2xl bg-teal-400/12 px-4 py-2.5 text-[13.5px] text-[#4c3fd1]">
           <Ghost size={16} /> {t({ en: "Beat your score — same questions, same order. Beat your past self.", fr: "Battre votre score — mêmes questions, même ordre. Battez votre ancien vous." })}
         </div>
       )}
@@ -84,7 +84,7 @@ export default function SetPage({ params }: { params: Promise<{ id: string }> })
                 <button onClick={again} disabled={busy} className={`${btn} bg-navy text-white hover:bg-navy-600`}>
                   <RotateCcw size={16} /> {t({ en: "Another set", fr: "Une autre série" })}
                 </button>
-                <button onClick={ghost} disabled={busy} className={`${btn} border border-[#9b8cff]/40 bg-white text-[#4c3fd1] hover:bg-[#9b8cff]/10`}>
+                <button onClick={ghost} disabled={busy} className={`${btn} border border-teal-400/40 bg-white text-[#4c3fd1] hover:bg-teal-400/10`}>
                   <Ghost size={16} /> {t({ en: "Beat your score this set", fr: "Battre votre score sur cette série" })}
                 </button>
                 <Link href="/app" className={`${btn} border border-navy/10 bg-white text-navy hover:border-navy/30`}>

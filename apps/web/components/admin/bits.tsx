@@ -30,13 +30,13 @@ export function Kpi({ label, value, hint, tone = "navy", i = 0 }: { label: strin
 }
 
 const STATUS_STYLE: Record<AgentRunStatus, string> = {
-  ok: "bg-mint/15 text-emerald-700",
+  ok: "bg-mint/15 text-emerald-800",
   retried: "bg-gold/20 text-amber-700",
   fallback: "bg-teal/15 text-teal",
   timeout: "bg-maple/10 text-maple",
   invalid_output: "bg-maple/10 text-maple",
   error: "bg-maple/15 text-maple",
-  over_budget: "bg-[#9b8cff]/15 text-[#6d5bd0]",
+  over_budget: "bg-teal-400/15 text-[#6d5bd0]",
 };
 export function StatusPill({ s }: { s: AgentRunStatus }) {
   return <span className={cn("inline-flex rounded-full px-2 py-0.5 font-mono text-[11px] font-medium", STATUS_STYLE[s])}>{s}</span>;

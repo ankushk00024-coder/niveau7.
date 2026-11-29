@@ -26,11 +26,10 @@ export default function ExaminerQueue() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
-        <section className="grain relative isolate overflow-hidden rounded-[26px] bg-ink-900 p-7 text-white">
-          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal/40 blur-3xl" />
+        <section className="relative isolate overflow-hidden rounded-[26px] bg-ink-900 p-7 text-white">
           <div className="relative">
             <h1 className="text-[2rem] font-semibold tracking-[-0.03em]">
-              Blind marking · <span className="font-display font-normal italic text-gold">gold set</span>
+              Blind marking · <span>gold set</span>
             </h1>
             <p className="mt-2 max-w-lg text-[14.5px] leading-relaxed text-white/65">
               Mark each sample against the rubric anchors. You never see the AI score or the writer’s first language. A second examiner marks independently; gaps over one level go to adjudication.
@@ -67,7 +66,7 @@ export default function ExaminerQueue() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {reviews.map((r, i) => (
               <motion.div key={r.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} whileHover={{ y: -3 }}>
-                <Link href={`/examiner/reviews/${r.id}`} className="block rounded-2xl border border-teal/25 bg-gradient-to-br from-teal/[0.06] to-white p-4 transition hover:border-teal/50">
+                <Link href={`/examiner/reviews/${r.id}`} className="block rounded-2xl border border-teal/25 bg-teal/[0.06] p-4 transition hover:border-teal/50">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[11px] font-semibold uppercase text-teal">Boss Mock · {r.exam === "TEF_CANADA" ? "TEF" : "TCF"}</span>
                     {r.status === "done" ? <CheckCircle2 size={15} className="text-emerald-600" /> : <span className="text-[11.5px] text-slate-ink">due {r.due_at.slice(5, 10)}</span>}
@@ -117,7 +116,7 @@ function SampleCard({ s, i, done, mark }: { s: GoldSample; i: number; done?: boo
       <Link href={`/examiner/${s.id}`} className="block rounded-2xl border border-navy/[0.07] bg-white p-4 transition hover:border-navy/20">
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-semibold uppercase text-slate-ink">{bp?.name ?? s.blueprint_id}</span>
-          {done ? <span className="rounded-full bg-mint/15 px-2 py-0.5 font-mono text-[12px] font-semibold text-emerald-700">{mark}</span> : <Clock size={14} className="text-slate-ink" />}
+          {done ? <span className="rounded-full bg-mint/15 px-2 py-0.5 font-mono text-[12px] font-semibold text-emerald-800">{mark}</span> : <Clock size={14} className="text-slate-ink" />}
         </div>
         <p className="mt-2 line-clamp-3 font-display text-[1.02rem] leading-snug text-navy/80">{s.text}</p>
         <div className="mt-2 font-mono text-[10.5px] text-slate-ink">#{s.id}</div>

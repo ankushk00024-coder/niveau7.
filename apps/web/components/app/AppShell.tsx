@@ -130,7 +130,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
     .slice(0, 2)
     .map((s) => s[0]!.toUpperCase())
     .join("");
-  return <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-maple-400 to-gold text-[13px] font-semibold text-white", className)}>{initials}</span>;
+  return <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maple text-[13px] font-semibold text-white", className)}>{initials}</span>;
 }
 
 function ShellSkeleton() {

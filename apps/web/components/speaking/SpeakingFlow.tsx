@@ -154,8 +154,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
 
   if (stage === "prep" && scenario)
     return (
-      <div className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-10">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold/25 blur-3xl" />
+      <div className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-10">
         <div className="relative grid gap-8 lg:grid-cols-[1fr_1fr]">
           <div>
             <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">{t({ en: "Preparation", fr: "Préparation" })}</span>
@@ -179,8 +178,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   return (
     <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
       {/* scenario */}
-      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full blur-3xl" style={{ background: `hsl(${persona.hue} 70% 45% / 0.4)` }} />
+      <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{bp.name}</span>
@@ -195,7 +193,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
             <div>
               <div className="text-xl font-semibold">{persona.name}</div>
               <div className="text-[13px] text-white/55">{t({ en: bp.examiner_role_en, fr: bp.examiner_role_fr })}</div>
-              <div className="mt-1 inline-flex items-center gap-1 text-[11.5px] text-white/40">
+              <div className="mt-1 inline-flex items-center gap-1 text-[11.5px] text-white/60">
                 <Shield size={11} /> {t({ en: "Illustrated AI examiner", fr: "Examinateur IA illustré" })}
               </div>
             </div>
@@ -361,7 +359,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
           whileTap={{ scale: 0.98 }}
           onClick={start}
           disabled={!scenario || starting || needsConsent}
-          className="ring-conic group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-maple text-[16px] font-semibold text-white shadow-[0_16px_40px_-12px_rgba(200,16,46,0.8)] transition hover:bg-maple-400 disabled:opacity-40"
+          className="ring-conic group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-maple text-[16px] font-semibold text-white shadow-[0_16px_40px_-12px_rgba(200,16,46,0.8)] transition hover:bg-maple disabled:opacity-40"
         >
           {starting ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />}
           {bp.prep_time_sec > 0 && mode !== "confidence" ? t({ en: "Start preparation", fr: "Commencer la préparation" }) : t({ en: `Start with ${persona.name}`, fr: `Commencer avec ${persona.name}` })}

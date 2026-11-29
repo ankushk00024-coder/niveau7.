@@ -106,9 +106,7 @@ export function Paywall({ open, trigger, onClose, onUnlocked }: { open: boolean;
             transition={{ type: "spring", stiffness: 260, damping: 28 }}
             className="fixed inset-x-3 bottom-3 top-auto z-[81] mx-auto max-h-[92dvh] max-w-2xl overflow-y-auto rounded-[28px] bg-paper shadow-2xl sm:inset-x-6 sm:top-[6vh] sm:bottom-auto"
           >
-            <div className="grain relative isolate overflow-hidden rounded-t-[28px] bg-ink-900 px-6 pb-7 pt-6 text-white sm:px-8">
-              <div className="absolute -right-16 -top-20 h-60 w-60 rounded-full bg-gold/30 blur-3xl" />
-              <div className="absolute -bottom-24 left-0 h-56 w-56 rounded-full bg-maple/30 blur-3xl" />
+            <div className="relative isolate overflow-hidden rounded-t-[28px] bg-ink-900 px-6 pb-7 pt-6 text-white sm:px-8">
               <button onClick={onClose} disabled={!!busy} className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white/80 hover:bg-white/20" aria-label={t({ en: "Not now", fr: "Plus tard" })}>
                 <X size={16} />
               </button>
@@ -121,7 +119,7 @@ export function Paywall({ open, trigger, onClose, onUnlocked }: { open: boolean;
 
             {done ? (
               <div className="flex flex-col items-center px-6 py-10 text-center">
-                <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 12 }} className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-mint to-teal text-white shadow-[0_20px_50px_-15px_rgba(52,211,153,0.9)]">
+                <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 12 }} className="grid h-20 w-20 place-items-center rounded-full bg-mint text-white shadow-[0_20px_50px_-15px_rgba(52,211,153,0.9)]">
                   <Check size={38} strokeWidth={3} />
                 </motion.span>
                 <button
@@ -165,7 +163,7 @@ export function Paywall({ open, trigger, onClose, onUnlocked }: { open: boolean;
                     );
                   })}
                 </div>
-                <motion.button whileTap={{ scale: 0.98 }} onClick={buy} disabled={!!busy || !products.length} className="ring-conic flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-maple text-[15.5px] font-semibold text-white shadow-[0_16px_36px_-14px_rgba(200,16,46,0.8)] transition hover:bg-maple-400 disabled:opacity-60">
+                <motion.button whileTap={{ scale: 0.98 }} onClick={buy} disabled={!!busy || !products.length} className="ring-conic flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-maple text-[15.5px] font-semibold text-white shadow-[0_16px_36px_-14px_rgba(200,16,46,0.8)] transition hover:bg-maple disabled:opacity-60">
                   {busy === "buy" ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={17} />} {t({ en: "Continue to checkout", fr: "Passer au paiement" })}
                 </motion.button>
                 <p className="flex items-start gap-2 rounded-xl bg-gold/10 px-3.5 py-2.5 text-[12px] leading-relaxed text-navy">

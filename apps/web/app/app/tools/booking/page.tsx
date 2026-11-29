@@ -78,15 +78,13 @@ export default function BookingPage() {
       <Link href="/app/plan" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Plan", fr: "Plan" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-mint/25 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-teal/30 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-mint">
             <Compass size={14} /> Booking Strategist
           </div>
           <h1 className="mt-2 text-[2.1rem] font-semibold leading-tight tracking-[-0.03em]">
-            {t({ en: "When should you sit the exam?", fr: "Quand passer l’examen ?" })} <span className="font-display font-normal italic text-mint">{t({ en: "With a plan B.", fr: "Avec un plan B." })}</span>
+            {t({ en: "When should you sit the exam?", fr: "Quand passer l’examen ?" })} <span>{t({ en: "With a plan B.", fr: "Avec un plan B." })}</span>
           </h1>
         </div>
       </section>
@@ -128,8 +126,8 @@ export default function BookingPage() {
 
           {adv.windowStart && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Big icon={CalendarCheck} tone="from-teal to-aqua" label={t({ en: "Suggested sitting window", fr: "Fenêtre conseillée" })} value={`${fd(adv.windowStart)} → ${fd(adv.windowEnd)}`} />
-              <Big icon={RotateCcw} tone="from-gold to-[#f59e0b]" label={t({ en: "If you don’t hit 7: retake from", fr: "Si vous n’atteignez pas 7 : reprise dès" })} value={fd(adv.fallbackSitting)} sub={t({ en: `results ≈ ${fd(adv.fallbackResults)}`, fr: `résultats ≈ ${fd(adv.fallbackResults)}` })} />
+              <Big icon={CalendarCheck} tone="bg-teal" label={t({ en: "Suggested sitting window", fr: "Fenêtre conseillée" })} value={`${fd(adv.windowStart)} → ${fd(adv.windowEnd)}`} />
+              <Big icon={RotateCcw} tone="bg-gold" label={t({ en: "If you don’t hit 7: retake from", fr: "Si vous n’atteignez pas 7 : reprise dès" })} value={fd(adv.fallbackSitting)} sub={t({ en: `results ≈ ${fd(adv.fallbackResults)}`, fr: `résultats ≈ ${fd(adv.fallbackResults)}` })} />
             </div>
           )}
 
@@ -139,7 +137,7 @@ export default function BookingPage() {
             </div>
             <div className="relative mx-3 mb-6 h-1.5 rounded-full bg-navy/[0.07]">
               {adv.windowStart && adv.windowEnd && adv.windowEnd >= adv.windowStart && (
-                <motion.div className="absolute inset-y-0 rounded-full bg-gradient-to-r from-teal to-aqua" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ left: pos(adv.windowStart), width: `calc(${pos(adv.windowEnd)} - ${pos(adv.windowStart)})`, transformOrigin: "left" }} transition={{ duration: 0.8 }} />
+                <motion.div className="absolute inset-y-0 rounded-full bg-teal" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ left: pos(adv.windowStart), width: `calc(${pos(adv.windowEnd)} - ${pos(adv.windowStart)})`, transformOrigin: "left" }} transition={{ duration: 0.8 }} />
               )}
               {marks.map((m, i) => (
                 <motion.span key={m.label} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.1 * i, type: "spring" }} className={cn("absolute top-1/2 grid h-5 w-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-mono text-[10px] font-bold text-white ring-[3px] ring-white", m.cls)} style={{ left: pos(m.d), zIndex: 10 + i }} title={m.label}>
@@ -195,7 +193,7 @@ function Slider({ label, value, min, max, onChange, unit, hint }: { label: strin
 function Big({ icon: Icon, tone, label, value, sub }: { icon: typeof Compass; tone: string; label: string; value: string; sub?: string }) {
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-[22px] border border-navy/[0.06] bg-white p-4">
-      <span className={cn("grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br text-white", tone)}>
+      <span className={cn("grid h-9 w-9 place-items-center rounded-xl text-white", tone)}>
         <Icon size={17} />
       </span>
       <div className="mt-2.5 text-[12px] text-slate-ink">{label}</div>

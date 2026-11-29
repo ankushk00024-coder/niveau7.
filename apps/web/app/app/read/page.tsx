@@ -51,16 +51,14 @@ function Read() {
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-navy-600/80 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-16 h-72 w-72 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-8 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <motion.div initial={{ rotate: -20, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-navy-600 to-teal-400">
+            <motion.div initial={{ rotate: -20, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-navy-600">
               <BookOpen size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              Reading practice. <span className="font-display font-normal italic text-gold">{t({ en: "Read like the clock is real.", fr: "Lisez comme si le chrono était réel." })}</span>
+              Reading practice. <span>{t({ en: "Read like the clock is real.", fr: "Lisez comme si le chrono était réel." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">
               {t({ en: "Real-life texts at your level, timed like the exam.", fr: "Des textes de la vie réelle à votre niveau, chronométrés." })}
@@ -111,7 +109,7 @@ function Read() {
         </Card>
       </section>
 
-      <motion.button onClick={start} disabled={starting || !sets} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-ink-900 text-[17px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(20,33,61,0.9)] disabled:opacity-60">
+      <motion.button onClick={start} disabled={starting || !sets} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-ink-900 text-[17px] font-semibold text-white disabled:opacity-60">
         {starting ? <Loader2 className="animate-spin" /> : <Play size={18} className="fill-current" />}
         {mode === "exam" ? t({ en: "Start a timed set", fr: "Lancer une série chronométrée" }) : t({ en: "Start a 10-question set", fr: "Lancer une série de 10 questions" })}
       </motion.button>

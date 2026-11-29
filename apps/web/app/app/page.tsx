@@ -83,7 +83,7 @@ export default function HomePage() {
         <div>
           <div className="text-[13px] capitalize text-slate-ink">{dateLabel}</div>
           <h1 className="mt-1 text-[2rem] font-semibold tracking-[-0.03em] text-navy sm:text-[2.4rem]">
-            {greet}, <span className="font-display font-normal italic text-maple">{first}</span>.
+            {greet}, <span>{first}</span>.
           </h1>
         </div>
         {streak && (
@@ -115,9 +115,7 @@ export default function HomePage() {
       <WeeklyReset />
 
       {/* hero: meter + continue */}
-      <motion.section variants={item} className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-5 text-white sm:p-7">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-maple/30 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-teal/35 blur-3xl" aria-hidden />
+      <motion.section variants={item} className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-5 text-white sm:p-7">
         <div className="relative grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-[22px] bg-white/[0.04] p-5 ring-1 ring-white/10">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -129,7 +127,7 @@ export default function HomePage() {
                   {t({ en: "Weakest", fr: "Plus faible" })}: {t(SKILL_LABEL[weakest])} · {weakEst.nclc_mean.toFixed(1)}
                 </span>
               ) : (
-                <span className="text-[12px] text-white/50">{t({ en: "Take the level test to see it", fr: "Faites le test de niveau pour le voir" })}</span>
+                <span className="text-[12px] text-white/60">{t({ en: "Take the level test to see it", fr: "Faites le test de niveau pour le voir" })}</span>
               )}
             </div>
             <SevenMeter levels={estimates ? levels : null} dark animateKey={estimates?.length ?? 0} />
@@ -147,7 +145,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-4 rounded-[22px] bg-gradient-to-br from-white/[0.12] to-white/[0.03] p-5 ring-1 ring-white/15">
+          <div className="flex flex-col justify-between gap-4 rounded-[22px] bg-white/[0.12] p-5 ring-1 ring-white/15">
             {today?.rest && !today.missions.length ? (
               <div>
                 <BedDouble className="text-aqua" size={26} />
@@ -187,7 +185,7 @@ export default function HomePage() {
           </div>
           {planMin > 0 && (
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-navy/[0.06]">
-              <motion.div className="h-full rounded-full bg-gradient-to-r from-teal to-mint" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (doneMin / planMin) * 100)}%` }} transition={{ duration: 1 }} />
+              <motion.div className="h-full rounded-full bg-teal" initial={{ width: 0 }} animate={{ width: `${Math.min(100, (doneMin / planMin) * 100)}%` }} transition={{ duration: 1 }} />
             </div>
           )}
           <div className="mt-4 space-y-2.5">
@@ -228,7 +226,7 @@ export default function HomePage() {
                   <div className="mt-3 flex items-end gap-2">
                     <span className="font-display text-5xl leading-none text-navy">{streak.current}</span>
                     <span className="mb-1 text-[13px] text-slate-ink">{t({ en: "days", fr: "jours" })}</span>
-                    {streak.today.qualified && <span className="mb-1 ml-auto rounded-full bg-mint/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">{t({ en: "today ✓", fr: "aujourd’hui ✓" })}</span>}
+                    {streak.today.qualified && <span className="mb-1 ml-auto rounded-full bg-mint/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">{t({ en: "today ✓", fr: "aujourd’hui ✓" })}</span>}
                   </div>
                   <div className="mt-4 space-y-2">
                     <Progress label={t({ en: "Effort today", fr: "Effort aujourd’hui" })} value={streak.today.effort} max={QUALIFY_EFFORT} />
@@ -242,8 +240,8 @@ export default function HomePage() {
           </motion.section>
 
           <motion.section variants={item}>
-            <Link href="/app/genome" className={cn("flex items-center gap-4 rounded-[24px] border p-5 transition", due ? "border-[#9b8cff]/40 bg-gradient-to-r from-[#9b8cff]/15 to-white hover:border-[#9b8cff]/70" : "border-navy/[0.06] bg-white hover:border-navy/20")}>
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#9b8cff] to-[#c4b5fd] text-white">
+            <Link href="/app/genome" className={cn("flex items-center gap-4 rounded-[24px] border p-5 transition", due ? "border-teal-400/40 bg-teal-400/15 hover:border-teal-400/70" : "border-navy/[0.06] bg-white hover:border-navy/20")}>
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-teal-400 text-white">
                 <Dna size={22} />
               </span>
               <div className="min-w-0 flex-1">
@@ -277,7 +275,7 @@ function Progress({ label, value, max, hot }: { label: string; value: number; ma
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-navy/[0.06]">
-        <motion.div className={cn("h-full rounded-full", pct >= 100 ? "bg-mint" : hot ? "bg-gradient-to-r from-maple to-maple-400" : "bg-gradient-to-r from-teal to-aqua")} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
+        <motion.div className={cn("h-full rounded-full", pct >= 100 ? "bg-mint" : hot ? "bg-maple" : "bg-teal")} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
       </div>
     </div>
   );

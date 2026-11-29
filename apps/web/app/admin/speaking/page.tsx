@@ -121,11 +121,11 @@ export default function SpeakingAdminPage() {
                   <tr key={b.bp} className="border-b border-navy/[0.04]">
                     <td className="px-4 py-3 font-mono text-navy">{b.bp}</td>
                     <td className="px-4 py-3 font-mono text-slate-ink">{b.n}</td>
-                    <td className={cn("px-4 py-3 font-mono", b.p50 <= TARGET_MS ? "text-emerald-700" : "text-maple")}>{(b.p50 / 1000).toFixed(2)}s</td>
+                    <td className={cn("px-4 py-3 font-mono", b.p50 <= TARGET_MS ? "text-emerald-800" : "text-maple")}>{(b.p50 / 1000).toFixed(2)}s</td>
                     <td className="px-4 py-3 font-mono text-navy">{(b.p95 / 1000).toFixed(2)}s</td>
                     <td className="w-1/3 px-4 py-3">
                       <div className="h-2 overflow-hidden rounded-full bg-navy/[0.05]">
-                        <div className={cn("h-full rounded-full", b.p50 <= TARGET_MS ? "bg-mint" : "bg-maple-400")} style={{ width: `${Math.min(100, (b.p50 / 4000) * 100)}%` }} />
+                        <div className={cn("h-full rounded-full", b.p50 <= TARGET_MS ? "bg-mint" : "bg-maple")} style={{ width: `${Math.min(100, (b.p50 / 4000) * 100)}%` }} />
                       </div>
                     </td>
                   </tr>

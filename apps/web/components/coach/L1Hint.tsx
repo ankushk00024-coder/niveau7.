@@ -22,7 +22,7 @@ function useReviews() {
 function Badge({ approved }: { approved: boolean }) {
   const { t } = useI18n();
   return approved ? (
-    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700" dir="ltr">
+    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-800" dir="ltr">
       <BadgeCheck size={11} /> {t({ en: "reviewed", fr: "relu" })}
     </span>
   ) : (
@@ -40,7 +40,7 @@ export function L1Tip({ sound }: { sound: PhonemeKey }) {
   if (!isCoachL1(l1)) return null;
   const approved = reviews.some((r) => r.l1 === l1 && r.key === `tip:${sound}` && r.status === "approved");
   return (
-    <p className={cn("mt-2 rounded-xl bg-[#9b8cff]/[0.08] px-3 py-2 text-[13px] leading-relaxed text-navy", RTL.includes(l1) && "text-right")} dir={RTL.includes(l1) ? "rtl" : "ltr"} lang={l1} data-testid="l1-tip">
+    <p className={cn("mt-2 rounded-xl bg-teal-400/[0.08] px-3 py-2 text-[13px] leading-relaxed text-navy", RTL.includes(l1) && "text-right")} dir={RTL.includes(l1) ? "rtl" : "ltr"} lang={l1} data-testid="l1-tip">
       <span className="me-1.5 inline-flex items-center gap-1 align-middle text-[11px] font-semibold text-[#6d5dfc]" dir="ltr">
         <Languages size={12} /> {L1_NAME[l1]}
       </span>
@@ -64,7 +64,7 @@ export function L1Terms({ errorTypes }: { errorTypes: string[] }) {
         <Languages size={12} /> {t({ en: "In", fr: "En" })} {L1_NAME[l1 as CoachL1]}:
       </span>
       {keys.map((k) => (
-        <span key={k} className="inline-flex items-center gap-1.5 rounded-full bg-[#9b8cff]/10 px-2.5 py-1 text-[12px] text-navy">
+        <span key={k} className="inline-flex items-center gap-1.5 rounded-full bg-teal-400/10 px-2.5 py-1 text-[12px] text-navy">
           <span className="text-slate-ink">{t(TERM_EN[k])}</span> = <bdi lang={l1}>{TERMS[l1 as CoachL1][k]}</bdi>
           <Badge approved={reviews.some((r) => r.l1 === l1 && r.key === `term:${k}` && r.status === "approved")} />
         </span>

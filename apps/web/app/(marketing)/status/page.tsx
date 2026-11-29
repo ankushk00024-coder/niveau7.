@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { Activity, CheckCircle2, RefreshCw, TriangleAlert, XCircle } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
-import { Aurora } from "@/components/fx/Aurora";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { componentStatus, STATUS_COMPONENTS } from "@/lib/ops/alerts";
@@ -13,7 +12,7 @@ import type { QueueStat } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 const STYLE = {
-  operational: { cls: "text-emerald-700", bg: "bg-mint", icon: CheckCircle2, en: "Operational", fr: "Opérationnel" },
+  operational: { cls: "text-emerald-800", bg: "bg-mint", icon: CheckCircle2, en: "Operational", fr: "Opérationnel" },
   degraded: { cls: "text-[#7a5300]", bg: "bg-gold", icon: TriangleAlert, en: "Degraded", fr: "Dégradé" },
   outage: { cls: "text-maple", bg: "bg-maple", icon: XCircle, en: "Outage", fr: "Panne" },
 };
@@ -38,8 +37,7 @@ export default function StatusPage() {
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
-      <section className="grain relative isolate overflow-hidden bg-ink-900 pb-28 pt-32 text-white sm:pt-40">
-        <Aurora />
+      <section className="relative isolate overflow-hidden bg-ink-900 pb-28 pt-32 text-white sm:pt-40">
         <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
           <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
             <Activity size={24} />

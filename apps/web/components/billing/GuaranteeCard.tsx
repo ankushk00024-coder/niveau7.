@@ -28,7 +28,6 @@ export function GuaranteeCard({ onClaimed }: { onClaimed?: () => void }) {
   if (!g) return <div className="h-40 animate-pulse rounded-[24px] bg-white" />;
   return (
     <section className="relative overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white p-6" data-testid="guarantee">
-      <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-mint/15 blur-3xl" aria-hidden />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-lg">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-navy">

@@ -1,4 +1,4 @@
-# Niveau 7 — working notes for Claude Code
+# Parlé 7 (formerly Niveau 7) — working notes for Claude Code
 
 ## Source of truth
 docs/PRD.md (the PRD). Build one module at a time. Front end (M1–M10) done; **Supabase is live** (project `hzlwwryahcwkvwvbqbba`, see docs/SUPABASE.md) — auth + core data on Supabase, other features on the mock until migrated.
@@ -270,6 +270,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   never more than 1 NCLC above it; strong learners get hard content. MCQ adapts via IRT from the same starting level.
 - 2026-11-27: Pronunciation is strict: sentence score = Lingolix accuracy × completeness; a word can't score above its syllables;
   when the sentence score is < 35% no word exceeds 2× it; word chips follow the sound, not the recogniser.
+
+- 2026-11-29: Rebrand to **Parlé 7** (brand identity sheet v1.0). Tokens: French Blue #002654 (`ink-900`), Signal Red #F91D27
+  (`maple-400`, fills/large text only; small red text uses `maple` #D3121C for contrast), Ink Navy #0A1A50 (`ink`), white. Quicksand
+  (Bold headlines/UI, Regular body) everywhere. Logo/wordmark are traced vectors in `lib/brand/artwork.ts` (`components/brand/Logo.tsx`);
+  never retype the wordmark. Favicon from the brand favicon (`app/icon.svg`, `favicon.ico`, `apple-icon.png`).
+- 2026-11-29: Anti-"AI look" rules (frontend-design + UI/UX Pro Max skills in `.claude/skills/`): no gradients, glows, blur blobs, grain,
+  aurora or italic one-phrase accents; no ALL-CAPS eyebrows; no "→" on buttons; no fake stats. Landing = hero (two bold sentences:
+  shortest path to Canadian PR / to your NCLC 7) + 3 real steps + footer. Boldness in one place.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

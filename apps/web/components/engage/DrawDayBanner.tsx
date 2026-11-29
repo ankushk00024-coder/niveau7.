@@ -27,10 +27,9 @@ export function DrawDayBanner() {
   return (
     <AnimatePresence>
       {ev && (
-        <motion.section initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }} className="grain relative isolate overflow-hidden rounded-[26px] bg-gradient-to-br from-[#2a1a05] via-ink-900 to-ink-900 p-5 text-white ring-1 ring-gold/30 sm:p-6" data-testid="draw-day-banner">
-          <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gold/30 blur-3xl" aria-hidden />
+        <motion.section initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }} className="relative isolate overflow-hidden rounded-[26px] bg-[#2a1a05] p-5 text-white ring-1 ring-gold/30 sm:p-6" data-testid="draw-day-banner">
           <div className="relative flex flex-wrap items-start gap-4">
-            <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-gold to-maple">
+            <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gold">
               <Vote size={22} />
               <motion.span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-gold ring-2 ring-ink-900" animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 1.6, repeat: Infinity }} aria-hidden />
             </span>
@@ -61,7 +60,7 @@ export function DrawDayBanner() {
                 await data.dismissDrawDay(ev.id);
                 setEv(null);
               }}
-              className="text-white/45 hover:text-white"
+              className="text-white/60 hover:text-white"
               aria-label={t({ en: "Dismiss", fr: "Fermer" })}
             >
               <X size={18} />

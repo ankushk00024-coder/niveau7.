@@ -56,7 +56,7 @@ export default function ReviewsAdminPage() {
       {settings && (
         <section className="mb-5 rounded-[22px] border border-navy/[0.06] bg-white p-5" data-testid="review-settings">
           <h3 className="mb-3 flex items-center gap-2 font-semibold text-navy">
-            <Settings2 size={16} /> Marketplace {saved && <span className="text-[12px] font-normal text-emerald-700">saved</span>}
+            <Settings2 size={16} /> Marketplace {saved && <span className="text-[12px] font-normal text-emerald-800">saved</span>}
           </h3>
           <div className="grid items-end gap-4 sm:grid-cols-3">
             <label className="text-[12.5px] text-slate-ink">

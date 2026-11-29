@@ -63,7 +63,7 @@ export default function JoinPage() {
             <Building2 className="text-navy" size={26} />
           )}
         </motion.div>
-        <h1 className="mx-auto mt-5 max-w-xl text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-tight tracking-tight">{t({ en: `${o.name} invited you to Niveau 7`, fr: `${o.name} vous invite sur Niveau 7` })}</h1>
+        <h1 className="mx-auto mt-5 max-w-xl text-[clamp(1.7rem,4vw,2.4rem)] font-semibold leading-tight tracking-tight">{t({ en: `${o.name} invited you to Parlé 7`, fr: `${o.name} vous invite sur Parlé 7` })}</h1>
         <p className="mx-auto mt-2 max-w-md text-[15px] opacity-75">{t({ en: "Practise for TEF/TCF on your own — and let your consultant follow your progress, on your terms.", fr: "Préparez le TEF/TCF à votre rythme — et laissez votre consultant suivre vos progrès, selon vos conditions." })}</p>
       </div>
       <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="relative mx-auto -mt-16 max-w-lg rounded-[26px] bg-white p-6 shadow-[0_30px_80px_-40px_rgba(20,33,61,0.45)]" data-testid="join-card">

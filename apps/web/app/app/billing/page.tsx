@@ -41,8 +41,7 @@ export default function BillingPage() {
       <Link href="/app/me" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Me", fr: "Moi" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-gold/30 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <div>
             <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">

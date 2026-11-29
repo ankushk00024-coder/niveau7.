@@ -66,7 +66,7 @@ export default function NotificationsPage() {
             const Icon = ICON[n.kind] ?? Trophy;
             return (
               <motion.button key={n.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }} onClick={() => open(n)} className={cn("flex w-full items-start gap-3 px-5 py-4 text-left transition hover:bg-light/60", !n.opened_at && "bg-teal/[0.04]")}>
-                <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white", n.kind === "draw_day" ? "bg-gradient-to-br from-gold to-maple" : "bg-gradient-to-br from-navy to-teal")}>
+                <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white", n.kind === "draw_day" ? "bg-gold" : "bg-navy")}>
                   <Icon size={17} />
                 </span>
                 <span className="min-w-0 flex-1">

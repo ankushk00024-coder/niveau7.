@@ -38,15 +38,13 @@ export default function WritingDiagnosticPage() {
       </Link>
       <AnimatePresence mode="wait">
         {!started ? (
-          <motion.section key="intro" exit={{ opacity: 0, y: -12 }} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
-            <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-aqua/25 blur-3xl" />
-            <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-maple/30 blur-3xl" />
+          <motion.section key="intro" exit={{ opacity: 0, y: -12 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
             <div className="relative">
               <motion.div initial={{ rotate: -90, scale: 0.5, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 140, damping: 14 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-white/10">
                 <Radar className="text-aqua" size={28} />
               </motion.div>
               <h1 className="mt-6 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-                Level test · <span className="font-display font-normal italic text-gold">{t({ en: "writing", fr: "écrit" })}</span>
+                Level test · <span>{t({ en: "writing", fr: "écrit" })}</span>
               </h1>
               <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-white/65">
                 {t({
@@ -57,9 +55,9 @@ export default function WritingDiagnosticPage() {
               <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {parts.map((p, i) => (
                   <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.07 }} className={cn("rounded-2xl p-4 ring-1", p.on ? "bg-white/10 ring-white/25" : "bg-white/[0.03] ring-white/10")}>
-                    <p.icon size={18} className={p.on ? "text-gold" : "text-white/35"} />
-                    <div className={cn("mt-2 text-[14px] font-medium", p.on ? "text-white" : "text-white/45")}>{p.label}</div>
-                    <div className="text-[11.5px] text-white/40">{p.min}</div>
+                    <p.icon size={18} className={p.on ? "text-gold" : "text-white/60"} />
+                    <div className={cn("mt-2 text-[14px] font-medium", p.on ? "text-white" : "text-white/60")}>{p.label}</div>
+                    <div className="text-[11.5px] text-white/60">{p.min}</div>
                   </motion.div>
                 ))}
               </div>

@@ -30,7 +30,7 @@ export function VerificationPill({ v, className }: { v: Verification; className?
   const { t } = useI18n();
   const map = {
     self_reported: { cls: "bg-gold/20 text-[#7a5300]", icon: Clock, label: t({ en: "In review", fr: "En vérification" }) },
-    document_checked: { cls: "bg-mint/20 text-emerald-700", icon: BadgeCheck, label: t({ en: "Verified", fr: "Vérifié" }) },
+    document_checked: { cls: "bg-mint/20 text-emerald-800", icon: BadgeCheck, label: t({ en: "Verified", fr: "Vérifié" }) },
     rejected: { cls: "bg-maple/10 text-maple", icon: XCircle, label: t({ en: "Not verified", fr: "Non vérifié" }) },
   }[v];
   return (
@@ -58,7 +58,7 @@ export function Toggle({ on, onChange, label, hint, testId, dark }: { on: boolea
 export const REVIEW_STATUS_STYLE: Record<HumanReview["status"], string> = {
   requested: "bg-gold/20 text-[#7a5300]",
   assigned: "bg-teal/15 text-teal",
-  done: "bg-mint/20 text-emerald-700",
+  done: "bg-mint/20 text-emerald-800",
   cancelled: "bg-navy/10 text-slate-ink",
 };
 export function reviewStatusLabel(s: HumanReview["status"], t: (b: Bi) => string) {

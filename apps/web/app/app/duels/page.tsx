@@ -37,16 +37,14 @@ export default function DuelsPage() {
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full blur-3xl" style={{ background: `${league.color}55` }} aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-maple/25 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-xl">
             <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-white/55">
               <Swords size={14} /> Examiner Duels · {t({ en: `Season ${season.number} · week ${season.week}/4`, fr: `Saison ${season.number} · semaine ${season.week}/4` })}
             </div>
             <h1 className="mt-3 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
-              {t({ en: "Same prompt. Same league.", fr: "Même sujet. Même ligue." })} <span className="font-display font-normal italic" style={{ color: league.color }}>{t({ en: "Best argument wins.", fr: "Le meilleur argument gagne." })}</span>
+              {t({ en: "Same prompt. Same league.", fr: "Même sujet. Même ligue." })} <span className="" style={{ color: league.color }}>{t({ en: "Best argument wins.", fr: "Le meilleur argument gagne." })}</span>
             </h1>
             <p className="mt-3 text-[15px] text-white/65">{t({ en: "Answer this week’s prompt out loud, then judge others. Your score is the AI examiner’s mark plus peer votes — and votes never count for more than 30%.", fr: "Répondez au sujet de la semaine à voix haute, puis jugez les autres. Votre score = la note de l’examinateur IA + les votes — qui ne comptent jamais pour plus de 30 %." })}</p>
           </div>
@@ -85,7 +83,7 @@ export default function DuelsPage() {
               <motion.li key={r.id} layout initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px]", r.mine ? "bg-navy text-white" : "hover:bg-light")}>
                 <span className="w-5 font-mono text-[12px] opacity-60">{r.rank}</span>
                 <span className="flex-1 truncate font-medium">
-                  {r.mine ? t({ en: "You", fr: "Vous" }) : r.alias} {r.sample && <span className={cn("ml-1 text-[10px] uppercase tracking-wider", r.mine ? "text-white/50" : "text-slate-ink")}>{t({ en: "sample", fr: "exemple" })}</span>}
+                  {r.mine ? t({ en: "You", fr: "Vous" }) : r.alias} {r.sample && <span className={cn("ml-1 text-[10px] uppercase tracking-wider", r.mine ? "text-white/60" : "text-slate-ink")}>{t({ en: "sample", fr: "exemple" })}</span>}
                 </span>
                 {r.zone === "promote" && <ArrowUp size={14} className="text-mint" aria-label="promotion zone" />}
                 {r.zone === "relegate" && <ArrowDown size={14} className="text-maple-400" aria-label="relegation zone" />}
@@ -129,7 +127,7 @@ function MyEntry({ s }: { s: DuelSubmission }) {
         <div className="rounded-xl bg-navy p-3 text-white">
           <div className="text-[11px] text-white/60">{t({ en: "Duel points", fr: "Points" })}</div>
           <div className="font-display text-2xl">{s.points}</div>
-          <div className="text-[10.5px] text-white/50">
+          <div className="text-[10.5px] text-white/60">
             {Math.round(aiScore(s.ai_nclc))} · {Math.round(peerScore(s.wins, s.votes))}
           </div>
         </div>
@@ -201,7 +199,7 @@ function Answer({ speakSec, onDone }: { speakSec: number; onDone: () => void }) 
       )}
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} placeholder={mode === "voice" ? t({ en: "Your transcript appears here — fix anything the recogniser misheard.", fr: "Votre transcription apparaît ici — corrigez ce qui a été mal compris." }) : t({ en: "Say it out loud, then type what you said.", fr: "Dites-le à voix haute, puis écrivez ce que vous avez dit." })} aria-label="your answer" className="w-full rounded-2xl border border-navy/10 p-3.5 text-[14.5px] leading-relaxed text-navy outline-none focus:border-teal" />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={cn("font-mono text-[12px]", words >= 25 ? "text-emerald-700" : "text-slate-ink")}>{words} {t({ en: "words", fr: "mots" })}</span>
+        <span className={cn("font-mono text-[12px]", words >= 25 ? "text-emerald-800" : "text-slate-ink")}>{words} {t({ en: "words", fr: "mots" })}</span>
         <button onClick={submit} disabled={busy || words < 25} className="inline-flex h-11 items-center gap-2 rounded-2xl bg-navy px-5 text-[14px] font-semibold text-white disabled:opacity-35" data-testid="submit-duel">
           {busy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} {t({ en: "Enter the duel", fr: "Entrer en duel" })}
         </button>

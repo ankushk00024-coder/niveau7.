@@ -148,7 +148,7 @@ export default function ArenaAdminPage() {
                   await data.moderateDuel(s.id, !s.hidden);
                   void load();
                 }}
-                className={cn("inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-[12.5px] font-semibold", s.hidden ? "bg-mint/15 text-emerald-700" : "bg-maple/10 text-maple")}
+                className={cn("inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-[12.5px] font-semibold", s.hidden ? "bg-mint/15 text-emerald-800" : "bg-maple/10 text-maple")}
                 data-testid="mod-toggle"
               >
                 {s.hidden ? <Eye size={13} /> : <EyeOff size={13} />} {s.hidden ? "Restore" : "Hide"}

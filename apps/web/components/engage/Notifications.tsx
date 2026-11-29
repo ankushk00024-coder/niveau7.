@@ -93,14 +93,14 @@ export function MotivationRunner() {
       {toast && (
         <motion.div initial={{ opacity: 0, y: -16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md sm:inset-x-auto sm:right-6 sm:top-6" role="status" data-testid="nudge-toast">
           <div className="flex items-start gap-3 rounded-2xl bg-ink-900 p-4 text-white shadow-[0_24px_60px_-20px_rgba(10,16,34,0.8)] ring-1 ring-white/10">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-maple to-gold">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-maple">
               <Bell size={16} />
             </span>
             <Link href={toast.href} onClick={open} className="min-w-0 flex-1">
               <div className="text-[12px] font-semibold text-white/60">{t({ en: toast.title_en, fr: toast.title_fr })}</div>
               <div className="text-[14px] leading-snug">{t({ en: toast.body_en, fr: toast.body_fr })}</div>
             </Link>
-            <button onClick={() => setToast(null)} className="text-white/50 hover:text-white" aria-label={t({ en: "Dismiss", fr: "Fermer" })}>
+            <button onClick={() => setToast(null)} className="text-white/60 hover:text-white" aria-label={t({ en: "Dismiss", fr: "Fermer" })}>
               <X size={16} />
             </button>
           </div>

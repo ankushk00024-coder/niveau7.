@@ -159,7 +159,7 @@ export default function ExaminerReviewPage() {
                 {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Submit {item.skill} marks
               </button>
             ) : (
-              <p className="inline-flex items-center gap-1.5 text-[13px] text-emerald-700">
+              <p className="inline-flex items-center gap-1.5 text-[13px] text-emerald-800">
                 <CheckCircle2 size={14} /> Marked
               </p>
             )}

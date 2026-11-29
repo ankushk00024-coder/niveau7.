@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Check, Clapperboard, Download, Share2, ShieldCheck, X } from "lucide-react";
 import { data } from "@/lib/data";
+import { BRAND, PATHS } from "@/lib/brand/artwork";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 
@@ -40,68 +41,49 @@ export function drawShareCard(canvas: HTMLCanvasElement, d: ShareCardData, fr: b
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.fillStyle = "#0a1022";
+  const font = (w: number, px: number) => `${w} ${px}px ${getComputedStyle(document.body).fontFamily || "sans-serif"}`;
+  ctx.fillStyle = BRAND.frenchBlue;
   ctx.fillRect(0, 0, W, H);
-  const blob = (x: number, y: number, r: number, c: string) => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, c);
-    g.addColorStop(1, "rgba(10,16,34,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  };
-  blob(920, 140, 560, "rgba(200,16,46,0.55)");
-  blob(120, 1250, 620, "rgba(42,111,151,0.6)");
-  blob(700, 900, 380, "rgba(246,196,83,0.18)");
-  const sans = "600 40px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
-  // logo
-  ctx.fillStyle = "#c8102e";
-  ctx.beginPath();
-  ctx.roundRect(80, 80, 84, 84, 24);
-  ctx.fill();
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 9;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(104, 107);
-  ctx.lineTo(140, 107);
-  ctx.lineTo(121, 145);
-  ctx.stroke();
-  ctx.font = sans;
-  ctx.fillStyle = "#fff";
-  ctx.fillText("Niveau 7", 186, 137);
+  // logo: the reversed (white) mark traced from the official artwork, then the name
+  ctx.save();
+  ctx.translate(80 - 270 * 0.075, 80 - 318 * 0.075);
+  ctx.scale(0.075, 0.075);
+  ctx.translate(0, 2000);
+  ctx.scale(0.1, -0.1);
+  ctx.fillStyle = BRAND.white;
+  for (const d of [PATHS.blue, PATHS.red, PATHS.seven]) ctx.fill(new Path2D(d));
+  ctx.restore();
+  ctx.font = font(700, 44);
+  ctx.fillStyle = BRAND.white;
+  ctx.fillText("Parlé 7", 210, 132);
   // label
-  ctx.font = "600 30px ui-sans-serif, system-ui, sans-serif";
-  ctx.fillStyle = "rgba(255,255,255,0.6)";
-  ctx.fillText(`${(fr ? d.skillFr : d.skillEn).toUpperCase()} · ${d.task}`, 80, 300);
+  ctx.font = font(700, 32);
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.fillText(`${fr ? d.skillFr : d.skillEn}, ${d.task}`, 80, 300);
   // score
-  ctx.font = "italic 300px Georgia, 'Times New Roman', serif";
-  ctx.fillStyle = "#f6c453";
+  ctx.font = font(700, 300);
+  ctx.fillStyle = BRAND.white;
   ctx.fillText(d.score.toFixed(1), 70, 560);
-  ctx.font = "500 36px ui-sans-serif, system-ui, sans-serif";
+  ctx.font = font(500, 36);
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.fillText(fr ? "NCLC (estimation)" : "NCLC (estimate)", 86, 625);
   // quote
   if (d.quote) {
-    ctx.font = "italic 52px Georgia, 'Times New Roman', serif";
+    ctx.font = font(700, 52);
     ctx.fillStyle = "#ffffff";
     const lines = wrap(ctx, `« ${d.quote} »`, W - 180).slice(0, 6);
     lines.forEach((l, i) => ctx.fillText(l, 86, 790 + i * 70));
-    ctx.font = "500 30px ui-sans-serif, system-ui, sans-serif";
+    ctx.font = font(500, 30);
     ctx.fillStyle = "rgba(255,255,255,0.55)";
     ctx.fillText(fr ? (showName && d.firstName ? `— ${d.firstName}, ma meilleure phrase` : "— ma meilleure phrase") : showName && d.firstName ? `— ${d.firstName}, my best sentence` : "— my best sentence", 86, 790 + lines.length * 70 + 20);
   }
   // footer
-  ctx.fillStyle = "rgba(255,255,255,0.12)";
-  ctx.fillRect(80, H - 150, W - 160, 2);
-  ctx.font = "600 32px ui-sans-serif, system-ui, sans-serif";
+  ctx.fillStyle = BRAND.signalRed;
+  ctx.fillRect(80, H - 160, 140, 12);
+  ctx.font = font(600, 32);
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   ctx.fillText(fr ? "En route vers le NCLC 7" : "On the way to NCLC 7", 80, H - 90);
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#5fd4f4";
-  ctx.fillText("@niveau7", W - 80, H - 90);
-  ctx.textAlign = "left";
-}
+  }
 
 export function ShareCardButton({ card, className }: { card: ShareCardData; className?: string }) {
   const { t } = useI18n();
@@ -157,7 +139,7 @@ function ShareModal({ card, onClose }: { card: ShareCardData; onClose: () => voi
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.share && nav.canShare?.({ files: [file] })) {
       try {
-        await nav.share({ files: [file], text: locale === "fr" ? "En route vers le NCLC 7 avec Niveau 7" : "On the way to NCLC 7 with Niveau 7" });
+        await nav.share({ files: [file], text: locale === "fr" ? "En route vers le NCLC 7 avec Parlé 7" : "On the way to NCLC 7 with Parlé 7" });
         data.track({ name: "clip_shared", props: { skill: card.skillEn.toLowerCase(), method: "native" } });
         setDone(t({ en: "Shared", fr: "Partagée" }));
       } catch {
@@ -202,7 +184,7 @@ function ShareModal({ card, onClose }: { card: ShareCardData; onClose: () => voi
             </button>
           </div>
           {done && (
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-emerald-700" role="status">
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-emerald-800" role="status">
               <Check size={14} /> {done}
             </motion.p>
           )}

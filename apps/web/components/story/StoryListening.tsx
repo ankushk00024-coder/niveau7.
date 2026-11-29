@@ -41,7 +41,7 @@ export function StoryListening({ task, onDone }: { task: SL; onDone: (score: num
                     onClick={() => setAnswers(answers.map((a, i) => (i === qi ? oi : a)))}
                     className={cn("flex items-center gap-2 rounded-2xl border-2 px-3.5 py-2.5 text-left text-[14px] transition disabled:cursor-default", key ? "border-mint bg-mint/10" : wrong ? "border-maple-400 bg-maple/[0.06]" : pick ? "border-navy bg-navy/[0.04]" : "border-navy/[0.08] hover:border-navy/25", !ready && "opacity-50")}
                   >
-                    <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-md font-mono text-[11.5px] font-semibold", key ? "bg-mint text-white" : wrong ? "bg-maple-400 text-white" : pick ? "bg-navy text-white" : "bg-light text-navy")}>{key ? <Check size={12} strokeWidth={3} /> : wrong ? <X size={12} strokeWidth={3} /> : "ABCD"[oi]}</span>
+                    <span className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-md font-mono text-[11.5px] font-semibold", key ? "bg-mint text-white" : wrong ? "bg-maple text-white" : pick ? "bg-navy text-white" : "bg-light text-navy")}>{key ? <Check size={12} strokeWidth={3} /> : wrong ? <X size={12} strokeWidth={3} /> : "ABCD"[oi]}</span>
                     {o}
                   </button>
                 );

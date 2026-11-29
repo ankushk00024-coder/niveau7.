@@ -107,7 +107,7 @@ function Compare() {
       <div className="grid h-[420px] place-items-center rounded-[28px] bg-ink-900 text-white">
         <div className="text-center">
           <motion.div animate={{ x: [-40, 40, -40] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
-            <Ghost size={40} className="mx-auto text-[#c4b5fd]" />
+            <Ghost size={40} className="mx-auto text-aqua" />
           </motion.div>
           <p className="mt-4 flex items-center gap-2 text-[15px] text-white/70">
             <Loader2 size={16} className="animate-spin" /> {t({ en: "Scoring your run…", fr: "Notation de votre course…" })}
@@ -127,11 +127,9 @@ function Compare() {
       <Link href="/app/ghost" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> Beat your score
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#9b8cff]/35 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-mint/20 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative flex flex-wrap items-center gap-6">
-          <motion.div initial={{ scale: 0.4, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 140, damping: 11 }} className={cn("grid h-20 w-20 place-items-center rounded-3xl", wins > metrics.length / 2 ? "bg-gold text-ink-900" : "bg-white/10 text-[#c4b5fd]")}>
+          <motion.div initial={{ scale: 0.4, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 140, damping: 11 }} className={cn("grid h-20 w-20 place-items-center rounded-3xl", wins > metrics.length / 2 ? "bg-gold text-ink-900" : "bg-white/10 text-aqua")}>
             {wins > metrics.length / 2 ? <Trophy size={36} /> : <Ghost size={36} />}
           </motion.div>
           <div>
@@ -146,7 +144,7 @@ function Compare() {
       <section className="rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-4 text-[12px] text-slate-ink">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#9b8cff]/60" /> {t({ en: "Ghost (then)", fr: "Fantôme (avant)" })}
+            <span className="h-2.5 w-2.5 rounded-full bg-teal-400/60" /> {t({ en: "Ghost (then)", fr: "Fantôme (avant)" })}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-teal" /> {t({ en: "You (now)", fr: "Vous (maintenant)" })}
@@ -163,14 +161,14 @@ function Compare() {
               <div key={i}>
                 <div className="mb-1.5 flex items-center justify-between text-[13.5px]">
                   <span className="font-medium text-navy">{t(m.label)}</span>
-                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", same ? "bg-navy/[0.05] text-slate-ink" : good ? "bg-mint/15 text-emerald-700" : "bg-maple/10 text-maple")}>
+                  <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold", same ? "bg-navy/[0.05] text-slate-ink" : good ? "bg-mint/15 text-emerald-800" : "bg-maple/10 text-maple")}>
                     {same ? "=" : d > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
                     {same ? "" : `${d > 0 ? "+" : ""}${f(d)}${m.unit ?? ""}`}
                   </span>
                 </div>
                 {[
-                  { v: m.a, cls: "bg-[#9b8cff]/45", delay: 0 },
-                  { v: m.b, cls: "bg-gradient-to-r from-teal to-aqua", delay: 0.15 },
+                  { v: m.a, cls: "bg-teal-400/45", delay: 0 },
+                  { v: m.b, cls: "bg-teal", delay: 0.15 },
                 ].map((bar, j) => (
                   <div key={j} className="mt-1 flex items-center gap-2">
                     <div className="h-3 flex-1 overflow-hidden rounded-full bg-navy/[0.05]">
@@ -190,7 +188,7 @@ function Compare() {
 
       {textA && textB && (
         <section className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-[24px] border border-[#9b8cff]/25 bg-[#9b8cff]/[0.05] p-5">
+          <div className="rounded-[24px] border border-teal-400/25 bg-teal-400/[0.05] p-5">
             <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#6d5dfc]">{t({ en: "Then", fr: "Avant" })}</div>
             <p className="whitespace-pre-line text-[14px] leading-relaxed text-navy/85">{textA}</p>
           </div>

@@ -70,7 +70,7 @@ export function NotificationSettings() {
                 : t({ en: "Get nudges as notifications on this device", fr: "Recevoir les rappels en notification sur cet appareil" })}
         </span>
         {p.device_registered ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-3 py-1 text-[12px] font-semibold text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-3 py-1 text-[12px] font-semibold text-emerald-800">
             <Check size={13} /> {t({ en: "Registered", fr: "Enregistré" })}
           </span>
         ) : (

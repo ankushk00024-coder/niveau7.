@@ -30,16 +30,14 @@ export default function ResultsPage() {
 
   return (
     <div className="space-y-5">
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-16 -top-24 h-80 w-80 rounded-full bg-gold/25 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-teal/25 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <motion.div initial={{ rotate: -12, scale: 0.7, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 16 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-gold to-maple text-ink-900">
+            <motion.div initial={{ rotate: -12, scale: 0.7, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 16 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gold text-ink-900">
               <Award size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
-              {t({ en: "Your real results.", fr: "Vos vrais résultats." })} <span className="font-display font-normal italic text-gold">{t({ en: "Our honest scorecard.", fr: "Notre bulletin honnête." })}</span>
+              {t({ en: "Your real results.", fr: "Vos vrais résultats." })} <span>{t({ en: "Our honest scorecard.", fr: "Notre bulletin honnête." })}</span>
             </h1>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/65">{t({ en: "Upload your TEF or TCF certificate and we’ll show how close our predictions were. Verified results earn a free month (or a donation) and make our accuracy numbers real.", fr: "Téléversez votre attestation TEF ou TCF et nous vous montrerons à quel point nos prédictions étaient justes. Les résultats vérifiés vous valent un mois gratuit (ou un don) et rendent nos chiffres de précision réels." })}</p>
             <div className="mt-6 flex flex-wrap gap-2">
@@ -106,7 +104,7 @@ export default function ResultsPage() {
                     <div className="mt-1.5 text-[11.5px] text-slate-ink">
                       {p?.predicted != null ? (
                         <>
-                          {t({ en: "we predicted", fr: "prédit" })} <b className="font-mono text-navy">{p.predicted.toFixed(1)}</b> <span className={cn("font-mono", p.abs_err! <= 1 ? "text-emerald-700" : "text-maple")}>(±{p.abs_err!.toFixed(1)})</span>
+                          {t({ en: "we predicted", fr: "prédit" })} <b className="font-mono text-navy">{p.predicted.toFixed(1)}</b> <span className={cn("font-mono", p.abs_err! <= 1 ? "text-emerald-800" : "text-maple")}>(±{p.abs_err!.toFixed(1)})</span>
                         </>
                       ) : (
                         t({ en: "no prediction in the 2 weeks before", fr: "pas de prédiction dans les 2 semaines avant" })
@@ -132,7 +130,7 @@ export default function ResultsPage() {
           </motion.section>
         );
       })}
-      <Link href="/app/theme-radar" className="flex items-center justify-between rounded-[22px] bg-gradient-to-r from-teal/10 to-aqua/10 px-5 py-4 text-[14px] text-navy ring-1 ring-teal/20 transition hover:ring-teal/40" data-testid="theme-radar-link">
+      <Link href="/app/theme-radar" className="flex items-center justify-between rounded-[22px] bg-teal/10 px-5 py-4 text-[14px] text-navy ring-1 ring-teal/20 transition hover:ring-teal/40" data-testid="theme-radar-link">
         <span>
           <b>Exam topics</b> · {t({ en: "Just took the exam? Share the topic area (never the questions) to help others prepare.", fr: "Vous venez de passer l’examen ? Partagez le domaine (jamais les questions) pour aider les autres." })}
         </span>

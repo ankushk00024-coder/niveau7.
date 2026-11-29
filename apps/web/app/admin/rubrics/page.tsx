@@ -65,8 +65,8 @@ export default function RubricsPage() {
       />
 
       <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
-        <span className={cn("rounded-full px-3 py-1 font-medium", weightsOk ? "bg-mint/15 text-emerald-700" : "bg-maple/10 text-maple")}>Weights {Math.round(weightSum * 100)}% {weightsOk ? "✓" : "— must total 100%"}</span>
-        <span className={cn("rounded-full px-3 py-1 font-medium", missing ? "bg-gold/20 text-amber-700" : "bg-mint/15 text-emerald-700")}>{missing ? `${missing} anchors to write` : "All anchors written"}</span>
+        <span className={cn("rounded-full px-3 py-1 font-medium", weightsOk ? "bg-mint/15 text-emerald-800" : "bg-maple/10 text-maple")}>Weights {Math.round(weightSum * 100)}% {weightsOk ? "✓" : "— must total 100%"}</span>
+        <span className={cn("rounded-full px-3 py-1 font-medium", missing ? "bg-gold/20 text-amber-700" : "bg-mint/15 text-emerald-800")}>{missing ? `${missing} anchors to write` : "All anchors written"}</span>
         {draft.version === 0 && <span className="rounded-full bg-light px-3 py-1 text-slate-ink">Skeleton (v0) — not yet authored by examiners</span>}
       </div>
 
@@ -114,7 +114,7 @@ export default function RubricsPage() {
               <button onClick={() => setDraft(structuredClone(original))} className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-[13px] text-white/70 hover:text-white">
                 <RotateCcw size={13} /> Reset
               </button>
-              <button onClick={save} disabled={!weightsOk || saving} className="inline-flex items-center gap-1.5 rounded-xl bg-maple px-4 py-2 text-[13px] font-semibold hover:bg-maple-400 disabled:opacity-40">
+              <button onClick={save} disabled={!weightsOk || saving} className="inline-flex items-center gap-1.5 rounded-xl bg-maple px-4 py-2 text-[13px] font-semibold hover:bg-maple disabled:opacity-40">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Save v{draft.version + 1}
               </button>
             </div>

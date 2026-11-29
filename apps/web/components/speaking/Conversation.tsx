@@ -215,7 +215,7 @@ export function Conversation({
 
   return (
     // phones: full-screen immersive stage above the app chrome; desktop: card inside the shell
-    <div className="grain isolate flex flex-col overflow-hidden bg-ink-900 text-white max-lg:fixed max-lg:inset-0 max-lg:z-[70] lg:relative lg:min-h-[calc(100dvh-5rem)] lg:rounded-[30px]">
+    <div className="isolate flex flex-col overflow-hidden bg-ink-900 text-white max-lg:fixed max-lg:inset-0 max-lg:z-[70] lg:relative lg:min-h-[calc(100dvh-5rem)] lg:rounded-[30px]">
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="absolute -left-32 -top-32 h-[28rem] w-[28rem] rounded-full blur-[100px]" style={{ background: `hsl(${persona.hue} 70% 45% / 0.35)` }} />
         <div className="absolute -bottom-40 right-0 h-[26rem] w-[26rem] rounded-full bg-maple/20 blur-[110px]" />
@@ -230,7 +230,7 @@ export function Conversation({
           ) : (
             <span className="flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1" title={`Pressure ${session.pressure_level}/5`}>
               {[1, 2, 3, 4, 5].map((p) => (
-                <span key={p} className={cn("h-1.5 w-1.5 rounded-full", p <= session.pressure_level ? (session.pressure_level >= 4 ? "bg-maple-400" : "bg-gold") : "bg-white/20")} />
+                <span key={p} className={cn("h-1.5 w-1.5 rounded-full", p <= session.pressure_level ? (session.pressure_level >= 4 ? "bg-maple" : "bg-gold") : "bg-white/20")} />
               ))}
             </span>
           )}
@@ -261,7 +261,7 @@ export function Conversation({
           <ExaminerAvatar persona={persona} state={avatarState} responsive />
           <div className="lg:text-center">
             <div className="text-lg font-semibold">{persona.name}</div>
-            <div className="text-[12.5px] text-white/50">
+            <div className="text-[12.5px] text-white/60">
               {t({ en: blueprint.examiner_role_en, fr: blueprint.examiner_role_fr })} · {ACCENTS.find((a) => a.id === session.accent)?.[t({ en: "en", fr: "fr" }) as "en" | "fr"]} · AI
             </div>
           </div>
@@ -280,7 +280,7 @@ export function Conversation({
               {phase === "your_turn" && <>{t({ en: "Your turn", fr: "À vous" })}</>}
               {phase === "recording" && (
                 <>
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-maple-400" /> {t({ en: "Listening", fr: "Écoute" })}
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-maple" /> {t({ en: "Listening", fr: "Écoute" })}
                 </>
               )}
               {phase === "review" && <>{t({ en: "Check your answer", fr: "Vérifiez votre réponse" })}</>}
@@ -356,7 +356,7 @@ export function Conversation({
                     onPointerUp={capture === "hold" ? stopRec : undefined}
                     onPointerLeave={capture === "hold" && phase === "recording" ? stopRec : undefined}
                     onClick={capture === "vad" ? () => (phase === "recording" ? stopRec() : startRec()) : undefined}
-                    className={cn("relative grid h-16 w-16 place-items-center rounded-full shadow-[0_12px_30px_-8px_rgba(200,16,46,0.8)] transition-colors disabled:opacity-40", phase === "recording" ? "bg-maple-400" : "bg-maple")}
+                    className={cn("relative grid h-16 w-16 place-items-center rounded-full shadow-[0_12px_30px_-8px_rgba(200,16,46,0.8)] transition-colors disabled:opacity-40", phase === "recording" ? "bg-maple" : "bg-maple")}
                     aria-label={capture === "hold" ? "Hold to speak" : phase === "recording" ? "Stop" : "Start speaking"}
                   >
                     {phase === "recording" && capture === "vad" ? <Square size={20} className="fill-white" /> : <Mic size={24} />}
@@ -364,7 +364,7 @@ export function Conversation({
                 </div>
                 <div className="min-w-0 flex-1">
                   {phase === "recording" ? <Waveform level={rec.level} /> : <Waveform level={0} />}
-                  <p className="mt-1 truncate text-[12px] text-white/50">
+                  <p className="mt-1 truncate text-[12px] text-white/60">
                     {phase === "recording"
                       ? capture === "hold"
                         ? t({ en: "Release to send", fr: "Relâchez pour envoyer" })
@@ -394,10 +394,10 @@ export function Conversation({
                   lang="fr"
                   placeholder={t({ en: "Type your answer in French… (Enter to send)", fr: "Tapez votre réponse… (Entrée pour envoyer)" })}
                   aria-label={t({ en: "Your answer", fr: "Votre réponse" })}
-                  className="min-h-[52px] flex-1 resize-none rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-[15px] outline-none placeholder:text-white/35 focus:border-white/40 disabled:opacity-50"
+                  className="min-h-[52px] flex-1 resize-none rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-[15px] outline-none placeholder:text-white/60 focus:border-white/40 disabled:opacity-50"
                 />
                 <div className="flex flex-col gap-2">
-                  <button onClick={() => send(typed, null, 0, null, "typed")} disabled={phase !== "your_turn" || !typed.trim()} className="grid h-12 w-12 place-items-center rounded-xl bg-maple transition hover:bg-maple-400 disabled:opacity-40" aria-label="Send">
+                  <button onClick={() => send(typed, null, 0, null, "typed")} disabled={phase !== "your_turn" || !typed.trim()} className="grid h-12 w-12 place-items-center rounded-xl bg-maple transition hover:bg-maple disabled:opacity-40" aria-label="Send">
                     <Send size={17} />
                   </button>
                   {canRecord && rec.status !== "unsupported" && rec.status !== "denied" && (
@@ -440,7 +440,7 @@ function Bubble({ turn }: { turn: SpeakingTurn }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, x: ex ? -20 : 20 }}
       transition={{ type: "spring", stiffness: 280, damping: 26 }}
-      className={cn("max-w-[86%] rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed", ex ? "self-start rounded-bl-md bg-white/[0.09] text-white/90" : "self-end rounded-br-md bg-gradient-to-br from-maple to-maple-400 text-white")}
+      className={cn("max-w-[86%] rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed", ex ? "self-start rounded-bl-md bg-white/[0.09] text-white/90" : "self-end rounded-br-md bg-maple text-white")}
     >
       {turn.text}
       {!ex && (

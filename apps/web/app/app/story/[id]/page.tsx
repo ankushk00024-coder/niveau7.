@@ -94,7 +94,7 @@ function Player({ id }: { id: string }) {
         {node && (
           <div className="flex w-32 items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-              <motion.div className="h-full rounded-full bg-gradient-to-r from-maple-400 to-gold" animate={{ width: `${Math.min(100, (step / total) * 100)}%` }} />
+              <motion.div className="h-full rounded-full bg-maple" animate={{ width: `${Math.min(100, (step / total) * 100)}%` }} />
             </div>
           </div>
         )}
@@ -124,9 +124,7 @@ function Intro({ s, onStart, busy }: { s: State; onStart: () => void; busy: bool
   const cast = s.characters.filter((c) => e.characters.includes(c.id));
   const locked = s.status === "locked" || s.status === "coming";
   return (
-    <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
-      <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full blur-3xl" style={{ background: `hsl(${CITY_LABEL[e.city].hue} 80% 50% / 0.35)` }} aria-hidden />
-      <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+    <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
       <div className="relative max-w-2xl">
         <div className="flex items-center gap-2 text-[12px] text-white/60">
           <MapPin size={13} /> {t(CITY_LABEL[e.city])} · ~{e.minutes} min
@@ -136,7 +134,7 @@ function Intro({ s, onStart, busy }: { s: State; onStart: () => void; busy: bool
         <div className="mt-6 flex flex-wrap gap-3">
           {cast.map((c) => (
             <span key={c.id} className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] py-1 pl-1 pr-3 text-[13px] ring-1 ring-white/10">
-              <Portrait c={c} size={30} /> {c.name} <span className="text-white/45">· {t({ en: c.role_en, fr: c.role_fr })}</span>
+              <Portrait c={c} size={30} /> {c.name} <span className="text-white/60">· {t({ en: c.role_en, fr: c.role_fr })}</span>
             </span>
           ))}
         </div>
@@ -185,8 +183,7 @@ function NodeView({ node, s, busy, onNext, onTask }: { node: StoryNode; s: State
 
   if (node.kind === "scene" || node.kind === "choice")
     return (
-      <section className="grain relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-ink-900 via-ink-900 to-navy p-6 text-white sm:p-8">
-        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full blur-3xl" style={{ background: `hsl(${CITY_LABEL[s.episode.city].hue} 80% 50% / 0.25)` }} aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative space-y-4">
           <div className="flex items-center justify-between gap-2">
             {node.kind === "scene" && (
@@ -224,7 +221,7 @@ function NodeView({ node, s, busy, onNext, onTask }: { node: StoryNode; s: State
                   </motion.button>
                 ))}
               </div>
-              <p className="text-[12px] text-white/45">{t({ en: "Your choice is remembered later in the season.", fr: "Votre choix sera retenu pour la suite de la saison." })}</p>
+              <p className="text-[12px] text-white/60">{t({ en: "Your choice is remembered later in the season.", fr: "Votre choix sera retenu pour la suite de la saison." })}</p>
             </>
           )}
         </div>
@@ -235,7 +232,7 @@ function NodeView({ node, s, busy, onNext, onTask }: { node: StoryNode; s: State
 
   // end
   return (
-    <section className="grain relative isolate overflow-hidden rounded-[30px] bg-black p-8 text-white sm:p-12">
+    <section className="relative isolate overflow-hidden rounded-[30px] bg-black p-8 text-white sm:p-12">
       <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 2 }} style={{ background: "radial-gradient(circle at 70% 20%, rgba(200,16,46,0.45), transparent 55%), radial-gradient(circle at 20% 90%, rgba(246,196,83,0.25), transparent 50%)" }} aria-hidden />
       <div className="relative max-w-2xl">
         <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 1 }} className="font-display text-[1.9rem] leading-snug" data-testid="cliffhanger">
@@ -271,8 +268,8 @@ function TaskView({ node, s, onTask, busy, onNext }: { node: Extract<StoryNode, 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-3 rounded-[22px] border border-gold/30 bg-gradient-to-r from-gold/15 to-white p-4">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-gold to-maple text-white">
+      <div className="flex items-start gap-3 rounded-[22px] border border-gold/30 bg-gold/15 p-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold text-white">
           <Icon size={18} />
         </span>
         <div className="min-w-0 flex-1">
@@ -315,7 +312,7 @@ function MemoryPanel({ s }: { s: State }) {
   return (
     <aside className="h-fit space-y-3 rounded-[22px] border border-navy/[0.06] bg-white p-4 lg:sticky lg:top-24" aria-label={t({ en: "What the characters remember", fr: "Ce que les personnages retiennent" })}>
       <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
-        <Brain size={14} className="text-[#9b8cff]" /> {t({ en: "They remember", fr: "Ils se souviennent" })}
+        <Brain size={14} className="text-teal-400" /> {t({ en: "They remember", fr: "Ils se souviennent" })}
       </div>
       {!facts.length && !bonds.length && <p className="text-[12.5px] text-slate-ink">{t({ en: "Your choices will show up here — and come back later in the season.", fr: "Vos choix apparaîtront ici — et reviendront plus tard." })}</p>}
       {facts.map(([k, v]) => (
@@ -345,7 +342,7 @@ function MemoryPanel({ s }: { s: State }) {
 function Finished({ e, next }: { e: StoryEpisode; next: { episode: StoryEpisode; status: EpisodeStatus; missions_needed: number } | null }) {
   const { t } = useI18n();
   return (
-    <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-8 text-center text-white sm:p-12">
+    <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-8 text-center text-white sm:p-12">
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         {Array.from({ length: 16 }).map((_, i) => (
           <motion.span key={i} className="absolute left-1/2 top-1/3 h-2 w-2 rounded-[2px]" style={{ background: ["#f6c453", "#ff4458", "#5fd4f4", "#34d399"][i % 4] }} initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos((i / 16) * Math.PI * 2) * 180, y: Math.sin((i / 16) * Math.PI * 2) * 110 + 40, opacity: 0, rotate: 200 }} transition={{ duration: 1.8, ease: "easeOut" }} />

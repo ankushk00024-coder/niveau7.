@@ -33,9 +33,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-5">
       {/* Score hero */}
-      <motion.section variants={rise} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className={cn("absolute -right-20 -top-20 h-72 w-72 rounded-full blur-3xl", r.overall >= target ? "bg-mint/30" : "bg-maple/35")} />
-        <div className="absolute -bottom-24 left-0 h-60 w-60 rounded-full bg-teal/30 blur-3xl" />
+      <motion.section variants={rise} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{blueprint?.name ?? attempt.blueprint_id}</span>
@@ -53,11 +51,11 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
 
           <div className="mt-6 grid gap-8 md:grid-cols-[auto_1fr] md:items-end">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated NCLC", fr: "NCLC estimé" })}</div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated NCLC", fr: "NCLC estimé" })}</div>
               {r.uncertain ? (
                 <div className="mt-2 font-display text-[4.6rem] leading-[0.9]">
                   {r.ci_low.toFixed(1)}
-                  <span className="mx-2 text-white/40">–</span>
+                  <span className="mx-2 text-white/60">–</span>
                   {r.ci_high.toFixed(1)}
                 </div>
               ) : (
@@ -98,7 +96,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                   <motion.div
-                    className={cn("h-full rounded-full", c.nclc >= target ? "bg-mint" : c.nclc >= target - 1 ? "bg-gold" : "bg-maple-400")}
+                    className={cn("h-full rounded-full", c.nclc >= target ? "bg-mint" : c.nclc >= target - 1 ? "bg-gold" : "bg-maple")}
                     initial={{ width: 0 }}
                     animate={{ width: `${((c.nclc - 3) / 7) * 100}%` }}
                     transition={{ delay: 0.7 + i * 0.07, duration: 1, ease: [0.16, 1, 0.3, 1] }}
@@ -112,8 +110,8 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
 
       {/* Peak-end: strength first, then the one fix */}
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-        <motion.section variants={rise} className="relative overflow-hidden rounded-[24px] border border-mint/30 bg-gradient-to-br from-mint/[0.12] to-white p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-700">
+        <motion.section variants={rise} className="relative overflow-hidden rounded-[24px] border border-mint/30 bg-mint/[0.12] p-6">
+          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
             <Sparkles size={15} /> {t({ en: "What worked", fr: "Ce qui marche" })}
           </div>
           <p className="mt-3 text-[1.2rem] font-semibold leading-snug text-navy first-letter:uppercase">{t(r.feedback.strength)}.</p>
@@ -149,7 +147,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy/[0.06] px-5 py-3.5">
           <div className="flex items-center gap-4 text-[12.5px] text-slate-ink">
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-maple-400" /> {t({ en: "to fix", fr: "à corriger" })} ({r.feedback.highlights.filter((h) => h.type === "error").length})
+              <span className="h-2.5 w-2.5 rounded-full bg-maple" /> {t({ en: "to fix", fr: "à corriger" })} ({r.feedback.highlights.filter((h) => h.type === "error").length})
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full bg-mint" /> {t({ en: "strength", fr: "point fort" })} ({r.feedback.highlights.filter((h) => h.type === "strength").length})
@@ -278,7 +276,7 @@ export function ScaleBar({ r, target }: { r: Pick<WritingResult, "ci_low" | "ci_
       <div className="relative h-3 rounded-full bg-white/10">
         <motion.div className="absolute inset-y-[-4px] rounded-full bg-white/15" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} style={{ left: p(r.ci_low), width: `calc(${p(r.ci_high)} - ${p(r.ci_low)})` }} />
         <motion.div
-          className={cn("absolute inset-y-0 left-0 rounded-full", r.overall >= target ? "bg-gradient-to-r from-teal to-mint" : "bg-gradient-to-r from-maple to-maple-400")}
+          className={cn("absolute inset-y-0 left-0 rounded-full", r.overall >= target ? "bg-teal" : "bg-maple")}
           initial={{ width: 0 }}
           animate={{ width: p(r.overall) }}
           transition={{ duration: 1.4, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
@@ -287,7 +285,7 @@ export function ScaleBar({ r, target }: { r: Pick<WritingResult, "ci_low" | "ci_
           <span className="absolute -top-5 -translate-x-1/2 rounded-full bg-gold px-1.5 text-[10px] font-bold text-ink-900">{target}</span>
         </div>
       </div>
-      <div className="mt-2 flex justify-between font-mono text-[10px] text-white/40">
+      <div className="mt-2 flex justify-between font-mono text-[10px] text-white/60">
         {[3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
           <span key={n}>{n}</span>
         ))}
@@ -329,10 +327,10 @@ function HighlightedText({ text, highlights }: { text: string; highlights: Highl
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className={cn("mx-5 mt-5 flex items-start justify-between gap-3 rounded-2xl p-4 sm:mx-7", sel.type === "error" ? "bg-maple/[0.07]" : "bg-mint/[0.12]")}>
               <div>
-                <div className={cn("text-[12px] font-semibold uppercase tracking-wider", sel.type === "error" ? "text-maple" : "text-emerald-700")}>{t({ en: sel.note_en, fr: sel.note_fr })}</div>
+                <div className={cn("text-[12px] font-semibold uppercase tracking-wider", sel.type === "error" ? "text-maple" : "text-emerald-800")}>{t({ en: sel.note_en, fr: sel.note_fr })}</div>
                 {sel.correction && (
                   <p className="mt-1.5 font-display text-[1.1rem] text-navy">
-                    <span className="text-maple line-through decoration-maple/60">{text.slice(sel.start, sel.end)}</span> <span className="mx-1 text-slate-ink">→</span> <span className="text-emerald-700">{sel.correction}</span>
+                    <span className="text-maple line-through decoration-maple/60">{text.slice(sel.start, sel.end)}</span> <span className="mx-1 text-slate-ink">→</span> <span className="text-emerald-800">{sel.correction}</span>
                   </p>
                 )}
               </div>
@@ -385,7 +383,7 @@ function RewriteDiff({ before, after }: { before: string; after: string }) {
             {p.text}
           </span>
         ) : (
-          <motion.span key={i} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.01 }} className="rounded bg-mint/20 px-0.5 font-medium text-emerald-700">
+          <motion.span key={i} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.01 }} className="rounded bg-mint/20 px-0.5 font-medium text-emerald-800">
             {p.text}
           </motion.span>
         ),

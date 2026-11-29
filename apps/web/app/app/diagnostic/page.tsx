@@ -63,9 +63,7 @@ export default function GapRadarPage() {
         <ArrowLeft size={15} /> {t({ en: "Home", fr: "Accueil" })}
       </Link>
 
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-aqua/25 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-maple/30 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55">
@@ -74,7 +72,7 @@ export default function GapRadarPage() {
             <h1 className="mt-3 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
               {st.complete ? t({ en: "Your four skills, measured.", fr: "Vos quatre compétences, mesurées." }) : t({ en: "Four skills in about 25 minutes.", fr: "Quatre compétences en 25 minutes environ." })}{" "}
               {way != null && (
-                <span className="font-display font-normal italic text-gold">{t({ en: `You’re ${way}% of the way to ${targets.speaking}.`, fr: `Vous êtes à ${way} % du chemin vers ${targets.speaking}.` })}</span>
+                <span>{t({ en: `You’re ${way}% of the way to ${targets.speaking}.`, fr: `Vous êtes à ${way} % du chemin vers ${targets.speaking}.` })}</span>
               )}
             </h1>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/65">
@@ -108,7 +106,7 @@ export default function GapRadarPage() {
             <motion.div key={o.skill} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }}>
               <Link href={s.done ? (o.skill === "writing" || o.skill === "speaking" ? "/app/plan" : `/app/${o.skill === "listening" ? "listen" : "read"}`) : o.href} onClick={() => data.startDiagnostic()} className={cn("group relative flex h-full flex-col rounded-[22px] border p-5 transition", s.done ? "border-mint/30 bg-mint/[0.05]" : isNext ? "border-navy bg-white shadow-[0_20px_50px_-30px_rgba(20,33,61,0.8)]" : "border-navy/[0.07] bg-white hover:border-navy/25")}>
                 <div className="flex items-center justify-between">
-                  <span className={cn("grid h-11 w-11 place-items-center rounded-2xl text-white", s.done ? "bg-mint" : "bg-gradient-to-br from-navy to-teal")}>{s.done ? <Check size={20} strokeWidth={3} /> : <o.icon size={19} />}</span>
+                  <span className={cn("grid h-11 w-11 place-items-center rounded-2xl text-white", s.done ? "bg-mint" : "bg-navy")}>{s.done ? <Check size={20} strokeWidth={3} /> : <o.icon size={19} />}</span>
                   <span className="font-mono text-[11.5px] text-slate-ink">~{o.min} min</span>
                 </div>
                 <div className="mt-4 font-semibold text-navy">{t(SKILL_LABEL[o.skill])}</div>

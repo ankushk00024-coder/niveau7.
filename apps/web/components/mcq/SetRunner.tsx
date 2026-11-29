@@ -132,7 +132,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
     <div className="space-y-4">
       {/* header: progress + timer + live estimate */}
       <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white px-4 py-3">
-        <span className={cn("grid h-9 w-9 place-items-center rounded-xl text-white", set.skill === "listening" ? "bg-gradient-to-br from-teal to-aqua" : "bg-gradient-to-br from-navy-600 to-teal-400")}>
+        <span className={cn("grid h-9 w-9 place-items-center rounded-xl text-white", set.skill === "listening" ? "bg-teal" : "bg-navy-600")}>
           {set.skill === "listening" ? <Ear size={17} /> : <BookOpen size={17} />}
         </span>
         <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={t({ en: `Question ${answered.length + (feedback ? 0 : 1)} of ${set.size}`, fr: `Question ${answered.length + (feedback ? 0 : 1)} sur ${set.size}` })}>
@@ -144,7 +144,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
                 layout
                 className={cn(
                   "h-2 flex-1 rounded-full",
-                  r ? (exam ? "bg-navy/60" : r.correct ? "bg-mint" : "bg-maple-400") : i === answered.length ? "bg-teal/60" : "bg-navy/[0.08]",
+                  r ? (exam ? "bg-navy/60" : r.correct ? "bg-mint" : "bg-maple") : i === answered.length ? "bg-teal/60" : "bg-navy/[0.08]",
                 )}
                 initial={false}
                 animate={{ scaleY: i === answered.length && !feedback ? 1.6 : 1 }}
@@ -228,7 +228,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
                       !canAnswer && !feedback && "cursor-not-allowed opacity-55",
                     )}
                   >
-                    <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg font-mono text-[12.5px] font-semibold", isKey ? "bg-mint text-white" : isWrongPick ? "bg-maple-400 text-white" : selected === i ? "bg-navy text-white" : "bg-light text-navy")}>
+                    <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-lg font-mono text-[12.5px] font-semibold", isKey ? "bg-mint text-white" : isWrongPick ? "bg-maple text-white" : selected === i ? "bg-navy text-white" : "bg-light text-navy")}>
                       {isKey ? <Check size={14} strokeWidth={3} /> : isWrongPick ? <X size={14} strokeWidth={3} /> : LETTERS[i]}
                     </span>
                     {o}

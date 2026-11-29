@@ -4,11 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
-import { Aurora } from "@/components/fx/Aurora";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
-import { SevenMeter } from "@/components/ui/SevenMeter";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
@@ -112,36 +110,18 @@ function SignIn() {
   return (
     <main className="grid min-h-dvh bg-paper lg:grid-cols-[1fr_1.05fr]">
       {/* Brand panel */}
-      <section className="grain relative isolate hidden overflow-hidden bg-ink-900 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <Aurora />
-        <div className="grid-lines absolute inset-0" aria-hidden />
-        <Link href="/" className="relative">
+      <section className="hidden bg-ink-900 p-10 text-white lg:flex lg:flex-col lg:justify-between">
+        <Link href="/" className="self-start rounded-lg">
           <Logo dark />
         </Link>
-        <div className="relative">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-            className="max-w-md text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.03em]"
-          >
-            {t({ en: "Measure the gap.", fr: "Mesurez l’écart." })}{" "}
-            <span className="font-display font-normal italic text-gold">{t({ en: "Close it.", fr: "Comblez-le." })}</span>
-          </motion.h2>
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 1 }} className="glass mt-10 max-w-md rounded-[24px] p-6">
-            <SevenMeter
-              dark
-              levels={{
-                listening: { mean: 7.2, sd: 0.5 },
-                reading: { mean: 7.7, sd: 0.4 },
-                writing: { mean: 6.8, sd: 0.6 },
-                speaking: { mean: 6.3, sd: 0.6 },
-              }}
-            />
-          </motion.div>
+        <div>
+          <h2 className="font-display max-w-lg text-[clamp(2.6rem,4.2vw,4rem)] leading-[1] tracking-[-0.035em]">
+            {t({ en: "The shortest path to your NCLC 7.", fr: "Le chemin le plus court vers votre NCLC 7." })}
+          </h2>
+          <div className="mt-10 h-2 w-24 rounded-full bg-maple-400" aria-hidden />
         </div>
-        <p className="relative max-w-sm text-[13px] text-white/45">
-          {t({ en: "“0.2 from 7. Twelve minutes tonight?” — the kind of nudge you’ll get. Never guilt.", fr: "« À 0,2 du 7. Douze minutes ce soir ? » — le genre de rappel que vous recevrez. Jamais de culpabilité." })}
+        <p className="max-w-sm text-[15px] leading-relaxed text-white/70">
+          {t({ en: "Free to start. Your first level check takes about two minutes.", fr: "Gratuit pour commencer. Le premier test de niveau prend environ deux minutes." })}
         </p>
       </section>
 
@@ -179,7 +159,7 @@ function SignIn() {
                   </ProviderButton>
                 </div>
 
-                <div className="my-7 flex items-center gap-4 text-[12px] uppercase tracking-wider text-slate-ink/70">
+                <div className="my-7 flex items-center gap-4 text-[14px] text-slate-ink">
                   <span className="h-px flex-1 bg-navy/10" />
                   {t({ en: "or with email", fr: "ou par courriel" })}
                   <span className="h-px flex-1 bg-navy/10" />
@@ -205,9 +185,9 @@ function SignIn() {
                   <button
                     type="submit"
                     disabled={!!busy || !email}
-                    className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-navy text-[15px] font-semibold text-white shadow-[0_12px_30px_-12px_rgba(20,33,61,0.8)] transition hover:bg-navy-700 disabled:opacity-50"
+                    className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-maple-400 text-[19px] font-bold text-white transition hover:bg-maple disabled:opacity-50"
                   >
-                    {busy === "email" ? <Loader2 size={18} className="animate-spin" /> : <>{t({ en: "Email me a code", fr: "Recevoir un code" })} <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" /></>}
+                    {busy === "email" ? <Loader2 size={18} className="animate-spin" /> : <>{t({ en: "Email me a code", fr: "Recevoir un code" })}</>}
                   </button>
                 </form>
                 <ErrorLine error={error} />
@@ -263,7 +243,7 @@ function SignIn() {
             {step === "done" && (
               <motion.div key="done" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center text-center">
                 <div className="relative grid h-24 w-24 place-items-center">
-                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 12 }} className="absolute inset-0 rounded-full bg-gradient-to-br from-mint to-teal" />
+                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 12 }} className="absolute inset-0 rounded-full bg-mint" />
                   <span className="absolute inset-0 rounded-full bg-mint/40 animate-pulse-ring" />
                   <motion.svg viewBox="0 0 24 24" className="relative h-11 w-11 text-white" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
                     <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.25, duration: 0.5 }} />

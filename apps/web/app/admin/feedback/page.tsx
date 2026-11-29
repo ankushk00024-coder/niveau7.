@@ -47,7 +47,7 @@ export default function FeedbackAdminPage() {
           const I = ICON[f.kind];
           return (
             <motion.div key={f.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="flex flex-wrap items-start gap-3 border-b border-navy/[0.05] px-5 py-4 last:border-0">
-              <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", f.kind === "bug" ? "bg-maple/10 text-maple" : f.kind === "praise" ? "bg-mint/15 text-emerald-700" : f.kind === "idea" ? "bg-gold/20 text-[#7a5300]" : "bg-teal/10 text-teal")}>
+              <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", f.kind === "bug" ? "bg-maple/10 text-maple" : f.kind === "praise" ? "bg-mint/15 text-emerald-800" : f.kind === "idea" ? "bg-gold/20 text-[#7a5300]" : "bg-teal/10 text-teal")}>
                 <I size={16} />
               </span>
               <div className="min-w-0 flex-1">

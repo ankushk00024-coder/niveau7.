@@ -63,7 +63,7 @@ export function ActivityPill({ c }: { c: ClientSnapshot }) {
   const a = activityStatus(c.last_active);
   if (a === "hidden") return <Hidden label={t({ en: "activity —", fr: "activité —" })} />;
   const map = {
-    active: { cls: "bg-mint/15 text-emerald-700", en: "Active", fr: "Actif" },
+    active: { cls: "bg-mint/15 text-emerald-800", en: "Active", fr: "Actif" },
     slipping: { cls: "bg-gold/20 text-[#7a5300]", en: "Slipping", fr: "Ralentit" },
     inactive: { cls: "bg-maple/10 text-maple", en: "Inactive", fr: "Inactif" },
   }[a];

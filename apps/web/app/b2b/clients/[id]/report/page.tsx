@@ -107,14 +107,14 @@ export default function ClientReportPage() {
           </section>
           <section className="rounded-xl border border-navy/10 p-4 text-[12px] leading-relaxed text-slate-ink">
             {t({
-              en: "Levels are Niveau 7 practice estimates (80% interval shown), not official TEF/TCF results. Readiness assumes skills are independent. This report contains only what the client chose to share.",
-              fr: "Les niveaux sont des estimations d’entraînement Niveau 7 (intervalle de 80 %), pas des résultats officiels TEF/TCF. La préparation suppose des compétences indépendantes. Ce rapport ne contient que ce que le client a choisi de partager.",
+              en: "Levels are Parlé 7 practice estimates (80% interval shown), not official TEF/TCF results. Readiness assumes skills are independent. This report contains only what the client chose to share.",
+              fr: "Les niveaux sont des estimations d’entraînement Parlé 7 (intervalle de 80 %), pas des résultats officiels TEF/TCF. La préparation suppose des compétences indépendantes. Ce rapport ne contient que ce que le client a choisi de partager.",
             })}
           </section>
         </div>
         <footer className="flex items-center justify-between border-t border-navy/[0.06] px-8 py-4 text-[11px] text-slate-ink">
           <span>{org.name}</span>
-          <span>{t({ en: "Prepared with Niveau 7", fr: "Préparé avec Niveau 7" })}</span>
+          <span>{t({ en: "Prepared with Parlé 7", fr: "Préparé avec Parlé 7" })}</span>
         </footer>
       </article>
     </div>

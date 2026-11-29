@@ -108,7 +108,7 @@ function ItemCompare({ it, i }: { it: ReviewItem; i: number }) {
           {t(SKILL_NAME[it.skill])}
         </h2>
         {diff != null && (
-          <span className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", Math.abs(diff) <= 1 ? "bg-mint/15 text-emerald-700" : "bg-gold/20 text-[#7a5300]")} data-testid="agreement">
+          <span className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", Math.abs(diff) <= 1 ? "bg-mint/15 text-emerald-800" : "bg-gold/20 text-[#7a5300]")} data-testid="agreement">
             {Math.abs(diff) < 0.5 ? t({ en: "Same level", fr: "Même niveau" }) : Math.abs(diff) <= 1 ? t({ en: "Within one level", fr: "À un niveau près" }) : t({ en: `${Math.abs(diff).toFixed(1)} levels apart`, fr: `${Math.abs(diff).toFixed(1)} niveaux d’écart` })}
           </span>
         )}

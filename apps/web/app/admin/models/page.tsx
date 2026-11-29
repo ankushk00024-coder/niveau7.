@@ -13,8 +13,8 @@ import { cn } from "@/lib/cn";
 
 type Skill2 = "writing" | "speaking";
 const STATUS: Record<ModelVersion["status"], string> = {
-  active: "bg-mint/20 text-emerald-700",
-  shadow: "bg-[#9b8cff]/20 text-[#5b4bc4]",
+  active: "bg-mint/20 text-emerald-800",
+  shadow: "bg-teal-400/20 text-[#5b4bc4]",
   candidate: "bg-gold/20 text-[#7a5300]",
   retired: "bg-navy/10 text-slate-ink",
 };
@@ -139,7 +139,7 @@ export default function ModelsAdminPage() {
                 ) : (
                   <span>identity</span>
                 )}
-                {m.simulated && <span className="font-semibold text-[#9b8cff]">simulated</span>}
+                {m.simulated && <span className="font-semibold text-teal-400">simulated</span>}
               </div>
             </button>
           ))}
@@ -193,7 +193,7 @@ export default function ModelsAdminPage() {
 
 function FitBtn({ label, busy, disabled, onClick, sim, testId }: { label: string; busy: boolean; disabled: boolean; onClick: () => void; sim?: boolean; testId: string }) {
   return (
-    <button onClick={onClick} disabled={disabled} data-testid={testId} className={cn("inline-flex h-10 items-center gap-2 rounded-xl px-4 text-[13px] font-semibold disabled:opacity-40", sim ? "border border-[#9b8cff]/40 bg-[#9b8cff]/10 text-[#5b4bc4]" : "bg-navy text-white")}>
+    <button onClick={onClick} disabled={disabled} data-testid={testId} className={cn("inline-flex h-10 items-center gap-2 rounded-xl px-4 text-[13px] font-semibold disabled:opacity-40", sim ? "border border-teal-400/40 bg-teal-400/10 text-[#5b4bc4]" : "bg-navy text-white")}>
       {busy ? <Loader2 size={14} className="animate-spin" /> : sim ? <Beaker size={14} /> : <Play size={14} />} {label}
     </button>
   );
@@ -214,7 +214,7 @@ function Detail({ m, busy, msg, onStatus }: { m: ModelVersion; busy: string | nu
           <h2 className="mt-0.5 flex items-center gap-2 text-xl font-semibold text-navy">
             Calibrator {m.version}
             <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", STATUS[m.status])}>{m.status}</span>
-            {m.simulated && <span className="rounded-full bg-[#9b8cff]/15 px-2 py-0.5 text-[11px] font-semibold text-[#5b4bc4]">simulated data</span>}
+            {m.simulated && <span className="rounded-full bg-teal-400/15 px-2 py-0.5 text-[11px] font-semibold text-[#5b4bc4]">simulated data</span>}
           </h2>
           <p className="text-[12.5px] text-slate-ink">
             {m.version === "v0" ? "Identity mapping, CI ±(0.5 + disagreement/2)." : `${m.simulated ? "Simulated pilot" : `Data ${m.data_from ?? "—"} → ${m.data_to ?? "—"}`} · ${m.metrics?.n_gold ?? 0} gold + ${m.metrics?.n_cert ?? 0} certificate pairs · ${m.metrics?.validation}`}
@@ -224,7 +224,7 @@ function Detail({ m, busy, msg, onStatus }: { m: ModelVersion; busy: string | nu
         {m.version !== "v0" && m.status !== "active" && m.status !== "retired" && (
           <div className="flex flex-wrap gap-2">
             {m.status !== "shadow" && (
-              <button onClick={() => onStatus(m.id, "shadow")} disabled={busy != null} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#9b8cff]/40 px-3.5 text-[13px] font-semibold text-[#5b4bc4]" data-testid="to-shadow">
+              <button onClick={() => onStatus(m.id, "shadow")} disabled={busy != null} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-teal-400/40 px-3.5 text-[13px] font-semibold text-[#5b4bc4]" data-testid="to-shadow">
                 {busy === `shadow-${m.id}` ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />} Run in shadow
               </button>
             )}

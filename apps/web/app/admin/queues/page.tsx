@@ -60,7 +60,7 @@ export default function QueuesPage() {
         title="Queues"
         sub="Supabase Queues (pgmq). Worker: POST /api/jobs/run — retries 3× with backoff, then dead-letter."
         right={
-          <button onClick={() => setLive(!live)} className={cn("inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium transition", live ? "bg-mint/15 text-emerald-700" : "bg-white text-slate-ink ring-1 ring-navy/10")}>
+          <button onClick={() => setLive(!live)} className={cn("inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium transition", live ? "bg-mint/15 text-emerald-800" : "bg-white text-slate-ink ring-1 ring-navy/10")}>
             <span className="relative flex h-2 w-2">
               {live && <span className="absolute inset-0 rounded-full bg-mint animate-pulse-ring" />}
               <span className={cn("relative h-2 w-2 rounded-full", live ? "bg-mint" : "bg-slate-ink/40")} />

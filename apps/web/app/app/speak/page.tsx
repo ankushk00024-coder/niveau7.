@@ -35,16 +35,14 @@ export default function SpeakHub() {
 
   return (
     <div className="space-y-8">
-      <header className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-aqua/25 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-maple/30 blur-3xl" />
+      <header className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
               <Mic size={13} className="text-aqua" /> AI examiner
             </span>
             <h1 className="mt-4 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              {t({ en: "Speak with an examiner", fr: "Parlez avec un examinateur" })} <span className="font-display font-normal italic text-aqua">{t({ en: "who answers back.", fr: "qui vous répond." })}</span>
+              {t({ en: "Speak with an examiner", fr: "Parlez avec un examinateur" })} <span>{t({ en: "who answers back.", fr: "qui vous répond." })}</span>
             </h1>
             <p className="mt-3 text-[15px] leading-relaxed text-white/65">
               {t({
@@ -65,7 +63,7 @@ export default function SpeakHub() {
 
       <AnimatePresence>
         {streak >= 2 && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col justify-between gap-4 rounded-[22px] border border-mint/40 bg-gradient-to-r from-mint/15 to-white p-5 sm:flex-row sm:items-center">
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col justify-between gap-4 rounded-[22px] border border-mint/40 bg-mint/15 p-5 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-mint text-white">
                 <HeartHandshake size={20} />
@@ -136,7 +134,7 @@ export default function SpeakHub() {
             return (
               <motion.div key={a.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
                 <Link href={`/app/attempts/${a.id}`} className="flex items-center gap-4 rounded-2xl border border-navy/[0.06] bg-white px-4 py-3.5 transition hover:border-navy/20">
-                  <span className={cn("grid h-11 w-14 shrink-0 place-items-center rounded-xl font-display text-[1.35rem] leading-none", !r ? "bg-light text-slate-ink" : r.overall >= 7 ? "bg-mint/15 text-emerald-700" : r.overall >= 5 ? "bg-gold/20 text-amber-700" : "bg-maple/10 text-maple")}>
+                  <span className={cn("grid h-11 w-14 shrink-0 place-items-center rounded-xl font-display text-[1.35rem] leading-none", !r ? "bg-light text-slate-ink" : r.overall >= 7 ? "bg-mint/15 text-emerald-800" : r.overall >= 5 ? "bg-gold/20 text-amber-700" : "bg-maple/10 text-maple")}>
                     {r ? `${r.uncertain ? "~" : ""}${r.overall.toFixed(1)}` : "…"}
                   </span>
                   <div className="min-w-0 flex-1">

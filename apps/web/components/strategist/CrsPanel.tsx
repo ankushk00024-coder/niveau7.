@@ -128,8 +128,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
 
       {/* Result */}
       <div className="space-y-4">
-        <motion.div layout className="grain relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white sm:p-7">
-          <div className={cn("absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl transition-colors duration-700", out.complexCase ? "bg-gold/30" : out.eligibleFrenchCategory ? "bg-mint/30" : "bg-maple/35")} />
+        <motion.div layout className="relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white sm:p-7">
           {out.complexCase ? (
             <div className="relative">
               <AlertTriangle className="text-gold" />
@@ -143,7 +142,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
             </div>
           ) : (
             <div className="relative">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
                 {t({ en: `What NCLC ${value.target >= 9 ? "9+" : value.target} could add`, fr: `Ce que le NCLC ${value.target >= 9 ? "9+" : value.target} pourrait ajouter` })}
               </div>
               <div className="mt-2 flex items-end gap-3">
@@ -209,7 +208,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
                   <span className="text-slate-ink">{formatDate(d.draw_date, locale, { year: "numeric", month: "short", day: "numeric" })}</span>
                   <span className="flex items-center gap-3">
                     {above != null && (
-                      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", above ? "bg-mint/15 text-emerald-700" : "bg-navy/[0.05] text-slate-ink")}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", above ? "bg-mint/15 text-emerald-800" : "bg-navy/[0.05] text-slate-ink")}>
                         {above ? t({ en: "you’d clear it", fr: "au-dessus" }) : t({ en: "below", fr: "en dessous" })}
                       </span>
                     )}
@@ -247,7 +246,7 @@ function Bar({ label, now, next, max }: { label: string; now: number; next: numb
         </span>
       </div>
       <div className="relative h-2 overflow-hidden rounded-full bg-white/10">
-        <motion.div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-maple-400 to-gold" animate={{ width: `${(next / max) * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+        <motion.div className="absolute inset-y-0 left-0 rounded-full bg-maple" animate={{ width: `${(next / max) * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
         <motion.div className="absolute inset-y-0 left-0 rounded-full bg-white/50" animate={{ width: `${(now / max) * 100}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
       </div>
     </div>

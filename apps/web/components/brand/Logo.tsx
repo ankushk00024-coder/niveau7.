@@ -1,39 +1,38 @@
-"use client";
-
-import { useId } from "react";
+import { BRAND, BRAND_TRANSFORM, ICON_VIEWBOX, PATHS, WORDMARK_VIEWBOX } from "@/lib/brand/artwork";
 import { cn } from "@/lib/cn";
 
-/** Wordmark: a stylised "7" inside a maple-cut badge. */
-export function LogoMark({ className }: { className?: string }) {
-  // unique ids: several marks can be on the page, some inside display:none containers
-  const id = useId().replace(/:/g, "");
+/**
+ * Parlé 7 icon — the two speech bubbles with the 7 in the overlap, traced from the official artwork.
+ * `reversed` = white bubbles for French Blue / dark backgrounds (brand sheet §1). Never recolour or rotate.
+ */
+export function LogoMark({ className, reversed = false, title }: { className?: string; reversed?: boolean; title?: string }) {
+  const w = reversed ? BRAND.white : undefined;
   return (
-    <svg viewBox="0 0 40 40" className={cn("h-9 w-9", className)} aria-hidden>
-      <defs>
-        <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff4458" />
-          <stop offset="1" stopColor="#c8102e" />
-        </linearGradient>
-        <linearGradient id={`s${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity=".35" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="38" height="38" rx="11" fill={`url(#g${id})`} />
-      <rect x="1" y="1" width="38" height="19" rx="11" fill={`url(#s${id})`} />
-      <path d="M12 12.5h16l-8.6 16.5" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M15.5 21h9" stroke="#f6c453" strokeWidth="3" strokeLinecap="round" />
+    <svg viewBox={ICON_VIEWBOX} className={cn("h-9 w-auto", className)} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+      {!reversed && <path transform={BRAND_TRANSFORM} fill={BRAND.white} d={PATHS.lens} />}
+      <path transform={BRAND_TRANSFORM} fill={w ?? BRAND.frenchBlue} d={PATHS.blue} />
+      <path transform={BRAND_TRANSFORM} fill={w ?? BRAND.signalRed} d={PATHS.red} />
+      <path transform={BRAND_TRANSFORM} fill={w ?? BRAND.inkNavy} d={PATHS.seven} />
     </svg>
   );
 }
 
-export function Logo({ className, dark = false }: { className?: string; dark?: boolean }) {
+/** The custom-lettered wordmark (never retyped). Inherits `currentColor` so it can be Ink Navy or white. */
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <LogoMark />
-      <span className={cn("text-[19px] font-semibold tracking-tight", dark ? "text-white" : "text-navy")}>
-        Niveau<span className="font-display text-[24px] italic text-maple-400"> 7</span>
-      </span>
+    <svg viewBox={WORDMARK_VIEWBOX} className={cn("h-6 w-auto", className)} aria-hidden>
+      <path transform={BRAND_TRANSFORM} fill="currentColor" d={PATHS.word} />
+    </svg>
+  );
+}
+
+/** Horizontal lockup: icon + wordmark. `dark` switches to the reversed (white) version. */
+export function Logo({ className, dark = false, size = "md" }: { className?: string; dark?: boolean; size?: "sm" | "md" | "lg" }) {
+  const h = size === "lg" ? { icon: "h-12", word: "h-8" } : size === "sm" ? { icon: "h-7", word: "h-[18px]" } : { icon: "h-9", word: "h-6" };
+  return (
+    <span className={cn("inline-flex items-center gap-2.5", dark ? "text-white" : "text-ink", className)} role="img" aria-label="Parlé 7">
+      <LogoMark reversed={dark} className={h.icon} />
+      <Wordmark className={h.word} />
     </span>
   );
 }

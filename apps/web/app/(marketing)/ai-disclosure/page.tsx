@@ -31,7 +31,7 @@ const S: LegalSection[] = [
   },
   {
     h: { en: "Decisions that matter", fr: "Décisions importantes" },
-    p: [{ en: "No automated decision in Niveau 7 affects your legal rights. Readiness and booking advice are suggestions; you decide when to book your exam.", fr: "Aucune décision automatisée de Niveau 7 n’affecte vos droits. La préparation et les conseils de réservation sont des suggestions ; vous décidez quand réserver." }],
+    p: [{ en: "No automated decision in Parlé 7 affects your legal rights. Readiness and booking advice are suggestions; you decide when to book your exam.", fr: "Aucune décision automatisée de Parlé 7 n’affecte vos droits. La préparation et les conseils de réservation sont des suggestions ; vous décidez quand réserver." }],
   },
 ];
 

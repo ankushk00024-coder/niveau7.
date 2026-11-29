@@ -46,16 +46,14 @@ function Hub() {
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-maple/30 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-10 h-80 w-80 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
               <BookHeart size={14} /> Canada Life · {t({ en: "Season 1", fr: "Saison 1" })}
             </div>
             <h1 className="mt-3 text-[2.4rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              {t({ en: "Twenty letters signed “M.”", fr: "Vingt lettres signées « M. »" })} <span className="font-display font-normal italic text-gold">{t({ en: "One road across Canada.", fr: "Une route à travers le Canada." })}</span>
+              {t({ en: "Twenty letters signed “M.”", fr: "Vingt lettres signées « M. »" })} <span>{t({ en: "One road across Canada.", fr: "Une route à travers le Canada." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">
               {t({ en: "An interactive story in French. Your choices change what people remember — and every episode hides real exam tasks.", fr: "Une histoire interactive en français. Vos choix changent ce que les gens retiennent — et chaque épisode cache de vraies tâches d’examen." })}
@@ -101,7 +99,7 @@ function Hub() {
         <>
           {current && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-              <Link href={`/app/story/${current.episode.id}${q}`} className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-gradient-to-r from-maple to-maple-400 text-[17px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(200,16,46,0.9)]">
+              <Link href={`/app/story/${current.episode.id}${q}`} className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-maple text-[17px] font-semibold text-white">
                 <Play size={18} className="fill-current" />
                 {current.status === "in_progress" ? t({ en: `Continue episode ${current.episode.number}`, fr: `Reprendre l’épisode ${current.episode.number}` }) : t({ en: `Play episode ${current.episode.number}`, fr: `Jouer l’épisode ${current.episode.number}` })} · {t({ en: current.episode.title_en, fr: current.episode.title_fr })}
               </Link>
@@ -113,7 +111,6 @@ function Hub() {
               const playable = r.status === "unlocked" || r.status === "in_progress" || r.status === "completed";
               const card = (
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className={cn("group relative h-full overflow-hidden rounded-[22px] border p-5 transition", playable ? "border-navy/[0.07] bg-white hover:-translate-y-0.5 hover:border-navy/20 hover:shadow-[0_20px_40px_-30px_rgba(20,33,61,0.6)]" : "border-dashed border-navy/12 bg-white/60")}>
-                  <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-25 blur-2xl" style={{ background: `hsl(${CITY_LABEL[e.city].hue} 80% 55%)` }} aria-hidden />
                   <div className="relative flex items-start gap-4">
                     <span className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-2xl text-white", r.status === "completed" ? "bg-mint" : playable ? "bg-ink-900" : "bg-navy/15")}>{r.status === "completed" ? <Check size={24} strokeWidth={3} /> : !playable ? <Lock size={20} /> : e.number}</span>
                     <div className="min-w-0 flex-1">

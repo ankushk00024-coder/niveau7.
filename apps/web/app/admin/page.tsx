@@ -80,7 +80,7 @@ export default function AdminOverview() {
                 <div key={agent} className="grid grid-cols-[7.5rem_1fr_4rem] items-center gap-3 text-[13px] sm:grid-cols-[8.5rem_1fr_4.5rem]">
                   <span className="truncate font-mono text-navy">{agent}</span>
                   <div className="h-2.5 overflow-hidden rounded-full bg-navy/[0.05]">
-                    <div className="h-full rounded-full bg-gradient-to-r from-teal to-aqua" style={{ width: `${(v.cost / max) * 100}%` }} />
+                    <div className="h-full rounded-full bg-teal" style={{ width: `${(v.cost / max) * 100}%` }} />
                   </div>
                   <span className="text-right font-mono tabular-nums text-slate-ink">${(v.cost / 100).toFixed(2)}</span>
                 </div>

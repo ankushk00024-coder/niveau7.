@@ -102,8 +102,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
     <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
       {/* Prompt */}
       <motion.aside initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <div className="grain relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white">
-          <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-gold/25 blur-3xl" />
+        <div className="relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white">
           <div className="relative">
             <div className="flex items-center justify-between gap-3">
               <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{blueprint.name}</span>
@@ -216,7 +215,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
               onClick={submit}
               disabled={wc < MIN_TO_SUBMIT || submitting}
               title={wc < MIN_TO_SUBMIT ? t({ en: `Write at least ${MIN_TO_SUBMIT} words`, fr: `Écrivez au moins ${MIN_TO_SUBMIT} mots` }) : undefined}
-              className="group inline-flex h-12 items-center gap-2 rounded-xl bg-maple px-5 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgba(200,16,46,0.7)] transition hover:bg-maple-400 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              className="group inline-flex h-12 items-center gap-2 rounded-xl bg-maple px-5 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgba(200,16,46,0.7)] transition hover:bg-maple disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
             >
               {submitting ? <Loader2 size={17} className="animate-spin" /> : <Send size={16} className="transition-transform group-hover:translate-x-0.5" />}
               {confirmShort ? t({ en: "Submit anyway", fr: "Envoyer quand même" }) : t({ en: "Score my text", fr: "Évaluer mon texte" })}

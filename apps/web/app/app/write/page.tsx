@@ -36,15 +36,13 @@ export default function WriteHub() {
 
   return (
     <div className="space-y-8">
-      <header className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-gold/25 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 h-60 w-60 rounded-full bg-maple/30 blur-3xl" />
+      <header className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
             <PenLine size={13} className="text-gold" /> Writing feedback
           </span>
           <h1 className="mt-4 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-            {t({ en: "Write it. Get", fr: "Écrivez. Recevez" })} <span className="font-display font-normal italic text-gold">{t({ en: "clear feedback.", fr: "une correction claire." })}</span>
+            {t({ en: "Write it. Get", fr: "Écrivez. Recevez" })} <span>{t({ en: "clear feedback.", fr: "une correction claire." })}</span>
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">
             {t({
@@ -133,7 +131,7 @@ function ScoreChip({ a }: { a: Attempt }) {
   const r = a.result;
   if (!r) return <span className="grid h-11 w-14 place-items-center rounded-xl bg-light font-mono text-[12px] text-slate-ink">…</span>;
   return (
-    <span className={cn("grid h-11 w-14 shrink-0 place-items-center rounded-xl font-display text-[1.35rem] leading-none", r.overall >= 7 ? "bg-mint/15 text-emerald-700" : r.overall >= 5 ? "bg-gold/20 text-amber-700" : "bg-maple/10 text-maple")}>
+    <span className={cn("grid h-11 w-14 shrink-0 place-items-center rounded-xl font-display text-[1.35rem] leading-none", r.overall >= 7 ? "bg-mint/15 text-emerald-800" : r.overall >= 5 ? "bg-gold/20 text-amber-700" : "bg-maple/10 text-maple")}>
       {r.uncertain ? "~" : ""}
       {r.overall.toFixed(1)}
     </span>

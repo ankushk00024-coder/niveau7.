@@ -19,7 +19,6 @@ import {
   Plane,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
-import { Aurora } from "@/components/fx/Aurora";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { ChoiceCard, Chip, Field, Segmented, Stepper, Switch, inputCls } from "@/components/ui/form";
 import { DEFAULT_CRS_FORM, computeCrs, parseCrs, type CrsForm } from "@/components/strategist/CrsPanel";
@@ -252,7 +251,6 @@ export default function OnboardingPage() {
 
   return (
     <main className="min-h-dvh bg-paper" onKeyDown={onEnter}>
-      <div className="grid-lines-light pointer-events-none fixed inset-0" aria-hidden />
       {/* top bar */}
       <header className="sticky top-0 z-30 border-b border-navy/[0.05] bg-paper/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
@@ -261,7 +259,7 @@ export default function OnboardingPage() {
           <div className="flex flex-1 items-center gap-1 sm:max-w-md" aria-label={`Step ${i + 1} of ${steps.length}`} role="progressbar" aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={steps.length}>
             {steps.map((s, k) => (
               <div key={s} className="h-1.5 flex-1 overflow-hidden rounded-full bg-navy/[0.08]">
-                <motion.div className="h-full rounded-full bg-gradient-to-r from-maple to-maple-400" initial={false} animate={{ width: k < i ? "100%" : k === i ? "50%" : "0%" }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} />
+                <motion.div className="h-full rounded-full bg-maple" initial={false} animate={{ width: k < i ? "100%" : k === i ? "50%" : "0%" }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} />
               </div>
             ))}
           </div>
@@ -280,14 +278,14 @@ export default function OnboardingPage() {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           >
             {step === "welcome" && (
-              <div className="grain relative isolate -mx-1 overflow-hidden rounded-[32px] bg-ink-900 p-7 text-white sm:p-10">
-                <Aurora className="opacity-90" />
+              <div className="relative isolate -mx-1 overflow-hidden rounded-[32px] bg-ink-900 p-7 text-white sm:p-10">
+
                 <div className="relative">
                   <motion.div initial={{ scale: 0.6, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 180, damping: 14, delay: 0.1 }}>
                     <LogoMark className="h-14 w-14" />
                   </motion.div>
                   <h1 className="mt-7 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-[2.8rem]">
-                    {t({ en: "Bienvenue,", fr: "Bienvenue," })} <span className="font-display font-normal italic text-gold">{profile.display_name?.split(" ")[0]}</span>.
+                    {t({ en: "Bienvenue,", fr: "Bienvenue," })} <span>{profile.display_name?.split(" ")[0]}</span>.
                   </h1>
                   <p className="mt-4 max-w-md text-[16px] leading-relaxed text-white/70">
                     {t({ en: "A few quick questions. Then you’ll know:", fr: "Quelques questions rapides. Ensuite, vous saurez :" })}
@@ -447,7 +445,7 @@ export default function OnboardingPage() {
                 </div>
                 {d.anchor.trim() && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-5 rounded-2xl bg-navy p-5 text-white">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">{t({ en: "Your plan", fr: "Votre plan" })}</div>
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">{t({ en: "Your plan", fr: "Votre plan" })}</div>
                     <p className="mt-1.5 font-display text-[1.5rem] italic leading-snug">
                       “{t({ en: "I’ll practise", fr: "Je pratiquerai" })} {d.anchor.trim().charAt(0).toLowerCase() + d.anchor.trim().slice(1)}.”
                     </p>
@@ -555,7 +553,7 @@ export default function OnboardingPage() {
               onClick={() => (isLast ? finish() : go(1))}
               className={cn(
                 "group inline-flex h-12 items-center gap-2 rounded-xl px-6 text-[15px] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40",
-                isLast ? "bg-maple shadow-[0_12px_30px_-10px_rgba(200,16,46,0.7)] hover:bg-maple-400" : "bg-navy hover:bg-navy-700",
+                isLast ? "bg-maple shadow-[0_12px_30px_-10px_rgba(200,16,46,0.7)] hover:bg-maple" : "bg-navy hover:bg-navy-700",
               )}
             >
               {saving ? (
@@ -594,7 +592,7 @@ function RangeSlider({ value, min, max, onChange }: { value: number; min: number
   return (
     <div className="relative mt-6 h-8">
       <div className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-navy/[0.07]" />
-      <motion.div className="absolute left-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-gradient-to-r from-teal to-aqua" animate={{ width: `${p}%` }} transition={{ type: "spring", stiffness: 400, damping: 40 }} />
+      <motion.div className="absolute left-0 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-teal" animate={{ width: `${p}%` }} transition={{ type: "spring", stiffness: 400, damping: 40 }} />
       <motion.div className="pointer-events-none absolute top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-teal shadow-[0_4px_14px_rgba(20,33,61,0.35)]" animate={{ left: `${p}%` }} transition={{ type: "spring", stiffness: 400, damping: 40 }} />
       <input type="range" aria-label="Hours per week" min={min} max={max} step={1} value={value} onChange={(e) => onChange(parseInt(e.target.value))} className="absolute inset-0 h-8 w-full cursor-pointer opacity-0" />
     </div>

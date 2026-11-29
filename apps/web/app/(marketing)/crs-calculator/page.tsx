@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Check, Loader2, Mail, Sparkles } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
-import { Aurora } from "@/components/fx/Aurora";
 import { CrsPanel, DEFAULT_CRS_FORM, computeCrs, type CrsForm } from "@/components/strategist/CrsPanel";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
@@ -20,9 +19,7 @@ export default function CrsCalculatorPage() {
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
-      <section className="grain relative isolate overflow-hidden bg-ink-900 pb-40 pt-32 text-white sm:pt-40">
-        <Aurora />
-        <div className="grid-lines absolute inset-0" aria-hidden />
+      <section className="relative isolate overflow-hidden bg-ink-900 pb-40 pt-32 text-white sm:pt-40">
         <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[12.5px] text-white/80">
             <Sparkles size={14} className="text-gold" /> {t({ en: "Free · no account needed", fr: "Gratuit · sans compte" })}
@@ -34,7 +31,7 @@ export default function CrsCalculatorPage() {
             className="mt-6 text-[clamp(2.3rem,6vw,4.4rem)] font-semibold leading-[0.98] tracking-[-0.035em]"
           >
             {t({ en: "What is French worth to your", fr: "Que vaut le français pour votre" })}{" "}
-            <span className="text-gradient-maple font-display font-normal italic">{t({ en: "CRS score?", fr: "score SCG ?" })}</span>
+            <span>{t({ en: "CRS score?", fr: "score SCG ?" })}</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="mx-auto mt-5 max-w-2xl text-[17px] text-white/65">
             {t({
@@ -82,7 +79,6 @@ function LeadCapture({ form, delta, locale }: { form: CrsForm; delta: number; lo
   return (
     <div className="grid overflow-hidden rounded-[32px] bg-navy text-white lg:grid-cols-[1.1fr_1fr]">
       <div className="relative p-8 sm:p-10">
-        <div className="absolute -left-20 -top-20 h-64 w-64 rounded-full bg-maple/30 blur-3xl" />
         <div className="relative">
           <h2 className="text-[2rem] font-semibold leading-tight tracking-[-0.03em]">
             {delta > 0
@@ -116,7 +112,7 @@ function LeadCapture({ form, delta, locale }: { form: CrsForm; delta: number; lo
                 {t({ en: "Email", fr: "Courriel" })}
               </label>
               <div className="relative">
-                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+                <Mail size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/60" />
                 <input
                   id="lead-email"
                   type="email"
@@ -131,19 +127,19 @@ function LeadCapture({ form, delta, locale }: { form: CrsForm; delta: number; lo
               <label className="flex cursor-pointer items-start gap-3 text-[13px] leading-snug text-white/70">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-maple" />
                 {t({
-                  en: "Yes, email me my result and Niveau 7 updates. I can unsubscribe at any time.",
-                  fr: "Oui, envoyez-moi mon résultat et des nouvelles de Niveau 7. Je peux me désabonner en tout temps.",
+                  en: "Yes, email me my result and Parlé 7 updates. I can unsubscribe at any time.",
+                  fr: "Oui, envoyez-moi mon résultat et des nouvelles de Parlé 7. Je peux me désabonner en tout temps.",
                 })}
               </label>
               {state === "error" && <p className="text-[13px] text-maple-300">{t({ en: "That email doesn’t look right.", fr: "Cette adresse ne semble pas valide." })}</p>}
               <button
                 type="submit"
                 disabled={!consent || !email || state === "busy"}
-                className={cn("flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-maple text-[15px] font-semibold transition hover:bg-maple-400 disabled:opacity-40")}
+                className={cn("flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-maple text-[15px] font-semibold transition hover:bg-maple disabled:opacity-40")}
               >
                 {state === "busy" ? <Loader2 size={18} className="animate-spin" /> : t({ en: "Send me my plan", fr: "Envoyez-moi mon plan" })}
               </button>
-              <p className="text-[11.5px] text-white/40">{t({ en: "Stored in Canada. We never sell your data.", fr: "Hébergé au Canada. Nous ne vendons jamais vos données." })}</p>
+              <p className="text-[11.5px] text-white/60">{t({ en: "Stored in Canada. We never sell your data.", fr: "Hébergé au Canada. Nous ne vendons jamais vos données." })}</p>
             </motion.form>
           )}
         </AnimatePresence>

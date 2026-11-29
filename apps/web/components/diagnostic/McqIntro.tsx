@@ -28,15 +28,13 @@ export function DiagnosticMcqIntro({ skill }: { skill: McqSkill }) {
       <Link href="/app/diagnostic" className="mb-5 inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> Level test
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal/35 blur-3xl" />
-        <div className="absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-gold/20 blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
         <div className="relative max-w-xl">
           <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 150, damping: 13 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-white/10">
             {L ? <Headphones className="text-aqua" size={26} /> : <BookOpen className="text-gold" size={26} />}
           </motion.div>
           <h1 className="mt-6 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
-            Level test · <span className="font-display font-normal italic text-gold">{L ? t({ en: "listening", fr: "écoute" }) : t({ en: "reading", fr: "lecture" })}</span>
+            Level test · <span>{L ? t({ en: "listening", fr: "écoute" }) : t({ en: "reading", fr: "lecture" })}</span>
           </h1>
           <p className="mt-3 text-[15.5px] leading-relaxed text-white/65">
             {L

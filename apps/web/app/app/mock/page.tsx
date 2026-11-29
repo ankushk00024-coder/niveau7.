@@ -79,16 +79,14 @@ function Lobby() {
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-maple/35 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
               <Trophy size={14} /> Practice exams
             </div>
             <h1 className="mt-3 text-[2.4rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              {t({ en: "The full exam, before the exam.", fr: "L’examen complet, avant l’examen." })} <span className="font-display font-normal italic text-gold">{t({ en: `Meet ${boss.name}.`, fr: `Voici ${boss.name}.` })}</span>
+              {t({ en: "The full exam, before the exam.", fr: "L’examen complet, avant l’examen." })} <span>{t({ en: `Meet ${boss.name}.`, fr: `Voici ${boss.name}.` })}</span>
             </h1>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/65">
               {t({ en: "Timed sections back to back, no feedback until the end — then a debrief that starts with your best moment.", fr: "Des sections chronométrées enchaînées, aucune correction avant la fin — puis un bilan qui commence par votre meilleur moment." })}
@@ -157,7 +155,7 @@ function Lobby() {
         </p>
       </section>
 
-      <motion.button onClick={start} disabled={busy} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-gradient-to-r from-maple to-maple-400 text-[17px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(200,16,46,0.9)] disabled:opacity-60">
+      <motion.button onClick={start} disabled={busy} whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-maple text-[17px] font-semibold text-white disabled:opacity-60">
         {busy ? <Loader2 className="animate-spin" /> : <Swords size={19} />} {t({ en: `Face ${boss.name}`, fr: `Affronter ${boss.name}` })}
       </motion.button>
 

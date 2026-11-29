@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight, FlaskConical, Info, Scale, ShieldCheck, Target } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
-import { Aurora } from "@/components/fx/Aurora";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/goals";
@@ -27,20 +26,19 @@ export default function AccuracyPage() {
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
-      <section className="grain relative isolate overflow-hidden bg-ink-900 pb-32 pt-32 text-white sm:pt-40">
-        <Aurora />
+      <section className="relative isolate overflow-hidden bg-ink-900 pb-32 pt-32 text-white sm:pt-40">
         <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
           <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
             <Scale size={24} />
           </motion.div>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="mt-6 text-[clamp(2.2rem,6vw,4rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
-            {t({ en: "How accurate are we?", fr: "Quelle est notre précision ?" })} <span className="text-gradient-maple font-display font-normal italic">{t({ en: "Here are the numbers.", fr: "Voici les chiffres." })}</span>
+            {t({ en: "How accurate are we?", fr: "Quelle est notre précision ?" })} <span>{t({ en: "Here are the numbers.", fr: "Voici les chiffres." })}</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mx-auto mt-5 max-w-xl text-[16.5px] text-white/65">
             {t({ en: "We compare our scores with certified examiners and with learners’ real TEF/TCF results — and publish what we find, including the parts that aren’t good enough yet.", fr: "Nous comparons nos scores à ceux d’examinateurs certifiés et aux vrais résultats TEF/TCF des apprenants — et publions ce que nous trouvons, y compris ce qui n’est pas encore assez bon." })}
           </motion.p>
           {r && (
-            <p className="mt-5 text-[13px] text-white/45">
+            <p className="mt-5 text-[13px] text-white/60">
               {t({ en: "Generated", fr: "Généré le" })} {formatDate(r.generated_at, locale)} · {t({ en: "data", fr: "données" })} {r.date_from ? formatDate(r.date_from, locale, { month: "short", day: "numeric", year: "numeric" }) : "—"} → {r.date_to ? formatDate(r.date_to, locale, { month: "short", day: "numeric", year: "numeric" }) : "—"}
             </p>
           )}
@@ -89,7 +87,7 @@ export default function AccuracyPage() {
                             <span className="text-[13px] text-slate-ink">{t({ en: "within ±1 NCLC", fr: "à ±1 NCLC près" })}</span>
                           </div>
                           <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
-                            <motion.div className="h-full rounded-full bg-gradient-to-r from-teal to-mint" initial={{ width: 0 }} whileInView={{ width: pct(s.within1) }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 }} />
+                            <motion.div className="h-full rounded-full bg-teal" initial={{ width: 0 }} whileInView={{ width: pct(s.within1) }} viewport={{ once: true }} transition={{ duration: 1, delay: 0.2 }} />
                           </div>
                           <div className="mt-3 flex gap-4 text-[12.5px] text-slate-ink">
                             <span>
@@ -169,7 +167,7 @@ export default function AccuracyPage() {
               { en: "Learners who share certificates may not be typical — people who did well are more likely to share.", fr: "Les apprenants qui partagent leur attestation ne sont peut-être pas représentatifs — ceux qui ont réussi partagent plus volontiers." },
               { en: "Speaking scores are based on transcripts today; pronunciation is not yet scored acoustically.", fr: "Les scores d’oral se basent aujourd’hui sur des transcriptions ; la prononciation n’est pas encore notée acoustiquement." },
               { en: "Real exam conditions (stress, a different examiner, the day itself) add variation no model can remove.", fr: "Les vraies conditions d’examen (stress, autre examinateur, le jour même) ajoutent une variation qu’aucun modèle ne supprime." },
-              { en: "Niveau 7 is not affiliated with France Éducation international or CCI Paris Île-de-France. Our scores are practice estimates, not official results.", fr: "Niveau 7 n’est pas affilié à France Éducation international ni à la CCI Paris Île-de-France. Nos scores sont des estimations d’entraînement, pas des résultats officiels." },
+              { en: "Parlé 7 is not affiliated with France Éducation international or CCI Paris Île-de-France. Our scores are practice estimates, not official results.", fr: "Parlé 7 n’est pas affilié à France Éducation international ni à la CCI Paris Île-de-France. Nos scores sont des estimations d’entraînement, pas des résultats officiels." },
             ].map((x, i) => (
               <li key={i} className="flex gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-maple" /> {t(x)}

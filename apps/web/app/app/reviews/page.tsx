@@ -48,15 +48,13 @@ export default function ReviewsPage() {
 
   return (
     <div className="space-y-5">
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -left-16 -top-24 h-80 w-80 rounded-full bg-teal/30 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-24 right-0 h-72 w-72 rounded-full bg-maple/25 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative max-w-2xl">
-          <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-teal to-aqua">
+          <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-teal">
             <GraduationCap size={26} />
           </motion.div>
           <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
-            {t({ en: "A certified examiner,", fr: "Un examinateur certifié," })} <span className="font-display font-normal italic text-aqua">{t({ en: "beside the AI.", fr: "à côté de l’IA." })}</span>
+            {t({ en: "A certified examiner,", fr: "Un examinateur certifié," })} <span>{t({ en: "beside the AI.", fr: "à côté de l’IA." })}</span>
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Book a human review of a practice exam. A certified TEF/TCF examiner marks your writing and speaking blind — without seeing our score — and leaves comments. You see both side by side.", fr: "Réservez une correction humaine d’un examen blanc. Un examinateur TEF/TCF certifié note votre écrit et votre oral à l’aveugle — sans voir notre score — et laisse des commentaires. Vous voyez les deux côte à côte." })}</p>
           {settings && (

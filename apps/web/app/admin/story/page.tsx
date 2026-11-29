@@ -170,7 +170,7 @@ export default function StoryAdminPage() {
                   {CITY_LABEL[r.episode.city].fr} · v{r.episode.version}
                 </span>
               </span>
-              <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold", r.episode.live ? "bg-mint/20 text-emerald-700" : Object.keys(r.episode.nodes).length ? "bg-gold/25 text-[#7a5300]" : "bg-navy/10 text-slate-ink", sel === r.episode.id && "bg-white/15 text-white")}>
+              <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold", r.episode.live ? "bg-mint/20 text-emerald-800" : Object.keys(r.episode.nodes).length ? "bg-gold/25 text-[#7a5300]" : "bg-navy/10 text-slate-ink", sel === r.episode.id && "bg-white/15 text-white")}>
                 {r.episode.live ? "live" : Object.keys(r.episode.nodes).length ? "draft" : "outline"}
               </span>
             </button>
@@ -332,7 +332,7 @@ function NodeDetail({ n }: { n: StoryNode }) {
             <li key={i}>
               → {o.label_fr} <span className="text-slate-ink">→ {o.next}</span>
               {o.remember && <span className="ml-1 rounded bg-teal/15 px-1 font-mono text-[10.5px] text-teal">remember {o.remember.key}={o.remember.value}</span>}
-              {o.bond && <span className="ml-1 rounded bg-[#9b8cff]/15 px-1 font-mono text-[10.5px] text-[#6d5bd0]">bond {o.bond.who} {o.bond.delta > 0 ? "+" : ""}{o.bond.delta}</span>}
+              {o.bond && <span className="ml-1 rounded bg-teal-400/15 px-1 font-mono text-[10.5px] text-[#6d5bd0]">bond {o.bond.who} {o.bond.delta > 0 ? "+" : ""}{o.bond.delta}</span>}
             </li>
           ))}
         </ul>

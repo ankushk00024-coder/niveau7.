@@ -122,7 +122,7 @@ export function ScoreTranslator() {
                         initial={{ opacity: 0, scale: 0.6 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.6 }}
-                        className={cn("absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 font-mono text-[12px] font-semibold", r.nclc >= 7 ? "bg-mint/15 text-emerald-700" : "bg-maple/10 text-maple")}
+                        className={cn("absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1 font-mono text-[12px] font-semibold", r.nclc >= 7 ? "bg-mint/15 text-emerald-800" : "bg-maple/10 text-maple")}
                       >
                         {nclcLabel(r.nclc)}
                       </motion.span>
@@ -155,10 +155,9 @@ export function ScoreTranslator() {
       </div>
 
       <div className="space-y-4">
-        <div className="grain relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white sm:p-7">
-          <div className={cn("absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl transition-colors duration-700", !complete ? "bg-teal/30" : weakest!.nclc >= 7 ? "bg-mint/30" : "bg-maple/35")} />
+        <div className="relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white sm:p-7">
           <div className="relative">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">{t({ en: "Your NCLC levels", fr: "Vos niveaux NCLC" })}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{t({ en: "Your NCLC levels", fr: "Vos niveaux NCLC" })}</div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {SKILLS.map((s, i) => {
                 const r = results[s];
@@ -187,7 +186,7 @@ export function ScoreTranslator() {
                         })}
                 </motion.p>
               ) : (
-                <motion.p key="wait" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 text-[14px] text-white/50">
+                <motion.p key="wait" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 text-[14px] text-white/60">
                   {t({ en: "Enter all four scores to see your weakest link.", fr: "Entrez les quatre scores pour voir votre maillon faible." })}
                 </motion.p>
               )}

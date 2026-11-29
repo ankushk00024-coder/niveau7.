@@ -11,7 +11,7 @@ import type { ReadinessInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 export const BAND_COPY = {
-  ready: { en: "Ready to book", fr: "Prêt à réserver", cls: "bg-mint/20 text-emerald-300", light: "bg-mint/15 text-emerald-700", stroke: "#34d399" },
+  ready: { en: "Ready to book", fr: "Prêt à réserver", cls: "bg-mint/20 text-emerald-300", light: "bg-mint/15 text-emerald-800", stroke: "#34d399" },
   close: { en: "Close", fr: "Presque", cls: "bg-gold/20 text-gold", light: "bg-gold/20 text-[#9a6b00]", stroke: "#f6c453" },
   not_yet: { en: "Not yet", fr: "Pas encore", cls: "bg-maple/25 text-maple-300", light: "bg-maple/10 text-maple", stroke: "#ff4458" },
 } as const;
@@ -89,7 +89,7 @@ export function ReadinessCard({ dark = false, className }: { dark?: boolean; cla
             <div key={s.skill} className="flex items-center gap-2 text-[12px]">
               <span className={cn("w-[74px] shrink-0 truncate", s.skill === r.blocker ? "font-semibold" : sub)}>{t(SKILL_LABEL[s.skill])}</span>
               <span className={cn("h-1.5 flex-1 overflow-hidden rounded-full", dark ? "bg-white/10" : "bg-navy/[0.06]")}>
-                <motion.span className={cn("block h-full rounded-full", s.skill === r.blocker ? "bg-maple-400" : "bg-gradient-to-r from-teal to-aqua")} initial={{ width: 0 }} animate={{ width: `${Math.round(s.p * 100)}%` }} transition={{ delay: 0.2 + i * 0.07, duration: 0.8 }} />
+                <motion.span className={cn("block h-full rounded-full", s.skill === r.blocker ? "bg-maple" : "bg-teal")} initial={{ width: 0 }} animate={{ width: `${Math.round(s.p * 100)}%` }} transition={{ delay: 0.2 + i * 0.07, duration: 0.8 }} />
               </span>
               <span className={cn("w-9 text-right font-mono", sub)}>{Math.round(s.p * 100)}%</span>
             </div>

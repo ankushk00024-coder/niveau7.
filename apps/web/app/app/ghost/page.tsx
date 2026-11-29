@@ -67,15 +67,13 @@ export default function GhostRunPage() {
       <Link href="/app/train" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#9b8cff]/40 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-teal/25 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative max-w-2xl">
-          <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity }} className="grid h-14 w-14 place-items-center rounded-2xl bg-[#9b8cff]/25 text-[#c4b5fd]">
+          <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity }} className="grid h-14 w-14 place-items-center rounded-2xl bg-teal-400/25 text-aqua">
             <Ghost size={28} />
           </motion.div>
           <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">
-            {t({ en: "Beat your score.", fr: "Battez votre score." })} <span className="font-display font-normal italic text-[#c4b5fd]">{t({ en: "Redo it. Do better.", fr: "Refaites. Faites mieux." })}</span>
+            {t({ en: "Beat your score.", fr: "Battez votre score." })} <span>{t({ en: "Redo it. Do better.", fr: "Refaites. Faites mieux." })}</span>
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-white/65">{t({ en: "Redo a past task and compare: score, speed, mistakes.", fr: "Refaites une tâche et comparez : score, vitesse, erreurs." })}</p>
         </div>
@@ -94,7 +92,7 @@ export default function GhostRunPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           {rows.map((r, i) => (
             <motion.div key={r.key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.04 }} className="flex min-w-0 items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white p-4">
-              <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white", r.kind === "writing" ? "bg-gradient-to-br from-gold to-[#f59e0b]" : r.kind === "speaking" ? "bg-gradient-to-br from-maple to-maple-400" : "bg-gradient-to-br from-teal to-aqua")}>
+              <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white", r.kind === "writing" ? "bg-gold" : r.kind === "speaking" ? "bg-maple" : "bg-teal")}>
                 <r.icon size={19} />
               </span>
               <div className="min-w-0 flex-1">
@@ -104,7 +102,7 @@ export default function GhostRunPage() {
                 </div>
               </div>
               {r.score != null && <span className="font-display text-2xl text-navy">{r.score.toFixed(1)}</span>}
-              <button onClick={() => race(r)} disabled={!!busy} aria-label={`Race ${r.title}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#9b8cff]/15 px-3.5 text-[13px] font-semibold text-[#4c3fd1] transition hover:bg-[#9b8cff]/25 disabled:opacity-50">
+              <button onClick={() => race(r)} disabled={!!busy} aria-label={`Race ${r.title}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-teal-400/15 px-3.5 text-[13px] font-semibold text-[#4c3fd1] transition hover:bg-teal-400/25 disabled:opacity-50">
                 {busy === r.key ? <Loader2 size={14} className="animate-spin" /> : <Ghost size={14} />} {t({ en: "Race", fr: "Rejouer" })}
               </button>
             </motion.div>

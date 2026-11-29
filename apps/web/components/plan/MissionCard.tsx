@@ -25,16 +25,16 @@ export const MISSION_ICON: Record<MissionType, typeof Mic> = {
   draw_challenge: Zap,
 };
 export const MISSION_TINT: Record<MissionType, string> = {
-  examiner_session: "from-maple to-maple-400",
-  xray: "from-gold to-[#f59e0b]",
-  armour_drill: "from-mint to-teal",
-  genome_review: "from-[#9b8cff] to-[#c4b5fd]",
-  listening_set: "from-teal to-aqua",
-  reading_set: "from-navy-600 to-teal-400",
-  mock: "from-ink-800 to-navy-600",
-  shadowing: "from-maple-400 to-gold",
-  story_episode: "from-navy-600 to-maple",
-  draw_challenge: "from-gold to-maple",
+  examiner_session: "bg-maple",
+  xray: "bg-gold",
+  armour_drill: "bg-mint",
+  genome_review: "bg-teal-400",
+  listening_set: "bg-teal",
+  reading_set: "bg-navy-600",
+  mock: "bg-ink-800",
+  shadowing: "bg-maple",
+  story_episode: "bg-navy-600",
+  draw_challenge: "bg-gold",
 };
 const AVAILABLE = new Set<MissionType>(["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "draw_challenge", "shadowing", "story_episode"]);
 
@@ -46,7 +46,7 @@ export function MissionCard({ m, weakest, i = 0, compact = false }: { m: Mission
   const isWeak = !!m.target_skill && m.target_skill === weakest;
   const body = (
     <div className={cn("group relative flex items-center gap-3.5 rounded-2xl border p-3.5 transition", done ? "border-mint/30 bg-mint/[0.06]" : open ? "border-navy/[0.07] bg-white hover:border-navy/25 hover:shadow-[0_10px_30px_-20px_rgba(20,33,61,0.6)]" : "border-dashed border-navy/12 bg-white/60")}>
-      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm", done ? "from-mint to-emerald-500" : MISSION_TINT[m.type], !open && !done && "opacity-50")}>
+      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white shadow-sm", done ? "bg-mint" : MISSION_TINT[m.type], !open && !done && "opacity-50")}>
         {done ? <Check size={20} strokeWidth={3} /> : <Icon size={19} />}
       </span>
       <div className="min-w-0 flex-1">

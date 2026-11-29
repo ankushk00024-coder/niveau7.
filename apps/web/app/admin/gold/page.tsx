@@ -89,7 +89,7 @@ export default function GoldAdminPage() {
             </span>
           </div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-navy/[0.06]">
-            <motion.div className="h-full rounded-full bg-gradient-to-r from-teal to-gold" initial={{ width: 0 }} animate={{ width: `${Math.max(2, (markedTwice / GOLD_TARGET) * 100)}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
+            <motion.div className="h-full rounded-full bg-teal" initial={{ width: 0 }} animate={{ width: `${Math.max(2, (markedTwice / GOLD_TARGET) * 100)}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
           </div>
           <p className="mt-2 text-[12px] text-slate-ink">Scores stay labelled “Beta estimate” until 150 samples per skill are marked and the gates pass.</p>
         </div>
@@ -133,7 +133,7 @@ export default function GoldAdminPage() {
                     <td className="px-4 py-3 font-mono text-[12px] text-navy">{s.blueprint_id}</td>
                     <td className="px-4 py-3 font-mono uppercase text-slate-ink">{s.l1}</td>
                     <td className="px-4 py-3">
-                      <span className={cn("rounded-full px-2 py-0.5 font-mono text-[11px]", s.status === "adjudicated" ? "bg-mint/15 text-emerald-700" : s.status === "marked_twice" ? "bg-teal/10 text-teal" : s.status === "marked_once" ? "bg-gold/20 text-amber-700" : "bg-light text-slate-ink")}>{s.status}</span>
+                      <span className={cn("rounded-full px-2 py-0.5 font-mono text-[11px]", s.status === "adjudicated" ? "bg-mint/15 text-emerald-800" : s.status === "marked_twice" ? "bg-teal/10 text-teal" : s.status === "marked_once" ? "bg-gold/20 text-amber-700" : "bg-light text-slate-ink")}>{s.status}</span>
                       {flag && (
                         <div className="mt-1 flex items-center gap-1 text-[11.5px] font-medium text-amber-700">
                           <AlertTriangle size={12} /> gap &gt; 1
@@ -147,7 +147,7 @@ export default function GoldAdminPage() {
                             {m.examiner_id.replace("ex-", "")}:{m.overall_nclc}
                           </span>
                         ))}
-                        {s.adjudicated_nclc != null && <span className="rounded-md bg-mint/15 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-emerald-700">adj:{s.adjudicated_nclc}</span>}
+                        {s.adjudicated_nclc != null && <span className="rounded-md bg-mint/15 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-emerald-800">adj:{s.adjudicated_nclc}</span>}
                         {!s.marks.length && <span className="text-slate-ink/60">—</span>}
                       </div>
                       {flag && (

@@ -102,7 +102,7 @@ export const opsMock: Pick<
     } catch {}
     const enc = new TextEncoder();
     const files = [
-      { name: "README.txt", data: enc.encode("Niveau 7 — your data export.\n\ndata.json: your profile, goals, attempts, plans, results and settings.\naudio/: your speaking recordings kept on this device.\ncertificates/: certificate files you uploaded.\n\nQuestions: use “Help & feedback” in the app.\n") },
+      { name: "README.txt", data: enc.encode("Parlé 7 — your data export.\n\ndata.json: your profile, goals, attempts, plans, results and settings.\naudio/: your speaking recordings kept on this device.\ncertificates/: certificate files you uploaded.\n\nQuestions: use “Help & feedback” in the app.\n") },
       { name: "data.json", data: enc.encode(JSON.stringify({ exported_at: new Date().toISOString(), user_id: uid, data: keys }, null, 2)) },
     ];
     for (const c of await listClips()) files.push({ name: `audio/${c.key}.webm`, data: new Uint8Array(await c.blob.arrayBuffer()) });

@@ -260,7 +260,7 @@ function runMotivationNow(now = new Date()): MotivationRun {
   const arms = NUDGE_ARMS.filter((a) => (a !== "social" || mc.inSquad) && (a !== "fresh_start" || monday));
   const { arm } = choose(bandit(), mc.bucket, arms);
   const copy = renderNudge(arm as NudgeArm, mc.ctx, Math.floor(Math.random() * 3));
-  const sent = sendNotification({ kind: "nudge", arm, bucket: mc.bucket, title_en: "Niveau 7", title_fr: "Niveau 7", body_en: copy.en, body_fr: copy.fr, href: "/app" });
+  const sent = sendNotification({ kind: "nudge", arm, bucket: mc.bucket, title_en: "Parlé 7", title_fr: "Parlé 7", body_en: copy.en, body_fr: copy.fr, href: "/app" });
   return { sent, reason: null };
 }
 

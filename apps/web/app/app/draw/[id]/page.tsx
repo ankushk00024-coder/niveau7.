@@ -63,8 +63,7 @@ function Draw({ id }: { id: string }) {
       <Link href="/app" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Home", fr: "Accueil" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-gradient-to-br from-[#2a1a05] via-ink-900 to-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold/30 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-[#2a1a05] p-6 text-white sm:p-9">
         <div className="relative">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
             <Vote size={14} /> {t({ en: "Draw day", fr: "Jour de tirage" })} · {formatDate(ev.draw.draw_date, locale)}
@@ -108,13 +107,13 @@ function Draw({ id }: { id: string }) {
             {busy ? <Loader2 size={18} className="animate-spin" /> : <Play size={17} className="fill-current" />} {t({ en: "Start the challenge", fr: "Commencer le défi" })}
           </button>
         </div>
-        <div className="space-y-3 rounded-[24px] border border-aqua/30 bg-gradient-to-br from-aqua/10 to-white p-6">
+        <div className="space-y-3 rounded-[24px] border border-aqua/30 bg-aqua/10 p-6">
           <div className="flex items-center gap-2 font-semibold text-navy">
             <BedDouble size={17} className="text-teal" /> {t({ en: "Fresh-start boost", fr: "Coup de pouce" })}
           </div>
           <p className="text-[13.5px] text-slate-ink">{t({ en: "Starting the challenge adds one bonus rest day to this week — your streak gets extra room.", fr: "Commencer le défi ajoute un jour de repos bonus cette semaine — votre série a plus de marge." })}</p>
           {ev.boost_week && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-3 py-1 text-[12px] font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-3 py-1 text-[12px] font-semibold text-emerald-800">
               <Check size={13} /> {t({ en: "Bonus rest day added", fr: "Jour de repos ajouté" })}
             </span>
           )}

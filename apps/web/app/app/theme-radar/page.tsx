@@ -50,17 +50,16 @@ export default function ThemeRadarPage() {
       <Link href="/app/results" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> {t({ en: "Your results", fr: "Vos résultats" })}
       </Link>
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -left-16 -top-20 h-72 w-72 rounded-full bg-aqua/25 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <motion.div className="absolute -right-10 top-6 h-56 w-56 rounded-full border border-white/10" animate={{ rotate: 360 }} transition={{ duration: 30, repeat: Infinity, ease: "linear" }} aria-hidden>
-          <span className="absolute left-1/2 top-0 h-1/2 w-px origin-bottom bg-gradient-to-t from-aqua/70 to-transparent" />
+          <span className="absolute left-1/2 top-0 h-1/2 w-px origin-bottom bg-aqua/70" />
         </motion.div>
         <div className="relative max-w-2xl">
-          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-teal to-aqua">
+          <div className="grid h-14 w-14 place-items-center rounded-2xl bg-teal">
             <Radar size={26} />
           </div>
           <h1 className="mt-5 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
-            Exam topics. <span className="font-display font-normal italic text-aqua">{t({ en: "Help the next person prepare.", fr: "Aidez la prochaine personne à se préparer." })}</span>
+            Exam topics. <span>{t({ en: "Help the next person prepare.", fr: "Aidez la prochaine personne à se préparer." })}</span>
           </h1>
           <p className="mt-3 text-[15px] text-white/65">{t({ en: "Just took the exam? Tell us the topic area and task type — never the questions themselves. Reports shape the practice topics we write next.", fr: "Vous venez de passer l’examen ? Indiquez le domaine et le type de tâche — jamais les questions elles-mêmes. Vos réponses orientent les sujets d’entraînement." })}</p>
         </div>
@@ -165,7 +164,7 @@ export default function ThemeRadarPage() {
                   </span>
                   <span className="w-28 shrink-0 truncate text-navy">{t(THEME_NAME[w.theme])}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-light">
-                    <motion.span className="block h-full rounded-full bg-gradient-to-r from-teal to-aqua" initial={{ width: 0 }} animate={{ width: `${(w.weight / radar.weights[0].weight) * 100}%` }} transition={{ delay: i * 0.05, duration: 0.6 }} />
+                    <motion.span className="block h-full rounded-full bg-teal" initial={{ width: 0 }} animate={{ width: `${(w.weight / radar.weights[0].weight) * 100}%` }} transition={{ delay: i * 0.05, duration: 0.6 }} />
                   </span>
                   <span className="w-10 text-right font-mono text-[11.5px] text-slate-ink">{Math.round(w.weight * 100)}%</span>
                 </div>

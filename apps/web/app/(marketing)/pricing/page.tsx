@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, HeartHandshake } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
-import { Aurora } from "@/components/fx/Aurora";
 import { PLAN_FEATURES, formatPrice } from "@/components/billing/Paywall";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
@@ -31,11 +30,10 @@ export default function PricingPage() {
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
-      <section className="grain relative isolate overflow-hidden bg-ink-900 pb-40 pt-32 text-white sm:pt-40">
-        <Aurora />
+      <section className="relative isolate overflow-hidden bg-ink-900 pb-40 pt-32 text-white sm:pt-40">
         <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="text-[clamp(2.3rem,6vw,4.2rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
-            {t({ en: "Simple pricing.", fr: "Des prix simples." })} <span className="text-gradient-maple font-display font-normal italic">{t({ en: "Honest results.", fr: "Des résultats honnêtes." })}</span>
+            {t({ en: "Simple pricing.", fr: "Des prix simples." })} <span>{t({ en: "Honest results.", fr: "Des résultats honnêtes." })}</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mx-auto mt-5 max-w-xl text-[17px] text-white/65">
             {t({ en: "Start free. Upgrade when you want unlimited scored practice on your weakest skill.", fr: "Commencez gratuitement. Passez à la vitesse supérieure pour une pratique notée illimitée." })}

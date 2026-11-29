@@ -59,7 +59,7 @@ export default function LaunchPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[13.5px] font-medium text-navy">{it.label}</span>
-                    <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase", it.status === "done" ? "bg-mint/15 text-emerald-700" : it.status === "blocked" ? "bg-maple/10 text-maple" : "bg-gold/20 text-[#7a5300]")} data-testid={`status-${it.key}`}>
+                    <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase", it.status === "done" ? "bg-mint/15 text-emerald-800" : it.status === "blocked" ? "bg-maple/[0.06] text-[#b00f17]" : "bg-gold/20 text-[#7a5300]")} data-testid={`status-${it.key}`}>
                       {it.status}
                     </span>
                   </div>
@@ -86,7 +86,7 @@ export default function LaunchPage() {
             ) : (
               <ul className="space-y-2">
                 {alerts.map((a) => (
-                  <li key={a.id} className={cn("rounded-xl px-3.5 py-2.5 text-[13px]", a.severity === "critical" ? "bg-maple/10 text-maple" : "bg-gold/15 text-[#7a5300]")}>
+                  <li key={a.id} className={cn("rounded-xl px-3.5 py-2.5 text-[13px]", a.severity === "critical" ? "bg-maple/[0.06] text-[#b00f17]" : "bg-gold/15 text-[#7a5300]")}>
                     <div className="flex items-center gap-1.5 font-semibold">
                       <AlertTriangle size={14} /> {a.title}
                     </div>

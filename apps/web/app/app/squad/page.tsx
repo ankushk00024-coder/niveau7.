@@ -82,9 +82,7 @@ function Join({ s, onChange }: { s: SquadState; onChange: (s: SquadState) => voi
   const [visible, setVisible] = useState(s.visible);
   const [busy, setBusy] = useState(false);
   return (
-    <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 px-6 py-12 text-center text-white sm:px-10">
-      <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-maple/30 blur-3xl" aria-hidden />
-      <div className="absolute -bottom-24 left-10 h-72 w-72 rounded-full bg-teal/30 blur-3xl" aria-hidden />
+    <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 px-6 py-12 text-center text-white sm:px-10">
       <div className="relative">
         <Orbit />
         <h2 className="mt-8 text-[1.9rem] font-semibold leading-tight tracking-[-0.02em]">
@@ -131,8 +129,7 @@ function Join({ s, onChange }: { s: SquadState; onChange: (s: SquadState) => voi
 function Matching() {
   const { t } = useI18n();
   return (
-    <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 px-6 py-14 text-center text-white">
-      <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-aqua/25 blur-3xl" aria-hidden />
+    <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 px-6 py-14 text-center text-white">
       <div className="relative">
         <Orbit spinning />
         <h2 className="mt-8 text-2xl font-semibold">{t({ en: "Finding your squad…", fr: "Recherche de votre escouade…" })}</h2>
@@ -146,7 +143,7 @@ function SoloVariant() {
   const { t } = useI18n();
   return (
     <section className="rounded-[28px] border border-navy/[0.06] bg-white p-7 text-center">
-      <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-teal to-aqua text-white">
+      <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-teal text-white">
         <Users size={24} />
       </span>
       <h2 className="mt-4 text-xl font-semibold text-navy">{t({ en: "Your plan is solo for now", fr: "Votre plan est en solo pour l’instant" })}</h2>
@@ -207,9 +204,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
         {t({ en: "Preview: your squadmates are sample learners until live matching opens. Your own data stays yours.", fr: "Aperçu : vos coéquipiers sont des apprenants fictifs en attendant l’ouverture du jumelage réel. Vos données restent les vôtres." })}
       </div>
 
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-maple/30 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-teal/30 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative grid gap-6 lg:grid-cols-[1fr_1.15fr]">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">{t({ en: "Your squad", fr: "Votre escouade" })}</div>
@@ -241,7 +236,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
           <div className="rounded-[22px] bg-white/[0.05] p-5 ring-1 ring-white/10">
             <div className="mb-4 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
               <span>{t({ en: "Squad Level meter", fr: "Jauge de niveau de l’escouade" })}</span>
-              <span className="normal-case tracking-normal text-white/45">{t({ en: `average of ${shown.length} sharing`, fr: `moyenne de ${shown.length} partages` })}</span>
+              <span className="normal-case tracking-normal text-white/60">{t({ en: `average of ${shown.length} sharing`, fr: `moyenne de ${shown.length} partages` })}</span>
             </div>
             <div className="space-y-3.5">
               {SK.map((k, i) => {
@@ -254,7 +249,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
                     </div>
                     <div className="relative h-2.5 rounded-full bg-white/10">
                       <span className="absolute -top-[3px] -bottom-[3px] w-px bg-gold" style={{ left: pct(7) }} />
-                      <motion.div className={cn("h-full rounded-full", v >= 7 ? "bg-gradient-to-r from-teal to-mint" : "bg-gradient-to-r from-teal to-aqua")} initial={{ width: 0 }} animate={{ width: pct(v) }} transition={{ delay: 0.2 + i * 0.08, duration: 1 }} />
+                      <motion.div className={cn("h-full rounded-full", v >= 7 ? "bg-teal" : "bg-teal")} initial={{ width: 0 }} animate={{ width: pct(v) }} transition={{ delay: 0.2 + i * 0.08, duration: 1 }} />
                     </div>
                   </div>
                 );
@@ -266,9 +261,9 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.25fr]">
         <div className="space-y-5">
-          <section className="rounded-[24px] border border-gold/30 bg-gradient-to-br from-gold/12 to-white p-5">
+          <section className="rounded-[24px] border border-gold/30 bg-gold/12 p-5">
             <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-gold to-maple text-white">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gold text-white">
                 <Trophy size={20} />
               </span>
               <div className="min-w-0 flex-1">
@@ -281,7 +276,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
             </div>
             <div className="mt-4 flex gap-1.5">
               {sq.members.map((m) => (
-                <motion.span key={m.id} className={cn("h-2 flex-1 rounded-full", m.mock_this_week ? "bg-gradient-to-r from-gold to-maple-400" : "bg-navy/[0.08]")} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ transformOrigin: "left" }} />
+                <motion.span key={m.id} className={cn("h-2 flex-1 rounded-full", m.mock_this_week ? "bg-gold" : "bg-navy/[0.08]")} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ transformOrigin: "left" }} />
               ))}
             </div>
             {!me.mock_this_week && (
@@ -311,7 +306,7 @@ function Matched({ s, reload, onChange }: { s: SquadState; reload: () => Promise
                         <div className="mt-1 flex items-center gap-2 text-[11.5px] text-slate-ink">
                           <span className="w-20 truncate">{t(SKILL_LABEL[w.skill])}</span>
                           <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-navy/[0.06]">
-                            <motion.span className="block h-full rounded-full bg-maple-400" initial={{ width: 0 }} animate={{ width: pct(w.v) }} />
+                            <motion.span className="block h-full rounded-full bg-maple" initial={{ width: 0 }} animate={{ width: pct(w.v) }} />
                           </span>
                           <span className="font-mono">{w.v.toFixed(1)}</span>
                         </div>

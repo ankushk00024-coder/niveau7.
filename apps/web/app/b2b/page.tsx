@@ -88,7 +88,7 @@ export default function CohortPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="truncate font-semibold text-navy">{c.name}</span>
-                        {c.sample ? <span className="rounded bg-navy/[0.06] px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "sample", fr: "exemple" })}</span> : <span className="rounded bg-mint/15 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">{t({ en: "joined", fr: "inscrit" })}</span>}
+                        {c.sample ? <span className="rounded bg-navy/[0.06] px-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "sample", fr: "exemple" })}</span> : <span className="rounded bg-mint/15 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">{t({ en: "joined", fr: "inscrit" })}</span>}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1 text-[12px] text-slate-ink">
                         <CalendarDays size={12} /> {c.exam === "TEF_CANADA" ? "TEF" : "TCF"} · {days != null ? (days >= 0 ? t({ en: `exam in ${days} d`, fr: `examen dans ${days} j` }) : t({ en: "exam passed", fr: "examen passé" })) : t({ en: "no date", fr: "pas de date" })} · NCLC {c.target}

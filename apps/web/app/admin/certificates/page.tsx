@@ -195,7 +195,7 @@ export default function CertificatesAdminPage() {
           {settings && (
             <section className="rounded-[22px] border border-navy/[0.06] bg-white p-5" data-testid="reward-settings">
               <h3 className="mb-3 flex items-center gap-2 font-semibold text-navy">
-                <Settings2 size={16} /> Reward settings {saved && <span className="text-[12px] font-normal text-emerald-700">saved</span>}
+                <Settings2 size={16} /> Reward settings {saved && <span className="text-[12px] font-normal text-emerald-800">saved</span>}
               </h3>
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="text-[12.5px] text-slate-ink">

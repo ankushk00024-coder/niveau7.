@@ -64,16 +64,14 @@ function Listen() {
         <ArrowLeft size={15} /> {t({ en: "Practice", fr: "Pratique" })}
       </Link>
 
-      <section className="grain relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-teal/45 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-28 left-16 h-72 w-72 rounded-full bg-aqua/20 blur-3xl" aria-hidden />
+      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid gap-8 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 14 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-teal to-aqua">
+            <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 14 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-teal">
               <Headphones size={26} />
             </motion.div>
             <h1 className="mt-5 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em]">
-              Listening practice. <span className="font-display font-normal italic text-aqua">{t({ en: "Every accent you’ll meet.", fr: "Tous les accents que vous rencontrerez." })}</span>
+              Listening practice. <span>{t({ en: "Every accent you’ll meet.", fr: "Tous les accents que vous rencontrerez." })}</span>
             </h1>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">
               {t({
@@ -99,19 +97,19 @@ function Listen() {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.1 + i * 0.08 }}
                   style={{ marginLeft: `${i * 6}%` }}
-                  className={cn("group flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition", on ? "bg-white text-ink-900 ring-white" : locked ? "bg-white/[0.03] text-white/40 ring-white/10" : "bg-white/[0.07] text-white ring-white/15 hover:bg-white/[0.12]")}
+                  className={cn("group flex items-center gap-3 rounded-2xl px-4 py-3 text-left ring-1 transition", on ? "bg-white text-ink-900 ring-white" : locked ? "bg-white/[0.03] text-white/60 ring-white/10" : "bg-white/[0.07] text-white ring-white/15 hover:bg-white/[0.12]")}
                   aria-pressed={on}
                 >
                   <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono text-[11px] font-bold", on ? "bg-ink-900 text-aqua" : "bg-white/10")}>{st?.mastered ? <Check size={16} strokeWidth={3} /> : locked ? <Lock size={14} /> : r.flag}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-semibold">{t(r)}</span>
-                    <span className={cn("block text-[12px]", on ? "text-ink-900/60" : "text-white/50")}>
+                    <span className={cn("block text-[12px]", on ? "text-ink-900/60" : "text-white/60")}>
                       {locked ? t({ en: "Unlocks at 70% on the rung below", fr: "Débloqué à 70 % sur l’échelon inférieur" }) : st?.mastered ? t({ en: `Mastered · ${pct}%`, fr: `Maîtrisé · ${pct} %` }) : pct != null ? t({ en: `${pct}% over ${st!.answered} answers`, fr: `${pct} % sur ${st!.answered} réponses` }) : t({ en: "Not started", fr: "Pas commencé" })}
                     </span>
                   </span>
                   {pct != null && !locked && (
                     <span className="h-1.5 w-16 overflow-hidden rounded-full bg-current/10">
-                      <motion.span className="block h-full rounded-full bg-gradient-to-r from-teal to-mint" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9 }} />
+                      <motion.span className="block h-full rounded-full bg-teal" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.9 }} />
                     </span>
                   )}
                 </motion.button>
@@ -161,7 +159,7 @@ function Listen() {
         disabled={starting || !ladder}
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.99 }}
-        className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-ink-900 text-[17px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(42,111,151,0.9)] disabled:opacity-60"
+        className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-ink-900 text-[17px] font-semibold text-white disabled:opacity-60"
       >
         {starting ? <Loader2 className="animate-spin" /> : <Play size={18} className="fill-current" />}
         {t({ en: `Start a 10-question set · ${t(ACCENT_LABEL[accent])}`, fr: `Lancer une série de 10 questions · ${t(ACCENT_LABEL[accent])}` })}

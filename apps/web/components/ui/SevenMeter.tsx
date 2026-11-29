@@ -61,8 +61,8 @@ export function SevenMeter({
                     className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-maple-400"
                   >
                     <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inset-0 rounded-full bg-maple-400 animate-pulse-ring" />
-                      <span className="relative h-1.5 w-1.5 rounded-full bg-maple-400" />
+                      <span className="absolute inset-0 rounded-full bg-maple animate-pulse-ring" />
+                      <span className="relative h-1.5 w-1.5 rounded-full bg-maple" />
                     </span>
                     {t({ en: "weakest link", fr: "maillon faible" })}
                   </motion.div>
@@ -87,10 +87,10 @@ export function SevenMeter({
                       className={cn(
                         "absolute inset-y-0 left-0 rounded-full",
                         isWeak
-                          ? "bg-gradient-to-r from-maple to-maple-400 shadow-[0_0_24px_rgba(255,68,88,0.55)]"
+                          ? "bg-maple"
                           : lv.mean >= target
-                            ? "bg-gradient-to-r from-teal to-mint shadow-[0_0_20px_rgba(52,211,153,0.35)]"
-                            : "bg-gradient-to-r from-teal to-aqua shadow-[0_0_20px_rgba(95,212,244,0.35)]",
+                            ? "bg-teal"
+                            : "bg-teal",
                       )}
                       initial={{ width: "0%" }}
                       animate={{ width: `${pct(lv.mean)}%` }}
@@ -122,7 +122,7 @@ export function SevenMeter({
       </div>
 
       {/* scale */}
-      <div className={cn("mt-4 grid grid-cols-[minmax(0,7.5rem)_1fr_3rem] gap-3 text-[10px] sm:grid-cols-[9rem_1fr_3.25rem]", dark ? "text-white/40" : "text-slate-ink")}>
+      <div className={cn("mt-4 grid grid-cols-[minmax(0,7.5rem)_1fr_3rem] gap-3 text-[10px] sm:grid-cols-[9rem_1fr_3.25rem]", dark ? "text-white/60" : "text-slate-ink")}>
         <div />
         <div className="flex justify-between font-mono">
           {[4, 5, 6, 7, 8, 9, 10].map((n) => (

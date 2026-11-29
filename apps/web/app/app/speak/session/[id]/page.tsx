@@ -47,8 +47,7 @@ export default function SessionSummary({ params }: { params: Promise<{ id: strin
       <Link href="/app/speak" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
         <ArrowLeft size={15} /> AI examiner
       </Link>
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="grain relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
-        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-mint/30 blur-3xl" />
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
         <div className="relative">
           <motion.div initial={{ scale: 0.5, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 14 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-mint text-white">
             <HeartHandshake size={26} />

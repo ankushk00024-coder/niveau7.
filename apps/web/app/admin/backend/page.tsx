@@ -85,7 +85,7 @@ export default function BackendPage() {
     <div>
       <PageHead
         title="Backend"
-        sub="Live status of the Supabase project behind Niveau 7, plus the exact values to paste when switching on Google sign-in."
+        sub="Live status of the Supabase project behind Parlé 7, plus the exact values to paste when switching on Google sign-in."
         right={
           <button onClick={() => void load()} className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-navy ring-1 ring-navy/10 transition hover:bg-light">
             {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Refresh
@@ -121,7 +121,7 @@ export default function BackendPage() {
           <ol className="space-y-3">
             <Step n={1} title="Google Cloud Console → APIs & Services → OAuth consent screen">
               <p className="text-[13.5px] text-slate-ink">
-                Choose <b>External</b>, app name <b>Niveau 7</b>, your support email, and add <code className="font-mono">niveau7-eight.vercel.app</code> as an authorised domain. Scopes: <code className="font-mono">email</code>, <code className="font-mono">profile</code>, <code className="font-mono">openid</code>. Publish the app when you’re ready for everyone (while in “Testing”, only listed test users can sign in).
+                Choose <b>External</b>, app name <b>Parlé 7</b>, your support email, and add <code className="font-mono">niveau7-eight.vercel.app</code> as an authorised domain. Scopes: <code className="font-mono">email</code>, <code className="font-mono">profile</code>, <code className="font-mono">openid</code>. Publish the app when you’re ready for everyone (while in “Testing”, only listed test users can sign in).
               </p>
             </Step>
             <Step n={2} title="Credentials → Create credentials → OAuth client ID → Web application">
