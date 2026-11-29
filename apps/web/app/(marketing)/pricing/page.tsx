@@ -66,7 +66,7 @@ export default function PricingPage() {
             {t({ en: "Get Premium", fr: "Passer à Premium" })}
           </Link>
           <p className="mt-4 text-[14px] leading-relaxed text-white/65">
-            {t({ en: "Pay by card or Apple Pay through Stripe. Plus applicable taxes.", fr: "Paiement par carte ou Apple Pay via Stripe. Taxes applicables en sus." })}
+            {t({ en: "Pay by card, Apple Pay or Google Pay through Stripe. No tax added.", fr: "Paiement par carte, Apple Pay ou Google Pay via Stripe. Aucune taxe ajoutée." })}
           </p>
         </div>
       </section>

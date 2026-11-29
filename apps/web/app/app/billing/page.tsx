@@ -248,7 +248,7 @@ function PlanCard({
       </div>
       {!paid && (
         <p className="mt-4 text-[14px] text-white/65">
-          {t({ en: "Card or Apple Pay, through Stripe. Renews monthly, plus applicable taxes. Cancel any time.", fr: "Carte ou Apple Pay, via Stripe. Renouvelé chaque mois, taxes applicables en sus. Annulable à tout moment." })}
+          {t({ en: "Card, Apple Pay or Google Pay, through Stripe. Renews monthly. Cancel any time.", fr: "Carte, Apple Pay ou Google Pay, via Stripe. Renouvelé chaque mois. Annulable à tout moment." })}
         </p>
       )}
       {canManage && !pastDue && (

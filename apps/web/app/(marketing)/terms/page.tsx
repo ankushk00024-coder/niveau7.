@@ -20,8 +20,8 @@ const S: LegalSection[] = [
     h: { en: "Premium, renewals and refunds", fr: "Premium, renouvellements et remboursements" },
     p: [
       {
-        en: "Writing practice, listening practice and the score tools are free. Every other feature is part of Premium, which costs $29 CAD a month plus applicable taxes. You can try each Premium feature once for free.",
-        fr: "L’écrit, l’écoute et les outils de score sont gratuits. Toutes les autres fonctions font partie de Premium, à 29 $ CA par mois, taxes applicables en sus. Vous pouvez essayer chaque fonction Premium une fois gratuitement.",
+        en: "Writing practice, listening practice and the score tools are free. Every other feature is part of Premium, which costs $29 CAD a month. No sales tax is added today; if that changes, we will tell you at least 30 days before. You can try each Premium feature once for free.",
+        fr: "L’écrit, l’écoute et les outils de score sont gratuits. Toutes les autres fonctions font partie de Premium, à 29 $ CA par mois. Aucune taxe de vente n’est ajoutée aujourd’hui ; si cela change, nous vous préviendrons au moins 30 jours avant. Vous pouvez essayer chaque fonction Premium une fois gratuitement.",
       },
       {
         en: "Premium is a subscription that renews automatically each month and is charged to the card or Apple Pay you chose at checkout, until you cancel. You can cancel at any time from Plan and billing; you keep Premium until the end of the month you already paid for, and you won’t be charged again.",

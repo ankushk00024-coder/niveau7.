@@ -106,8 +106,8 @@ export function Paywall({ open, trigger, onClose }: { open: boolean; trigger: Pa
             )}
             <p className="mt-4 text-center text-[13.5px] leading-relaxed text-slate-ink">
               {t({
-                en: "Secure payment by Stripe: card or Apple Pay. Renews monthly until you cancel, plus applicable taxes. ",
-                fr: "Paiement sécurisé par Stripe : carte ou Apple Pay. Renouvelé chaque mois jusqu’à l’annulation, taxes applicables en sus. ",
+                en: "Secure payment by Stripe: card, Apple Pay or Google Pay. Renews monthly until you cancel. ",
+                fr: "Paiement sécurisé par Stripe : carte, Apple Pay ou Google Pay. Renouvelé chaque mois jusqu’à l’annulation. ",
               })}
               <Link href="/terms#s4" className="underline underline-offset-4">
                 {t({ en: "Terms", fr: "Conditions" })}

@@ -98,7 +98,7 @@ privacy URLs).
 
 ## Tax (Stripe Tax)
 
-Code is ready (`automatic_tax` on Checkout, billing address collected, tax-exclusive price, tax stored per invoice).
+**Decision (29 Nov): Parlé 7 does not collect sales tax for now; prices are final ($29). ** Code is ready (`automatic_tax` on Checkout, billing address collected, tax-exclusive price, tax stored per invoice).
 **Collection is OFF** (`STRIPE_TAX_ENABLED=false`) because no GST/HST/QST registration has been confirmed. To turn on:
 add the head-office address and each real registration in Stripe → Tax, then set `STRIPE_TAX_ENABLED=true`.
 Never enter a registration number that hasn't been issued.
