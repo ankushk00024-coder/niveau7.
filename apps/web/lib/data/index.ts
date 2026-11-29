@@ -2,6 +2,7 @@ import { mockSource } from "./mock";
 import { supabaseSource } from "./supabase";
 import { supabaseEnabled } from "@/lib/supabase/client";
 import type { DataSource } from "./source";
+import { setRemoteEntitlement } from "./mock-plan";
 
 /**
  * Single switch point. With NEXT_PUBLIC_SUPABASE_URL + a publishable key set, auth and core data
@@ -10,4 +11,6 @@ import type { DataSource } from "./source";
  */
 export const data: DataSource = supabaseEnabled && process.env.NEXT_PUBLIC_DATA_SOURCE !== "mock" ? supabaseSource : mockSource;
 export const backendMode: "supabase" | "mock" = data === mockSource ? "mock" : "supabase";
+// With a real backend, paid access comes only from the server (never from the local preview record).
+if (backendMode === "supabase") setRemoteEntitlement(null);
 export type { DataSource, Session, AgentRunFilter, BackendStatus } from "./source";

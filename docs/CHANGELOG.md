@@ -180,3 +180,14 @@
   Removed marquee, weakest-link demo, method bento, examiner showcase, principles, exams, FAQ and final CTA.
 - Removed AI-template decoration app-wide: 97 blur blobs, aurora, grain, grid lines, gradients/glows, italic accent phrases. Share card uses the brand.
 - Sign-in panel simplified (headline + red bar, no fake meter). UI/UX Pro Max + frontend-design skills committed in `.claude/skills/`.
+
+## Payments — Stripe Premium (29 Nov)
+- One plan, Premium $29 CAD/month (auto-renewing). Free forever: writing, listening, score tools; one 60-minute free try of each
+  Premium feature, then the Premium screen. Premium AI routes refuse free users server-side (402).
+- Stripe Checkout (card, Apple Pay, Link), customer portal (card, invoices, cancel at period end), invoices with hosted links,
+  Stripe Tax wired but off until registrations exist.
+- Webhook with signature check, once-only event claims, objects re-fetched from Stripe, atomic SQL provisioning, refunds,
+  disputes, failed-payment grace (7 days), reconciliation cron, notification outbox for future emails.
+- New tables: billing_customers, billing_checkout_attempts, billing_subscriptions, billing_invoices, billing_payments,
+  billing_refunds, billing_disputes, billing_entitlements, stripe_events, billing_notifications, feature_trials (all RLS).
+- Tests: 80 SQL checks, 16 concurrency checks, unit tests, 55-check sandbox end-to-end run.

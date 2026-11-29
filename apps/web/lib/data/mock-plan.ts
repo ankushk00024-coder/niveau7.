@@ -4,6 +4,8 @@
  * billing / entitlements (RevenueCat + Stripe → `entitlements`, simulated).
  * TODO(supabase): /api/v1/plan/*, /genome/*, /streak/*, /entitlements + webhooks.
  */
+import type { BillingState, TrialResult } from "@/lib/billing/types";
+import { FREE_TRY_MINUTES, isFree, type Feature } from "@/lib/billing/features";
 import type { ArmourResult, Attempt, Entitlement2, GenomeEntry, Goal, LevelEstimate, LevelPoint, Mission, MissionType, Plan, PracticeDay, Product, ProductId, Profile, Skill, SkillState, StreakInfo, WritingResult } from "@/lib/types";
 import type { DataSource, Session } from "./source";
 import { read, uuid, wait, write } from "./store";
@@ -53,7 +55,18 @@ export const PRODUCTS: Product[] = [
 export const FREE_WEEKLY_SCORED = 3;
 export const AI_BUDGET: Record<string, number> = { free: 50, sprint: 300, exam_pack: 500, pro_b2b: 500 };
 
+/**
+ * With a real backend the server's entitlement is the only truth: the Supabase data source sets it here after every
+ * `billing_me()` and the local preview record is ignored. Without a backend (local demos) the preview record is used.
+ */
+let remoteEnt: Entitlement2 | null = null;
+let remoteMode = false;
+export function setRemoteEntitlement(e: Entitlement2 | null) {
+  remoteMode = true;
+  remoteEnt = e;
+}
 export function entitlement(): Entitlement2 {
+  if (remoteMode) return remoteEnt ?? { tier: "free", source: null, expires_at: null, will_renew: false, product_id: null };
   const e = read<Entitlement2>(K.ent);
   if (!e) return { tier: "free", source: null, expires_at: null, will_renew: false, product_id: null };
   if (e.expires_at && new Date(e.expires_at).getTime() < Date.now() && e.tier !== "free") return { tier: "free", source: e.source, expires_at: e.expires_at, will_renew: false, product_id: null };
@@ -65,14 +78,44 @@ function isoWeekStartMs(d = new Date()) {
   const wd = (x.getDay() + 6) % 7;
   return x.getTime() - wd * 864e5;
 }
-/** Free tier: 3 scored attempts per ISO week (diagnostics never count). */
-export function scoringAllowance(context: string) {
+/**
+ * Scored attempts are no longer counted per week: free features (writing, listening) are unlimited, and Premium
+ * features are opened by the route gate (subscribers, or the one free try). The server still caps AI use per day.
+ */
+export function scoringAllowance(_context: string) {
   const ent = entitlement();
   const me = read<Session>(K.session);
   const since = isoWeekStartMs();
   const used = (read<Attempt[]>(K.attempts) ?? []).filter((a) => a.user_id === me?.userId && a.context !== "diagnostic" && new Date(a.created_at).getTime() >= since).length;
-  const paid = ent.tier !== "free";
-  return { allowed: paid || context === "diagnostic" || used < FREE_WEEKLY_SCORED, used, limit: paid ? null : FREE_WEEKLY_SCORED, tier: ent.tier };
+  return { allowed: true, used, limit: null, tier: ent.tier };
+}
+
+// ── preview billing (no backend, no money): same shapes as the Stripe flow ──
+const K_TRIALS = "n7.mock.trials";
+export function previewBilling(): BillingState {
+  const e = entitlement();
+  const paid = e.tier !== "free" && (!e.expires_at || new Date(e.expires_at).getTime() > Date.now());
+  return {
+    mode: "preview",
+    has_access: paid,
+    tier: paid ? "premium" : "free",
+    access_until: e.expires_at,
+    subscription: paid
+      ? { status: "active", plan_id: "premium_monthly", current_period_end: e.expires_at, cancel_at_period_end: !e.will_renew, cancel_at: null, currency: "cad", interval: "month" }
+      : null,
+    last_payment_failed: false,
+    pending_checkout: false,
+    invoices: [],
+    trials: read<Record<string, string>>(K_TRIALS) ?? {},
+  };
+}
+export function previewTry(feature: Feature): TrialResult {
+  if (isFree(feature) || previewBilling().has_access) return { allowed: true, paid: true };
+  const trials = read<Record<string, string>>(K_TRIALS) ?? {};
+  if (!trials[feature]) write(K_TRIALS, { ...trials, [feature]: new Date().toISOString() });
+  const started = (read<Record<string, string>>(K_TRIALS) ?? {})[feature]!;
+  const ends = new Date(new Date(started).getTime() + FREE_TRY_MINUTES * 60_000);
+  return { allowed: ends.getTime() > Date.now(), paid: false, started_at: started, ends_at: ends.toISOString() };
 }
 
 // ── learner model helpers ──
@@ -271,6 +314,11 @@ export const planMock: Pick<
   | "getSkillStates"
   | "getLevelHistory"
   | "submitArmour"
+  | "getBilling"
+  | "startCheckout"
+  | "openBillingPortal"
+  | "syncBilling"
+  | "tryFeature"
   | "listProducts"
   | "getEntitlement"
   | "checkout"
@@ -385,6 +433,25 @@ export const planMock: Pick<
     logEffort(skill, Math.max(1.5, durationMs / 60000), missionId);
     write(K.armour, [{ drill_id: drillId, nclc: r.nclc, at: new Date().toISOString() }, ...(read<unknown[]>(K.armour) ?? [])].slice(0, 100));
     return r;
+  },
+  async getBilling() {
+    return previewBilling();
+  },
+  async startCheckout(planId) {
+    // PREVIEW (no backend): no payment is taken; a real deployment goes through Stripe Checkout.
+    if (planId !== "premium_monthly") throw new Error("unknown_plan");
+    if (previewBilling().has_access) return { already_active: true as const };
+    await wait(900);
+    const e: Entitlement2 = { tier: "premium", source: "stripe", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), will_renew: true, product_id: "sprint_monthly" };
+    write(K.ent, e);
+    return { url: "/app/billing?checkout=success" };
+  },
+  async openBillingPortal() {
+    return { no_customer: true as const };
+  },
+  async syncBilling() {},
+  async tryFeature(feature) {
+    return previewTry(feature);
   },
   async listProducts() {
     return PRODUCTS;

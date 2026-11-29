@@ -17,10 +17,28 @@ const S: LegalSection[] = [
     p: [{ en: "You must be 18 or over. Keep your sign-in secure. One account per person; consultant seats are personal and can’t be shared.", fr: "Vous devez avoir 18 ans ou plus. Protégez votre connexion. Un compte par personne ; les places consultant sont personnelles." }],
   },
   {
-    h: { en: "Plans, renewals and refunds", fr: "Forfaits, renouvellements et remboursements" },
+    h: { en: "Premium, renewals and refunds", fr: "Premium, renouvellements et remboursements" },
     p: [
-      { en: "Sprint renews monthly until you cancel; the Exam Pack is a single payment for 12 weeks. Cancelling keeps access until the end of the paid period. Purchases in the App Store or Google Play follow their refund rules.", fr: "Sprint se renouvelle chaque mois jusqu’à l’annulation ; le Forfait Examen est un paiement unique de 12 semaines. Annuler conserve l’accès jusqu’à la fin de la période payée. Les achats App Store ou Google Play suivent leurs règles de remboursement." },
-      { en: "Pass guarantee (Exam Pack): if you complete at least 80% of your plan’s missions, finish at least two Practice exams, and then upload a verified official result below your target, we add 12 free weeks. One claim per Exam Pack.", fr: "Garantie de réussite (Forfait Examen) : si vous terminez au moins 80 % des missions, au moins deux examens blancs, puis téléversez un résultat officiel vérifié sous votre cible, nous ajoutons 12 semaines gratuites. Une demande par Forfait Examen." },
+      {
+        en: "Writing practice, listening practice and the score tools are free. Every other feature is part of Premium, which costs $29 CAD a month plus applicable taxes. You can try each Premium feature once for free.",
+        fr: "L’écrit, l’écoute et les outils de score sont gratuits. Toutes les autres fonctions font partie de Premium, à 29 $ CA par mois, taxes applicables en sus. Vous pouvez essayer chaque fonction Premium une fois gratuitement.",
+      },
+      {
+        en: "Premium is a subscription that renews automatically each month and is charged to the card or Apple Pay you chose at checkout, until you cancel. You can cancel at any time from Plan and billing; you keep Premium until the end of the month you already paid for, and you won’t be charged again.",
+        fr: "Premium est un abonnement renouvelé automatiquement chaque mois et prélevé sur la carte ou Apple Pay choisi au paiement, jusqu’à l’annulation. Vous pouvez annuler à tout moment depuis Forfait et facturation ; vous gardez Premium jusqu’à la fin du mois déjà payé, sans nouveau prélèvement.",
+      },
+      {
+        en: "If a renewal payment fails, our payment processor retries it automatically for up to about two weeks and you keep access for 7 days while you update your card. After that, Premium pauses until a payment succeeds.",
+        fr: "Si un paiement de renouvellement échoue, notre processeur de paiement le retente automatiquement pendant environ deux semaines et vous gardez l’accès 7 jours, le temps de mettre votre carte à jour. Ensuite, Premium est suspendu jusqu’à ce qu’un paiement réussisse.",
+      },
+      {
+        en: "If you were charged by mistake, contact us and we will refund you. A full refund ends the Premium period it paid for; a partial refund does not. Nothing here limits refund rights you have under Quebec or Canadian consumer law.",
+        fr: "Si vous avez été débité par erreur, contactez-nous et nous vous rembourserons. Un remboursement complet met fin à la période Premium payée ; un remboursement partiel non. Rien ici ne limite vos droits au remboursement en vertu des lois québécoises ou canadiennes sur la consommation.",
+      },
+      {
+        en: "Payments are processed by Stripe. We never see or store your full card number. Prices may change; we will tell you at least 30 days before a change applies to your subscription.",
+        fr: "Les paiements sont traités par Stripe. Nous ne voyons ni ne conservons jamais votre numéro de carte complet. Les prix peuvent changer ; nous vous préviendrons au moins 30 jours avant qu’un changement s’applique à votre abonnement.",
+      },
     ],
   },
   {
@@ -38,5 +56,5 @@ const S: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage icon={<ScrollText size={24} />} kicker={{ en: "Terms of use", fr: "Conditions d’utilisation" }} title={{ en: "Plain-language terms.", fr: "Des conditions en langage clair." }} updated="2026-11-25" sections={S} />;
+  return <LegalPage icon={<ScrollText size={24} />} kicker={{ en: "Terms of use", fr: "Conditions d’utilisation" }} title={{ en: "Plain-language terms.", fr: "Des conditions en langage clair." }} updated="2026-11-29" sections={S} />;
 }

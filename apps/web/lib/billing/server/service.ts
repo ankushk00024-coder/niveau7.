@@ -1,0 +1,407 @@
+/**
+ * The payment service (server only). Every Stripe call and every billing write in the app goes through here.
+ *
+ *   checkout  → createCheckout()  (auth'd learner, trusted plan, one live attempt per learner, idempotent Stripe calls)
+ *   webhook   → processEvent()    (claim once → re-read the object from Stripe → apply atomically → mark processed)
+ *   portal    → createPortal()
+ *   recovery  → reconcile()       (retries failed events, re-syncs live subscriptions, replays missed events)
+ *
+ * Access is granted only by the database functions, from Stripe's own state — never from a browser redirect.
+ */
+import type Stripe from "stripe";
+import { PLANS, type PlanId } from "../catalog";
+import {
+  checkoutSnapshot,
+  disputeSnapshot,
+  HANDLED_EVENTS,
+  invoicePaymentRefs,
+  invoicePaymentStatus,
+  invoiceSnapshot,
+  invoiceSubscriptionId,
+  isHandled,
+  refundSnapshot,
+  subscriptionSnapshot,
+} from "../normalize";
+import { billingRpc } from "./db";
+import { blog, errText } from "./log";
+import { livemode, stripe } from "./stripe";
+
+if (typeof window !== "undefined") throw new Error("server-only");
+
+// ── catalogue ───────────────────────────────────────────────────────────────────────────────────
+
+const priceCache = new Map<PlanId, { id: string; at: number }>();
+
+/** The Stripe Price for a plan, verified against the catalogue (amount, currency, interval, active). */
+export async function priceFor(planId: PlanId): Promise<string> {
+  const hit = priceCache.get(planId);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.id;
+  const plan = PLANS[planId];
+  const s = stripe();
+  const envId = process.env[plan.priceEnv];
+  const price = envId ? await s.prices.retrieve(envId) : (await s.prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 })).data[0];
+  if (!price) throw new Error(`price_missing:${planId}`);
+  if (!price.active || price.unit_amount !== plan.amount || price.currency !== plan.currency || price.recurring?.interval !== plan.interval) {
+    blog("error", "price_mismatch", { plan: planId, price: price.id, amount: price.unit_amount ?? -1, currency: price.currency });
+    throw new Error("price_mismatch");
+  }
+  priceCache.set(planId, { id: price.id, at: Date.now() });
+  return price.id;
+}
+
+// ── customers ───────────────────────────────────────────────────────────────────────────────────
+
+async function customerFor(userId: string, email: string | null): Promise<string> {
+  const live = livemode();
+  const existing = await billingRpc<string | null>("billing_customer_get", { p_user: userId, p_livemode: live });
+  if (existing) return existing;
+  // idempotency key per user: concurrent first purchases create one Stripe customer, not two
+  const c = await stripe().customers.create(
+    { email: email ?? undefined, metadata: { user_id: userId } },
+    { idempotencyKey: `parle7:customer:${userId}:${live ? "live" : "test"}` },
+  );
+  const stored = await billingRpc<string>("billing_customer_put", { p_user: userId, p_customer: c.id, p_livemode: live });
+  if (stored !== c.id) blog("warn", "customer_race_kept_existing", { user: userId, kept: stored, created: c.id });
+  blog("info", "customer_created", { user: userId, customer: stored });
+  return stored;
+}
+
+// ── checkout ────────────────────────────────────────────────────────────────────────────────────
+
+export type CheckoutResult = { url: string } | { already_active: true };
+
+type Begin = {
+  already_active: boolean;
+  attempt_id?: string;
+  status?: "creating" | "open";
+  url?: string | null;
+  session_id?: string | null;
+  claimed?: boolean;
+  claim_no?: number;
+  claimed_at?: number;
+};
+
+export class CheckoutBusyError extends Error {
+  constructor() {
+    super("checkout_busy");
+  }
+}
+
+/**
+ * One live checkout per learner. The request that claims the attempt creates the Stripe session (idempotency key and
+ * every parameter fixed by the claim, so network retries can't diverge); concurrent clicks wait and reuse its URL.
+ */
+export async function createCheckout(opts: { userId: string; email: string | null; planId: PlanId; origin: string; locale: "en" | "fr" }): Promise<CheckoutResult> {
+  const { userId, planId } = opts;
+  const live = livemode();
+  const begin = () => billingRpc<Begin>("billing_checkout_begin", { p_user: userId, p_plan: planId, p_livemode: live });
+  let b = await begin();
+  for (let i = 0; !b.already_active && !b.claimed && b.status === "creating" && i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 400)); // another request of this learner is creating the session
+    b = await begin();
+  }
+  if (b.already_active) {
+    blog("info", "checkout_skipped_already_active", { user: userId });
+    return { already_active: true };
+  }
+  const attemptId = b.attempt_id!;
+  if (b.status === "open" && b.session_id) {
+    const s = await stripe().checkout.sessions.retrieve(b.session_id).catch(() => null);
+    if (s?.status === "open" && s.url) {
+      blog("info", "checkout_reused", { user: userId, attempt: attemptId, session: s.id });
+      return { url: s.url };
+    }
+    if (s?.status === "complete") return { url: `${opts.origin}/app/billing?checkout=success` }; // paid; webhook on its way
+    await billingRpc("billing_checkout_failed", { p_attempt: attemptId }); // expired at Stripe: start a fresh attempt
+    return createCheckout(opts);
+  }
+  if (!b.claimed) throw new CheckoutBusyError();
+  try {
+    const price = await priceFor(planId);
+    const customer = await customerFor(userId, opts.email);
+    const taxOn = process.env.STRIPE_TAX_ENABLED === "true";
+    const fr = opts.locale === "fr";
+    const session = await stripe().checkout.sessions.create(
+      {
+        mode: "subscription",
+        customer,
+        client_reference_id: userId,
+        line_items: [{ price, quantity: 1 }],
+        metadata: { user_id: userId, plan_id: planId, attempt_id: attemptId },
+        subscription_data: { metadata: { user_id: userId, plan_id: planId } },
+        success_url: `${opts.origin}/app/billing?checkout=success`,
+        cancel_url: `${opts.origin}/app/billing?checkout=cancel`,
+        billing_address_collection: "required",
+        customer_update: { address: "auto", name: "auto" },
+        automatic_tax: { enabled: taxOn },
+        payment_method_collection: "always",
+        allow_promotion_codes: false,
+        locale: fr ? "fr-CA" : "en",
+        // fixed by the claim (not by this request's clock), so a retried call sends identical parameters
+        expires_at: (b.claimed_at ?? Math.floor(Date.now() / 1000)) + 31 * 60,
+        custom_text: {
+          submit: {
+            message: fr
+              ? "Abonnement mensuel renouvelé automatiquement. Annulable à tout moment depuis votre compte ; l’accès reste ouvert jusqu’à la fin de la période payée."
+              : "Monthly subscription that renews automatically. Cancel any time from your account; access stays open until the end of the paid period.",
+          },
+        },
+      },
+      { idempotencyKey: `parle7:checkout:${attemptId}:${b.claim_no ?? 1}` },
+    );
+    await billingRpc("billing_checkout_opened", {
+      p_attempt: attemptId,
+      p_session: session.id,
+      p_url: session.url,
+      p_expires_at: new Date(session.expires_at * 1000).toISOString(),
+    });
+    blog("info", "checkout_created", { user: userId, attempt: attemptId, session: session.id, customer });
+    return { url: session.url! };
+  } catch (e) {
+    blog("error", "checkout_failed", { user: userId, attempt: attemptId, error: errText(e) });
+    await billingRpc("billing_checkout_failed", { p_attempt: attemptId }).catch(() => {});
+    throw e;
+  }
+}
+
+// ── portal ──────────────────────────────────────────────────────────────────────────────────────
+
+export async function createPortal(opts: { userId: string; origin: string; locale: "en" | "fr" }): Promise<{ url: string } | { no_customer: true }> {
+  const customer = await billingRpc<string | null>("billing_customer_get", { p_user: opts.userId, p_livemode: livemode() });
+  if (!customer) return { no_customer: true };
+  const s = await stripe().billingPortal.sessions.create({
+    customer,
+    return_url: `${opts.origin}/app/billing`,
+    locale: opts.locale === "fr" ? "fr-CA" : "en",
+    ...(process.env.STRIPE_PORTAL_CONFIGURATION ? { configuration: process.env.STRIPE_PORTAL_CONFIGURATION } : {}),
+  });
+  blog("info", "portal_created", { user: opts.userId, customer });
+  return { url: s.url };
+}
+
+// ── webhook events ──────────────────────────────────────────────────────────────────────────────
+
+export type ProcessOutcome = "processed" | "duplicate" | "busy" | "ignored" | "failed";
+
+const objectId = (e: Stripe.Event) => (e.data.object as { id?: string }).id ?? null;
+
+/**
+ * Process one verified event exactly once. Effects are computed from objects re-fetched from Stripe (not the event
+ * body), so retries, duplicates and out-of-order deliveries all converge on Stripe's current truth.
+ */
+export async function processEvent(event: Stripe.Event): Promise<ProcessOutcome> {
+  const ids = { event: event.id, type: event.type, object: objectId(event) };
+  if (event.livemode !== livemode()) {
+    blog("warn", "event_wrong_mode", ids);
+    return "ignored";
+  }
+  const claim = await billingRpc<string>("billing_event_claim", {
+    p_event_id: event.id,
+    p_type: event.type,
+    p_object: objectId(event),
+    p_livemode: event.livemode,
+    p_api_version: event.api_version ?? null,
+    p_created: event.created,
+  });
+  if (claim === "duplicate") {
+    blog("info", "event_duplicate", ids);
+    return "duplicate";
+  }
+  if (claim === "busy") {
+    blog("info", "event_busy", ids);
+    return "busy";
+  }
+  try {
+    const handled = await apply(event);
+    await billingRpc("billing_event_finish", { p_event_id: event.id, p_status: handled ? "processed" : "ignored", p_error: null });
+    blog("info", handled ? "event_processed" : "event_ignored", ids);
+    return handled ? "processed" : "ignored";
+  } catch (e) {
+    const msg = errText(e);
+    if (msg.includes("billing_unknown_customer")) {
+      // a Stripe object that belongs to no Parlé 7 learner (created by hand in the Dashboard, or a deleted account):
+      // keep the event with its reason for review, but don't make Stripe retry it forever
+      await billingRpc("billing_event_finish", { p_event_id: event.id, p_status: "ignored", p_error: msg }).catch(() => {});
+      blog("warn", "event_not_ours", { ...ids, error: msg });
+      return "ignored";
+    }
+    await billingRpc("billing_event_finish", { p_event_id: event.id, p_status: "failed", p_error: msg }).catch(() => {});
+    blog("error", "event_failed", { ...ids, error: msg });
+    return "failed";
+  }
+}
+
+/**
+ * Refunds and disputes point at a payment. Stripe can send them in the same second as the invoice that recorded that
+ * payment, so if we don't know the payment yet, record its invoice first (from Stripe) and try once more.
+ */
+async function withPayment<T>(paymentIntent: string | null, apply: () => Promise<T>): Promise<T> {
+  try {
+    return await apply();
+  } catch (e) {
+    if (!paymentIntent || !errText(e).includes("billing_payment_not_found")) throw e;
+    const ip = await stripe().invoicePayments.list({ payment: { type: "payment_intent", payment_intent: paymentIntent }, limit: 1 });
+    const inv = ip.data[0]?.invoice;
+    const invId = typeof inv === "string" ? inv : inv?.id;
+    if (!invId) throw e;
+    await syncInvoice(invId, "invoice.paid");
+    return apply();
+  }
+}
+
+async function apply(event: Stripe.Event): Promise<boolean> {
+  if (!isHandled(event.type)) return false;
+  const s = stripe();
+  const obj = event.data.object as { id: string };
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded":
+    case "checkout.session.async_payment_failed":
+    case "checkout.session.expired": {
+      const session = await s.checkout.sessions.retrieve(obj.id);
+      const r = await billingRpc<{ user_id?: string }>("billing_apply_checkout", { p: checkoutSnapshot(session) });
+      if (session.mode === "subscription" && session.subscription) await syncSubscription(session.subscription as string);
+      if (session.invoice) await syncInvoice(session.invoice as string, "invoice.paid");
+      blog("info", "checkout_applied", { session: session.id, status: session.status ?? "", payment: session.payment_status, user: r?.user_id ?? null });
+      return true;
+    }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+    case "customer.subscription.paused":
+    case "customer.subscription.resumed":
+      await syncSubscription(obj.id);
+      return true;
+    case "invoice.paid":
+    case "invoice.payment_failed":
+    case "invoice.payment_action_required":
+    case "invoice.finalization_failed":
+    case "invoice.voided":
+    case "invoice.marked_uncollectible":
+      await syncInvoice(obj.id, event.type);
+      return true;
+    case "charge.refunded": {
+      const charge = await s.charges.retrieve(obj.id, { expand: ["refunds"] });
+      const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : (charge.payment_intent?.id ?? null);
+      for (const r of charge.refunds?.data ?? []) await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge.amount_refunded) }));
+      return true;
+    }
+    case "refund.updated": {
+      const r = await s.refunds.retrieve(obj.id);
+      const chargeId = typeof r.charge === "string" ? r.charge : r.charge?.id;
+      const charge = chargeId ? await s.charges.retrieve(chargeId) : null;
+      const pi = typeof r.payment_intent === "string" ? r.payment_intent : (r.payment_intent?.id ?? null);
+      await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge?.amount_refunded ?? 0) }));
+      return true;
+    }
+    case "charge.dispute.created":
+    case "charge.dispute.updated":
+    case "charge.dispute.closed": {
+      const d = await s.disputes.retrieve(obj.id);
+      const pi = typeof d.payment_intent === "string" ? d.payment_intent : (d.payment_intent?.id ?? null);
+      await withPayment(pi, () => billingRpc("billing_apply_dispute", { p: disputeSnapshot(d) }));
+      return true;
+    }
+  }
+  return false;
+}
+
+export async function syncSubscription(id: string) {
+  const sub = await stripe().subscriptions.retrieve(id);
+  const r = await billingRpc<{ user_id: string; status: string; previous?: string | null; has_access?: boolean; stale?: boolean }>("billing_apply_subscription", {
+    p: subscriptionSnapshot(sub, Date.now()),
+  });
+  blog("info", "subscription_synced", { subscription: id, customer: String(sub.customer), user: r.user_id, status: r.status, previous: r.previous ?? null, access: r.has_access ?? null, stale: r.stale ?? false });
+  return r;
+}
+
+export async function syncInvoice(id: string, eventType: string) {
+  const s = stripe();
+  const inv = await s.invoices.retrieve(id, { expand: ["payments"] });
+  const refs = invoicePaymentRefs(inv);
+  let failure: { code?: string | null; message?: string | null } | null = null;
+  if ((eventType === "invoice.payment_failed" || eventType === "invoice.payment_action_required") && refs.payment_intent) {
+    const pi = await s.paymentIntents.retrieve(refs.payment_intent).catch(() => null);
+    const err = pi?.last_payment_error;
+    if (err) failure = { code: err.decline_code ?? err.code ?? null, message: err.message ?? null };
+  }
+  const status = invoicePaymentStatus(eventType, inv);
+  const r = await billingRpc<{ user_id: string; status: string; payment_status: string | null }>("billing_apply_invoice", { p: invoiceSnapshot(inv, status, refs, failure) });
+  blog("info", "invoice_synced", { invoice: id, user: r.user_id, status: r.status, payment: r.payment_status ?? null, failure: failure?.code ?? null });
+  const subId = invoiceSubscriptionId(inv);
+  if (subId) await syncSubscription(subId); // keep the period dates in step with the invoice
+  return r;
+}
+
+/**
+ * Re-read one learner's subscriptions from Stripe and apply them (used when they come back from Checkout, so access
+ * shows up even if a webhook is late). Reads Stripe only — the browser's word is never taken for a payment.
+ */
+export async function syncCustomer(userId: string): Promise<{ synced: number }> {
+  const customer = await billingRpc<string | null>("billing_customer_get", { p_user: userId, p_livemode: livemode() });
+  if (!customer) return { synced: 0 };
+  const subs = await stripe().subscriptions.list({ customer, status: "all", limit: 5 });
+  let n = 0;
+  for (const sub of subs.data) {
+    const latest = typeof sub.latest_invoice === "string" ? sub.latest_invoice : sub.latest_invoice?.id;
+    if (latest) await syncInvoice(latest, "invoice.updated");
+    else await syncSubscription(sub.id);
+    n++;
+  }
+  blog("info", "customer_synced", { user: userId, customer, subscriptions: n });
+  return { synced: n };
+}
+
+// ── reconciliation ──────────────────────────────────────────────────────────────────────────────
+
+export interface ReconcileReport {
+  retried: number;
+  retried_ok: number;
+  replayed: number;
+  subscriptions: number;
+  errors: number;
+}
+
+/**
+ * Repairs local state from Stripe. Safe to run any number of times: it only reads Stripe and re-applies snapshots
+ * through the same idempotent functions. It never creates a charge.
+ */
+export async function reconcile(opts: { lookbackHours?: number } = {}): Promise<ReconcileReport> {
+  const s = stripe();
+  const rep: ReconcileReport = { retried: 0, retried_ok: 0, replayed: 0, subscriptions: 0, errors: 0 };
+  const targets = await billingRpc<{ events: string[]; subscriptions: string[] }>("billing_reconcile_targets", {});
+
+  for (const id of targets.events) {
+    rep.retried++;
+    try {
+      const ev = await s.events.retrieve(id);
+      if ((await processEvent(ev)) === "processed") rep.retried_ok++;
+    } catch (e) {
+      rep.errors++;
+      blog("error", "reconcile_event_error", { event: id, error: errText(e) });
+    }
+  }
+
+  // events Stripe sent while we were down (or that never reached us): Stripe keeps 30 days
+  const since = Math.floor(Date.now() / 1000) - (opts.lookbackHours ?? 72) * 3600;
+  for await (const ev of s.events.list({ created: { gte: since }, types: [...HANDLED_EVENTS], limit: 100 })) {
+    const r = await processEvent(ev).catch((e) => {
+      blog("error", "reconcile_replay_error", { event: ev.id, error: errText(e) });
+      return "failed" as const;
+    });
+    if (r === "processed") rep.replayed++;
+    if (r === "failed") rep.errors++;
+  }
+
+  for (const id of targets.subscriptions) {
+    try {
+      await syncSubscription(id);
+      rep.subscriptions++;
+    } catch (e) {
+      rep.errors++;
+      blog("error", "reconcile_subscription_error", { subscription: id, error: errText(e) });
+    }
+  }
+  blog(rep.errors ? "warn" : "info", "reconcile_done", { ...rep });
+  return rep;
+}

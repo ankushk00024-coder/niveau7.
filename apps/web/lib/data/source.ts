@@ -9,6 +9,8 @@ import type { Currency, guaranteeStatus } from "@/lib/billing/guarantee";
 import type { EpisodeProgress, EpisodeStatus, FeatureFlag, GlossaryReview, ShadowResult, ShadowSentence, StoryCharacter, StoryEpisode, StoryMemory } from "@/lib/types";
 import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, NotificationPrefs, SquadState, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
+import type { BillingState, CheckoutStart, PortalStart, TrialResult } from "@/lib/billing/types";
+import type { Feature } from "@/lib/billing/features";
 import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
 
 /**
@@ -141,7 +143,19 @@ export interface DataSource {
   getLevelHistory(): Promise<LevelPoint[]>;
   submitArmour(drillId: string, input: { text: string; input: "voice" | "typed"; durationMs: number; missionId: string | null }): Promise<ArmourResult>;
 
-  // Billing (RevenueCat + Stripe → entitlements)
+  // Billing — Stripe Checkout / Billing / customer portal. Access is granted only by the server from Stripe's state.
+  /** Signed-in learner's plan, subscription, invoices and free tries. */
+  getBilling(): Promise<BillingState>;
+  /** Server creates (or reuses) a Stripe Checkout session for a plan id from the trusted catalogue. */
+  startCheckout(planId: string): Promise<CheckoutStart>;
+  /** Stripe customer portal (cards, invoices, cancel). */
+  openBillingPortal(): Promise<PortalStart>;
+  /** Ask the server to re-read this learner's subscription from Stripe (after returning from Checkout). */
+  syncBilling(): Promise<void>;
+  /** Start / check the one free try of a Premium feature. */
+  tryFeature(feature: Feature): Promise<TrialResult>;
+
+  // Legacy billing (preview products; kept for the mock data source)
   listProducts(): Promise<Product[]>;
   getEntitlement(): Promise<Entitlement2>;
   checkout(productId: ProductId, platform: "web" | "ios" | "android"): Promise<Entitlement2>;

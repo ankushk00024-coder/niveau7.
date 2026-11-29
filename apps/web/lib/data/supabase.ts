@@ -8,7 +8,8 @@ import { supabase, projectRef, supabaseEnabled } from "@/lib/supabase/client";
 import type { BackendStatus, DataSource, Session } from "./source";
 import { mockSource } from "./mock";
 import { onDrawCreated } from "./mock-social";
-import { entitlement as previewEntitlement } from "./mock-plan";
+import { setRemoteEntitlement } from "./mock-plan";
+import { EMPTY_BILLING, type BillingState, type CheckoutStart, type PortalStart, type TrialResult } from "@/lib/billing/types";
 import { read, write } from "./store";
 import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
 import { mergeAiSpeaking, type AiSpeaking } from "@/lib/ai/speaking";
@@ -125,6 +126,15 @@ async function scorePronunciation(audio: Blob, sentence: string): Promise<Acoust
     clearTimeout(timer);
   }
 }
+/** POST to a billing route as the signed-in learner. Errors carry the server's error code (e.g. "billing_not_configured"). */
+async function billingCall<T>(path: string, body: unknown): Promise<T> {
+  const token = await accessToken();
+  if (!token) throw new Error("UNAUTHENTICATED");
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error(j.error || `http_${r.status}`);
+  return j;
+}
 async function accessToken() {
   const { data } = await supabase().auth.getSession();
   return data.session?.access_token ?? null;
@@ -240,16 +250,17 @@ export const supabaseSource: DataSource = {
     if (!s) throw new Error("UNAUTHENTICATED");
     const [p, e] = await Promise.all([
       supabase().from("profiles").select(PROFILE_COLS).eq("id", s.userId).maybeSingle(),
-      supabase().from("entitlements").select("tier, expires_at").eq("user_id", s.userId).maybeSingle(),
+      supabase().from("entitlements").select("tier, expires_at, source, will_renew, product_id").eq("user_id", s.userId).maybeSingle(),
     ]);
     if (p.error) fail(p.error);
     if (!p.data) throw new Error("UNAUTHENTICATED"); // account deleted or profile not created yet
     const profile = { ...(p.data as unknown as Omit<Profile, "email">), email: s.email } as Profile;
     write(KEY_PROFILE, profile);
-    // paid tiers come from Stripe/RevenueCat webhooks; until then the PREVIEW checkout entitlement applies
-    const db = (e.data as Entitlement | null) ?? { tier: "free", expires_at: null };
-    const local = previewEntitlement();
-    const ent: Entitlement = db.tier !== "free" ? db : { tier: local.tier, expires_at: local.expires_at };
+    // Paid access comes only from the server (Stripe webhooks → billing_entitlements → this summary row).
+    const db = e.data as (Entitlement & { source?: string | null; will_renew?: boolean; product_id?: string | null }) | null;
+    const live = !!db && db.tier !== "free" && (!db.expires_at || new Date(db.expires_at).getTime() > Date.now());
+    const ent: Entitlement = live ? { tier: db!.tier, expires_at: db!.expires_at } : { tier: "free", expires_at: db?.expires_at ?? null };
+    setRemoteEntitlement(live ? { tier: db!.tier, source: "stripe", expires_at: db!.expires_at, will_renew: !!db!.will_renew, product_id: null } : null);
     return { profile, entitlement: ent };
   },
   async updateMe(patch) {
@@ -350,6 +361,35 @@ export const supabaseSource: DataSource = {
   },
 
   // ── Backend portal ──────────────────────────────────────────────────────
+  // ── Billing (Stripe) ────────────────────────────────────────────────────
+  async getBilling(): Promise<BillingState> {
+    const { data, error } = await supabase().rpc("billing_me");
+    if (error) fail(error);
+    const b = { ...EMPTY_BILLING, ...(data as Partial<BillingState>), mode: "stripe" as const };
+    setRemoteEntitlement(
+      b.has_access ? { tier: "premium", source: "stripe", expires_at: b.access_until, will_renew: !!b.subscription && !b.subscription.cancel_at_period_end, product_id: null } : null,
+    );
+    return b;
+  },
+  async startCheckout(planId) {
+    return billingCall<CheckoutStart>("/api/billing/checkout", { plan: planId, locale: read<Profile>(KEY_PROFILE)?.ui_locale === "fr" ? "fr" : "en" });
+  },
+  async openBillingPortal() {
+    return billingCall<PortalStart>("/api/billing/portal", { locale: read<Profile>(KEY_PROFILE)?.ui_locale === "fr" ? "fr" : "en" });
+  },
+  async syncBilling() {
+    await billingCall<unknown>("/api/billing/sync", {}).catch(() => {});
+  },
+  async tryFeature(feature): Promise<TrialResult> {
+    const { data, error } = await supabase().rpc("feature_trial_take", { p_feature: feature });
+    if (error) fail(error);
+    return data as TrialResult;
+  },
+  // The old in-browser checkout must never grant access when a real backend is connected.
+  async checkout() {
+    throw new Error("use_stripe_checkout");
+  },
+
   async getAiStatus() {
     const j = await gatewayStatus();
     return { configured: !!j.configured, provider: j.provider ?? null, models: j.models ?? [], speech: !!j.speech };

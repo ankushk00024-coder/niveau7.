@@ -1,93 +1,86 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { ArrowRight, Check, HeartHandshake } from "lucide-react";
+import { Check } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
-import { PLAN_FEATURES, formatPrice } from "@/components/billing/Paywall";
-import { data } from "@/lib/data";
+import { PREMIUM_FEATURES } from "@/components/billing/Paywall";
 import { useI18n } from "@/lib/i18n";
-import type { Product } from "@/lib/types";
-import { cn } from "@/lib/cn";
-import type { Currency } from "@/lib/billing/guarantee";
+import { DEFAULT_PLAN, formatPrice, PLANS } from "@/lib/billing/catalog";
+
+const PLAN = PLANS[DEFAULT_PLAN];
 
 export default function PricingPage() {
   const { t, locale } = useI18n();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [currency, setCurrency] = useState<Currency>("CAD");
-  useEffect(() => {
-    data.getPricing(currency).then(setProducts);
-  }, [currency]);
+  const price = formatPrice(PLAN.amount, PLAN.currency, locale);
   const free = [
-    { en: "Level test diagnostic (writing + speaking)", fr: "Test de niveau (écrit + oral)" },
-    { en: "3 scored attempts a week", fr: "3 essais notés par semaine" },
-    { en: "Unlimited Calm practice practice", fr: "Pratique sans stress illimité" },
-    { en: "Repeat mistakes reviews and Opinion practice", fr: "Révisions du génome et Défendre une opinion" },
-    { en: "CRS calculator and Score Translator", fr: "Calculateur SCG et traducteur de scores" },
+    { en: "Writing practice with corrections", fr: "Pratique de l’écrit avec corrections" },
+    { en: "Listening practice with Canadian accents", fr: "Pratique de l’écoute, accents canadiens" },
+    { en: "CRS calculator and score translator", fr: "Calculateur SCG et traducteur de scores" },
+    { en: "One free try of every Premium feature", fr: "Un essai gratuit de chaque fonction Premium" },
   ];
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
-      <section className="relative isolate overflow-hidden bg-ink-900 pb-40 pt-32 text-white sm:pt-40">
-        <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} className="text-[clamp(2.3rem,6vw,4.2rem)] font-semibold leading-[0.98] tracking-[-0.035em]">
-            {t({ en: "Simple pricing.", fr: "Des prix simples." })} <span>{t({ en: "Honest results.", fr: "Des résultats honnêtes." })}</span>
-          </motion.h1>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mx-auto mt-5 max-w-xl text-[17px] text-white/65">
-            {t({ en: "Start free. Upgrade when you want unlimited scored practice on your weakest skill.", fr: "Commencez gratuitement. Passez à la vitesse supérieure pour une pratique notée illimitée." })}
-          </motion.p>
+      <section className="bg-ink-900 text-white">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-32 sm:px-6 sm:pb-20 sm:pt-40">
+          <h1 className="font-display max-w-3xl text-[clamp(2.4rem,7vw,4.75rem)] leading-[1] tracking-[-0.035em]">
+            {t({ en: "One plan. Everything you need for NCLC 7.", fr: "Un seul forfait. Tout pour atteindre le NCLC 7." })}
+          </h1>
+          <div className="mt-10 h-2 w-24 rounded-full bg-maple-400" aria-hidden />
         </div>
       </section>
-      <div className="relative z-20 -mt-36 mb-8 flex justify-center">
-        <div className="inline-grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur" role="radiogroup" aria-label="currency">
-          {(["CAD", "INR"] as Currency[]).map((c) => (
-            <button key={c} role="radio" aria-checked={currency === c} onClick={() => setCurrency(c)} className={cn("rounded-full px-4 py-1.5 text-[13px] font-semibold transition", currency === c ? "bg-white text-ink-900" : "text-white/70 hover:text-white")}>
-              {c === "CAD" ? "🇨🇦 CAD" : "🇮🇳 INR"}
-            </button>
-          ))}
+
+      <section className="mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:px-6 md:grid-cols-[1fr_1.2fr] md:py-20">
+        <div className="rounded-[28px] p-7 ring-1 ring-navy/[0.1] sm:p-9">
+          <h2 className="font-display text-[1.6rem] text-ink">{t({ en: "Free", fr: "Gratuit" })}</h2>
+          <p className="font-display mt-4 text-[3rem] leading-none text-ink">{formatPrice(0, "cad", locale)}</p>
+          <p className="mt-1 text-[15px] text-slate-ink">{t({ en: "for as long as you like", fr: "aussi longtemps que vous voulez" })}</p>
+          <ul className="mt-7 space-y-3">
+            {free.map((f) => (
+              <li key={f.en} className="flex gap-3 text-[16px] leading-snug text-ink">
+                <Check size={19} className="mt-0.5 shrink-0 text-navy-600" aria-hidden /> {t(f)}
+              </li>
+            ))}
+          </ul>
+          <Link href="/sign-in?mode=signup" className="mt-8 inline-flex h-14 w-full items-center justify-center rounded-full border-2 border-ink-900 text-[17px] font-bold text-ink-900 transition-colors hover:bg-ink-900 hover:text-white">
+            {t({ en: "Start free", fr: "Commencer gratuitement" })}
+          </Link>
         </div>
-      </div>
-      <section className="relative z-10 mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 md:grid-cols-3">
-        <Card i={0} title={t({ en: "Free", fr: "Gratuit" })} price={formatPrice(0, locale, currency)} period={t({ en: "forever", fr: "pour toujours" })} features={free.map((f) => t(f))} cta={t({ en: "Start free", fr: "Commencer" })} />
-        {products.map((p, i) => (
-          <Card key={p.id} i={i + 1} title={t({ en: p.name_en, fr: p.name_fr })} price={formatPrice(p.price_cents, locale, p.currency)} period={t({ en: p.period_en, fr: p.period_fr })} features={PLAN_FEATURES[p.id].map((f) => t(f))} cta={t({ en: "Get started", fr: "Commencer" })} featured={p.id === "exam_pack_12w"} />
-        ))}
+
+        <div className="rounded-[28px] bg-ink-900 p-7 text-white sm:p-9" data-testid="premium-card">
+          <h2 className="font-display text-[1.6rem]">Premium</h2>
+          <p className="mt-4">
+            <span className="font-display text-[3.5rem] leading-none">{price}</span>{" "}
+            <span className="text-[17px] text-white/75">{t({ en: "CAD a month", fr: "CAD par mois" })}</span>
+          </p>
+          <p className="mt-1 text-[15px] text-white/70">{t({ en: "Renews monthly. Cancel any time.", fr: "Renouvelé chaque mois. Annulable à tout moment." })}</p>
+          <ul className="mt-7 space-y-3">
+            {PREMIUM_FEATURES.map((f) => (
+              <li key={f.en} className="flex gap-3 text-[16px] leading-snug">
+                <Check size={19} className="mt-0.5 shrink-0 text-maple-300" aria-hidden /> {t(f)}
+              </li>
+            ))}
+          </ul>
+          <Link href="/sign-in?mode=signup&next=%2Fapp%2Fbilling" className="mt-8 inline-flex h-14 w-full items-center justify-center rounded-full bg-maple-400 text-[19px] font-bold text-white transition-colors hover:bg-maple">
+            {t({ en: "Get Premium", fr: "Passer à Premium" })}
+          </Link>
+          <p className="mt-4 text-[14px] leading-relaxed text-white/65">
+            {t({ en: "Pay by card or Apple Pay through Stripe. Plus applicable taxes.", fr: "Paiement par carte ou Apple Pay via Stripe. Taxes applicables en sus." })}
+          </p>
+        </div>
       </section>
-      <section className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
-        <HeartHandshake className="mx-auto text-maple" size={28} />
-        <h2 className="mt-4 text-[1.8rem] font-semibold tracking-[-0.02em] text-navy">{t({ en: "No dark patterns.", fr: "Aucune pratique trompeuse." })}</h2>
-        <p className="mx-auto mt-3 max-w-xl text-[15.5px] leading-relaxed text-slate-ink">
+
+      <section className="mx-auto max-w-3xl px-4 pb-20 sm:px-6">
+        <h2 className="font-display text-[1.7rem] text-ink">{t({ en: "Fair by design", fr: "Équitable par principe" })}</h2>
+        <p className="mt-3 text-[17px] leading-relaxed text-slate-ink">
           {t({
-            en: "We never sell back a lost streak, never guilt-trip you, and never charge to see your own data. Cancel in two taps; access lasts until the end of what you paid for.",
-            fr: "Nous ne revendons jamais une série perdue, ne culpabilisons jamais et ne faisons jamais payer l’accès à vos données. Annulez en deux gestes ; l’accès dure jusqu’à la fin de la période payée.",
+            en: "Cancel from your account in two taps. You keep Premium until the end of the month you paid for, and we never charge to see your own data.",
+            fr: "Annulez depuis votre compte en deux gestes. Vous gardez Premium jusqu’à la fin du mois payé, et l’accès à vos propres données ne coûte jamais rien.",
           })}
         </p>
-        <p className="mt-6 text-[12px] text-slate-ink">{t({ en: `Prices in ${currency}. Regional prices are set for purchasing power, not exchange rates. Placeholder pricing during preview.`, fr: `Prix en ${currency}. Les prix régionaux tiennent compte du pouvoir d’achat, pas du taux de change. Tarifs provisoires pendant l’aperçu.` })}</p>
       </section>
       <Footer />
     </main>
-  );
-}
-
-function Card({ title, price, period, features, cta, featured, i }: { title: string; price: string; period: string; features: string[]; cta: string; featured?: boolean; i: number }) {
-  return (
-    <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.1, duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={cn("relative flex flex-col rounded-[28px] p-7 shadow-[0_30px_80px_-40px_rgba(20,33,61,0.5)]", featured ? "ring-conic bg-ink-900 text-white" : "bg-white text-navy ring-1 ring-navy/[0.07]")}>
-      {featured && <span className="absolute -top-3 left-7 rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-900">Exam season</span>}
-      <div className="text-[15px] font-semibold">{title}</div>
-      <div className="mt-3 font-display text-[3rem] leading-none">{price}</div>
-      <div className={cn("text-[13px]", featured ? "text-white/60" : "text-slate-ink")}>{period}</div>
-      <ul className="mt-6 flex-1 space-y-2.5">
-        {features.map((f) => (
-          <li key={f} className="flex gap-2 text-[14px]">
-            <Check size={16} className={cn("mt-0.5 shrink-0", featured ? "text-mint" : "text-emerald-600")} /> {f}
-          </li>
-        ))}
-      </ul>
-      <Link href="/sign-in?mode=signup" className={cn("mt-7 inline-flex items-center justify-center gap-2 rounded-xl py-3 text-[14.5px] font-semibold transition hover:scale-[1.02]", featured ? "bg-white text-ink-900" : "bg-navy text-white")}>
-        {cta} <ArrowRight size={15} />
-      </Link>
-    </motion.div>
   );
 }

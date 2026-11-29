@@ -5,7 +5,7 @@
 export type UserRole = "learner" | "examiner" | "content_editor" | "admin" | "b2b_admin";
 export type Skill = "listening" | "reading" | "writing" | "speaking";
 export type ExamType = "TEF_CANADA" | "TCF_CANADA" | "TCF_QUEBEC" | "TEFAQ" | "SLE" | "CITIZENSHIP";
-export type PlanTier = "free" | "sprint" | "exam_pack" | "pro_b2b";
+export type PlanTier = "free" | "sprint" | "exam_pack" | "pro_b2b" | "premium";
 
 export interface Profile {
   id: string;

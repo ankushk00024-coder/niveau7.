@@ -16,6 +16,7 @@ const S: LegalSection[] = [
       { en: "Account: email, display name, first language, province and time zone. Learning: your goal, attempts (texts and transcripts), scores, plans and progress.", fr: "Compte : courriel, nom affiché, langue maternelle, province et fuseau horaire. Apprentissage : objectif, essais (textes et transcriptions), scores, plans et progrès." },
       { en: "Voice recordings only after you turn on voice consent; you choose how long we keep them (30, 90 or 365 days) and can delete them all in one tap.", fr: "Enregistrements vocaux seulement après votre consentement ; vous choisissez leur durée de conservation (30, 90 ou 365 jours) et pouvez tout supprimer d’un geste." },
       { en: "Certificates you choose to upload, used to verify results and — only with your consent — to measure our accuracy.", fr: "Les attestations que vous choisissez de téléverser, pour vérifier les résultats et — seulement avec votre accord — mesurer notre précision." },
+      { en: "Payments: if you subscribe, Stripe processes your payment and keeps your card details; we never receive your full card number. We keep your subscription status, invoices (amount, tax, date) and the billing address Stripe collects, so we can open Premium for you and meet our tax and accounting obligations.", fr: "Paiements : si vous vous abonnez, Stripe traite votre paiement et conserve les données de votre carte ; nous ne recevons jamais votre numéro de carte complet. Nous conservons l’état de votre abonnement, vos factures (montant, taxes, date) et l’adresse de facturation recueillie par Stripe, afin d’ouvrir Premium et de respecter nos obligations fiscales et comptables." },
     ],
   },
   {
@@ -57,7 +58,7 @@ export default function PrivacyPage() {
       icon={<Lock size={24} />}
       kicker={{ en: "Privacy · Law 25", fr: "Confidentialité · Loi 25" }}
       title={{ en: "Your data, your call.", fr: "Vos données, votre choix." }}
-      updated="2026-11-25"
+      updated="2026-11-29"
       sections={S}
       aside={
         <div className="rounded-[22px] bg-ink-900 p-5 text-white" data-testid="privacy-officer">

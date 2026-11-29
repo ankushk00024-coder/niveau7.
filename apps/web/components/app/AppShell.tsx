@@ -14,6 +14,8 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { FeedbackButton } from "@/components/support/FeedbackButton";
 import { ADMIN_ROLES } from "@/lib/types";
+import { FeatureGate } from "@/components/billing/FeatureGate";
+import { featureForPath } from "@/lib/billing/features";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -100,7 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MotivationRunner />
       <main className="pb-28 lg:pb-10 lg:pl-64">
         <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
-          {children}
+          <FeatureGate feature={featureForPath(path)}>{children}</FeatureGate>
         </motion.div>
       </main>
 

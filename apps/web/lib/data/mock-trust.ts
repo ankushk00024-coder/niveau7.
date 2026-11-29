@@ -58,7 +58,7 @@ function applyReward(c: Certificate): Pick<Certificate, "reward_status" | "rewar
   const e = read<Entitlement2>(K.ent);
   const now = Date.now();
   const base = e && e.tier !== "free" && e.expires_at && new Date(e.expires_at).getTime() > now ? new Date(e.expires_at).getTime() : now;
-  const next: Entitlement2 = e && e.tier !== "free" && base > now ? { ...e, expires_at: new Date(base + 30 * 864e5).toISOString() } : { tier: "sprint", source: "manual", expires_at: new Date(now + 30 * 864e5).toISOString(), will_renew: false, product_id: null };
+  const next: Entitlement2 = e && e.tier !== "free" && base > now ? { ...e, expires_at: new Date(base + 30 * 864e5).toISOString() } : { tier: "premium", source: "manual", expires_at: new Date(now + 30 * 864e5).toISOString(), will_renew: false, product_id: null };
   write(K.ent, next);
   return { reward_status: "applied", reward_note: `1 free month — access until ${next.expires_at!.slice(0, 10)}` };
 }

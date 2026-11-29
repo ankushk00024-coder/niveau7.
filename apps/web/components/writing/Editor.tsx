@@ -74,7 +74,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
     }
     setSubmitting(true);
     setError(null);
-    // free tier: 3 scored attempts a week (diagnostics never count); the draft stays saved
+    // writing is free; the allowance check stays for Premium contexts (mock / story) — the route gate decides access
     const allowance = await data.getScoringAllowance(mockId ? "mock" : context);
     if (!allowance.allowed) {
       setSubmitting(false);

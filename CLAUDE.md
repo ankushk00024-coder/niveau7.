@@ -91,6 +91,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/core/level.ts` — level matching (overallLevel, orderByLevel, pickIndexForLevel ≤ +1 NCLC, pressureForLevel); `data.getLearnerLevel`
   - `components/app/ExamMonthPrompt.tsx` — exam month asked at the top of the dashboard (snooze 7 days)
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
+  - Billing (Stripe, see docs/billing.md): `lib/billing/{catalog,features,normalize,types,useBilling}.ts` (trusted $29 CAD plan, free vs
+    Premium route map, pure Stripe → snapshot mappers, client hook); `lib/billing/server/{stripe,db,service,user,log}.ts` (pinned
+    API 2026-11-18.endive, service-role RPCs, checkout/portal/webhook/sync/reconcile); `app/api/billing/{checkout,portal,webhook,sync,reconcile}`;
+    `components/billing/{FeatureGate,Paywall}.tsx`; migrations 20261129000100–0500; `supabase/tests/billing_test.sql` (80) +
+    `billing_concurrency.sh` (16); `scripts/stripe-setup.mjs` (product/price/portal/webhook, re-runnable)
 
 ## Rules
 - Screens never call Supabase directly — only `data.*` from `lib/data`.
@@ -149,6 +154,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - AI (Gemini): Model Gateway routes, per-user daily quota (migration 0011), AI writing + speaking feedback with first-language
   summaries, AI-phrased examiner turns, background scoring with 60 s preview fallback, AI status on /admin/backend.
 - Speech (Lingolix): sound-based per-syllable pronunciation scoring in the Pronunciation feature, IPA tap-to-see, quota 0012. 334 tests.
+
+- Payments (29 Nov): Stripe Premium $29 CAD/month end to end — checkout, webhooks, subscriptions, invoices, refunds, disputes,
+  portal, reconciliation cron, free vs Premium gating with one free try, paywall/pricing/billing pages, terms + privacy. 375 tests.
 
 - Team changes 26 Nov: NCLC 7 / Canadian PR headline, onboarding without exam date or CRS step (9 steps, straight to the dashboard),
   6–7 question level check, current CEFR stage + weeks to NCLC 7 on the dashboard, A1/A2 content + level-matched pickers in
@@ -278,6 +286,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-11-29: Anti-"AI look" rules (frontend-design + UI/UX Pro Max skills in `.claude/skills/`): no gradients, glows, blur blobs, grain,
   aurora or italic one-phrase accents; no ALL-CAPS eyebrows; no "→" on buttons; no fake stats. Landing = hero (two bold sentences:
   shortest path to Canadian PR / to your NCLC 7) + 3 real steps + footer. Boldness in one place.
+
+- 2026-11-29: **Payments = Stripe** (Checkout, Billing, Invoicing, Tax, customer portal). One plan: Premium $29 CAD/month,
+  auto-renewing. Free forever: writing, listening, score tools (CRS + translator); every other feature is Premium with one
+  60-minute free try (`feature_trials`, enforced in SQL and on Premium AI routes → 402). Weekly 3-attempt limit removed.
+- 2026-11-29: Access comes only from Stripe's state applied by the server: webhook (signed, claimed once, objects re-fetched)
+  → SECURITY DEFINER functions (service role only) → `billing_entitlements` → `entitlements` summary. Success redirect never
+  grants access. Grace 7 days on past_due; full refund / lost dispute revoke; partial refund keeps access.
+- 2026-11-29: Tax collection OFF until GST/HST/QST registrations are confirmed (`STRIPE_TAX_ENABLED=false`). Refunds and some
+  cancellations in this Stripe sandbox require human approval in Stripe (key policy) — tests skip those and SQL covers them.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

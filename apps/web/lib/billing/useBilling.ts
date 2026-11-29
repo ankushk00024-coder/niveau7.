@@ -1,0 +1,93 @@
+"use client";
+
+import { useEffect, useReducer } from "react";
+import { data } from "@/lib/data";
+import type { Feature } from "./features";
+import { DEFAULT_PLAN } from "./catalog";
+import type { BillingState } from "./types";
+
+/**
+ * One shared copy of the learner's billing state for every screen (no context plumbing). It reloads when the tab
+ * regains focus, so a payment confirmed while the learner was on Stripe shows up as soon as they come back.
+ */
+let state: BillingState | null = null;
+let error: string | null = null;
+let inflight: Promise<BillingState | null> | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+export function loadBilling(force = false): Promise<BillingState | null> {
+  if (inflight && !force) return inflight;
+  inflight = data
+    .getBilling()
+    .then((b) => {
+      state = b;
+      error = null;
+      return b;
+    })
+    .catch((e: Error) => {
+      error = e.message || "billing_unavailable";
+      return state;
+    })
+    .finally(() => {
+      inflight = null;
+      emit();
+    });
+  return inflight;
+}
+
+export function useBilling() {
+  const [, tick] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    listeners.add(tick);
+    if (!state && !inflight) loadBilling();
+    const onFocus = () => loadBilling(true);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      listeners.delete(tick);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, []);
+  return { billing: state, error, refresh: () => loadBilling(true) };
+}
+
+/** Plain-language messages for billing errors. */
+export function billingErrorText(code: string | null, t: (b: { en: string; fr: string }) => string) {
+  if (!code) return null;
+  if (code === "billing_not_configured")
+    return t({ en: "Payments are being switched on. Please try again in a few minutes.", fr: "Les paiements sont en cours d’activation. Réessayez dans quelques minutes." });
+  if (code === "UNAUTHENTICATED") return t({ en: "Please sign in again.", fr: "Veuillez vous reconnecter." });
+  return t({ en: "We couldn’t reach the payment service. Nothing was charged. Please try again.", fr: "Le service de paiement est injoignable. Rien n’a été prélevé. Réessayez." });
+}
+
+/** Sends the learner to Stripe Checkout (or refreshes if they already have Premium). Returns an error code or null. */
+export async function goToCheckout(): Promise<string | null> {
+  try {
+    const r = await data.startCheckout(DEFAULT_PLAN);
+    if ("already_active" in r) {
+      await loadBilling(true);
+      return null;
+    }
+    window.location.assign(r.url);
+    return null;
+  } catch (e) {
+    return (e as Error).message || "checkout_unavailable";
+  }
+}
+
+export async function goToPortal(): Promise<string | null> {
+  try {
+    const r = await data.openBillingPortal();
+    if ("no_customer" in r) return "no_customer";
+    window.location.assign(r.url);
+    return null;
+  } catch (e) {
+    return (e as Error).message || "portal_unavailable";
+  }
+}
+
+export async function startTrial(feature: Feature) {
+  const r = await data.tryFeature(feature);
+  await loadBilling(true);
+  return r;
+}

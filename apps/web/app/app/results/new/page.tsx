@@ -233,7 +233,7 @@ export default function NewCertificatePage() {
                     </span>
                     <span>
                       <span className="block font-semibold text-navy">{r === "free_month" ? t({ en: "One free month", fr: "Un mois gratuit" }) : t({ en: `We donate ${formatPrice(settings.donation_cents, locale)}`, fr: `Nous donnons ${formatPrice(settings.donation_cents, locale)}` })}</span>
-                      <span className="block text-[12.5px] text-slate-ink">{r === "free_month" ? t({ en: "Sprint access, or 30 days added to your plan.", fr: "Accès Sprint, ou 30 jours ajoutés à votre forfait." }) : t({ en: `To ${settings.donation_partner}, in your name.`, fr: `À ${settings.donation_partner}, en votre nom.` })}</span>
+                      <span className="block text-[12.5px] text-slate-ink">{r === "free_month" ? t({ en: "30 days of Premium, added to your plan.", fr: "30 jours de Premium, ajoutés à votre forfait." }) : t({ en: `To ${settings.donation_partner}, in your name.`, fr: `À ${settings.donation_partner}, en votre nom.` })}</span>
                     </span>
                   </button>
                 );

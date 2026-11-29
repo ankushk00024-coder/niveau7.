@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, AudioLines, BookHeart, BookOpen, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
+import { ArrowRight, Lock, AudioLines, BookHeart, BookOpen, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
 import { useI18n, type Bi } from "@/lib/i18n";
+import { featureForPath, isFree } from "@/lib/billing/features";
+import { useBilling } from "@/lib/billing/useBilling";
 
 type Tile = { icon: typeof Mic; title: Bi; line: Bi; href: string; grad: string };
 
@@ -27,6 +29,17 @@ const MORE: Tile[] = [
 
 export default function TrainPage() {
   const { t } = useI18n();
+  const { billing } = useBilling();
+  // free learners see which tiles are Premium before they tap
+  const premium = (href: string) => {
+    const f = featureForPath(href);
+    return !!billing && !billing.has_access && !!f && !isFree(f);
+  };
+  const Badge = () => (
+    <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-ink-900 px-2 py-0.5 text-[11.5px] font-bold text-white" data-testid="premium-badge">
+      <Lock size={11} aria-hidden /> Premium
+    </span>
+  );
   return (
     <div>
       <h1 className="text-[2rem] font-semibold tracking-[-0.03em] text-navy">{t({ en: "Practice", fr: "Pratique" })}</h1>
@@ -38,10 +51,11 @@ export default function TrainPage() {
               <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${x.grad} text-white shadow-md`}>
                 <x.icon size={20} />
               </span>
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold text-navy">{t(x.title)}</span>
                 <span className="block truncate text-[12.5px] text-slate-ink">{t(x.line)}</span>
               </span>
+              {premium(x.href) && <Badge />}
             </Link>
           </motion.div>
         ))}
@@ -59,7 +73,7 @@ export default function TrainPage() {
                 <span className="block text-[14.5px] font-semibold text-navy">{t(x.title)}</span>
                 <span className="block truncate text-[12.5px] text-slate-ink">{t(x.line)}</span>
               </span>
-              <ArrowRight size={15} className="shrink-0 text-slate-ink transition-transform group-hover:translate-x-0.5" />
+              {premium(x.href) ? <Badge /> : <ArrowRight size={15} className="shrink-0 text-slate-ink transition-transform group-hover:translate-x-0.5" />}
             </Link>
           </motion.div>
         ))}

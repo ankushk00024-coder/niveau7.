@@ -7,6 +7,9 @@ const KEY = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.en
 
 export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content" | "pronunciation";
 
+/** Which quota kinds belong to a Premium feature (writing stays free). */
+const PAID_FEATURE: Partial<Record<QuotaKind, string>> = { examiner: "speaking", speaking: "speaking", pronunciation: "pronunciation" };
+
 export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
@@ -22,6 +25,13 @@ export async function guard(req: Request, kind: QuotaKind): Promise<{ userId: st
   if (!u || !u.ok) return json({ error: "unauthenticated" }, 401);
   const user = (await u.json()) as { id?: string };
   if (!user.id) return json({ error: "unauthenticated" }, 401);
+  // Premium features: subscribers, or the learner's one free try (checked in the database, before any quota is spent)
+  const feature = PAID_FEATURE[kind];
+  if (feature) {
+    const f = await fetch(`${URL_()}/rest/v1/rpc/feature_access`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ p_feature: feature }) }).catch(() => null);
+    if (!f || !f.ok) return json({ error: "access_check_failed" }, 503);
+    if ((await f.json()) !== true) return json({ error: "premium_required", feature }, 402);
+  }
   const q = await fetch(`${URL_()}/rest/v1/rpc/ai_quota_take`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ p_kind: kind }) }).catch(() => null);
   if (!q || !q.ok) return json({ error: "quota_check_failed" }, 503);
   if ((await q.json()) !== true) return json({ error: "daily_limit" }, 429);
