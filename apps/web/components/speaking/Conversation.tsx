@@ -9,7 +9,7 @@ import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
-import { speak } from "@/lib/speaking/tts";
+import { primeSpeech, speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
 import { typedDurationMs } from "@/lib/ml/speech";
 import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
@@ -129,6 +129,7 @@ export function Conversation({
   }, [timed, remaining, phase, finish, session.private_no_score]);
 
   async function send(text: string, blob: Blob | null, durationMs: number, confidence: number | null, mode: "voice" | "typed") {
+    primeSpeech(); // the examiner replies after an async step; phones need speech unlocked from this tap
     const clean = text.trim();
     if (!clean) return;
     setPhase("sending");

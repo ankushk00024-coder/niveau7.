@@ -107,7 +107,7 @@ export default function SetPage({
       <div className="space-y-4">
         <Link
           href={back}
-          className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy"
+          className="hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex"
         >
           <ArrowLeft size={15} />{" "}
           {set.mock_id

@@ -44,3 +44,44 @@ describe("measured", () => {
     expect(isMeasured(null)).toBe(false);
   });
 });
+
+import { STAGE_START, trackPosition } from "./progress";
+import { isFocusRoute, itemActive, NAV_GROUPS, parentOf, tabFor } from "@/lib/nav";
+
+describe("stage track (A1 → NCLC target)", () => {
+  it("places levels and stage lines on a 1 → target scale", () => {
+    expect(trackPosition(1, 7)).toBe(0);
+    expect(trackPosition(7, 7)).toBe(1);
+    expect(trackPosition(9, 7)).toBe(1);
+    expect(trackPosition(3, 7)).toBeCloseTo(1 / 3);
+    expect(trackPosition(5, 7)).toBeCloseTo(2 / 3);
+  });
+  it("uses the same boundaries as the CEFR stage names", () => {
+    expect(STAGE_START.map((s) => `${s.cefr}@${s.at}`)).toEqual(["A1@1", "A2@3", "B1@5", "B2@7"]);
+  });
+});
+
+describe("navigation map", () => {
+  it("highlights the right tab", () => {
+    expect(tabFor("/app")).toBe("/app");
+    expect(tabFor("/app/sets/abc")).toBe("/app/train");
+    expect(tabFor("/app/tools/crs")).toBe("/app/plan");
+    expect(tabFor("/app/me")).toBeNull();
+  });
+  it("treats task screens as focus screens with a sensible Back", () => {
+    expect(isFocusRoute("/app/sets/123")).toBe(true);
+    expect(isFocusRoute("/app/write/TEF_EE_A")).toBe(true);
+    expect(isFocusRoute("/app/speak/session/9")).toBe(true);
+    expect(isFocusRoute("/app/listen")).toBe(false);
+    expect(isFocusRoute("/app")).toBe(false);
+    expect(parentOf("/app/sets/1")).toBe("/app/train");
+    expect(parentOf("/app/mock/2")).toBe("/app/mock");
+  });
+  it("lists every feature once, with EN + FR labels", () => {
+    const hrefs = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const h of ["/app/speak", "/app/write", "/app/listen", "/app/read", "/app/mock", "/app/diagnostic", "/app/shadow", "/app/genome", "/app/armour", "/app/story", "/app/duels", "/app/ghost"]) expect(hrefs).toContain(h);
+    for (const g of NAV_GROUPS) for (const i of g.items) expect(i.label.en && i.label.fr).toBeTruthy();
+    expect(itemActive("/app/write", "/app/attempts/x")).toBe(true);
+  });
+});

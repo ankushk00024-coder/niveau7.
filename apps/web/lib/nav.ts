@@ -1,0 +1,96 @@
+/**
+ * One navigation map for the learner app: the desktop sidebar and the phone menu sheet render the same groups in the
+ * same order, so a feature is always in the same place on every device.
+ */
+import { AudioLines, Bell, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
+import type { Bi } from "@/lib/i18n";
+
+export type NavItem = { href: string; label: Bi; icon: typeof Home };
+export type NavGroup = { title: Bi | null; items: NavItem[] };
+
+export const MAIN_TABS: NavItem[] = [
+  { href: "/app", label: { en: "Home", fr: "Accueil" }, icon: Home },
+  { href: "/app/train", label: { en: "Practice", fr: "Pratique" }, icon: Dumbbell },
+  { href: "/app/plan", label: { en: "Plan", fr: "Plan" }, icon: CalendarRange },
+  { href: "/app/squad", label: { en: "Squad", fr: "Escouade" }, icon: Users },
+];
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    title: { en: "The four skills", fr: "Les quatre compétences" },
+    items: [
+      { href: "/app/speak", label: { en: "Speaking", fr: "Oral" }, icon: Mic },
+      { href: "/app/write", label: { en: "Writing", fr: "Écrit" }, icon: PenLine },
+      { href: "/app/listen", label: { en: "Listening", fr: "Écoute" }, icon: Headphones },
+      { href: "/app/read", label: { en: "Reading", fr: "Lecture" }, icon: BookOpen },
+    ],
+  },
+  {
+    title: { en: "Exam preparation", fr: "Préparation à l’examen" },
+    items: [
+      { href: "/app/mock", label: { en: "Practice exam", fr: "Examen blanc" }, icon: Trophy },
+      { href: "/app/diagnostic", label: { en: "Level test", fr: "Test de niveau" }, icon: Radar },
+      { href: "/app/ghost", label: { en: "Beat your score", fr: "Battre votre score" }, icon: Ghost },
+    ],
+  },
+  {
+    title: { en: "Skill drills", fr: "Exercices ciblés" },
+    items: [
+      { href: "/app/shadow", label: { en: "Pronunciation", fr: "Prononciation" }, icon: AudioLines },
+      { href: "/app/genome", label: { en: "Repeat mistakes", fr: "Erreurs fréquentes" }, icon: Dna },
+      { href: "/app/armour", label: { en: "Opinion practice", fr: "Défendre une opinion" }, icon: Swords },
+    ],
+  },
+  {
+    title: { en: "Play and compete", fr: "Jouer et se mesurer" },
+    items: [
+      { href: "/app/story", label: { en: "Story mode", fr: "Mode histoire" }, icon: BookHeart },
+      { href: "/app/duels", label: { en: "Duels", fr: "Duels" }, icon: Swords },
+    ],
+  },
+  {
+    title: { en: "Your progress", fr: "Vos progrès" },
+    items: [
+      { href: "/app/streak", label: { en: "Streak", fr: "Série" }, icon: Flame },
+      { href: "/app/results", label: { en: "Exam results", fr: "Résultats d’examen" }, icon: Medal },
+      { href: "/app/notifications", label: { en: "Notifications", fr: "Notifications" }, icon: Bell },
+      { href: "/app/billing", label: { en: "Billing", fr: "Facturation" }, icon: CreditCard },
+    ],
+  },
+];
+
+/** Which main tab a route belongs to (for the highlighted tab). */
+export function tabFor(path: string): string | null {
+  if (path === "/app") return "/app";
+  if (path.startsWith("/app/plan") || path.startsWith("/app/tools")) return "/app/plan";
+  if (path.startsWith("/app/squad")) return "/app/squad";
+  if (/^\/app\/(train|write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) return "/app/train";
+  return null;
+}
+
+/** Exact or nested match for a sidebar/menu item. */
+export function itemActive(href: string, path: string) {
+  return path === href || path.startsWith(`${href}/`) || (href === "/app/write" && path.startsWith("/app/attempts"));
+}
+
+/**
+ * Task screens (a question set, an exam, a speaking session, an editor): the phone tab bar steps aside so the
+ * question and its Back / Check / Next buttons own the screen.
+ */
+export function isFocusRoute(path: string) {
+  return /^\/app\/(sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare)$/.test(path);
+}
+
+/** Where "Back" goes from a task screen when there is no history (opened from a link). */
+export function parentOf(path: string) {
+  if (path.startsWith("/app/sets/")) return "/app/train";
+  if (path.startsWith("/app/mock/")) return "/app/mock";
+  if (path.startsWith("/app/speak/")) return "/app/speak";
+  if (path.startsWith("/app/diagnostic/")) return "/app/diagnostic";
+  if (path.startsWith("/app/write/")) return "/app/write";
+  if (path.startsWith("/app/story/")) return "/app/story";
+  if (path.startsWith("/app/reviews/")) return "/app/reviews";
+  if (path.startsWith("/app/results/")) return "/app/results";
+  if (path.startsWith("/app/ghost/")) return "/app/ghost";
+  return "/app";
+}

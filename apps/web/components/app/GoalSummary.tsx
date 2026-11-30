@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Clock, Pencil, Target } from "lucide-react";
 import { GOAL_LABEL, SKILL_LABEL } from "@/lib/goals";
 import { CEFR_LABEL, cefrOf } from "@/lib/placement/check";
+import { STAGE_START, trackPosition } from "@/lib/core/progress";
 import { weeksToTarget } from "@/lib/ml/forecast";
 import { SKILLS } from "@/lib/core/nclc";
 import { useI18n } from "@/lib/i18n";
@@ -24,7 +25,8 @@ export function GoalSummary({
   goal: Goal;
   week?: { minutes: number; goal_minutes: number } | null;
   level?: number | null;
-  progress: number;
+  /** kept for callers; the bar now shows the learner's level on the A1 → NCLC target scale */
+  progress?: number;
 }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
@@ -37,7 +39,6 @@ export function GoalSummary({
   const mins = week ? Math.floor(week.minutes) : 0;
   const raw = week?.minutes ?? 0;
   const spent = raw > 0 && mins === 0 ? t({ en: "< 1 min", fr: "< 1 min" }) : mins < 60 ? `${mins} min` : `${fmt(Math.floor(mins / 60))} h ${String(mins % 60).padStart(2, "0")}`;
-  const toTarget = Math.round(progress * 100);
 
   // a short glow each time the week bar grows
   const [glow, setGlow] = useState(false);
@@ -77,15 +78,7 @@ export function GoalSummary({
                 : t({ en: `NCLC ${target} in about ${weeks} weeks at ${goal.hours_per_week} h/week`, fr: `NCLC ${target} dans environ ${weeks} semaines à ${goal.hours_per_week} h/sem.` })}
             </span>
           </div>
-          <div className="relative mt-3.5" data-testid="target-progress" data-value={toTarget}>
-            <div className="h-2.5 overflow-hidden rounded-full bg-maple-400/20" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={toTarget} aria-label={t({ en: `Progress to NCLC ${target}`, fr: `Progression vers NCLC ${target}` })}>
-              <motion.div className="h-full rounded-full bg-maple-400/80" initial={{ width: 0 }} animate={{ width: `${toTarget}%` }} transition={{ duration: reduce ? 0 : 1.2, ease: [0.16, 1, 0.3, 1] }} />
-            </div>
-            <div className="mt-1.5 flex justify-between text-[12.5px] text-white/70">
-              <span>{toTarget === 0 ? t({ en: "Your first scored practice starts this bar", fr: "Votre première pratique notée lance cette barre" }) : t({ en: `${toTarget}% of the way`, fr: `${toTarget} % du chemin` })}</span>
-              <span>NCLC {target}</span>
-            </div>
-          </div>
+          <StageTrack level={level!} target={target} />
         </div>
       )}
 
@@ -130,5 +123,52 @@ export function GoalCta() {
       </div>
       <ArrowRight className="relative shrink-0 transition-transform group-hover:translate-x-1" />
     </Link>
+  );
+}
+
+/**
+ * Progress bar to the target with a white line at every stage boundary (A1 → A2 → B1 → B2), so learners see each
+ * stage they pass. Fill = current level on the NCLC scale; passed stages get a tick, the current one is highlighted.
+ */
+export function StageTrack({ level, target }: { level: number; target: number }) {
+  const { t } = useI18n();
+  const reduce = useReducedMotion();
+  const pos = trackPosition(level, target);
+  const pct = Math.round(pos * 100);
+  const stages = STAGE_START.filter((s) => s.at < target);
+  const current = cefrOf(level);
+  const next = STAGE_START.find((s) => s.at > level && s.at <= target);
+  return (
+    <div className="relative mt-4" data-testid="target-progress" data-value={pct}>
+      <div className="relative h-3 rounded-full bg-white/12" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t({ en: `Progress to NCLC ${target}: ${pct}%`, fr: `Progression vers NCLC ${target} : ${pct} %` })}>
+        <motion.div className="absolute inset-y-0 left-0 rounded-full bg-maple-400" initial={{ width: 0 }} animate={{ width: `${Math.max(pct, 2)}%` }} transition={{ duration: reduce ? 0 : 1.2, ease: [0.16, 1, 0.3, 1] }} />
+        {stages.slice(1).map((s) => (
+          <span key={s.cefr} data-testid="stage-mark" aria-hidden className="absolute -top-1 -bottom-1 w-[3px] -translate-x-1/2 rounded-full bg-white" style={{ left: `${trackPosition(s.at, target) * 100}%` }} />
+        ))}
+      </div>
+      <ol className="relative mt-2 h-9 text-[11.5px] sm:text-[12.5px]" aria-label={t({ en: "Stages", fr: "Étapes" })}>
+        {stages.map((s, i) => {
+          const from = trackPosition(s.at, target) * 100;
+          const to = i + 1 < stages.length ? trackPosition(stages[i + 1].at, target) * 100 : 100;
+          const passed = level >= (stages[i + 1]?.at ?? target);
+          const here = s.cefr === current && !passed;
+          return (
+            <li key={s.cefr} className="absolute top-0 flex flex-col items-center text-center" style={{ left: `${from}%`, width: `${to - from}%` }} data-testid="stage-label" data-state={passed ? "passed" : here ? "current" : "next"}>
+              <span className={here ? "font-semibold text-white" : passed ? "text-white/85" : "text-white/70"}>
+                {passed ? "✓ " : ""}
+                {s.cefr}
+              </span>
+              <span className={here ? "truncate text-white/85" : "hidden truncate text-white/65 sm:block"} style={{ maxWidth: "100%" }}>
+                {t(CEFR_LABEL[s.cefr])}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-1 flex items-center justify-between gap-3 text-[12.5px] text-white/75">
+        <span>{next ? t({ en: `Next: ${next.cefr} at NCLC ${next.at}`, fr: `Prochaine étape : ${next.cefr} à NCLC ${next.at}` }) : t({ en: "Target reached", fr: "Cible atteinte" })}</span>
+        <span className="shrink-0 font-semibold text-white">NCLC {target}</span>
+      </div>
+    </div>
   );
 }

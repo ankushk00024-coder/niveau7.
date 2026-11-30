@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
-import { CalendarRange, Dumbbell, Home, LogOut, Shield, Users } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
+import { ChevronLeft, Flame, LayoutGrid, LogOut, Shield, X } from "lucide-react";
+import { MAIN_TABS, NAV_GROUPS, isFocusRoute, itemActive, parentOf, tabFor } from "@/lib/nav";
+import type { StreakInfo } from "@/lib/types";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { MotivationRunner, NotificationBell } from "@/components/engage/Notifications";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
@@ -56,14 +59,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (status === "signed_in") data.purgeExpiredAudio().catch(() => {});
   }, [status, profile?.audio_retention_days]);
 
-  const tabs = [
-    { href: "/app", label: t({ en: "Home", fr: "Accueil" }), icon: Home },
-    { href: "/app/train", label: t({ en: "Practice", fr: "Pratique" }), icon: Dumbbell },
-    { href: "/app/plan", label: t({ en: "Plan", fr: "Plan" }), icon: CalendarRange },
-    { href: "/app/squad", label: t({ en: "Squad", fr: "Escouade" }), icon: Users },
-  ];
-  // the profile opens from the account card (sidebar) or the avatar (mobile) — no separate "Me" tab
-  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)));
+  const tabs = MAIN_TABS.map((x) => ({ ...x, label: t(x.label) }));
+  const currentTab = tabFor(path);
+  const active = (href: string) => currentTab === href;
+  const focus = isFocusRoute(path);
+
+  // streak in the top bar (refreshed on every screen change)
+  const [streak, setStreak] = useState<StreakInfo | null>(null);
+  useEffect(() => {
+    if (status === "signed_in") data.getStreak().then(setStreak).catch(() => {});
+  }, [status, path]);
+
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [path]);
+
+  const back = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) router.back();
+    else router.push(parentOf(path));
+  };
 
   if (status !== "signed_in" || !profile) return <ShellSkeleton />;
   if (block) return <AccountBlocked state={block} onSignOut={signOut} />;
@@ -75,25 +88,43 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/app" className="px-2 py-2">
           <Logo />
         </Link>
-        <nav className="mt-8 space-y-1">
+        <nav className="-mx-1 mt-6 flex-1 space-y-1 overflow-y-auto px-1 pb-4" aria-label={t({ en: "Main", fr: "Principal" })}>
           {tabs.map((tab) => {
             const on = active(tab.href);
             return (
-              <Link key={tab.href} href={tab.href} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium transition", on ? "text-white" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}>
+              <Link key={tab.href} href={tab.href} aria-current={on ? "page" : undefined} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium transition", on ? "text-white" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}>
                 {on && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-xl bg-navy shadow-[0_8px_24px_-8px_rgba(20,33,61,0.6)]" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
                 <tab.icon size={18} className="relative" />
                 <span className="relative">{tab.label}</span>
               </Link>
             );
           })}
-          <NotificationBell className={cn("w-full rounded-xl px-3 py-2.5 text-[14.5px] font-medium transition", path.startsWith("/app/notifications") ? "bg-navy text-white" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")} withLabel />
           {ADMIN_ROLES.includes(profile.role) && (
             <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy">
               <Shield size={18} /> Admin
             </Link>
           )}
+          {NAV_GROUPS.map((g) => (
+            <div key={g.title?.en} className="pt-4">
+              <div className="px-3 pb-1 text-[12px] font-semibold text-slate-ink">{g.title ? t(g.title) : null}</div>
+              {g.items.map((it) => {
+                const on = itemActive(it.href, path);
+                return (
+                  <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13.5px] transition", on ? "bg-navy/[0.07] font-semibold text-navy" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}>
+                    <it.icon size={16} className="shrink-0" />
+                    {t(it.label)}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
-        <div className="mt-auto space-y-3">
+        <div className="space-y-3 border-t border-navy/[0.06] pt-3">
+          {streak && (
+            <Link href="/app/streak" className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-[13.5px] font-semibold text-navy hover:bg-navy/[0.04]" data-testid="sidebar-streak">
+              <Flame size={16} className={streak.current ? "text-maple-400" : "text-slate-ink"} /> {t({ en: `${streak.current}-day streak`, fr: `Série de ${streak.current} j` })}
+            </Link>
+          )}
           <FeedbackButton className="w-full rounded-xl px-3 py-2 text-[13.5px] font-medium text-navy/80 transition hover:bg-navy/[0.04] hover:text-navy" />
           <LocaleToggle className="w-fit" />
           <div className="flex items-center gap-1 rounded-2xl bg-navy/[0.04] p-1.5">
@@ -111,43 +142,60 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile top bar */}
-      <header className="glass-light sticky top-0 z-40 flex items-center justify-between px-4 py-3 lg:hidden">
-        <Link href="/app">
-          <LogoMark className="h-8 w-8" />
-        </Link>
-        <div className="flex items-center gap-2">
-          <NotificationBell className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
-          <FeedbackButton compact className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
-          <LocaleToggle />
-          <Link href="/app/me" aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="mobile-profile" className={cn("rounded-full", path.startsWith("/app/me") && "ring-2 ring-navy ring-offset-2")}>
+      {/* Phone top bar: brand (or Back on a task screen), streak, notifications, profile */}
+      <header className="glass-light sticky top-0 z-40 flex items-center justify-between gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:hidden" data-testid="mobile-topbar">
+        {focus ? (
+          <button type="button" onClick={back} className="-ml-1 inline-flex h-11 items-center gap-1 rounded-full pl-1 pr-3 text-[15px] font-semibold text-navy active:bg-navy/[0.06]" data-testid="mobile-back">
+            <ChevronLeft size={22} /> {t({ en: "Back", fr: "Retour" })}
+          </button>
+        ) : (
+          <Link href="/app" className="grid h-11 w-11 place-items-center" aria-label={t({ en: "Home", fr: "Accueil" })}>
+            <LogoMark className="h-8 w-8" />
+          </Link>
+        )}
+        <div className="flex items-center gap-1">
+          {streak && (
+            <Link href="/app/streak" data-testid="mobile-streak" aria-label={t({ en: `${streak.current}-day streak`, fr: `Série de ${streak.current} jours` })} className={cn("inline-flex h-9 items-center gap-1 rounded-full px-3 text-[14px] font-bold", streak.current ? "bg-maple-400/10 text-maple" : "bg-navy/[0.05] text-navy/70")}>
+              <Flame size={16} className={streak.current ? "fill-maple-400/30 text-maple-400" : ""} /> {streak.current}
+            </Link>
+          )}
+          <NotificationBell className="grid h-11 w-11 place-items-center rounded-full text-navy active:bg-navy/[0.05]" />
+          <Link href="/app/me" aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="mobile-profile" className={cn("ml-0.5 rounded-full", path.startsWith("/app/me") && "ring-2 ring-navy ring-offset-2")}>
             <Avatar name={profile.display_name ?? profile.email} />
           </Link>
         </div>
       </header>
 
       <MotivationRunner />
-      <main className="pb-28 lg:pb-10 lg:pl-64">
-        <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
+      <main className={cn("lg:pb-10 lg:pl-64", focus ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-[calc(7.5rem+env(safe-area-inset-bottom))]")}>
+        <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-10">
           <FeatureGate feature={featureForPath(path)}>{children}</FeatureGate>
         </motion.div>
       </main>
 
-      {/* Mobile tab bar */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" aria-label="Tabs">
-        <div className="glass-light flex items-center justify-around rounded-[22px] px-1.5 py-1.5 shadow-[0_16px_40px_-12px_rgba(20,33,61,0.35)]">
-          {tabs.map((tab) => {
-            const on = active(tab.href);
-            return (
-              <Link key={tab.href} href={tab.href} className="relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-[10.5px] font-medium">
-                {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-2xl bg-navy" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <tab.icon size={19} className={cn("relative transition-colors", on ? "text-white" : "text-navy/70")} />
-                <span className={cn("relative transition-colors", on ? "text-white" : "text-navy/75")}>{tab.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Phone tab bar (hidden on task screens, where the question's own Back / Next bar takes its place) */}
+      {!focus && (
+        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden" aria-label={t({ en: "Tabs", fr: "Onglets" })} data-testid="mobile-tabs">
+          <div className="glass-light flex items-center justify-around rounded-[22px] px-1.5 py-1.5 shadow-[0_16px_40px_-12px_rgba(20,33,61,0.35)]">
+            {tabs.map((tab) => {
+              const on = active(tab.href) && !menu;
+              return (
+                <Link key={tab.href} href={tab.href} aria-current={on ? "page" : undefined} className="relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold">
+                  {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-2xl bg-navy" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                  <tab.icon size={20} className={cn("relative transition-colors", on ? "text-white" : "text-navy/70")} />
+                  <span className={cn("relative transition-colors", on ? "text-white" : "text-navy/75")}>{tab.label}</span>
+                </Link>
+              );
+            })}
+            <button type="button" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="app-menu" data-testid="menu-btn" className={cn("relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold", menu ? "bg-navy text-white" : "text-navy/75")}>
+              <LayoutGrid size={20} className={menu ? "text-white" : "text-navy/70"} />
+              {t({ en: "Menu", fr: "Menu" })}
+            </button>
+          </div>
+        </nav>
+      )}
+
+      <MenuSheet open={menu} onClose={() => setMenu(false)} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} />
     </div>
   );
 }
@@ -169,5 +217,101 @@ function ShellSkeleton() {
         <LogoMark className="h-14 w-14" />
       </motion.div>
     </div>
+  );
+}
+
+/** Phone menu: every feature, grouped exactly like the laptop sidebar, plus language, help and sign-out. */
+function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { open: boolean; onClose: () => void; path: string; isAdmin: boolean; onSignOut: () => void; name: string; email: string }) {
+  const { t } = useI18n();
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    panel.current?.focus();
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <motion.button type="button" aria-label={t({ en: "Close menu", fr: "Fermer le menu" })} className="absolute inset-0 bg-ink/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div
+            ref={panel}
+            id="app-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t({ en: "Menu", fr: "Menu" })}
+            tabIndex={-1}
+            data-testid="menu-sheet"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 38 }}
+            drag="y"
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.5 }}
+            onDragEnd={(_, info) => info.offset.y > 120 && onClose()}
+            className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[28px] bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none"
+          >
+            <div className="flex items-center justify-between px-5 pb-2 pt-3">
+              <span className="mx-auto h-1.5 w-10 rounded-full bg-navy/15" aria-hidden />
+            </div>
+            <div className="flex items-center justify-between px-5 pb-3">
+              <h2 className="text-[20px] font-semibold text-navy">{t({ en: "Menu", fr: "Menu" })}</h2>
+              <button type="button" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full bg-navy/[0.05] text-navy" aria-label={t({ en: "Close menu", fr: "Fermer le menu" })}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-5">
+              <Link href="/app/me" className="flex items-center gap-3 rounded-2xl bg-light p-3" onClick={onClose}>
+                <Avatar name={name} className="h-11 w-11" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-navy">{name}</span>
+                  <span className="block truncate text-[12.5px] text-slate-ink">{t({ en: "Profile, exam and settings", fr: "Profil, examen et réglages" })}</span>
+                </span>
+              </Link>
+              {NAV_GROUPS.map((g) => (
+                <section key={g.title?.en} className="mt-5" aria-label={g.title ? t(g.title) : undefined}>
+                  <h3 className="px-1 pb-2 text-[13px] font-semibold text-slate-ink">{g.title ? t(g.title) : null}</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    {g.items.map((it) => {
+                      const on = itemActive(it.href, path);
+                      return (
+                        <Link key={it.href} href={it.href} onClick={onClose} aria-current={on ? "page" : undefined} className={cn("flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-[14px] font-semibold transition active:scale-[0.98]", on ? "border-navy bg-navy text-white" : "border-navy/[0.08] bg-white text-navy")}>
+                          <it.icon size={18} className={cn("shrink-0", on ? "text-white" : "text-navy-600")} />
+                          <span className="min-w-0 leading-tight">{t(it.label)}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+              <section className="mt-5 space-y-2" aria-label={t({ en: "Settings", fr: "Réglages" })}>
+                <div className="flex items-center justify-between rounded-2xl border border-navy/[0.08] px-4 py-3">
+                  <span className="text-[14px] font-semibold text-navy">{t({ en: "Language", fr: "Langue" })}</span>
+                  <LocaleToggle />
+                </div>
+                <FeedbackButton className="flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border border-navy/[0.08] px-4 text-[14px] font-semibold text-navy" />
+                {isAdmin && (
+                  <Link href="/admin" onClick={onClose} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-navy/[0.08] px-4 text-[14px] font-semibold text-navy">
+                    <Shield size={18} className="text-navy-600" /> Admin
+                  </Link>
+                )}
+                <button type="button" onClick={onSignOut} className="flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl px-4 text-[14px] font-semibold text-maple" data-testid="menu-signout">
+                  <LogOut size={18} /> {t({ en: "Sign out", fr: "Se déconnecter" })}
+                  <span className="ml-auto truncate text-[12px] font-normal text-slate-ink">{email}</span>
+                </button>
+              </section>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Ear, Gauge, Play, RotateCcw, Volume2, Waves } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { playClip, accentVoiceAvailable, type PlayHandle } from "@/lib/listening/player";
+import { playClip, accentVoiceAvailable, getItemAudio, loadVoices, speechSupported, type PlayHandle, type PlayIssue } from "@/lib/listening/player";
 import { ACCENT_LABEL } from "@/lib/mcq/bank";
 import type { McqMode, Stimulus } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -16,19 +16,32 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
   const [line, setLine] = useState<{ i: number; n: number } | null>(null);
   const handle = useRef<PlayHandle | null>(null);
   const [voiceOk, setVoiceOk] = useState(true);
+  const [issue, setIssue] = useState<PlayIssue | null>(null);
+  const human = useRef<Blob | null>(null);
 
   useEffect(() => {
-    setVoiceOk(accentVoiceAvailable(stimulus.accent ?? "qc"));
-    return () => handle.current?.cancel();
+    let live = true;
+    human.current = null;
+    setIssue(null);
+    // look up a human recording and the device voices before the tap, so playback can start inside it
+    void getItemAudio(stimulus.id).then((b) => live && (human.current = b));
+    void loadVoices().then(() => live && setVoiceOk(accentVoiceAvailable(stimulus.accent ?? "qc")));
+    if (!speechSupported()) setIssue("no_speech");
+    return () => {
+      live = false;
+      handle.current?.cancel();
+    };
   }, [stimulus]);
 
   const canPlay = !playing && (mode === "practice" || plays === 0);
 
   async function play() {
     if (!canPlay) return;
+    // playClip runs first, synchronously inside the tap (phones only allow sound that starts from a gesture)
+    const h = playClip(stimulus, { speed, noise, human: human.current, onLine: (i, n) => setLine({ i, n }), onIssue: setIssue });
+    setIssue((x) => (x === "blocked" ? null : x));
     setPlaying(true);
     onPlayingChange?.(true);
-    const h = playClip(stimulus, { speed, noise, onLine: (i, n) => setLine({ i, n }) });
     handle.current = h;
     await h.done;
     setPlaying(false);
@@ -79,7 +92,7 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
           ))}
         </div>
       </div>
-      <div className="relative mt-4 flex items-center justify-between text-[12.5px] text-white/60">
+      <div className="relative mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] text-white/60">
         <span>
           {playing && line
             ? t({ en: `Playing · part ${line.i + 1} of ${line.n}`, fr: `Écoute · partie ${line.i + 1} sur ${line.n}` })
@@ -89,8 +102,15 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
                 ? t({ en: "Clip played. Choose your answer.", fr: "Extrait écouté. Choisissez votre réponse." })
                 : t({ en: `Played ${plays}×`, fr: `Écouté ${plays} fois` })}
         </span>
-        {!voiceOk && <span className="text-[11px] text-white/60">{t({ en: "Preview voice: your device’s French voice", fr: "Voix d’aperçu : la voix française de l’appareil" })}</span>}
+        {!voiceOk && !issue && <span className="text-[11px] text-white/60">{t({ en: "Preview voice: your device’s French voice", fr: "Voix d’aperçu : la voix française de l’appareil" })}</span>}
       </div>
+      {issue && (
+        <p role="status" className="relative mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px] text-white" data-testid="clip-issue">
+          {issue === "blocked"
+            ? t({ en: "Your phone blocked the sound. Turn off silent mode, turn the volume up, then press play again.", fr: "Votre téléphone a bloqué le son. Désactivez le mode silencieux, montez le volume, puis réécoutez." })
+            : t({ en: "This browser can’t read French aloud. Open Parlé 7 in Chrome or Safari, or show the transcript after you answer.", fr: "Ce navigateur ne peut pas lire le français à voix haute. Ouvrez Parlé 7 dans Chrome ou Safari, ou affichez la transcription après avoir répondu." })}
+        </p>
+      )}
     </div>
   );
 }

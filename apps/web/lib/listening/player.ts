@@ -15,12 +15,56 @@ const LANGS: Record<ListenAccent, string[]> = {
 };
 
 function synthOk() {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+}
+
+/**
+ * Must run synchronously inside the tap that starts playback. iOS Safari only lets speech (and Web Audio) start from a
+ * user gesture; anything spoken after an `await` is silently dropped unless the engine was unlocked first.
+ */
+export function primeSpeech() {
+  try {
+    if (synthOk()) {
+      const ss = window.speechSynthesis;
+      ss.cancel();
+      ss.resume();
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      u.lang = "fr-FR";
+      ss.speak(u);
+    }
+    if (ctx && ctx.state === "suspended") void ctx.resume();
+  } catch {
+    /* best effort */
+  }
+}
+
+/** Voices load asynchronously on Android Chrome and some iPhones: wait for them (max ~1.5 s) instead of playing silence. */
+export function loadVoices(timeoutMs = 1500): Promise<SpeechSynthesisVoice[]> {
+  if (!synthOk()) return Promise.resolve([]);
+  const now = window.speechSynthesis.getVoices();
+  if (now.length) return Promise.resolve(now);
+  return new Promise((res) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.speechSynthesis.removeEventListener?.("voiceschanged", finish);
+      res(window.speechSynthesis.getVoices());
+    };
+    window.speechSynthesis.addEventListener?.("voiceschanged", finish);
+    setTimeout(finish, timeoutMs);
+  });
+}
+
+/** Can this device speak at all? (false only when the browser has no speech engine) */
+export function speechSupported() {
+  return synthOk();
 }
 
 function voicesFor(accent: ListenAccent) {
   if (!synthOk()) return [];
-  const fr = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("fr"));
+  const fr = window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("fr"));
   for (const l of LANGS[accent]) {
     const m = fr.filter((v) => v.lang.toLowerCase().replace("_", "-") === l);
     if (m.length) return m;
@@ -156,14 +200,40 @@ export async function getItemAudio(stimulusId: string): Promise<Blob | null> {
 }
 
 export type PlayHandle = { done: Promise<void>; cancel: () => void };
+export type PlayIssue = "no_speech" | "blocked";
 
-/** Plays a clip. `onLine` reports the line index being spoken (for the progress UI, not the text). */
-export function playClip(stim: Stimulus, opts: { speed: number; noise: boolean; muted?: boolean; onLine?: (i: number, total: number) => void }): PlayHandle {
+/**
+ * Plays a clip. `onLine` reports the line index being spoken (for the progress UI, not the text).
+ * Call it directly from the tap handler (it primes speech synchronously). Pass `human` when a recording was preloaded,
+ * so playback starts inside the gesture (phones refuse audio that starts after an async lookup).
+ */
+export function playClip(
+  stim: Stimulus,
+  opts: { speed: number; noise: boolean; muted?: boolean; human?: Blob | null; onLine?: (i: number, total: number) => void; onIssue?: (i: PlayIssue) => void },
+): PlayHandle {
   let cancelled = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let audio: HTMLAudioElement | null = null;
   const lines = stim.lines ?? [{ speaker: "", gender: "f" as const, text: stim.text }];
   const accent = (stim.accent ?? "qc") as ListenAccent;
+  const human = opts.muted ? null : opts.human;
+  // start a human recording synchronously, still inside the tap
+  let humanPlay: Promise<void> | null = null;
+  if (human) {
+    audio = new Audio(URL.createObjectURL(human));
+    audio.playbackRate = opts.speed;
+    (audio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+    humanPlay = new Promise<void>((res) => {
+      audio!.onended = () => res();
+      audio!.onerror = () => res();
+      audio!.play().catch(() => {
+        opts.onIssue?.("blocked");
+        res();
+      });
+    });
+  } else if (!opts.muted) {
+    primeSpeech();
+  }
   if (opts.noise) startNoise();
   const cancel = () => {
     cancelled = true;
@@ -173,39 +243,57 @@ export function playClip(stim: Stimulus, opts: { speed: number; noise: boolean; 
     stopNoise();
   };
   const done = (async () => {
-    const human = await getItemAudio(stim.id);
-    if (human && !opts.muted && !cancelled) {
-      audio = new Audio(URL.createObjectURL(human));
-      audio.playbackRate = opts.speed;
+    if (!humanPlay && opts.human === undefined && !opts.muted) {
+      // caller didn't preload (staff tools): look the recording up now
+      const b = await getItemAudio(stim.id);
+      if (b && !cancelled) {
+        audio = new Audio(URL.createObjectURL(b));
+        audio.playbackRate = opts.speed;
+        humanPlay = new Promise<void>((res) => {
+          audio!.onended = () => res();
+          audio!.onerror = () => res();
+          audio!.play().catch(() => res());
+        });
+      }
+    }
+    if (humanPlay) {
       opts.onLine?.(0, 1);
-      await new Promise<void>((res) => {
-        audio!.onended = () => res();
-        audio!.onerror = () => res();
-        audio!.play().catch(() => res());
-      });
+      await humanPlay;
       stopNoise();
       return;
     }
-    const pool = opts.muted ? [] : voicesFor(accent);
-    const voiceOf = pickVoices(lines, pool, opts.muted || !synthOk() ? [] : window.speechSynthesis.getVoices().filter((v) => v.lang?.toLowerCase().startsWith("fr")));
+    const can = !opts.muted && synthOk() && !fastAudio();
+    if (!opts.muted && !synthOk()) opts.onIssue?.("no_speech");
+    const all = can ? await loadVoices() : [];
+    const french = all.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("fr"));
+    const pool = can ? voicesFor(accent) : [];
+    const voiceOf = pickVoices(lines, pool.length ? pool : french, french);
+    const fallbackLang = LANGS[accent][0].replace(/-(\w+)$/, (_, c: string) => `-${c.toUpperCase()}`);
     for (let i = 0; i < lines.length && !cancelled; i++) {
       opts.onLine?.(i, lines.length);
       const ln = lines[i];
       const est = estimateMs(ln.text, opts.speed);
-      if (!pool.length || fastAudio()) {
+      if (!can) {
         await new Promise<void>((res) => (timer = setTimeout(res, est)));
       } else {
-        const v = voiceOf(ln) ?? pool[0];
+        const v = voiceOf(ln) ?? pool[0] ?? french[0] ?? null;
         await new Promise<void>((res) => {
           const u = new SpeechSynthesisUtterance(ln.text);
-          u.voice = v;
-          u.lang = v.lang;
+          // no French voice listed (common on Android before voices load): still speak, the OS picks its French voice
+          if (v) u.voice = v;
+          u.lang = v?.lang ?? fallbackLang;
           u.rate = opts.speed;
           u.pitch = 1; // natural pitch only — shifting causes the "cracking" artefacts
           u.onend = () => res();
-          u.onerror = () => res();
+          u.onerror = (e) => {
+            const err = (e as SpeechSynthesisErrorEvent).error;
+            if (err === "not-allowed") opts.onIssue?.("blocked");
+            res();
+          };
           timer = setTimeout(res, est + 5000); // safety net
-          window.speechSynthesis.speak(u);
+          const ss = window.speechSynthesis;
+          if (ss.paused) ss.resume(); // Android Chrome can stay paused after a cancel
+          ss.speak(u);
         });
         clearTimeout(timer);
       }

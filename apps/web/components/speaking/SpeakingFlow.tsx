@@ -14,7 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
-import { warmUpVoices } from "@/lib/speaking/tts";
+import { primeSpeech, warmUpVoices } from "@/lib/speaking/tts";
 import { ACCENTS, personaById, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
 import type { Accent, AttemptContext, SpeakingMode, SpeakingScenario, SpeakingSession } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -96,6 +96,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
 
   async function start() {
     if (!scenario || !bp) return;
+    primeSpeech(); // inside the tap: lets phones play the examiner's voice once the session opens
     setStarting(true);
     setError(null);
     if (!privateNoScore) {
@@ -165,7 +166,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
             <h2 className="mt-4 text-xl font-semibold">{scenario.title_fr}</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-white/75">{scenario.task_fr}</p>
             <TranslateToEnglish dark blocks={[{ text: scenario.title_fr, label: { en: "Topic", fr: "Sujet" } }, { text: scenario.task_fr, label: { en: "Task", fr: "Consigne" } }]} />
-            <button onClick={() => setPrepLeft(0)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[14px] font-semibold text-ink-900">
+            <button onClick={() => (primeSpeech(), setPrepLeft(0))} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[14px] font-semibold text-ink-900">
               {t({ en: "I’m ready", fr: "Je suis prêt" })} <ArrowRight size={16} />
             </button>
           </div>

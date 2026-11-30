@@ -27,6 +27,12 @@ const MORE: Tile[] = [
   { icon: Users, title: { en: "Duels", fr: "Duels" }, line: { en: "Argue against others", fr: "Face à d’autres" }, href: "/app/duels", grad: "bg-gold" },
 ];
 
+const GROUPS: { title: Bi; hrefs: string[] }[] = [
+  { title: { en: "Exam preparation", fr: "Préparation à l’examen" }, hrefs: ["/app/mock", "/app/diagnostic", "/app/ghost"] },
+  { title: { en: "Skill drills", fr: "Exercices ciblés" }, hrefs: ["/app/shadow", "/app/genome", "/app/armour"] },
+  { title: { en: "Play and compete", fr: "Jouer et se mesurer" }, hrefs: ["/app/story", "/app/duels"] },
+];
+
 export default function TrainPage() {
   const { t } = useI18n();
   const { billing } = useBilling();
@@ -47,37 +53,48 @@ export default function TrainPage() {
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {SKILLS.map((x, i) => (
           <motion.div key={x.href} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05, duration: 0.45, ease: [0.16, 1, 0.3, 1] }} whileHover={{ y: -3 }}>
-            <Link href={x.href} className="flex h-full items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white p-4 transition hover:border-navy/20">
+            <Link href={x.href} className="relative flex h-full flex-col gap-3 rounded-[20px] border border-navy/[0.06] bg-white p-4 transition hover:border-navy/20 active:scale-[0.98] sm:flex-row sm:items-center">
               <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${x.grad} text-white shadow-md`}>
                 <x.icon size={20} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold text-navy">{t(x.title)}</span>
-                <span className="block truncate text-[12.5px] text-slate-ink">{t(x.line)}</span>
+                <span className="block text-[12.5px] leading-snug text-slate-ink sm:truncate">{t(x.line)}</span>
               </span>
-              {premium(x.href) && <Badge />}
+              {premium(x.href) && (
+                <span className="absolute right-3 top-3 sm:static">
+                  <Badge />
+                </span>
+              )}
             </Link>
           </motion.div>
         ))}
       </div>
 
-      <h2 className="mb-3 mt-8 text-[13px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "More", fr: "Plus" })}</h2>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {MORE.map((x, i) => (
-          <motion.div key={x.href} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.03 }}>
-            <Link href={x.href} className="group flex items-center gap-3 rounded-2xl border border-navy/[0.06] bg-white px-4 py-3 transition hover:border-navy/20">
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${x.grad} text-white`}>
-                <x.icon size={17} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14.5px] font-semibold text-navy">{t(x.title)}</span>
-                <span className="block truncate text-[12.5px] text-slate-ink">{t(x.line)}</span>
-              </span>
-              {premium(x.href) ? <Badge /> : <ArrowRight size={15} className="shrink-0 text-slate-ink transition-transform group-hover:translate-x-0.5" />}
-            </Link>
-          </motion.div>
-        ))}
-      </div>
+      {GROUPS.map((g, gi) => (
+        <section key={g.title.en} aria-label={t(g.title)}>
+          <h2 className="mb-3 mt-8 text-[14px] font-semibold text-slate-ink">{t(g.title)}</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {g.hrefs.map((h, i) => {
+              const x = MORE.find((m) => m.href === h)!;
+              return (
+                <motion.div key={x.href} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + (gi * 3 + i) * 0.03 }}>
+                  <Link href={x.href} className="group flex min-h-[60px] items-center gap-3 rounded-2xl border border-navy/[0.06] bg-white px-4 py-3 transition hover:border-navy/20 active:scale-[0.99]">
+                    <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${x.grad} text-white`}>
+                      <x.icon size={17} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14.5px] font-semibold text-navy">{t(x.title)}</span>
+                      <span className="block truncate text-[12.5px] text-slate-ink">{t(x.line)}</span>
+                    </span>
+                    {premium(x.href) ? <Badge /> : <ArrowRight size={15} className="shrink-0 text-slate-ink transition-transform group-hover:translate-x-0.5" />}
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

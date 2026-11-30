@@ -11,7 +11,7 @@ export default function SpeakingDiagnosticPage() {
   const { t } = useI18n();
   return (
     <div>
-      <Link href="/app/diagnostic" className="mb-3 inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
+      <Link href="/app/diagnostic" className="mb-3 hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex">
         <ArrowLeft size={15} /> Level test
       </Link>
       <div className="mb-5 rounded-[20px] bg-gold/25 px-5 py-3.5 text-[14px] text-navy">

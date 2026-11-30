@@ -47,10 +47,9 @@ export function NotificationBell({ className, withLabel = false }: { className?:
 export function MotivationRunner() {
   const { t } = useI18n();
   const [toast, setToast] = useState<AppNotification | null>(null);
-  const ran = useRef(false);
   useEffect(() => {
-    if (ran.current) return;
-    ran.current = true;
+    // the timer is the guard: a remount (React dev double-mount) clears it and starts one fresh run; the job itself
+    // is idempotent (welcome once, 1 nudge/day caps)
     const id = setTimeout(async () => {
       try {
         const r = await data.runMotivation();

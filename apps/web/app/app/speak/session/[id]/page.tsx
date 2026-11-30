@@ -44,7 +44,7 @@ export default function SessionSummary({ params }: { params: Promise<{ id: strin
   return (
     <div className="space-y-5">
       <Paywall open={paywall} trigger="weekly_limit" onClose={() => setPaywall(false)} onUnlocked={scoreIt} />
-      <Link href="/app/speak" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
+      <Link href="/app/speak" className="hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex">
         <ArrowLeft size={15} /> AI examiner
       </Link>
       <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">

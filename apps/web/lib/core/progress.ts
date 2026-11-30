@@ -1,3 +1,4 @@
+import type { Cefr } from "@/lib/placement/check";
 /**
  * Honest progress numbers for the dashboard and plan:
  *  - a skill is "measured" once real practice scored it (the onboarding level check is only a starting guess);
@@ -38,3 +39,19 @@ export function startingLevel(history: { skill: Skill; at: string; mean: number 
   const vals = Object.values(first).map((v) => v!.mean);
   return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 }
+
+/** Stage boundaries on the NCLC scale (matches cefrOf): A1 < 3 ≤ A2 < 5 ≤ B1 < 7 ≤ B2. */
+export const STAGE_START: { cefr: Cefr; at: number }[] = [
+  { cefr: "A1", at: 1 },
+  { cefr: "A2", at: 3 },
+  { cefr: "B1", at: 5 },
+  { cefr: "B2", at: 7 },
+];
+const FLOOR = 1;
+
+/** Where a level sits on the bar, 0 → 1 (NCLC 1 = start, the target = end). */
+export function trackPosition(level: number, target: number) {
+  if (target <= FLOOR) return 1;
+  return Math.max(0, Math.min(1, (level - FLOOR) / (target - FLOOR)));
+}
+

@@ -79,7 +79,7 @@ function Player({ id }: { id: string }) {
   const total = Object.keys(e.nodes).length;
   return (
     <div className="space-y-5">
-      <Link href={`/app/story${mission ? `?mission=${mission}` : ""}`} className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
+      <Link href={`/app/story${mission ? `?mission=${mission}` : ""}`} className="hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex">
         <ArrowLeft size={15} /> Canada Life
       </Link>
 

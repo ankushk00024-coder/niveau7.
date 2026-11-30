@@ -136,7 +136,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
         <span className={cn("grid h-9 w-9 place-items-center rounded-xl text-white", set.skill === "listening" ? "bg-teal" : "bg-navy-600")}>
           {set.skill === "listening" ? <Ear size={17} /> : <BookOpen size={17} />}
         </span>
-        <div className="flex min-w-0 flex-1 items-center gap-1.5" aria-label={t({ en: `Question ${answered.length + (feedback ? 0 : 1)} of ${set.size}`, fr: `Question ${answered.length + (feedback ? 0 : 1)} sur ${set.size}` })}>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5" role="img" aria-label={t({ en: `Question ${answered.length + (feedback ? 0 : 1)} of ${set.size}`, fr: `Question ${answered.length + (feedback ? 0 : 1)} sur ${set.size}` })}>
           {Array.from({ length: set.size }).map((_, i) => {
             const r = answered[i];
             return (
@@ -238,31 +238,39 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
               })}
             </div>
 
-            <AnimatePresence mode="wait">
-              {feedback ? (
-                <motion.div key="fb" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
-                  <div className={cn("rounded-2xl px-4 py-3 text-[13.5px]", feedback.correct ? "bg-mint/10 text-emerald-800" : "bg-maple/[0.06] text-navy")}>
-                    <div className="font-semibold">{feedback.correct ? t({ en: "Right.", fr: "Exact." }) : t({ en: "Not quite.", fr: "Pas tout à fait." })}</div>
-                    <div className="mt-0.5">
-                      {t({ en: "The text says: ", fr: "Le texte dit : " })}« <span className="font-medium">{feedback.item.evidence}</span> »
-                    </div>
+            {feedback && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4" aria-live="polite">
+                <div className={cn("rounded-2xl px-4 py-3 text-[13.5px]", feedback.correct ? "bg-mint/10 text-emerald-800" : "bg-maple/[0.06] text-navy")}>
+                  <div className="font-semibold">{feedback.correct ? t({ en: "Right.", fr: "Exact." }) : t({ en: "Not quite.", fr: "Pas tout à fait." })}</div>
+                  <div className="mt-0.5">
+                    {t({ en: "The text says: ", fr: "Le texte dit : " })}« <span className="font-medium">{feedback.item.evidence}</span> »
                   </div>
-                  <button onClick={next} className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-navy text-[15px] font-semibold text-white transition hover:bg-navy-600">
+                </div>
+              </motion.div>
+            )}
+            {/* main action: in the card on laptops, a fixed bottom bar on phones (always within thumb reach) */}
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-navy/[0.08] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:z-auto lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none" data-testid="set-actionbar">
+              <div className="mx-auto flex max-w-5xl items-center gap-3">
+                <span className="shrink-0 font-mono text-[13px] font-semibold text-slate-ink lg:hidden" aria-hidden>
+                  {Math.min(set.size, answered.length + (feedback ? 0 : 1))}/{set.size}
+                </span>
+                {feedback ? (
+                  <button onClick={next} data-testid="set-next" className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-navy text-[15px] font-semibold text-white transition hover:bg-navy-600 active:scale-[0.99]">
                     {pending?.finished_at ? t({ en: "See results", fr: "Voir les résultats" }) : t({ en: "Next question", fr: "Question suivante" })} <ArrowRight size={16} />
                   </button>
-                </motion.div>
-              ) : (
-                <motion.button
-                  key="go"
-                  type="button"
-                  onClick={confirm}
-                  disabled={selected == null || !canAnswer}
-                  className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-navy text-[15px] font-semibold text-white transition hover:bg-navy-600 disabled:opacity-35"
-                >
-                  {busy ? <Loader2 size={16} className="animate-spin" /> : exam ? t({ en: "Confirm & next", fr: "Valider et continuer" }) : t({ en: "Check answer", fr: "Vérifier" })}
-                </motion.button>
-              )}
-            </AnimatePresence>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={confirm}
+                    data-testid="set-check"
+                    disabled={selected == null || !canAnswer}
+                    className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-navy text-[15px] font-semibold text-white transition hover:bg-navy-600 active:scale-[0.99] disabled:opacity-35"
+                  >
+                    {busy ? <Loader2 size={16} className="animate-spin" /> : selected == null && canAnswer ? t({ en: "Choose an answer", fr: "Choisissez une réponse" }) : !canAnswer && set.skill === "listening" && plays === 0 ? t({ en: "Play the clip first", fr: "Écoutez d’abord l’extrait" }) : exam ? t({ en: "Confirm & next", fr: "Valider et continuer" }) : t({ en: "Check answer", fr: "Vérifier" })}
+                  </button>
+                )}
+              </div>
+            </div>
             {set.skill === "listening" && plays === 0 && <p className="mt-3 text-center text-[12px] text-slate-ink">{t({ en: "Listen to the clip to unlock the answers.", fr: "Écoutez l’extrait pour débloquer les réponses." })}</p>}
             {exam && remaining != null && (
               <button onClick={finishNow} className="mt-3 w-full text-center text-[12px] text-slate-ink underline-offset-4 hover:text-navy hover:underline">

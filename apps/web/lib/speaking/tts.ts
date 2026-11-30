@@ -32,13 +32,15 @@ export function speak(text: string, opts: { accent: Accent; style: VoiceStyle; s
   let resolveFn: () => void = () => {};
   const done = new Promise<void>((resolve) => (resolveFn = resolve));
   const voice = opts.muted ? null : pickVoice(opts.accent, opts.gender);
-  if (!voice || !ttsAvailable()) {
+  // silent only when muted or the browser has no speech engine; with no French voice listed yet (Android loads them
+  // late) we still speak and let the OS choose its French voice
+  if (opts.muted || !ttsAvailable()) {
     timer = setTimeout(resolveFn, estimateSpeechMs(text, rate));
     return { done, cancel: () => (clearTimeout(timer), resolveFn()) };
   }
   const u = new SpeechSynthesisUtterance(text);
-  u.voice = voice;
-  u.lang = voice.lang;
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang ?? (opts.accent === "fr_eu" ? "fr-FR" : "fr-CA");
   u.rate = rate;
   u.pitch = 1; // natural pitch only — style comes from the rate
   u.onend = () => resolveFn();
@@ -46,6 +48,7 @@ export function speak(text: string, opts: { accent: Accent; style: VoiceStyle; s
   // safety net: some browsers never fire onend
   timer = setTimeout(resolveFn, estimateSpeechMs(text, rate) + 4000);
   window.speechSynthesis.cancel();
+  if (window.speechSynthesis.paused) window.speechSynthesis.resume();
   window.speechSynthesis.speak(u);
   return {
     done: done.finally(() => clearTimeout(timer)),
@@ -60,3 +63,6 @@ export function speak(text: string, opts: { accent: Accent; style: VoiceStyle; s
 export function warmUpVoices() {
   if (ttsAvailable()) window.speechSynthesis.getVoices();
 }
+
+/** Call from a tap (Start / Play) so phones allow the examiner to speak later. */
+export { primeSpeech } from "@/lib/listening/player";

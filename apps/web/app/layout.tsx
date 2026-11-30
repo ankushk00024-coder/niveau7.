@@ -15,6 +15,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#002654",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover", // lets the phone bars respect the notch / home indicator (env(safe-area-inset-*))
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

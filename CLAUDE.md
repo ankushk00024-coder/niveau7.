@@ -342,6 +342,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   outbox (claimed once, sent after the webhook and in the daily repair job); sign-in e-mail via `/api/email/sign-in` (own JWT,
   1 per 10 min). Migration 20261201000700. `/api/email/status` checks key + sender.
 
+- 2026-12-01: **Phone-first pass**: one nav map (`lib/nav.ts`) drives the grouped laptop sidebar and the phone Menu sheet (5th tab);
+  phone top bar = logo · streak · bell · avatar; task screens (`isFocusRoute`) hide the tab bar, show Back in the top bar and a fixed
+  bottom action bar (Check / Next) in question sets. Goal-card bar = level on the NCLC 1 → target scale with a white line at each stage
+  (A1 | A2 | B1 | B2, `StageTrack`, maths in `lib/core/progress.ts`) — replaces the 0%-on-day-one bar (team request). Listening/examiner
+  voice on phones: speech primed inside the tap (iOS), voices awaited (Android), never silent when no French voice is listed (OS picks
+  one), recordings preloaded; clear message if the phone blocks sound. Touch: 16px fields (no iOS zoom), viewport-fit=cover + safe areas.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

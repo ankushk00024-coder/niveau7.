@@ -33,7 +33,7 @@ export default function WritingDiagnosticPage() {
 
   return (
     <div>
-      <Link href="/app/diagnostic" className="mb-5 inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
+      <Link href="/app/diagnostic" className="mb-5 hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex">
         <ArrowLeft size={15} /> Level test
       </Link>
       <AnimatePresence mode="wait">
