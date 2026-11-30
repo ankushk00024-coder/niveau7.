@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { deviceLabel, esc, firstName, fromOutbox, money, render, type EmailKind, type OutboxRow } from "./templates";
+
+const APP = "https://www.parle7.com";
+const row = (kind: string, data: Record<string, unknown> = {}, extra: Partial<OutboxRow> = {}): OutboxRow => ({
+  id: "1", kind, ref: "r", data, email: "a@b.co", name: "Asha Patel", locale: "en", timezone: "America/Toronto", livemode: true, invoice: null, subscription: null, ...extra,
+});
+const KINDS: EmailKind[] = ["receipt", "subscription_started", "payment_failed", "payment_action", "cancel_scheduled", "subscription_ended", "refund", "sign_in"];
+
+describe("email templates", () => {
+  it("renders every kind in EN and FR with subject, html and text", () => {
+    for (const k of KINDS)
+      for (const locale of ["en", "fr"] as const) {
+        const m = render(k, { locale, appUrl: APP, amount: 2900, currency: "cad", date: "2027-01-01T12:00:00Z", name: "Asha" });
+        expect(m.subject.length).toBeGreaterThan(5);
+        expect(m.html).toContain(`lang="${locale}"`);
+        expect(m.html).toContain(`${APP}/email/logo.png`);
+        expect(m.text).toContain(locale === "fr" ? "Bonjour Asha" : "Hi Asha");
+        expect(m.html).not.toMatch(/undefined|null|NaN/);
+        expect(m.text).not.toMatch(/undefined|NaN/);
+      }
+  });
+  it("formats money per locale", () => {
+    expect(money(2900, "cad", "en")).toBe("$29.00");
+    expect(money(2900, "cad", "fr").replace(/\s/g, " ")).toBe("29,00 $");
+    expect(money(null, "cad", "en")).toBe("");
+  });
+  it("escapes names and never greets with an e-mail", () => {
+    expect(esc(`<b>"x"</b>`)).toBe("&lt;b&gt;&quot;x&quot;&lt;/b&gt;");
+    expect(firstName("a@b.co")).toBe("");
+    const m = render("receipt", { locale: "en", appUrl: APP, name: "<script>", amount: 100, currency: "cad" });
+    expect(m.html).not.toContain("<script>");
+  });
+  it("labels test mode", () => {
+    const m = render("receipt", { locale: "en", appUrl: APP, amount: 2900, currency: "cad", livemode: false });
+    expect(m.subject.startsWith("[Test]")).toBe(true);
+    expect(m.text).toContain("no real money");
+  });
+});
+
+describe("billing event → e-mail", () => {
+  it("maps the seven payment triggers", () => {
+    expect(fromOutbox(row("invoice_paid", { total: 2900, currency: "cad" }), APP)?.kind).toBe("receipt");
+    expect(fromOutbox(row("payment_succeeded", { amount: "2900", currency: "cad" }), APP)?.kind).toBe("receipt");
+    expect(fromOutbox(row("subscription_active", { previous: null }), APP)?.kind).toBe("subscription_started");
+    expect(fromOutbox(row("payment_failed", { invoice: "in_1" }), APP)?.kind).toBe("payment_failed");
+    expect(fromOutbox(row("payment_action_required", { invoice: "in_1" }), APP)?.kind).toBe("payment_action");
+    expect(fromOutbox(row("subscription_cancel_scheduled", { access_until: "2999-01-01T00:00:00Z" }), APP)?.kind).toBe("cancel_scheduled");
+    expect(fromOutbox(row("subscription_canceled"), APP)?.kind).toBe("subscription_ended");
+    expect(fromOutbox(row("refund", { amount: "2900", currency: "cad", full: true }), APP)?.vars.fullRefund).toBe(true);
+  });
+  it("skips events that shouldn't e-mail", () => {
+    expect(fromOutbox(row("invoice_paid", { total: 0 }), APP)).toBeNull();
+    expect(fromOutbox(row("subscription_active", { previous: "past_due" }), APP)).toBeNull();
+    expect(fromOutbox(row("subscription_past_due"), APP)).toBeNull();
+    expect(fromOutbox(row("dispute_needs_response"), APP)).toBeNull();
+    expect(fromOutbox(row("subscription_cancel_scheduled", { access_until: "2000-01-01T00:00:00Z" }), APP)).toBeNull();
+    expect(fromOutbox(row("subscription_cancel_scheduled", { access_until: "2999-01-01T00:00:00Z" }, { subscription: { status: "active", cancel_at_period_end: false } }), APP)).toBeNull();
+  });
+  it("uses the learner's language and the invoice link", () => {
+    const m = fromOutbox(row("payment_action_required", {}, { locale: "fr", invoice: { amount_due: 2900, currency: "cad", url: "https://invoice.stripe.com/i/x" } }), APP)!;
+    const r = render(m.kind, m.vars);
+    expect(r.subject).toContain("banque");
+    expect(r.html).toContain("https://invoice.stripe.com/i/x");
+  });
+});
+
+describe("device label", () => {
+  it("reads common browsers", () => {
+    expect(deviceLabel("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36")).toBe("Chrome on Windows");
+    expect(deviceLabel("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "fr")).toBe("Safari sur iPhone");
+    expect(deviceLabel("")).toBe("");
+  });
+});

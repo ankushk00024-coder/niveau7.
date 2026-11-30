@@ -3,7 +3,7 @@
  * user id, Stripe object ids, event id. Never keys, card data, emails or raw payloads.
  */
 type Level = "info" | "warn" | "error";
-const SECRETISH = /\b(?:(?:sk|rk|pk)_(?:live|test)_|whsec_|sb_secret_)[A-Za-z0-9_]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const SECRETISH = /\b(?:(?:sk|rk|pk)_(?:live|test)_|whsec_|sb_secret_)[A-Za-z0-9_]+|xkeysib-[A-Za-z0-9-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 export function redact(s: string) {
   return s.replace(SECRETISH, "[redacted]");

@@ -10,6 +10,8 @@ import { blog, errText } from "@/lib/billing/server/log";
 import { processEvent } from "@/lib/billing/server/service";
 import { cryptoProvider, stripe, stripeConfigured, webhookSecret } from "@/lib/billing/server/stripe";
 import { json } from "@/lib/billing/server/user";
+import { after } from "next/server";
+import { dispatchBillingEmails } from "@/lib/email/dispatch";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +29,8 @@ export async function POST(req: Request) {
     return json({ error: "bad_signature" }, 400);
   }
   const outcome = await processEvent(event);
+  // e-mails for whatever this event put in the outbox; after the response so Stripe never waits on Brevo
+  if (outcome !== "busy") after(() => dispatchBillingEmails().then(() => undefined));
   if (outcome === "failed") return json({ received: true, outcome }, 500);
   if (outcome === "busy") return json({ received: true, outcome }, 409);
   return json({ received: true, outcome });

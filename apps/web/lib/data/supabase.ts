@@ -627,6 +627,11 @@ export const supabaseSource: DataSource = {
   },
   async appOpened(via) {
     await supabase().rpc("app_open", { p_via: via });
+    if (via === "sign_in") {
+      // "New sign-in" e-mail (server dedupes: at most one per 10 minutes)
+      const token = await accessToken();
+      if (token) await fetch("/api/email/sign-in", { method: "POST", headers: { authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
+    }
   },
   async getAccountState() {
     const { data, error } = await supabase().rpc("account_state");

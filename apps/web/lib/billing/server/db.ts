@@ -51,6 +51,11 @@ export function billingRpc<T>(fn: string, args: Record<string, unknown>) {
   return call<T>(fn, { p_secret: null, ...args }, serverHeaders());
 }
 
+/** Any service-role-only RPC (no p_secret argument). */
+export function serviceRpc<T>(fn: string, args: Record<string, unknown>) {
+  return call<T>(fn, args, serverHeaders());
+}
+
 /** A call that runs as the signed-in learner (RLS + auth.uid()). */
 export function userRpc<T>(token: string, fn: string, args: Record<string, unknown> = {}) {
   return call<T>(fn, args, { apikey: PUBLIC_KEY(), authorization: `Bearer ${token}` });

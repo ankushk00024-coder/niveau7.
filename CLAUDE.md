@@ -337,6 +337,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   by a Supabase Auth ban synced by `/api/admin/account`; the app shows AccountBlocked. Deletion: super admin, typed e-mail, refused with
   a live paid subscription, files + auth user deleted, financial rows kept unlinked (FKs now ON DELETE SET NULL), audit e-mails redacted.
 
+- 2026-12-01: **Transactional e-mail = Brevo** (docs/EMAIL.md): sender Parlé 7 <hello@parle7.com>, EN/FR branded templates
+  (`lib/email/templates.ts`, pure + tested), `lib/email/{brevo,dispatch}.ts`. Payment e-mails come from the `billing_notifications`
+  outbox (claimed once, sent after the webhook and in the daily repair job); sign-in e-mail via `/api/email/sign-in` (own JWT,
+  1 per 10 min). Migration 20261201000700. `/api/email/status` checks key + sender.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

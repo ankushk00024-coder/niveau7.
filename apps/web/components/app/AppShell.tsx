@@ -39,11 +39,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     const check = () => data.getAccountState().then((s) => setBlock(s.blocked ? s : null)).catch(() => {});
     void check();
     try {
-      if (!sessionStorage.getItem("n7.opened")) {
+      // a fresh sign-in always counts (and sends the sign-in e-mail), even in a tab that was already open
+      const signedIn = !!sessionStorage.getItem("n7.justSignedIn");
+      sessionStorage.removeItem("n7.justSignedIn");
+      if (signedIn || !sessionStorage.getItem("n7.opened")) {
         sessionStorage.setItem("n7.opened", "1");
-        const via = sessionStorage.getItem("n7.justSignedIn") ? "sign_in" : "open";
-        sessionStorage.removeItem("n7.justSignedIn");
-        void data.appOpened(via).catch(() => {});
+        void data.appOpened(signedIn ? "sign_in" : "open").catch(() => {});
       }
     } catch {}
     const id = setInterval(check, 5 * 60_000);

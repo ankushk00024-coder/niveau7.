@@ -1,0 +1,376 @@
+/**
+ * Parlé 7 transactional e-mails (EN/FR). Pure: no network, no env — the dispatcher passes everything in.
+ * Table layout + inline styles so Gmail, Outlook and Apple Mail render them the same; every e-mail also has a plain-text part.
+ * Tone: honest, warm, short. No guilt, no marketing.
+ */
+
+export type Locale = "en" | "fr";
+export type EmailKind =
+  | "receipt"
+  | "subscription_started"
+  | "payment_failed"
+  | "payment_action"
+  | "cancel_scheduled"
+  | "subscription_ended"
+  | "refund"
+  | "sign_in";
+
+export interface EmailVars {
+  locale: Locale;
+  name?: string | null;
+  timezone?: string | null;
+  appUrl: string;
+  /** false = Stripe test mode: the e-mail says no real money moved */
+  livemode?: boolean | null;
+  amount?: number | null; // minor units (cents)
+  currency?: string | null;
+  invoiceNumber?: string | null;
+  invoiceUrl?: string | null;
+  invoicePdf?: string | null;
+  date?: string | null; // ISO: renewal / access-until / sign-in time
+  fullRefund?: boolean | null;
+  device?: string | null;
+  place?: string | null;
+}
+
+export interface RenderedEmail {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+type L = { en: string; fr: string };
+const tr = (l: Locale, s: L) => s[l];
+
+export function money(minor: number | null | undefined, currency: string | null | undefined, l: Locale) {
+  if (minor == null || !Number.isFinite(Number(minor))) return "";
+  const cur = (currency || "cad").toUpperCase();
+  try {
+    return new Intl.NumberFormat(l === "fr" ? "fr-CA" : "en-CA", { style: "currency", currency: cur }).format(Number(minor) / 100);
+  } catch {
+    return `${(Number(minor) / 100).toFixed(2)} ${cur}`;
+  }
+}
+
+export function longDate(iso: string | null | undefined, l: Locale, tz?: string | null, withTime = false) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", timeZone: safeTz(tz) };
+  if (withTime) Object.assign(opts, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  return new Intl.DateTimeFormat(l === "fr" ? "fr-CA" : "en-CA", opts).format(d);
+}
+
+function safeTz(tz?: string | null) {
+  if (!tz) return "America/Toronto";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+    return tz;
+  } catch {
+    return "America/Toronto";
+  }
+}
+
+export function esc(s: string) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+/** First name only, trimmed, max 40 chars; never an e-mail address. */
+export function firstName(name?: string | null) {
+  const n = (name ?? "").trim().split(/\s+/)[0] ?? "";
+  if (!n || n.includes("@")) return "";
+  return n.slice(0, 40);
+}
+
+interface Block {
+  subject: string;
+  preheader: string;
+  heading: string;
+  paras: string[];
+  rows?: [string, string][];
+  cta?: { label: string; url: string };
+  note?: string;
+}
+
+function content(kind: EmailKind, v: EmailVars): Block {
+  const l = v.locale;
+  const amt = money(v.amount, v.currency, l);
+  const day = longDate(v.date, l, v.timezone);
+  const billing = `${v.appUrl}/app/billing`;
+  const help = tr(l, { en: "Questions? Just reply to this e-mail.", fr: "Une question ? Répondez simplement à ce courriel." });
+  switch (kind) {
+    case "receipt":
+      return {
+        subject: tr(l, { en: `Your Parlé 7 receipt${amt ? ` · ${amt}` : ""}`, fr: `Votre reçu Parlé 7${amt ? ` · ${amt}` : ""}` }),
+        preheader: tr(l, { en: "Payment received. Thank you.", fr: "Paiement reçu. Merci." }),
+        heading: tr(l, { en: "Payment received", fr: "Paiement reçu" }),
+        paras: [tr(l, { en: "Thank you. Your payment went through and Premium stays on.", fr: "Merci. Votre paiement est passé et Premium reste actif." })],
+        note: help,
+        rows: [
+          [tr(l, { en: "Amount", fr: "Montant" }), amt],
+          ...(v.invoiceNumber ? ([[tr(l, { en: "Invoice", fr: "Facture" }), v.invoiceNumber]] as [string, string][]) : []),
+          ...(day ? ([[tr(l, { en: "Next renewal", fr: "Prochain renouvellement" }), day]] as [string, string][]) : []),
+        ],
+        cta: { label: tr(l, { en: "View receipt", fr: "Voir le reçu" }), url: v.invoiceUrl || billing },
+      };
+    case "subscription_started":
+      return {
+        subject: tr(l, { en: "Welcome to Parlé 7 Premium", fr: "Bienvenue dans Parlé 7 Premium" }),
+        preheader: tr(l, { en: "Every feature is now open to you.", fr: "Toutes les fonctions vous sont maintenant ouvertes." }),
+        heading: tr(l, { en: "Premium is on", fr: "Premium est activé" }),
+        paras: [
+          tr(l, {
+            en: "Thank you for joining. Speaking practice, practice exams, pronunciation, unlimited translations and everything else in Parlé 7 are now open.",
+            fr: "Merci de vous joindre à nous. L’oral, les examens blancs, la prononciation, les traductions illimitées et tout le reste de Parlé 7 sont maintenant ouverts.",
+          }),
+          tr(l, {
+            en: "Your plan renews by itself each month. You can cancel any time from Billing, and you keep Premium until the end of the period you paid for.",
+            fr: "Votre forfait se renouvelle chaque mois. Vous pouvez l’annuler à tout moment dans Facturation et vous gardez Premium jusqu’à la fin de la période payée.",
+          }),
+        ],
+        rows: day ? [[tr(l, { en: "Next renewal", fr: "Prochain renouvellement" }), day]] : undefined,
+        cta: { label: tr(l, { en: "Start practising", fr: "Commencer" }), url: `${v.appUrl}/app` },
+      };
+    case "payment_failed":
+      return {
+        subject: tr(l, { en: "Your Parlé 7 payment didn’t go through", fr: "Votre paiement Parlé 7 n’est pas passé" }),
+        preheader: tr(l, { en: "Update your card to keep Premium.", fr: "Mettez à jour votre carte pour garder Premium." }),
+        heading: tr(l, { en: "Your card was declined", fr: "Votre carte a été refusée" }),
+        paras: [
+          tr(l, {
+            en: `We couldn’t take your payment${amt ? ` of ${amt}` : ""}. This happens: an expired card, a new card number or a bank limit.`,
+            fr: `Nous n’avons pas pu prélever votre paiement${amt ? ` de ${amt}` : ""}. Cela arrive : carte expirée, nouveau numéro de carte ou limite de la banque.`,
+          }),
+          tr(l, {
+            en: "Premium stays on for now. Update your card and we’ll try again automatically.",
+            fr: "Premium reste actif pour l’instant. Mettez à jour votre carte et nous réessaierons automatiquement.",
+          }),
+        ],
+        cta: { label: tr(l, { en: "Update payment method", fr: "Mettre à jour le paiement" }), url: billing },
+        note: help,
+      };
+    case "payment_action":
+      return {
+        subject: tr(l, { en: "Your bank needs you to confirm a payment", fr: "Votre banque vous demande de confirmer un paiement" }),
+        preheader: tr(l, { en: "One quick step to finish your payment.", fr: "Une étape rapide pour terminer votre paiement." }),
+        heading: tr(l, { en: "Please confirm your payment", fr: "Veuillez confirmer votre paiement" }),
+        paras: [
+          tr(l, {
+            en: `Your bank asked for an extra check before it approves${amt ? ` ${amt}` : " your payment"}. It only takes a moment.`,
+            fr: `Votre banque demande une vérification supplémentaire avant d’approuver${amt ? ` ${amt}` : " votre paiement"}. Cela ne prend qu’un instant.`,
+          }),
+        ],
+        cta: { label: tr(l, { en: "Confirm payment", fr: "Confirmer le paiement" }), url: v.invoiceUrl || billing },
+        note: help,
+      };
+    case "cancel_scheduled":
+      return {
+        subject: tr(l, { en: "Your Premium cancellation is confirmed", fr: "L’annulation de votre Premium est confirmée" }),
+        preheader: day
+          ? tr(l, { en: `You keep Premium until ${day}.`, fr: `Vous gardez Premium jusqu’au ${day}.` })
+          : tr(l, { en: "You keep Premium until the end of your period.", fr: "Vous gardez Premium jusqu’à la fin de votre période." }),
+        heading: tr(l, { en: "Cancellation confirmed", fr: "Annulation confirmée" }),
+        paras: [
+          day
+            ? tr(l, { en: `You won’t be charged again. Premium stays on until ${day}.`, fr: `Aucun autre montant ne vous sera facturé. Premium reste actif jusqu’au ${day}.` })
+            : tr(l, { en: "You won’t be charged again. Premium stays on until the end of the period you paid for.", fr: "Aucun autre montant ne vous sera facturé. Premium reste actif jusqu’à la fin de la période payée." }),
+          tr(l, {
+            en: "After that, writing, listening and the score tools stay free, and your progress is kept. Changed your mind? You can resume from Billing before then.",
+            fr: "Ensuite, l’écrit, l’écoute et les outils de score restent gratuits et vos progrès sont conservés. Vous changez d’avis ? Vous pouvez reprendre depuis Facturation d’ici là.",
+          }),
+        ],
+        cta: { label: tr(l, { en: "Keep Premium", fr: "Garder Premium" }), url: billing },
+      };
+    case "subscription_ended":
+      return {
+        subject: tr(l, { en: "Your Parlé 7 Premium has ended", fr: "Votre Parlé 7 Premium a pris fin" }),
+        preheader: tr(l, { en: "Your progress is saved.", fr: "Vos progrès sont conservés." }),
+        heading: tr(l, { en: "Premium has ended", fr: "Premium a pris fin" }),
+        paras: [
+          tr(l, {
+            en: "Your Premium plan has ended and you won’t be charged again. Your levels, history and plan are all saved.",
+            fr: "Votre forfait Premium a pris fin et aucun autre montant ne vous sera facturé. Vos niveaux, votre historique et votre plan sont conservés.",
+          }),
+          tr(l, {
+            en: "Writing, listening and the score tools stay free. Come back to Premium whenever you’re ready.",
+            fr: "L’écrit, l’écoute et les outils de score restent gratuits. Revenez à Premium quand vous voulez.",
+          }),
+        ],
+        cta: { label: tr(l, { en: "See Premium", fr: "Voir Premium" }), url: `${v.appUrl}/app/premium` },
+      };
+    case "refund":
+      return {
+        subject: tr(l, { en: `Your refund${amt ? ` of ${amt}` : ""} is on its way`, fr: `Votre remboursement${amt ? ` de ${amt}` : ""} est en route` }),
+        preheader: tr(l, { en: "Refunds take 5–10 business days to appear.", fr: "Un remboursement prend 5 à 10 jours ouvrables à apparaître." }),
+        heading: tr(l, { en: "Refund issued", fr: "Remboursement effectué" }),
+        paras: [
+          tr(l, {
+            en: `We’ve refunded${amt ? ` ${amt}` : " your payment"} to your original payment method. Depending on your bank, it takes 5–10 business days to appear.`,
+            fr: `Nous avons remboursé${amt ? ` ${amt}` : " votre paiement"} sur votre moyen de paiement d’origine. Selon votre banque, cela prend 5 à 10 jours ouvrables.`,
+          }),
+          v.fullRefund
+            ? tr(l, { en: "Because this was a full refund, Premium access for that payment has ended.", fr: "Comme il s’agit d’un remboursement complet, l’accès Premium lié à ce paiement a pris fin." })
+            : tr(l, { en: "This was a partial refund, so your Premium access doesn’t change.", fr: "Il s’agit d’un remboursement partiel : votre accès Premium ne change pas." }),
+        ],
+        rows: amt ? [[tr(l, { en: "Refunded", fr: "Remboursé" }), amt]] : undefined,
+        cta: { label: tr(l, { en: "View billing", fr: "Voir la facturation" }), url: billing },
+        note: help,
+      };
+    case "sign_in": {
+      const when = longDate(v.date, l, v.timezone, true);
+      const rows: [string, string][] = [];
+      if (when) rows.push([tr(l, { en: "When", fr: "Quand" }), when]);
+      if (v.device) rows.push([tr(l, { en: "Device", fr: "Appareil" }), v.device]);
+      if (v.place) rows.push([tr(l, { en: "Approximate location", fr: "Lieu approximatif" }), v.place]);
+      return {
+        subject: tr(l, { en: "New sign-in to Parlé 7", fr: "Nouvelle connexion à Parlé 7" }),
+        preheader: tr(l, { en: "If this was you, there’s nothing to do.", fr: "Si c’était vous, vous n’avez rien à faire." }),
+        heading: tr(l, { en: "You signed in", fr: "Nouvelle connexion" }),
+        paras: [
+          tr(l, { en: "Your Parlé 7 account was just signed in to. If this was you, there’s nothing to do.", fr: "Quelqu’un vient de se connecter à votre compte Parlé 7. Si c’était vous, vous n’avez rien à faire." }),
+          tr(l, {
+            en: "If it wasn’t you, sign out on all devices from your profile and reply to this e-mail so we can help.",
+            fr: "Si ce n’était pas vous, déconnectez tous vos appareils depuis votre profil et répondez à ce courriel pour que nous puissions vous aider.",
+          }),
+        ],
+        rows,
+        cta: { label: tr(l, { en: "Open Parlé 7", fr: "Ouvrir Parlé 7" }), url: `${v.appUrl}/app` },
+      };
+    }
+  }
+}
+
+const C = { blue: "#002654", red: "#F91D27", ink: "#0A1A50", slate: "#4b5878", line: "#e6e9f0", light: "#f4f6fa" };
+const FONT = "'Quicksand','Segoe UI',Helvetica,Arial,sans-serif";
+
+export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
+  const l = v.locale === "fr" ? "fr" : "en";
+  const vv = { ...v, locale: l } as EmailVars;
+  const b = content(kind, vv);
+  const name = firstName(v.name);
+  const hello = name ? tr(l, { en: `Hi ${name},`, fr: `Bonjour ${name},` }) : tr(l, { en: "Hi,", fr: "Bonjour," });
+  const test = v.livemode === false ? tr(l, { en: "Test mode: no real money moved.", fr: "Mode test : aucun argent réel n’a été déplacé." }) : "";
+  const subject = v.livemode === false && kind !== "sign_in" ? `[Test] ${b.subject}` : b.subject;
+  const footer = tr(l, {
+    en: "You’re getting this because it’s about your Parlé 7 account. Parlé 7 · hello@parle7.com",
+    fr: "Vous recevez ce courriel parce qu’il concerne votre compte Parlé 7. Parlé 7 · hello@parle7.com",
+  });
+  const rows = (b.rows ?? []).filter(([, val]) => val);
+
+  const html = `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:${C.light};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(b.preheader)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.light};"><tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;border:1px solid ${C.line};">
+<tr><td style="padding:28px 32px 8px 32px;"><a href="${esc(v.appUrl)}" style="text-decoration:none;"><img src="${esc(v.appUrl)}/email/logo.png" width="166" height="44" alt="Parlé 7" style="display:block;border:0;width:166px;height:44px;"></a></td></tr>
+<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};color:${C.ink};">
+<h1 style="margin:0 0 16px 0;font-size:24px;line-height:1.25;font-weight:700;color:${C.blue};">${esc(b.heading)}</h1>
+<p style="margin:0 0 12px 0;font-size:16px;line-height:1.55;">${esc(hello)}</p>
+${b.paras.map((p) => `<p style="margin:0 0 12px 0;font-size:16px;line-height:1.55;">${esc(p)}</p>`).join("\n")}
+</td></tr>
+${
+  rows.length
+    ? `<tr><td style="padding:8px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.light};border-radius:12px;">
+${rows.map(([k, val]) => `<tr><td style="padding:10px 16px;font-family:${FONT};font-size:14px;color:${C.slate};">${esc(k)}</td><td align="right" style="padding:10px 16px;font-family:${FONT};font-size:14px;font-weight:700;color:${C.ink};">${esc(val)}</td></tr>`).join("\n")}
+</table></td></tr>`
+    : ""
+}
+${
+  b.cta
+    ? `<tr><td style="padding:24px 32px 0 32px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:12px;background:${C.blue};">
+<a href="${esc(b.cta.url)}" style="display:inline-block;padding:14px 24px;font-family:${FONT};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">${esc(b.cta.label)}</a>
+</td></tr></table></td></tr>`
+    : ""
+}
+${b.note ? `<tr><td style="padding:20px 32px 0 32px;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.slate};">${esc(b.note)}</td></tr>` : ""}
+${test ? `<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:13px;color:#6b4b00;">${esc(test)}</td></tr>` : ""}
+<tr><td style="padding:28px 32px 28px 32px;"><div style="border-top:1px solid ${C.line};padding-top:16px;font-family:${FONT};font-size:12px;line-height:1.5;color:${C.slate};">${esc(footer)}</div></td></tr>
+</table></td></tr></table></body></html>`;
+
+  const text = [
+    b.heading,
+    "",
+    hello,
+    ...b.paras,
+    ...(rows.length ? ["", ...rows.map(([k, val]) => `${k}: ${val}`)] : []),
+    ...(b.cta ? ["", `${b.cta.label}: ${b.cta.url}`] : []),
+    ...(b.note ? ["", b.note] : []),
+    ...(test ? ["", test] : []),
+    "",
+    "—",
+    footer,
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+/** One billing outbox row (as returned by `email_outbox_claim`). */
+export interface OutboxRow {
+  id: string;
+  kind: string;
+  ref: string;
+  data: Record<string, unknown> | null;
+  email: string | null;
+  name: string | null;
+  locale: string | null;
+  timezone: string | null;
+  livemode: boolean | null;
+  invoice: { number?: string | null; total?: number | null; amount_due?: number | null; currency?: string | null; url?: string | null; pdf?: string | null; period_end?: string | null } | null;
+  subscription: { status?: string | null; period_end?: string | null; cancel_at_period_end?: boolean | null } | null;
+}
+
+/** Billing event → e-mail. `null` = this event doesn't send one (it is marked skipped). */
+export function fromOutbox(r: OutboxRow, appUrl: string): { kind: EmailKind; vars: EmailVars } | null {
+  const d = r.data ?? {};
+  const num = (x: unknown) => (x == null || x === "" ? null : Number(x));
+  const base: EmailVars = { locale: r.locale === "fr" ? "fr" : "en", name: r.name, timezone: r.timezone, appUrl, livemode: r.livemode };
+  const inv = r.invoice;
+  switch (r.kind) {
+    case "invoice_paid": {
+      const total = num(d.total) ?? num(inv?.total);
+      if (!total || total <= 0) return null; // $0 invoices (100% coupons, prorations) get no receipt
+      return {
+        kind: "receipt",
+        vars: { ...base, amount: total, currency: (d.currency as string) ?? inv?.currency, invoiceNumber: inv?.number, invoiceUrl: inv?.url, invoicePdf: inv?.pdf, date: r.subscription?.cancel_at_period_end ? null : (r.subscription?.period_end ?? null) },
+      };
+    }
+    case "payment_succeeded": {
+      const amount = num(d.amount);
+      if (!amount || amount <= 0) return null;
+      return { kind: "receipt", vars: { ...base, amount, currency: d.currency as string } };
+    }
+    case "subscription_active": {
+      const prev = (d.previous as string | null) ?? null;
+      // a fresh start (or a trial converting); a recovered past-due payment already got its receipt
+      if (prev && !["incomplete", "trialing", "incomplete_expired", "canceled"].includes(prev)) return null;
+      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null } };
+    }
+    case "payment_failed":
+      return { kind: "payment_failed", vars: { ...base, amount: num(inv?.amount_due), currency: inv?.currency, invoiceUrl: inv?.url } };
+    case "payment_action_required":
+      return { kind: "payment_action", vars: { ...base, amount: num(inv?.amount_due), currency: inv?.currency, invoiceUrl: inv?.url } };
+    case "subscription_cancel_scheduled": {
+      const until = (d.access_until as string) ?? r.subscription?.period_end ?? null;
+      // already over (seen late, e.g. by the daily repair job): the "ended" e-mail covers it
+      if (r.subscription?.status === "canceled" || (until && new Date(until).getTime() < Date.now())) return null;
+      if (r.subscription && r.subscription.cancel_at_period_end === false) return null; // resumed before we sent it
+      return { kind: "cancel_scheduled", vars: { ...base, date: until } };
+    }
+    case "subscription_canceled":
+      return { kind: "subscription_ended", vars: base };
+    case "refund":
+      return { kind: "refund", vars: { ...base, amount: num(d.amount), currency: d.currency as string, fullRefund: d.full === true } };
+    default:
+      return null; // trialing / past_due / unpaid / incomplete / disputes: no learner e-mail
+  }
+}
+
+/** "Chrome on Windows" style label from a user agent. Never stores the raw string in the e-mail. */
+export function deviceLabel(ua: string | null | undefined, l: Locale = "en") {
+  const s = ua ?? "";
+  if (!s) return "";
+  const browser = /Edg\//.test(s) ? "Edge" : /OPR\//.test(s) ? "Opera" : /SamsungBrowser/.test(s) ? "Samsung Internet" : /Firefox\//.test(s) ? "Firefox" : /Chrome\//.test(s) ? "Chrome" : /Safari\//.test(s) ? "Safari" : "";
+  const os = /iPhone|iPad|iPod/.test(s) ? (/iPad/.test(s) ? "iPad" : "iPhone") : /Android/.test(s) ? "Android" : /Windows/.test(s) ? "Windows" : /Mac OS X|Macintosh/.test(s) ? "Mac" : /CrOS/.test(s) ? "Chromebook" : /Linux/.test(s) ? "Linux" : "";
+  if (browser && os) return l === "fr" ? `${browser} sur ${os}` : `${browser} on ${os}`;
+  return browser || os;
+}
