@@ -42,6 +42,11 @@ const K = {
 /** Mission types that exist in the app. */
 export const AVAILABLE_TYPES: MissionType[] = ["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "shadowing", "story_episode"];
 
+/** Real minutes spent in the app today (active-time ticks). */
+export function activeMinutesToday(): number {
+  return Math.round(((read<Record<string, number>>(K.activeTime) ?? {})[todayIso()] ?? 0) / 6) / 10;
+}
+
 function isoShift(iso: string, days: number) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);

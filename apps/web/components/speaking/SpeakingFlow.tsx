@@ -12,6 +12,7 @@ import { data } from "@/lib/data";
 import { pickIndexForLevel, pressureForLevel } from "@/lib/core/level";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { warmUpVoices } from "@/lib/speaking/tts";
 import { ACCENTS, personaById, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
@@ -162,7 +163,8 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
               {Math.floor(prepLeft / 60)}:{String(prepLeft % 60).padStart(2, "0")}
             </div>
             <h2 className="mt-4 text-xl font-semibold">{scenario.title_fr}</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-white/70">{scenario.task_fr}</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-white/75">{scenario.task_fr}</p>
+            <TranslateToEnglish dark blocks={[{ text: scenario.title_fr, label: { en: "Topic", fr: "Sujet" } }, { text: scenario.task_fr, label: { en: "Task", fr: "Consigne" } }]} />
             <button onClick={() => setPrepLeft(0)} className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[14px] font-semibold text-ink-900">
               {t({ en: "I’m ready", fr: "Je suis prêt" })} <ArrowRight size={16} />
             </button>
@@ -202,6 +204,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
             <>
               <h1 className="mt-6 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">{scenario.title_fr}</h1>
               <p className="mt-3 font-display text-[1.2rem] leading-snug text-white/85">{scenario.task_fr}</p>
+              <TranslateToEnglish dark blocks={[{ text: scenario.title_fr, label: { en: "Topic", fr: "Sujet" } }, { text: scenario.task_fr, label: { en: "Task", fr: "Consigne" } }]} />
             </>
           ) : (
             <div className="mt-6 h-24 animate-pulse rounded-2xl bg-white/10" />

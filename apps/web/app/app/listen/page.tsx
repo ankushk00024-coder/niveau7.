@@ -103,7 +103,7 @@ function Listen() {
                   <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl font-mono text-[11px] font-bold", on ? "bg-ink-900 text-aqua" : "bg-white/10")}>{st?.mastered ? <Check size={16} strokeWidth={3} /> : locked ? <Lock size={14} /> : r.flag}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-semibold">{t(r)}</span>
-                    <span className={cn("block text-[12px]", on ? "text-ink-900/60" : "text-white/60")}>
+                    <span className={cn("block text-[12px]", on ? "text-ink-900/75" : "text-white/75")}>
                       {locked ? t({ en: "Unlocks at 70% on the rung below", fr: "Débloqué à 70 % sur l’échelon inférieur" }) : st?.mastered ? t({ en: `Mastered · ${pct}%`, fr: `Maîtrisé · ${pct} %` }) : pct != null ? t({ en: `${pct}% over ${st!.answered} answers`, fr: `${pct} % sur ${st!.answered} réponses` }) : t({ en: "Not started", fr: "Pas commencé" })}
                     </span>
                   </span>

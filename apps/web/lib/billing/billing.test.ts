@@ -89,6 +89,10 @@ describe("free vs Premium", () => {
     expect(featureForPath("/app/tools/crs")).toBe("tools");
     expect(featureForPath("/app/tools/score-translator")).toBe("tools");
   });
+  it("squad page gates itself (free learners see a labelled example + invite links still work)", () => {
+    expect(featureForPath("/app/squad")).toBeNull();
+    expect(isFree("squad")).toBe(false);
+  });
   it("puts every other feature behind Premium", () => {
     for (const [path, f] of [
       ["/app/speak", "speaking"],
@@ -97,7 +101,6 @@ describe("free vs Premium", () => {
       ["/app/mock/1", "mock"],
       ["/app/diagnostic", "diagnostic"],
       ["/app/diagnostic/writing", "diagnostic"],
-      ["/app/squad", "squad"],
       ["/app/streak", "streak"],
       ["/app/shadow", "pronunciation"],
       ["/app/tools/booking", "strategy"],

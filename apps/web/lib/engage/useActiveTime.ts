@@ -20,6 +20,7 @@ export function useActiveTime(enabled: boolean) {
     const seen = () => (last = Date.now());
     const evs = ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"] as const;
     evs.forEach((e) => window.addEventListener(e, seen, { passive: true }));
+    void data.publishSquadStats().catch(() => {});
     const id = window.setInterval(() => {
       const visible = document.visibilityState === "visible";
       const playing = Array.from(document.querySelectorAll("audio,video")).some((m) => !(m as HTMLMediaElement).paused);
@@ -27,6 +28,7 @@ export function useActiveTime(enabled: boolean) {
       if (visible && (Date.now() - last < IDLE_S * 1000 || playing || speaking)) {
         data.logActiveTime(TICK_S);
         window.dispatchEvent(new Event(ACTIVE_TIME_EVENT));
+        void data.publishSquadStats().catch(() => {}); // squadmates see today's minutes (throttled to 90 s)
       }
     }, TICK_S * 1000);
     return () => {

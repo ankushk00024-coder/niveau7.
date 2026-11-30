@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, Clock, Ear, Loader2, Sparkles, X } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { nclcFromTheta } from "@/lib/ml/irt";
 import { QTYPE_LABEL, wordCount } from "@/lib/mcq/bank";
 import type { McqItem, McqSet, Stimulus } from "@/lib/types";
@@ -268,6 +269,14 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
                 {t({ en: "End section now", fr: "Terminer la section maintenant" })}
               </button>
             )}
+            <TranslateToEnglish
+              className="border-t border-navy/[0.06] pt-4"
+              blocks={[
+                ...(set.skill === "reading" ? [{ text: `${stim.title}\n${stim.text}`, label: { en: "Text", fr: "Texte" } }] : []),
+                { text: item.stem, label: { en: "Question", fr: "Question" } },
+              ]}
+              options={item.options}
+            />
           </section>
         </motion.div>
       </AnimatePresence>

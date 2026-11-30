@@ -199,3 +199,15 @@
   from measured skills. Plan: progress bars from real data, no strategy tools.
 - Profile redesigned: exam + month + CRS calculator, required details, push switch, delete account at the bottom.
 - Notifications: fresh welcome inbox, grouped by day, badge clears once read.
+
+## 1 Dec 2026 — translations, invite squads, smoother sign-in
+- Sign-in stays put: the Vercel address forwards to www.parle7.com so one sign-in covers the site; a network hiccup no longer signs
+  you out. Google + email only (Apple removed).
+- No "Me" tab: the profile opens from your account card / avatar. Notifications are read in place and never navigate away.
+- "Translate to English" under every practice question (listening, reading, writing, speaking + examiner lines, opinion practice,
+  repeat mistakes, pronunciation, story questions). 5 free translations, unlimited with Premium; then a clear Premium page.
+- Premium page explains why you're there (feature, free hour over, translations used up) and shows $29 CAD/month + what's included.
+- Squads: create one with Premium, copy the invite link, up to 8 people; live leaderboard of level, best skill, minutes today/this
+  week and streak. Free learners see a labelled example squad. Join page at /squad/<token> with sign-in hand-off.
+- Tests: 394 unit (translate helpers, leaderboard ranking, billing route map), SQL checks for translate quota and squad RLS,
+  browser suites m2–m10 + dec1 (43 checks) green, axe clean on the new screens.

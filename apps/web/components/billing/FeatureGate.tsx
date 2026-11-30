@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { Loader2, Lock } from "lucide-react";
+import { Check, Loader2, Lock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { FEATURE_LABEL, FREE_TRY_MINUTES, isFree, type Feature } from "@/lib/billing/features";
 import { formatPrice, PLANS, DEFAULT_PLAN } from "@/lib/billing/catalog";
@@ -31,7 +31,7 @@ export function FeatureGate({ feature, children }: { feature: Feature | null; ch
 
   if (!feature || isFree(feature)) return <>{children}</>;
   if (!billing) {
-    if (error) return <Locked feature={feature} used={false} />;
+    if (error) return <PremiumOffer feature={feature} used={false} />;
     return (
       <div className="grid min-h-[40vh] place-items-center text-slate-ink" aria-busy="true">
         <Loader2 className="animate-spin" size={22} aria-label="Loading" />
@@ -47,7 +47,7 @@ export function FeatureGate({ feature, children }: { feature: Feature | null; ch
         {children}
       </>
     );
-  return <Locked feature={feature} used={left !== null} />;
+  return <PremiumOffer feature={feature} used={left !== null} />;
 }
 
 function TrialBar({ feature, minutes }: { feature: Feature; minutes: number }) {
@@ -75,29 +75,52 @@ function TrialBar({ feature, minutes }: { feature: Feature; minutes: number }) {
   );
 }
 
-function Locked({ feature, used }: { feature: Feature; used: boolean }) {
+/**
+ * The one Premium offer, worded for why the learner is here: a Premium feature they haven't tried, a free hour that
+ * has ended, or their 5 free translations used up. Same price and button everywhere ($29 CAD/month).
+ */
+export function PremiumOffer({ feature, used, reason }: { feature?: Feature; used: boolean; reason?: "translate" }) {
   const { t, locale } = useI18n();
   const { error: loadError } = useBilling();
   const [busy, setBusy] = useState<"buy" | "try" | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const price = formatPrice(PLAN.amount, PLAN.currency, locale);
-  const name = t(FEATURE_LABEL[feature]);
+  const name = feature ? t(FEATURE_LABEL[feature]) : "";
+  const canTry = !!feature && !used && reason !== "translate";
+  const heading =
+    reason === "translate"
+      ? t({ en: "You’ve used your 5 free translations.", fr: "Vous avez utilisé vos 5 traductions gratuites." })
+      : used
+        ? t({ en: `Your free hour of ${name.toLowerCase()} is over.`, fr: `Votre heure gratuite (${name.toLowerCase()}) est terminée.` })
+        : t({ en: `${name} is part of Premium.`, fr: `${name} : réservé à Premium.` });
+  const body =
+    reason === "translate"
+      ? t({ en: `To keep translating questions into English, and to use every feature, get Premium. It’s just ${price} CAD a month. Cancel any time.`, fr: `Pour continuer à traduire les questions en anglais et utiliser toutes les fonctions, passez à Premium. Seulement ${price} CAD par mois. Annulable à tout moment.` })
+      : used
+        ? t({ en: `To keep using ${name.toLowerCase()} and every other feature, get Premium. It’s just ${price} CAD a month. Cancel any time.`, fr: `Pour continuer (${name.toLowerCase()}) et utiliser toutes les autres fonctions, passez à Premium. Seulement ${price} CAD par mois. Annulable à tout moment.` })
+        : t({ en: `Unlock every feature on your way to NCLC 7 for ${price} CAD a month. Cancel any time.`, fr: `Débloquez toutes les fonctions jusqu’au NCLC 7 pour ${price} CAD par mois. Annulable à tout moment.` });
 
   return (
-    <section className="mx-auto max-w-2xl py-6 sm:py-12" data-testid="premium-gate" data-feature={feature}>
+    <section className="mx-auto max-w-2xl py-6 sm:py-12" data-testid="premium-gate" data-feature={feature ?? reason}>
       <div className="rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
         <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold">
           <Lock size={14} aria-hidden /> Premium
         </span>
-        <h1 className="font-display mt-5 text-[clamp(1.9rem,5vw,2.75rem)] leading-[1.05]">
-          {t({ en: `${name} is part of Premium.`, fr: `${name} : réservé à Premium.` })}
-        </h1>
-        <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-white/80">
-          {t({
-            en: `Unlock every feature on your way to NCLC 7 for ${price} CAD a month. Cancel any time.`,
-            fr: `Débloquez toutes les fonctions jusqu’au NCLC 7 pour ${price} CAD par mois. Annulable à tout moment.`,
-          })}
-        </p>
+        <h1 className="font-display mt-5 text-[clamp(1.9rem,5vw,2.75rem)] leading-[1.05]">{heading}</h1>
+        <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-white/85">{body}</p>
+        <ul className="mt-6 grid gap-2.5 text-[15.5px] text-white/90 sm:grid-cols-2" data-testid="premium-includes">
+          {[
+            { en: "Every practice question, every level", fr: "Toutes les questions, tous les niveaux" },
+            { en: "Unlimited English translations", fr: "Traductions en anglais illimitées" },
+            { en: "Speaking with the examiner and pronunciation", fr: "Oral avec l’examinateur et prononciation" },
+            { en: "Practice exams and your squad", fr: "Examens blancs et votre escouade" },
+          ].map((x) => (
+            <li key={x.en} className="flex items-start gap-2.5">
+              <Check size={17} className="mt-0.5 shrink-0 text-maple-400" aria-hidden />
+              {t(x)}
+            </li>
+          ))}
+        </ul>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="button"
@@ -112,7 +135,7 @@ function Locked({ feature, used }: { feature: Feature; used: boolean }) {
           >
             {busy === "buy" ? <Loader2 size={18} className="animate-spin" /> : t({ en: `Get Premium for ${price}/month`, fr: `Passer à Premium, ${price}/mois` })}
           </button>
-          {!used && (
+          {canTry && (
             <button
               type="button"
               disabled={!!busy}
@@ -120,7 +143,7 @@ function Locked({ feature, used }: { feature: Feature; used: boolean }) {
               onClick={async () => {
                 setBusy("try");
                 try {
-                  const r = await startTrial(feature);
+                  const r = await startTrial(feature!);
                   if (!r.allowed) setErr("trial_used");
                 } catch (e) {
                   setErr((e as Error).message);
@@ -133,13 +156,8 @@ function Locked({ feature, used }: { feature: Feature; used: boolean }) {
             </button>
           )}
         </div>
-        {used && (
-          <p className="mt-5 text-[15px] text-white/70">
-            {t({ en: "You’ve used your free try of this feature.", fr: "Vous avez utilisé votre essai gratuit de cette fonction." })}
-          </p>
-        )}
-        {!used && (
-          <p className="mt-5 text-[14px] text-white/65">
+        {canTry && (
+          <p className="mt-5 text-[14px] text-white/75">
             {t({ en: `One free try lasts ${FREE_TRY_MINUTES} minutes.`, fr: `Un essai gratuit dure ${FREE_TRY_MINUTES} minutes.` })}
           </p>
         )}

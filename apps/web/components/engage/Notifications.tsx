@@ -91,16 +91,17 @@ export function MotivationRunner() {
   return (
     <AnimatePresence>
       {toast && (
-        <motion.div initial={{ opacity: 0, y: -16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10 }} className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md sm:inset-x-auto sm:right-6 sm:top-6" role="status" data-testid="nudge-toast">
+        <motion.div initial={{ y: -120 }} animate={{ y: 0 }} exit={{ y: -120 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md sm:inset-x-auto sm:right-6 sm:top-6" role="status" data-testid="nudge-toast">
           <div className="flex items-start gap-3 rounded-2xl bg-ink-900 p-4 text-white shadow-[0_24px_60px_-20px_rgba(10,16,34,0.8)] ring-1 ring-white/10">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-maple">
               <Bell size={16} />
             </span>
-            <Link href={toast.href} onClick={open} className="min-w-0 flex-1">
-              <div className="text-[12px] font-semibold text-white/60">{t({ en: toast.title_en, fr: toast.title_fr })}</div>
+            {/* reading is enough: tapping marks it read and closes it, it never takes the learner elsewhere */}
+            <button type="button" onClick={open} className="min-w-0 flex-1 text-left">
+              <div className="text-[12px] font-semibold text-white/75">{t({ en: toast.title_en, fr: toast.title_fr })}</div>
               <div className="text-[14px] leading-snug">{t({ en: toast.body_en, fr: toast.body_fr })}</div>
-            </Link>
-            <button onClick={() => setToast(null)} className="text-white/60 hover:text-white" aria-label={t({ en: "Dismiss", fr: "Fermer" })}>
+            </button>
+            <button onClick={() => setToast(null)} className="text-white/75 hover:text-white" aria-label={t({ en: "Dismiss", fr: "Fermer" })}>
               <X size={16} />
             </button>
           </div>

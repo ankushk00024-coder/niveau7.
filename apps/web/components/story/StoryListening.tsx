@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { ArrowRight, Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { ClipPlayer } from "@/components/mcq/ClipPlayer";
 import { Transcript } from "@/components/mcq/Transcript";
 import type { StoryListening as SL } from "@/lib/types";
@@ -46,6 +47,7 @@ export function StoryListening({ task, onDone }: { task: SL; onDone: (score: num
                   </button>
                 );
               })}
+            <TranslateToEnglish compact className="mt-2" blocks={[{ text: q.stem, label: { en: "Question", fr: "Question" } }]} options={q.options} />
             </div>
           </div>
         ))}

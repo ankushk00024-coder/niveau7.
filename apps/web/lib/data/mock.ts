@@ -11,6 +11,7 @@ import { trustMock } from "./mock-trust";
 import { b2bMock } from "./mock-b2b";
 import { arenaMock } from "./mock-arena";
 import { opsMock } from "./mock-ops";
+import { communityMock } from "./mock-community";
 
 const KEY_SESSION = "n7.mock.session";
 const KEY_PROFILE = "n7.mock.profile";
@@ -169,6 +170,7 @@ export const mockSource: DataSource = {
   ...trustMock,
   ...b2bMock,
   ...arenaMock,
+  ...communityMock,
   ...opsMock,
   // mock sections are scored attempts: advance pending scoring before reading the mock
   async getMock(id: string) {
@@ -199,9 +201,9 @@ export const mockSource: DataSource = {
     if (!/^\d{6}$/.test(code)) throw new Error("invalid_code");
     return startSession(email);
   },
-  async signInWithProvider(provider) {
+  async signInWithProvider() {
     await wait(1100);
-    return startSession(provider === "google" ? "demo.learner@gmail.com" : "demo@privaterelay.appleid.com");
+    return startSession("demo.learner@gmail.com");
   },
   async signOut() {
     await wait(200);

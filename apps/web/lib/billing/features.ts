@@ -78,7 +78,6 @@ const ROUTES: [string, Feature][] = [
   ["/app/ghost", "ghost"],
   ["/app/story", "story"],
   ["/app/duels", "duels"],
-  ["/app/squad", "squad"],
   ["/app/streak", "streak"],
   ["/app/theme-radar", "topics"],
   ["/app/results", "results"],

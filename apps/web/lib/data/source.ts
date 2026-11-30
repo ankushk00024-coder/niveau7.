@@ -7,7 +7,7 @@ import type { League, Standing, seasonFor } from "@/lib/duels/league";
 import type { ThemeCat, ThemeWeight } from "@/lib/themes/radar";
 import type { Currency, guaranteeStatus } from "@/lib/billing/guarantee";
 import type { EpisodeProgress, EpisodeStatus, FeatureFlag, GlossaryReview, ShadowResult, ShadowSentence, StoryCharacter, StoryEpisode, StoryMemory } from "@/lib/types";
-import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, NotificationPrefs, SquadState, WeeklyResetCard } from "@/lib/types";
+import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, MySquad, NotificationPrefs, SquadInvitePreview, SquadState, TranslateStatus, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
 import type { BillingState, CheckoutStart, PortalStart, TrialResult } from "@/lib/billing/types";
 import type { Feature } from "@/lib/billing/features";
@@ -50,7 +50,7 @@ export interface DataSource {
   getSession(): Promise<Session | null>;
   sendEmailOtp(email: string): Promise<void>;
   verifyEmailOtp(email: string, code: string): Promise<Session>;
-  signInWithProvider(provider: "google" | "apple"): Promise<Session>;
+  signInWithProvider(provider: "google"): Promise<Session>;
   signOut(): Promise<void>;
   getBackendStatus(): Promise<BackendStatus>;
   /** Model Gateway: is AI scoring switched on, which provider/models (no secrets). */
@@ -193,6 +193,19 @@ export interface DataSource {
 
   // Squads (PRD M7) — matching job, Squad tab, chat (Supabase Realtime) + Community Moderator
   getSquadState(): Promise<SquadState>;
+  // Invite-link squads (Premium to create; anyone with the link can join) + leaderboard of members' practice
+  getMySquad(): Promise<MySquad | null>;
+  createMySquad(name: string): Promise<MySquad>;
+  getSquadInvite(token: string): Promise<SquadInvitePreview | null>;
+  joinSquadByToken(token: string): Promise<MySquad>;
+  leaveMySquad(): Promise<void>;
+  resetSquadLink(): Promise<MySquad>;
+  /** Shares this learner's level, practice time and best skill with their squad (no-op when not in one). */
+  publishSquadStats(): Promise<void>;
+  // Translate the French on a practice question into English (5 free in total, unlimited with Premium)
+  getTranslateStatus(): Promise<TranslateStatus>;
+  /** Throws Error("translate_limit") when the free translations are used up, "translate_unavailable" on failure. */
+  translateToEnglish(parts: string[]): Promise<{ en: string[]; status: TranslateStatus }>;
   joinSquadMatching(input: { visible: boolean }): Promise<SquadState>;
   setSquadVisibility(visible: boolean): Promise<SquadState>;
   leaveSquad(): Promise<SquadState>;

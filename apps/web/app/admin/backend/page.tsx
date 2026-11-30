@@ -164,12 +164,11 @@ export default function BackendPage() {
               {[
                 ["Email code + magic link", true],
                 ["Google", null],
-                ["Apple", false],
               ].map(([name, on]) => (
                 <li key={String(name)} className="flex items-center gap-2">
                   {on ? <CheckCircle2 size={15} className="text-mint" /> : <CircleDashed size={15} className={on === null ? "text-gold" : "text-slate-ink"} />}
                   {name}
-                  <span className="text-slate-ink">— {on ? "on" : on === null ? "waiting for the Google client (steps 1–4)" : "later (needs an Apple developer account)"}</span>
+                  <span className="text-slate-ink">— {on ? "on" : on === null ? "waiting for the Google client (steps 1–4)" : "off"}</span>
                 </li>
               ))}
             </ul>

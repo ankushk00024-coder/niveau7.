@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, type ReactNode } from "react";
-import { CalendarRange, Dumbbell, Home, LogOut, Shield, User, Users } from "lucide-react";
+import { CalendarRange, Dumbbell, Home, LogOut, Shield, Users } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { MotivationRunner, NotificationBell } from "@/components/engage/Notifications";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
@@ -40,9 +40,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     { href: "/app/train", label: t({ en: "Practice", fr: "Pratique" }), icon: Dumbbell },
     { href: "/app/plan", label: t({ en: "Plan", fr: "Plan" }), icon: CalendarRange },
     { href: "/app/squad", label: t({ en: "Squad", fr: "Escouade" }), icon: Users },
-    { href: "/app/me", label: t({ en: "Me", fr: "Moi" }), icon: User },
   ];
-  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) || (href === "/app/me" && /^\/app\/(billing|results|reviews|theme-radar)/.test(path)));
+  // the profile opens from the account card (sidebar) or the avatar (mobile) — no separate "Me" tab
+  const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)));
 
   if (status !== "signed_in" || !profile) return <ShellSkeleton />;
 
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <FeedbackButton className="w-full rounded-xl px-3 py-2 text-[13.5px] font-medium text-navy/80 transition hover:bg-navy/[0.04] hover:text-navy" />
           <LocaleToggle className="w-fit" />
           <div className="flex items-center gap-1 rounded-2xl bg-navy/[0.04] p-1.5">
-            <Link href="/app/me" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white" aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="sidebar-profile">
+            <Link href="/app/me" className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white", path.startsWith("/app/me") && "bg-white shadow-sm")} aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="sidebar-profile">
               <Avatar name={profile.display_name ?? profile.email} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-navy">{profile.display_name}</span>
@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NotificationBell className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
           <FeedbackButton compact className="grid h-9 w-9 place-items-center rounded-full text-navy hover:bg-navy/[0.05]" />
           <LocaleToggle />
-          <Link href="/app/me" aria-label="Profile">
+          <Link href="/app/me" aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="mobile-profile" className={cn("rounded-full", path.startsWith("/app/me") && "ring-2 ring-navy ring-offset-2")}>
             <Avatar name={profile.display_name ?? profile.email} />
           </Link>
         </div>

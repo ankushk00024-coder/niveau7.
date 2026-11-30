@@ -56,6 +56,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
     `lib/social/moderation.ts` — Community Moderator rules; `lib/share/sentence.ts`; `lib/experiments.ts`; `lib/core/draws.ts`
   - `lib/data/mock-social.ts` — squads + chat, notifications/devices, bandit_state + reward job, draw-day events, weekly reset
   - `components/engage/*` (Notifications bell + MotivationRunner, NotificationSettings, DrawDayBanner, WeeklyReset),
+    `components/squad/Leaderboard.tsx` + `lib/social/leaderboard.ts`, `app/squad/[token]` (invite landing), `lib/data/mock-community.ts`
+    (squad + translation preview, `squadSnapshot`), `lib/ai/{translate,translate-server}.ts`, `app/app/premium` (offer by reason),
     `components/share/ShareCard.tsx`; `app/app/{squad,notifications,draw/[id]}`, `app/admin/community`
   - `lib/story/{season1,director}.ts` — Canada Life S1 episode graphs + Story Director (memory, validation, unlocks);
     `lib/shadow/phonemes.ts` — Shadow Studio sound tagging, word alignment, scoring; `lib/coach/glossaries.ts` — 9 L1
@@ -304,6 +306,23 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Profile: name, first language and birth year required; no export / preview tools; delete account last. Strategy tools and
   Booking Strategist links removed from Plan/readiness (routes kept). New accounts start with exactly two welcome notifications;
   opening Notifications marks everything read. Signed-in visitors skip the landing and sign-in pages.
+
+- 2026-12-01: One home for sign-in: niveau7-eight.vercel.app forwards to https://www.parle7.com (next.config redirects, /api/* excluded
+  so Stripe webhooks keep working) — each domain keeps its own session, which is why Google was asked again. A saved session is
+  only dropped on a real "not signed in" answer; network errors retry. Sign-in = Google + email only (Apple removed).
+- 2026-12-01: No "Me" tab — the profile opens from the sidebar account card (desktop) or the avatar (mobile). Notifications are
+  read in place: no links, tapping the pop-up just closes it.
+- 2026-12-01: Translate to English under every practice question (`components/practice/TranslateToEnglish.tsx`, route
+  `/api/ai/translate`, migration 20261201000100): free learners get 5 translations in total, Premium unlimited (safety cap 500/day).
+  Server order: allowance check → shared `translation_cache` (sha256, secret key only) or Gemini → `translate_take()` → cache, so a
+  failed translation never costs a free one. Seen-before questions reopen free from the device cache. Limit → `/app/premium?reason=translate`.
+- 2026-12-01: One Premium offer (`PremiumOffer`) worded by reason: Premium feature, free hour over ("To keep using … just $29 CAD a
+  month"), or translations used up; lists what Premium includes.
+- 2026-12-01: Squads are invite-link groups (migration 20261201000200): Premium creates (`squad_create`), up to 8 members, link
+  `/squad/<32-hex token>`, anyone signed in can join (`squad_join`, one squad at a time, owner passes on when they leave), owner can
+  reset the link. Members share only `squad_member_stats` (first name, NCLC from measured skills, best skill, minutes today/week,
+  streak), published at most every 90 s with active time. Leaderboard ranks by minutes (week/today). Free learners see a sample
+  leaderboard labelled "Example" (Indian/Canadian first names). Old matching/chat squad UI retired (mock code kept).
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

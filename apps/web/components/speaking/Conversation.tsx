@@ -7,6 +7,7 @@ import { ExaminerAvatar } from "./Avatar";
 import { Waveform } from "./Waveform";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
@@ -294,6 +295,7 @@ export function Conversation({
           <details className="hidden max-w-sm rounded-2xl bg-white/[0.04] p-4 text-[12.5px] text-white/60 ring-1 ring-white/10 lg:block">
             <summary className="cursor-pointer font-medium text-white/80">{scenario.title_fr}</summary>
             <p className="mt-2 leading-relaxed">{scenario.task_fr}</p>
+            <TranslateToEnglish compact dark className="mt-3" blocks={[{ text: scenario.title_fr, label: { en: "Topic", fr: "Sujet" } }, { text: scenario.task_fr, label: { en: "Task", fr: "Consigne" } }]} />
           </details>
         </section>
 
@@ -443,6 +445,7 @@ function Bubble({ turn }: { turn: SpeakingTurn }) {
       className={cn("max-w-[86%] rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed", ex ? "self-start rounded-bl-md bg-white/[0.09] text-white/90" : "self-end rounded-br-md bg-maple text-white")}
     >
       {turn.text}
+      {ex && <TranslateToEnglish compact dark className="mt-2" blocks={[{ text: turn.text }]} />}
       {!ex && (
         <div className="mt-1 flex items-center justify-end gap-2 text-[10.5px] text-white/70">
           {turn.audio_key && (

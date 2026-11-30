@@ -31,16 +31,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("signed_out");
       return;
     }
-    try {
-      const me = await data.getMe();
-      setProfile(me.profile);
-      setEntitlement(me.entitlement);
-      setStatus("signed_in");
-    } catch {
-      // the saved sign-in can't load a profile (expired, deleted account, network): ask to sign in again
-      setProfile(null);
-      setEntitlement(null);
-      setStatus("signed_out");
+    // A saved sign-in stays signed in: only a real "not signed in" answer sends the learner back to sign-in.
+    // Network hiccups are retried (0.6 s, 1.5 s, 3 s) instead of asking for Google again.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const me = await data.getMe();
+        setProfile(me.profile);
+        setEntitlement(me.entitlement);
+        setStatus("signed_in");
+        return;
+      } catch (e) {
+        const unauth = e instanceof Error && /UNAUTHENTICATED|JWT|not signed in/i.test(e.message);
+        if (unauth || attempt >= 3) {
+          setProfile(null);
+          setEntitlement(null);
+          setStatus("signed_out");
+          return;
+        }
+        await new Promise((r) => setTimeout(r, [600, 1500, 3000][attempt]));
+      }
     }
   }, []);
 

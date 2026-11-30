@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, AudioLines, Gauge, Info, Keyboard, Loader2, Mic,
 import { data } from "@/lib/data";
 import { orderByLevel } from "@/lib/core/level";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useAuth } from "@/lib/auth";
 import { speak } from "@/lib/speaking/tts";
 import { useRecorder } from "@/lib/speaking/useRecorder";
@@ -207,7 +208,7 @@ function Studio() {
                   );
                 }) : cur.fr}
               </p>
-              {cur.en && <p className="mt-2 text-[13.5px] text-slate-ink">{cur.en}</p>}
+              {cur.en ? <p className="mt-2 text-[13.5px] text-slate-ink">{cur.en}</p> : <TranslateToEnglish compact className="mt-2" blocks={[{ text: cur.fr }]} />}
               <div className="mt-5 flex flex-wrap items-center gap-2">
                 <button onClick={listen} disabled={listening} className="inline-flex h-12 items-center gap-2 rounded-2xl bg-light px-5 text-[14.5px] font-semibold text-navy transition hover:bg-mist disabled:opacity-60">
                   {listening ? <Loader2 size={16} className="animate-spin" /> : <Volume2 size={16} />} {t({ en: "Listen", fr: "Écouter" })}

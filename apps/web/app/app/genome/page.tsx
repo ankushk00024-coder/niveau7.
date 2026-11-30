@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Dna, Lightbulb, Play, Sparkles, X } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { ERROR_LABEL, ERROR_MICRO, microSkill } from "@/lib/core/microskills";
 import { GENOME_DRILLS, checkAnswer } from "@/lib/engage/drills";
 import { ERROR_META } from "@/lib/writing/scorer";
@@ -229,6 +230,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
                         className={cn("w-full resize-none rounded-xl border bg-white px-4 py-3 font-display text-[1.2rem] text-navy outline-none transition", checked === true ? "border-mint ring-4 ring-mint/15" : checked === false ? "border-maple/50 ring-4 ring-maple/10" : "border-navy/10 focus:border-teal-400")}
                       />
                     </label>
+                    <TranslateToEnglish compact className="mt-0" blocks={[{ text: item.wrong, label: { en: "The sentence (with its mistake)", fr: "La phrase (avec son erreur)" } }]} />
                     {checked === null && !revealed && (
                       <div className="flex flex-wrap gap-2">
                         <button onClick={() => setChecked(checkAnswer(item, answer))} className="rounded-xl bg-navy px-4 py-2.5 text-[13.5px] font-semibold text-white">

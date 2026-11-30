@@ -3,12 +3,14 @@
  * messages, account deletion and the backend report go to Supabase (RLS-protected). Every other feature
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
-import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, Profile } from "@/lib/types";
+import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
 import { supabase, projectRef, supabaseEnabled } from "@/lib/supabase/client";
 import type { BackendStatus, DataSource, Session } from "./source";
 import { mockSource } from "./mock";
 import { onDrawCreated } from "./mock-social";
-import { setRemoteEntitlement } from "./mock-plan";
+import { entitlement, setRemoteEntitlement } from "./mock-plan";
+import { squadSnapshot } from "./mock-community";
+import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { EMPTY_BILLING, type BillingState, type CheckoutStart, type PortalStart, type TrialResult } from "@/lib/billing/types";
 import { read, write } from "./store";
 import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
@@ -199,6 +201,65 @@ async function aiScoreSpeaking(attemptId: string, session: { scenario_id: string
   } catch {
     markAiPending(attemptId, false);
   }
+}
+
+
+// ── squads: shared stats + leaderboard rows ───────────────────────────────
+let lastPublish = 0;
+async function publishStats(userId: string, force = true) {
+  if (!force && Date.now() - lastPublish < 90_000) return;
+  lastPublish = Date.now();
+  const snap = await squadSnapshot();
+  const name = (read<Profile>(KEY_PROFILE)?.display_name ?? "").trim().split(/\s+/)[0]?.slice(0, 40) || "Learner";
+  await supabase()
+    .from("squad_member_stats")
+    .upsert({ user_id: userId, name, level: snap.level, best_skill: snap.best_skill, minutes_today: snap.minutes_today, minutes_week: snap.minutes_week, streak: snap.streak, stat_day: localDay(), updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+}
+function localDay(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+type StatRow = { user_id: string; name: string; level: number | null; best_skill: Skill | null; minutes_today: number; minutes_week: number; streak: number; stat_day: string; updated_at: string };
+async function loadMySquad(userId: string): Promise<MySquad | null> {
+  const db = supabase();
+  const mine = await db.from("squad_members").select("squad_id").eq("user_id", userId).limit(1).maybeSingle();
+  if (mine.error || !mine.data) return null;
+  const sid = (mine.data as { squad_id: string }).squad_id;
+  const [sq, mem] = await Promise.all([
+    db.from("squads").select("id, name, invite_token, owner_id, max_members").eq("id", sid).maybeSingle(),
+    db.from("squad_members").select("user_id, joined_at").eq("squad_id", sid),
+  ]);
+  if (sq.error || !sq.data || mem.error) return null;
+  const ids = (mem.data as { user_id: string }[]).map((m) => m.user_id);
+  const st = ids.length ? await db.from("squad_member_stats").select("user_id, name, level, best_skill, minutes_today, minutes_week, streak, stat_day, updated_at").in("user_id", ids) : { data: [] };
+  const byId = new Map(((st.data ?? []) as StatRow[]).map((r) => [r.user_id, r]));
+  const today = localDay();
+  const row = sq.data as { id: string; name: string; invite_token: string; owner_id: string | null; max_members: number };
+  // a row from an earlier day means 0 minutes today; weekly minutes reset on Monday
+  const weekStart = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return localDay(d);
+  })();
+  const members: SquadMemberStat[] = ids.map((id) => {
+    const r = byId.get(id);
+    const sameDay = r?.stat_day === today;
+    const sameWeek = !!r && r.stat_day >= weekStart;
+    const minsToday = sameDay ? Number(r!.minutes_today) : 0;
+    return {
+      user_id: id,
+      name: r?.name ?? "Learner",
+      is_me: id === userId,
+      is_owner: id === row.owner_id,
+      level: r?.level != null ? Number(r.level) : null,
+      best_skill: r?.best_skill ?? null,
+      minutes_today: minsToday,
+      minutes_week: sameWeek ? Number(r!.minutes_week) : 0,
+      streak: r?.streak ?? 0,
+      practised_today: minsToday >= 1,
+      updated_at: r?.updated_at ?? null,
+    };
+  });
+  return { id: row.id, name: row.name, token: row.invite_token, is_owner: row.owner_id === userId, max_members: row.max_members, members };
 }
 
 export const supabaseSource: DataSource = {
@@ -402,6 +463,74 @@ export const supabaseSource: DataSource = {
     }
     return mockSource.submitShadow({ ...input, audio: null, acoustic });
   },
+  // ── Invite-link squads + leaderboard ────────────────────────────────────
+  async getMySquad() {
+    const s = await currentSession();
+    if (!s) return null;
+    return loadMySquad(s.userId);
+  },
+  async createMySquad(name) {
+    const s = await currentSession();
+    if (!s) throw new Error("UNAUTHENTICATED");
+    const { error } = await supabase().rpc("squad_create", { p_name: name });
+    if (error) throw new Error(/premium_required/.test(error.message) ? "premium_required" : "squad_failed");
+    await publishStats(s.userId);
+    const sq = await loadMySquad(s.userId);
+    if (!sq) throw new Error("squad_failed");
+    return sq;
+  },
+  async getSquadInvite(token) {
+    if (!/^[0-9a-f]{32}$/i.test(token)) return null;
+    const { data, error } = await supabase().rpc("squad_invite_preview", { p_token: token });
+    if (error) throw new Error("invite_failed");
+    return (data as SquadInvitePreview | null) ?? null;
+  },
+  async joinSquadByToken(token) {
+    const s = await currentSession();
+    if (!s) throw new Error("UNAUTHENTICATED");
+    const { error } = await supabase().rpc("squad_join", { p_token: token });
+    if (error) throw new Error(/squad_full/.test(error.message) ? "squad_full" : /invite_not_found/.test(error.message) ? "invite_not_found" : "squad_failed");
+    await publishStats(s.userId);
+    const sq = await loadMySquad(s.userId);
+    if (!sq) throw new Error("squad_failed");
+    return sq;
+  },
+  async leaveMySquad() {
+    const { error } = await supabase().rpc("squad_leave");
+    if (error) throw new Error("squad_failed");
+  },
+  async resetSquadLink() {
+    const s = await currentSession();
+    if (!s) throw new Error("UNAUTHENTICATED");
+    const { error } = await supabase().rpc("squad_reset_link");
+    if (error) throw new Error("not_owner");
+    const sq = await loadMySquad(s.userId);
+    if (!sq) throw new Error("squad_failed");
+    return sq;
+  },
+  async publishSquadStats() {
+    const s = await currentSession();
+    if (s) await publishStats(s.userId, false).catch(() => {}); // at most every 90 s
+  },
+
+  // ── Translate to English (5 free, unlimited with Premium; counted on the server) ──
+  async getTranslateStatus() {
+    const token = await accessToken();
+    if (!token) throw new Error("UNAUTHENTICATED");
+    const r = await fetch("/api/ai/translate", { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
+    if (!r || !r.ok) return { premium: entitlement().tier !== "free", used: 0, limit: FREE_TRANSLATIONS };
+    return (await r.json()) as TranslateStatus;
+  },
+  async translateToEnglish(parts) {
+    const token = await accessToken();
+    if (!token) throw new Error("UNAUTHENTICATED");
+    const r = await fetch("/api/ai/translate", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify({ parts }) }).catch(() => null);
+    const j = r ? ((await r.json().catch(() => ({}))) as { en?: string[]; error?: string; premium?: boolean; used?: number; limit?: number }) : {};
+    if (r?.status === 402 || j.error === "translate_limit") throw new Error("translate_limit");
+    if (!r || !r.ok || !Array.isArray(j.en)) throw new Error("translate_unavailable");
+    return { en: j.en, status: { premium: !!j.premium, used: j.used ?? 0, limit: j.limit ?? FREE_TRANSLATIONS } };
+  },
+
   async getBackendStatus(): Promise<BackendStatus> {
     const ref = projectRef();
     const { data, error } = await supabase().rpc("infra_report");

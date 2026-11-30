@@ -9,6 +9,7 @@ import { Waveform } from "@/components/speaking/Waveform";
 import { data } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { ARMOUR_DRILLS } from "@/lib/engage/drills";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import type { ArmourDrill, ArmourResult } from "@/lib/types";
@@ -198,6 +199,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
           </div>
           <h1 className="mt-3 text-[1.7rem] font-semibold leading-tight tracking-[-0.02em]">{t({ en: drill.title_en, fr: drill.title_fr })}</h1>
           <p className="mt-4 font-display text-[1.25rem] leading-snug text-white/90">{drill.prompt_fr}</p>
+          <TranslateToEnglish dark blocks={[{ text: drill.prompt_fr, label: { en: "Task", fr: "Consigne" } }]} />
           <p className="mt-4 rounded-xl bg-white/[0.06] px-4 py-3 text-[13px] text-white/65">{t({ en: drill.hint_en, fr: drill.hint_fr })}</p>
           {drill.steps && (
             <div className="mt-5 flex flex-wrap items-center gap-1.5">

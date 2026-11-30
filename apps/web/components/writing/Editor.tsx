@@ -7,6 +7,7 @@ import { AlertTriangle, CheckCircle2, Circle, Clock, FileText, Loader2, Send, Ti
 import { data } from "@/lib/data";
 import { Paywall } from "@/components/billing/Paywall";
 import { useI18n } from "@/lib/i18n";
+import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { countWords } from "@/lib/writing/scorer";
 import type { Attempt, AttemptContext, ContentItem, TaskBlueprint } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -130,6 +131,14 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
               <Clock size={12} /> {Math.round(limit / 60)} min
             </span>
           </div>
+          <TranslateToEnglish
+            className="border-t border-navy/[0.06] pt-4"
+            blocks={[
+              ...(item.content.lead_fr ? [{ text: item.content.lead_fr, label: { en: "Start of the text", fr: "Début du texte" } }] : []),
+              { text: item.content.prompt_fr, label: { en: "Task", fr: "Consigne" } },
+              ...(item.content.required_elements.length ? [{ text: item.content.required_elements.map((r) => `• ${r}`).join("\n"), label: { en: "Include", fr: "À inclure" } }] : []),
+            ]}
+          />
         </div>
       </motion.aside>
 

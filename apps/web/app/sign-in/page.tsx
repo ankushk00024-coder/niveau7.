@@ -35,7 +35,7 @@ function SignIn() {
 
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState<null | "email" | "google" | "apple" | "code">(null);
+  const [busy, setBusy] = useState<null | "email" | "google" | "code">(null);
   const [error, setError] = useState<string | null>(null);
   const [storedSession, setStoredSession] = useState(false);
   useEffect(() => setStoredSession(hasStoredSession()), []);
@@ -92,7 +92,7 @@ function SignIn() {
     }
   }
 
-  async function provider(p: "google" | "apple") {
+  async function provider(p: "google") {
     setError(null);
     setBusy(p);
     try {
@@ -167,9 +167,6 @@ function SignIn() {
                 <div className="mt-8 grid gap-3">
                   <ProviderButton onClick={() => provider("google")} loading={busy === "google"} disabled={!!busy}>
                     <GoogleIcon /> {t({ en: "Continue with Google", fr: "Continuer avec Google" })}
-                  </ProviderButton>
-                  <ProviderButton onClick={() => provider("apple")} loading={busy === "apple"} disabled={!!busy} dark>
-                    <AppleIcon /> {t({ en: "Continue with Apple", fr: "Continuer avec Apple" })}
                   </ProviderButton>
                 </div>
 
@@ -361,13 +358,6 @@ function GoogleIcon() {
       <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z" />
       <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z" />
       <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z" />
-    </svg>
-  );
-}
-function AppleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-      <path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z" />
     </svg>
   );
 }

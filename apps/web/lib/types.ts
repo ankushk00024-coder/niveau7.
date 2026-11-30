@@ -156,6 +156,9 @@ export type AnalyticsEvent =
   | { name: "exam_fit_completed"; props: { exam: string } }
   | { name: "nudge_sent"; props: { arm: string } }
   | { name: "nudge_opened"; props: { arm: string } }
+  | { name: "translation_shown"; props: { parts: number; premium: boolean } }
+  | { name: "squad_created"; props: { size: number } }
+  | { name: "squad_link_copied"; props: { method: string } }
   | { name: "squad_joined"; props: { size: number } }
   | { name: "clip_shared"; props: { skill: string; method: string } }
   | { name: "draw_day_viewed"; props: { cutoff: number } }
@@ -1246,4 +1249,43 @@ export interface LaunchItem {
   status: "done" | "pending" | "blocked";
   evidence: string;
   href: string | null;
+}
+
+// ── Translate to English (Dec 2026) ──────────────────────────────────────────
+export interface TranslateStatus {
+  premium: boolean;
+  used: number;
+  limit: number;
+}
+
+// ── Invite-link squads + leaderboard (Dec 2026) ──────────────────────────────
+export interface SquadMemberStat {
+  user_id: string;
+  name: string;
+  is_me: boolean;
+  is_owner: boolean;
+  /** overall NCLC (measured skills only), null until a scored practice */
+  level: number | null;
+  best_skill: Skill | null;
+  minutes_today: number;
+  minutes_week: number;
+  streak: number;
+  practised_today: boolean;
+  updated_at: string | null;
+}
+export interface MySquad {
+  id: string;
+  name: string;
+  token: string;
+  is_owner: boolean;
+  max_members: number;
+  members: SquadMemberStat[];
+}
+export interface SquadInvitePreview {
+  name: string;
+  owner_name: string | null;
+  members: number;
+  max_members: number;
+  full: boolean;
+  already_member: boolean;
 }

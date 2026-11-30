@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell, BellOff, CalendarCheck, PartyPopper, Settings, Target, Trophy, Users, Vote } from "lucide-react";
 import { data } from "@/lib/data";
@@ -12,10 +11,9 @@ import { cn } from "@/lib/cn";
 
 const ICON = { nudge: Bell, draw_day: Vote, weekly: CalendarCheck, squad: Users, welcome: PartyPopper } as const;
 
-/** Every notification the learner received, newest first, grouped by day. Opening the page marks them read. */
+/** Every notification the learner received, newest first, grouped by day. Opening the page marks them read; they are read here, never links. */
 export default function NotificationsPage() {
   const { t, locale } = useI18n();
-  const router = useRouter();
   const [list, setList] = useState<AppNotification[] | null>(null);
   const [unseen, setUnseen] = useState<Set<string>>(new Set());
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
@@ -31,11 +29,6 @@ export default function NotificationsPage() {
       if (fresh.length) notifyChanged();
     });
   }, []);
-
-  function open(n: AppNotification) {
-    data.track({ name: "nudge_opened", props: { arm: n.arm ?? n.kind } });
-    router.push(n.href);
-  }
 
   const local = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const today = local(new Date());
@@ -89,7 +82,7 @@ export default function NotificationsPage() {
                 const Icon = ICON[n.kind] ?? Trophy;
                 const isNew = unseen.has(n.id);
                 return (
-                  <button key={n.id} onClick={() => open(n)} className={cn("flex w-full items-start gap-3 px-5 py-4 text-left transition hover:bg-light/60", isNew && "bg-navy-600/[0.05]")}>
+                  <article key={n.id} className={cn("flex w-full items-start gap-3 px-5 py-4", isNew && "bg-navy-600/[0.05]")} data-testid="notification-item">
                     <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white", n.kind === "welcome" ? "bg-maple" : n.kind === "draw_day" ? "bg-gold" : "bg-ink-900")}>
                       <Icon size={18} />
                     </span>
@@ -100,8 +93,8 @@ export default function NotificationsPage() {
                       </span>
                       <span className={cn("mt-0.5 block text-[15px] text-navy", isNew && "font-semibold")}>{t({ en: n.body_en, fr: n.body_fr })}</span>
                     </span>
-                    {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maple" aria-label={t({ en: "new", fr: "nouveau" })} />}
-                  </button>
+                    {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maple" role="img" aria-label={t({ en: "new", fr: "nouveau" })} />}
+                  </article>
                 );
               })}
             </div>
