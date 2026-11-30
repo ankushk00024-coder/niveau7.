@@ -349,6 +349,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   voice on phones: speech primed inside the tap (iOS), voices awaited (Android), never silent when no French voice is listed (OS picks
   one), recordings preloaded; clear message if the phone blocks sound. Touch: 16px fields (no iOS zoom), viewport-fit=cover + safe areas.
 
+- 2026-12-01: **Animated landing** (studied pingo.ai, parrotapp.com, immigrateai.global, hangl.app): white hero so the full-colour logo
+  shows; `LogoAssemble` (bubbles meet, 7 lands), headline words rise from a mask, red drawn underline under NCLC 7, maple leaf pops;
+  `JourneyCard` loop (~11.5 s, only in view + tab visible): examiner/learner bubbles type in French → red route draws A1 → A2 → B1 → NCLC 7
+  with the mark travelling → maple leaf → "Ready for PR" stamp. Canada city marquee, `FrenchPoints` (real rule: NCLC 7 ×4 → up to
+  50 CRS points, bars fill + stamp), steps revealed along a drawn line, phone sticky CTA. Brand colours only, no gradients/glows;
+  small red text/fills behind small white text use #D3121C; reduced motion shows the finished state. `Nav tone="light"` on the landing.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

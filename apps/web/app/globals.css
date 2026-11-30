@@ -152,6 +152,13 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* Landing: endless city strip (two identical rows, move by half) */
+@keyframes p7-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /* Phones and tablets */
 html {
   -webkit-text-size-adjust: 100%;
