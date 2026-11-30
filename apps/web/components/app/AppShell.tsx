@@ -16,6 +16,7 @@ import { FeedbackButton } from "@/components/support/FeedbackButton";
 import { ADMIN_ROLES } from "@/lib/types";
 import { FeatureGate } from "@/components/billing/FeatureGate";
 import { featureForPath } from "@/lib/billing/features";
+import { useActiveTime } from "@/lib/engage/useActiveTime";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -26,6 +27,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === "signed_out") router.replace(`/sign-in?next=${encodeURIComponent(path)}`);
   }, [status, router, path]);
+
+  useActiveTime(status === "signed_in");
 
   // audio retention (PRD M4 cron): drop recordings older than the learner's retention setting
   useEffect(() => {
@@ -71,12 +74,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto space-y-3">
           <FeedbackButton className="w-full rounded-xl px-3 py-2 text-[13.5px] font-medium text-navy/80 transition hover:bg-navy/[0.04] hover:text-navy" />
           <LocaleToggle className="w-fit" />
-          <div className="flex items-center gap-3 rounded-2xl bg-navy/[0.04] p-3">
-            <Avatar name={profile.display_name ?? profile.email} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-navy">{profile.display_name}</div>
-              <div className="truncate text-[12px] text-slate-ink">{profile.email}</div>
-            </div>
+          <div className="flex items-center gap-1 rounded-2xl bg-navy/[0.04] p-1.5">
+            <Link href="/app/me" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white" aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="sidebar-profile">
+              <Avatar name={profile.display_name ?? profile.email} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-navy">{profile.display_name}</span>
+                <span className="block truncate text-[12px] text-slate-ink">{profile.email}</span>
+              </span>
+            </Link>
             <button onClick={signOut} className="rounded-lg p-2 text-slate-ink transition hover:bg-white hover:text-maple" aria-label={t({ en: "Sign out", fr: "Se déconnecter" })}>
               <LogOut size={16} />
             </button>

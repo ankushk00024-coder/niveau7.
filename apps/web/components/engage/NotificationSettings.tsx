@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Bell, BellRing, Check, Clock, Globe, Loader2, Moon, Smartphone } from "lucide-react";
+import { Bell, BellRing, Check, Loader2, Smartphone } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import type { NotificationPrefs } from "@/lib/types";
@@ -31,57 +31,54 @@ export function NotificationSettings() {
     setBusy(false);
   }
 
-  if (!p) return <div className="h-48 animate-pulse rounded-[24px] bg-white" />;
+  if (!p) return <div className="h-40 animate-pulse rounded-[24px] bg-white" />;
+  const pushOn = p.device_registered;
   return (
-    <section id="notifications" className="space-y-4 rounded-[24px] border border-navy/[0.06] bg-white p-6">
-      <h2 className="font-semibold text-navy">{t({ en: "Notifications", fr: "Notifications" })}</h2>
-      <button type="button" onClick={async () => setP(await data.setNotificationPrefs({ enabled: !p.enabled }))} aria-pressed={p.enabled} className="flex w-full items-center gap-3 text-left">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-navy">
-          <Bell size={16} />
+    <section id="notifications" className="rounded-[24px] border border-navy/[0.06] bg-white p-6" data-testid="notification-settings">
+      <h2 className="text-[17px] font-semibold text-navy">{t({ en: "Notifications", fr: "Notifications" })}</h2>
+      <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-light/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <span className="flex items-start gap-3">
+          <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", pushOn ? "bg-mint/15 text-emerald-800" : "bg-ink-900 text-white")}>
+            <Smartphone size={18} />
+          </span>
+          <span>
+            <span className="block text-[15px] font-semibold text-navy">{t({ en: "Push notifications", fr: "Notifications push" })}</span>
+            <span className="block text-[13.5px] text-slate-ink">
+              {pushOn
+                ? t({ en: "On for this device.", fr: "Activées sur cet appareil." })
+                : p.push_permission === "denied"
+                  ? t({ en: "Blocked in your browser settings. Allow notifications for this site to turn them on.", fr: "Bloquées dans votre navigateur. Autorisez les notifications pour ce site." })
+                  : p.push_permission === "unsupported"
+                    ? t({ en: "This browser can’t show them. You’ll still see everything in Notifications.", fr: "Ce navigateur ne peut pas les afficher. Tout reste visible dans Notifications." })
+                    : t({ en: "Turn them on so your daily practice reminder reaches you.", fr: "Activez-les pour recevoir votre rappel de pratique quotidien." })}
+            </span>
+          </span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-medium text-navy">{t({ en: "Kind nudges", fr: "Rappels bienveillants" })}</span>
-          <span className="block text-[12px] text-slate-ink">{t({ en: "At most one a day. They stop after two you don’t open, until you’re back.", fr: "Au plus un par jour. Ils s’arrêtent après deux non ouverts, jusqu’à votre retour." })}</span>
-        </span>
-        <span className={cn("relative h-6 w-11 shrink-0 rounded-full transition", p.enabled ? "bg-teal" : "bg-navy/15")}>
-          <motion.span layout className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow", p.enabled ? "right-0.5" : "left-0.5")} />
-        </span>
-      </button>
-      <div className="grid gap-2 text-[12.5px] text-slate-ink sm:grid-cols-3">
-        <span className="flex items-center gap-1.5 rounded-xl bg-light/70 px-3 py-2">
-          <Moon size={13} /> {t({ en: "Quiet 21:30–08:00", fr: "Silence 21 h 30–8 h" })}
-        </span>
-        <span className="flex items-center gap-1.5 rounded-xl bg-light/70 px-3 py-2">
-          <Clock size={13} /> {t({ en: "Max 1 per day", fr: "Max 1 par jour" })}
-        </span>
-        <span className="flex items-center gap-1.5 rounded-xl bg-light/70 px-3 py-2">
-          <Globe size={13} /> <span className="truncate">{p.timezone}</span>
-        </span>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-navy/[0.06] p-3">
-        <span className="flex items-center gap-2 text-[13px] text-navy">
-          <Smartphone size={15} className="text-teal" />
-          {p.device_registered
-            ? t({ en: "Push is on for this device", fr: "Les notifications push sont activées sur cet appareil" })
-            : p.push_permission === "denied"
-              ? t({ en: "Push is blocked in your browser settings", fr: "Les notifications sont bloquées dans votre navigateur" })
-              : p.push_permission === "unsupported"
-                ? t({ en: "This browser can’t show notifications — you’ll see them in the app", fr: "Ce navigateur ne peut pas afficher de notifications — elles restent dans l’appli" })
-                : t({ en: "Get nudges as notifications on this device", fr: "Recevoir les rappels en notification sur cet appareil" })}
-        </span>
-        {p.device_registered ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-3 py-1 text-[12px] font-semibold text-emerald-800">
-            <Check size={13} /> {t({ en: "Registered", fr: "Enregistré" })}
+        {pushOn ? (
+          <span className="inline-flex shrink-0 items-center gap-1 self-start rounded-full bg-mint/15 px-3 py-1.5 text-[13px] font-semibold text-emerald-800 sm:self-center">
+            <Check size={14} /> {t({ en: "On", fr: "Activées" })}
           </span>
         ) : (
           p.push_permission !== "denied" &&
           p.push_permission !== "unsupported" && (
-            <button onClick={enablePush} disabled={busy} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-navy px-3.5 text-[13px] font-semibold text-white disabled:opacity-50">
-              {busy ? <Loader2 size={14} className="animate-spin" /> : <BellRing size={14} />} {t({ en: "Turn on push", fr: "Activer" })}
+            <button onClick={enablePush} disabled={busy} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-maple px-5 text-[14.5px] font-semibold text-white transition-colors hover:bg-[#b00f17] disabled:opacity-50">
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <BellRing size={15} />} {t({ en: "Turn on push", fr: "Activer les notifications" })}
             </button>
           )
         )}
       </div>
+      <button type="button" role="switch" onClick={async () => setP(await data.setNotificationPrefs({ enabled: !p.enabled }))} aria-checked={p.enabled} className="mt-4 flex w-full items-center gap-3 text-left">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-light text-navy">
+          <Bell size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-medium text-navy">{t({ en: "Daily practice reminder", fr: "Rappel de pratique quotidien" })}</span>
+          <span className="block text-[13px] text-slate-ink">{t({ en: "One a day at most, never at night.", fr: "Un par jour au plus, jamais la nuit." })}</span>
+        </span>
+        <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition", p.enabled ? "bg-navy-600" : "bg-navy/15")}>
+          <motion.span layout className={cn("absolute top-1 h-5 w-5 rounded-full bg-white shadow", p.enabled ? "right-1" : "left-1")} />
+        </span>
+      </button>
     </section>
   );
 }

@@ -5,11 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { Logo, LogoMark } from "@/components/brand/Logo";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
+import { hasStoredSession } from "@/lib/auth-hint";
 import { cn } from "@/lib/cn";
 
 type Step = "email" | "code" | "done";
@@ -36,6 +37,8 @@ function SignIn() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<null | "email" | "google" | "apple" | "code">(null);
   const [error, setError] = useState<string | null>(null);
+  const [storedSession, setStoredSession] = useState(false);
+  useEffect(() => setStoredSession(hasStoredSession()), []);
 
   // New learners go through onboarding first (PRD M2); returning ones land where they were headed.
   async function destination() {
@@ -106,6 +109,17 @@ function SignIn() {
       setBusy(null);
     }
   }
+
+  // already signed in (or the saved sign-in is still being read): don't flash the form, go straight on
+  if (step !== "done" && (status === "signed_in" || (status === "loading" && storedSession)))
+    return (
+      <main className="grid min-h-dvh place-items-center bg-paper" role="status" aria-live="polite">
+        <div className="text-center">
+          <LogoMark className="mx-auto h-14 w-auto animate-pulse motion-reduce:animate-none" />
+          <p className="mt-5 text-[15px] text-slate-ink">{t({ en: "Opening Parlé 7…", fr: "Ouverture de Parlé 7…" })}</p>
+        </div>
+      </main>
+    );
 
   return (
     <main className="grid min-h-dvh bg-paper lg:grid-cols-[1fr_1.05fr]">

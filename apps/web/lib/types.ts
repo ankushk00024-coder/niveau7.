@@ -831,7 +831,7 @@ export interface NotificationPrefs {
 }
 export interface AppNotification {
   id: string;
-  kind: "nudge" | "draw_day" | "weekly" | "squad";
+  kind: "nudge" | "draw_day" | "weekly" | "squad" | "welcome";
   arm: string | null;
   bucket: string | null;
   title_en: string;

@@ -296,6 +296,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-11-29: Tax collection OFF until GST/HST/QST registrations are confirmed (`STRIPE_TAX_ENABLED=false`). Refunds and some
   cancellations in this Stripe sandbox require human approval in Stripe (key policy) — tests skip those and SQL covers them.
 
+- 2026-11-30: Honest progress (lib/core/progress.ts): the onboarding level check is a starting guess, not a measurement; readiness
+  uses measured skills only; "weakest" is named only when one skill is ≥ 0.25 behind the others (computed live from estimates,
+  never from a stored plan); progress bars run from the learner's first recorded level to the target (0% on day one).
+- 2026-11-30: "This week" = real active time in the app (tab visible + interaction in the last 2 min, 15 s ticks, `logActiveTime`),
+  or practice effort if larger. Exam + exam month + CRS calculator live in the profile (ExamSettings), not on the dashboard.
+  Profile: name, first language and birth year required; no export / preview tools; delete account last. Strategy tools and
+  Booking Strategist links removed from Plan/readiness (routes kept). New accounts start with exactly two welcome notifications;
+  opening Notifications marks everything read. Signed-in visitors skip the landing and sign-in pages.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

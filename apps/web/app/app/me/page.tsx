@@ -2,17 +2,19 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Award, Briefcase, Check, ChevronRight, Crown, GraduationCap, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone, Shield } from "lucide-react";
+import { Check, ChevronRight, Crown, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/app/AppShell";
-import { ExperimentOverride, NotificationSettings } from "@/components/engage/NotificationSettings";
+import { NotificationSettings } from "@/components/engage/NotificationSettings";
+import { ExamSettings } from "@/components/app/ExamSettings";
+import { useActiveGoal } from "@/lib/useGoal";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
-import type { Profile, UserRole } from "@/lib/types";
+import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { ConsultantCard } from "@/components/b2b/ConsultantCard";
-import { YourData } from "@/components/privacy/YourData";
+import { DeleteAccount } from "@/components/privacy/DeleteAccount";
 
 const L1_OPTIONS = [
   ["en", "English"],
@@ -35,6 +37,7 @@ export default function MePage() {
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const { goal, setGoal } = useActiveGoal();
 
   useEffect(() => setDraft(profile), [profile]);
   useEffect(() => {
@@ -65,58 +68,43 @@ export default function MePage() {
     setToast(t({ en: "All recordings deleted", fr: "Tous les enregistrements supprimés" }));
   }
 
-  async function switchRole(role: UserRole) {
-    await data.setDemoRole?.(role);
-    const me = await data.getMe();
-    setProfile(me.profile);
-    setToast(`Role → ${role}`);
-  }
+
+  const missing = {
+    display_name: !(draft.display_name ?? "").trim(),
+    l1: !draft.l1,
+    birth_year: !draft.birth_year || draft.birth_year < 1920 || draft.birth_year > new Date().getFullYear(),
+  };
+  const incomplete = Object.values(missing).some(Boolean);
+  const paid = entitlement?.tier && entitlement.tier !== "free";
 
   return (
-    <div className="space-y-5">
-      {/* Profile header */}
-      <section className="relative isolate flex flex-col gap-5 overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:flex-row sm:items-center sm:p-8">
-        <Avatar name={profile.display_name ?? profile.email} className="relative h-16 w-16 text-xl" />
-        <div className="relative flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{profile.display_name}</h1>
-          <div className="text-[14px] text-white/55">{profile.email}</div>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <section className="flex flex-col gap-4 rounded-[24px] border border-navy/[0.06] bg-white p-6 sm:flex-row sm:items-center">
+        <Avatar name={profile.display_name ?? profile.email} className="h-16 w-16 text-xl" />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display truncate text-[1.75rem] leading-tight text-ink">{profile.display_name || t({ en: "Your profile", fr: "Votre profil" })}</h1>
+          <div className="truncate text-[14px] text-slate-ink">{profile.email}</div>
         </div>
-        <Link href="/app/billing" className="relative flex items-center gap-2 self-start rounded-full bg-white/10 px-3.5 py-1.5 text-[13px] transition hover:bg-white/20 sm:self-center">
-          <Crown size={15} className="text-gold" />
-          <span className="capitalize">{(entitlement?.tier ?? "free").replace("_", " ")}</span>
-          <span className="text-white/60">·</span>
-          <span className="text-white/70">{t({ en: "Plan & billing", fr: "Forfait et paiement" })}</span>
+        <Link href="/app/billing" className={cn("inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-[14px] font-semibold sm:self-center", paid ? "bg-ink-900 text-white" : "bg-light text-navy hover:bg-mist")} data-testid="plan-chip">
+          <Crown size={15} className={paid ? "text-gold" : "text-slate-ink"} />
+          {paid ? "Premium" : t({ en: "Free plan", fr: "Forfait gratuit" })}
+          <ChevronRight size={15} className="opacity-60" />
         </Link>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[
-          { href: "/app/results", icon: Award, grad: "bg-gold", title: t({ en: "Your results", fr: "Vos résultats" }), body: t({ en: "Add your TEF/TCF certificate — see how close we were.", fr: "Ajoutez votre attestation TEF/TCF — voyez si nous étions proches." }) },
-          { href: "/app/reviews", icon: GraduationCap, grad: "bg-teal", title: t({ en: "Examiner reviews", fr: "Corrections d’examinateur" }), body: t({ en: "A certified examiner marks a mock beside the AI.", fr: "Un examinateur certifié corrige un examen blanc à côté de l’IA." }) },
-        ].map((x) => (
-          <Link key={x.href} href={x.href} className="group flex items-center gap-4 rounded-[22px] border border-navy/[0.06] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-24px_rgba(20,33,61,0.35)]">
-            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${x.grad} text-white`}>
-              <x.icon size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-navy">{x.title}</span>
-              <span className="block text-[13px] text-slate-ink">{x.body}</span>
-            </span>
-            <ChevronRight size={18} className="text-slate-ink transition group-hover:translate-x-0.5" />
-          </Link>
-        ))}
-      </div>
+      {incomplete && (
+        <p className="rounded-2xl bg-gold/15 px-5 py-3.5 text-[14.5px] text-[#6b4a00]" role="status" data-testid="profile-incomplete">
+          {t({ en: "Please complete your profile: we use it to explain in your language and pace your plan.", fr: "Complétez votre profil : il sert à expliquer dans votre langue et à rythmer votre plan." })}
+        </p>
+      )}
 
-      <div className="grid gap-5 lg:grid-cols-2 [&>*]:min-w-0">
-        <Card title={t({ en: "Profile", fr: "Profil" })}>
-          <Field label={t({ en: "Display name", fr: "Nom affiché" })}>
-            <input value={draft.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} className={inputCls} />
+      <Card title={t({ en: "Profile", fr: "Profil" })}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t({ en: "Your name", fr: "Votre nom" })} required missing={missing.display_name}>
+            <input value={draft.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} className={inputCls} required aria-required="true" autoComplete="name" />
           </Field>
-          <Field label={t({ en: "Interface language", fr: "Langue de l’interface" })}>
-            <Segmented value={draft.ui_locale} options={[["en", "English"], ["fr", "Français"]]} onChange={(v) => set("ui_locale", v as "en" | "fr")} />
-          </Field>
-          <Field label={t({ en: "First language (for explanations)", fr: "Langue maternelle (pour les explications)" })}>
-            <select value={draft.l1 ?? ""} onChange={(e) => set("l1", e.target.value || null)} className={inputCls}>
+          <Field label={t({ en: "First language", fr: "Langue maternelle" })} required missing={missing.l1}>
+            <select value={draft.l1 ?? ""} onChange={(e) => set("l1", e.target.value || null)} className={inputCls} required aria-required="true">
               <option value="">{t({ en: "Choose…", fr: "Choisir…" })}</option>
               {L1_OPTIONS.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -125,28 +113,28 @@ export default function MePage() {
               ))}
             </select>
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t({ en: "Province", fr: "Province" })}>
-              <select value={draft.province ?? ""} onChange={(e) => set("province", e.target.value || null)} className={inputCls}>
-                <option value="">{t({ en: "Outside Canada", fr: "Hors Canada" })}</option>
-                {PROVINCES.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t({ en: "Birth year", fr: "Année de naissance" })}>
-              <input
-                inputMode="numeric"
-                value={draft.birth_year ?? ""}
-                onChange={(e) => set("birth_year", e.target.value ? parseInt(e.target.value.replace(/\D/g, "").slice(0, 4)) || null : null)}
-                placeholder="1995"
-                className={inputCls}
-              />
-            </Field>
-          </div>
-          {draft.birth_year && new Date().getFullYear() - draft.birth_year < 18 && (
-            <p className="rounded-xl bg-maple/[0.07] px-3 py-2 text-[12.5px] text-maple">{t({ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." })}</p>
-          )}
+          <Field label={t({ en: "Birth year", fr: "Année de naissance" })} required missing={missing.birth_year}>
+            <input
+              inputMode="numeric"
+              value={draft.birth_year ?? ""}
+              onChange={(e) => set("birth_year", e.target.value ? parseInt(e.target.value.replace(/\D/g, "").slice(0, 4)) || null : null)}
+              placeholder="1995"
+              className={inputCls}
+              required
+              aria-required="true"
+            />
+          </Field>
+          <Field label={t({ en: "Province", fr: "Province" })}>
+            <select value={draft.province ?? ""} onChange={(e) => set("province", e.target.value || null)} className={inputCls}>
+              <option value="">{t({ en: "Outside Canada", fr: "Hors Canada" })}</option>
+              {PROVINCES.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t({ en: "App language", fr: "Langue de l’appli" })}>
+            <Segmented value={draft.ui_locale} options={[["en", "English"], ["fr", "Français"]]} onChange={(v) => set("ui_locale", v as "en" | "fr")} />
+          </Field>
           <Field label={t({ en: "Time zone", fr: "Fuseau horaire" })}>
             <select value={draft.timezone} onChange={(e) => set("timezone", e.target.value)} className={inputCls}>
               {["America/St_Johns", "America/Halifax", "America/Moncton", "America/Toronto", "America/Winnipeg", "America/Regina", "America/Edmonton", "America/Vancouver", "Asia/Kolkata", "Asia/Manila", "Africa/Lagos"].map((z) => (
@@ -154,82 +142,67 @@ export default function MePage() {
               ))}
             </select>
           </Field>
-        </Card>
-
-        <div className="space-y-5">
-          <Card title={t({ en: "Privacy & consent", fr: "Confidentialité et consentement" })}>
-            <Toggle
-              icon={<Mic size={16} />}
-              label={t({ en: "Voice recording", fr: "Enregistrement vocal" })}
-              hint={t({ en: "Required before your first speaking session.", fr: "Requis avant votre première séance orale." })}
-              on={draft.consent_voice}
-              onChange={(v) => set("consent_voice", v)}
-            />
-            <Toggle
-              icon={<FlaskConical size={16} />}
-              label={t({ en: "Help improve scoring", fr: "Aider à améliorer la notation" })}
-              hint={t({ en: "Anonymised samples may be marked by certified examiners.", fr: "Des échantillons anonymisés peuvent être notés par des examinateurs certifiés." })}
-              on={draft.consent_research}
-              onChange={(v) => set("consent_research", v)}
-            />
-            <Toggle
-              icon={<Megaphone size={16} />}
-              label={t({ en: "Product news by email", fr: "Nouvelles par courriel" })}
-              on={draft.consent_marketing}
-              onChange={(v) => set("consent_marketing", v)}
-            />
-            <Field label={t({ en: "Keep my recordings for", fr: "Conserver mes enregistrements" })}>
-              <Segmented
-                value={String(draft.audio_retention_days)}
-                options={[
-                  ["30", t({ en: "30 days", fr: "30 j" })],
-                  ["90", t({ en: "90 days", fr: "90 j" })],
-                  ["365", t({ en: "1 year", fr: "1 an" })],
-                ]}
-                onChange={(v) => set("audio_retention_days", parseInt(v))}
-              />
-            </Field>
-            <button onClick={deleteAudio} disabled={deleting} className="flex w-full items-center justify-center gap-2 rounded-xl border border-maple/20 py-2.5 text-[13.5px] font-medium text-maple transition hover:bg-maple/[0.05]">
-              {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
-              {t({ en: "Delete all my recordings", fr: "Supprimer tous mes enregistrements" })}
-            </button>
-          </Card>
-
-          <NotificationSettings />
-
-          <ConsultantCard />
-
-          <YourData />
-
-          <Card title={t({ en: "Preview tools", fr: "Outils d’aperçu" })}>
-            <p className="text-[12.5px] text-slate-ink">
-              {t({ en: "Until Supabase is connected, switch your role to preview staff-only screens.", fr: "En attendant Supabase, changez de rôle pour voir les écrans réservés au personnel." })}
-            </p>
-            <Segmented
-              value={profile.role}
-              options={[
-                ["learner", "learner"],
-                ["examiner", "examiner"],
-                ["content_editor", "editor"],
-                ["admin", "admin"],
-                ["b2b_admin", "consultant"],
-              ]}
-              onChange={(v) => switchRole(v as UserRole)}
-            />
-            <Link href="/admin" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-navy underline-offset-4 hover:underline">
-              <Shield size={14} /> {t({ en: "Open admin", fr: "Ouvrir l’admin" })}
-            </Link>
-            <Link href="/b2b" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-navy underline-offset-4 hover:underline">
-              <Briefcase size={14} /> {t({ en: "Open B2B console", fr: "Ouvrir la console B2B" })}
-            </Link>
-            <ExperimentOverride />
-          </Card>
-
-          <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-navy/10 bg-white py-3.5 text-[14px] font-medium text-navy transition hover:border-navy/25">
-            <LogOut size={16} /> {t({ en: "Sign out", fr: "Se déconnecter" })}
-          </button>
         </div>
-      </div>
+        {draft.birth_year && new Date().getFullYear() - draft.birth_year < 18 && (
+          <p className="rounded-xl bg-maple/[0.07] px-3 py-2 text-[13.5px] text-maple">{t({ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." })}</p>
+        )}
+      </Card>
+
+      {goal && <ExamSettings goal={goal} onSaved={setGoal} />}
+
+      <NotificationSettings />
+
+      <Card title={t({ en: "Privacy", fr: "Confidentialité" })}>
+        <Toggle
+          icon={<Mic size={17} />}
+          label={t({ en: "Voice recording", fr: "Enregistrement vocal" })}
+          hint={t({ en: "Needed for speaking practice.", fr: "Nécessaire pour l’oral." })}
+          on={draft.consent_voice}
+          onChange={(v) => set("consent_voice", v)}
+        />
+        <Toggle
+          icon={<FlaskConical size={17} />}
+          label={t({ en: "Help improve scoring", fr: "Aider à améliorer la notation" })}
+          hint={t({ en: "Anonymised samples may be marked by certified examiners.", fr: "Des échantillons anonymisés peuvent être notés par des examinateurs certifiés." })}
+          on={draft.consent_research}
+          onChange={(v) => set("consent_research", v)}
+        />
+        <Toggle icon={<Megaphone size={17} />} label={t({ en: "Product news by email", fr: "Nouvelles par courriel" })} on={draft.consent_marketing} onChange={(v) => set("consent_marketing", v)} />
+        <Field label={t({ en: "Keep my recordings for", fr: "Conserver mes enregistrements" })}>
+          <Segmented
+            value={String(draft.audio_retention_days)}
+            options={[
+              ["30", t({ en: "30 days", fr: "30 j" })],
+              ["90", t({ en: "90 days", fr: "90 j" })],
+              ["365", t({ en: "1 year", fr: "1 an" })],
+            ]}
+            onChange={(v) => set("audio_retention_days", parseInt(v))}
+          />
+        </Field>
+        <button onClick={deleteAudio} disabled={deleting} className="inline-flex items-center gap-2 text-[14px] font-medium text-maple hover:underline">
+          {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+          {t({ en: "Delete all my recordings", fr: "Supprimer tous mes enregistrements" })}
+        </button>
+      </Card>
+
+      <ConsultantCard />
+
+      <nav className="overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white" aria-label={t({ en: "More", fr: "Plus" })}>
+        {[
+          { href: "/app/billing", label: t({ en: "Plan and billing", fr: "Forfait et paiement" }) },
+          { href: "/app/results", label: t({ en: "Your official exam results", fr: "Vos résultats officiels" }) },
+        ].map((x) => (
+          <Link key={x.href} href={x.href} className="flex items-center justify-between border-b border-navy/[0.06] px-6 py-4 text-[15px] font-medium text-navy last:border-0 hover:bg-light/60">
+            {x.label} <ChevronRight size={17} className="text-slate-ink" />
+          </Link>
+        ))}
+      </nav>
+
+      <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-navy/10 bg-white py-3.5 text-[15px] font-semibold text-navy transition hover:border-navy/25">
+        <LogOut size={17} /> {t({ en: "Sign out", fr: "Se déconnecter" })}
+      </button>
+
+      <DeleteAccount />
 
       {/* Save bar */}
       <AnimatePresence>
@@ -241,12 +214,12 @@ export default function MePage() {
             transition={{ type: "spring", stiffness: 300, damping: 28 }}
             className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-ink-900 p-2 pl-5 text-white shadow-2xl lg:bottom-6 lg:left-64"
           >
-            <span className="text-[14px]">{t({ en: "Unsaved changes", fr: "Modifications non enregistrées" })}</span>
+            <span className="text-[14px]">{incomplete ? t({ en: "Fill in the required fields", fr: "Remplissez les champs requis" }) : t({ en: "Unsaved changes", fr: "Modifications non enregistrées" })}</span>
             <div className="flex gap-1.5">
-              <button onClick={() => setDraft(profile)} className="rounded-xl px-3 py-2 text-[13px] text-white/70 hover:text-white">
+              <button onClick={() => setDraft(profile)} className="rounded-xl px-3 py-2 text-[13.5px] text-white/75 hover:text-white">
                 {t({ en: "Reset", fr: "Annuler" })}
               </button>
-              <button onClick={save} disabled={saving} className="flex items-center gap-1.5 rounded-xl bg-maple px-4 py-2 text-[13px] font-semibold hover:bg-maple">
+              <button onClick={save} disabled={saving || incomplete} className="flex items-center gap-1.5 rounded-xl bg-maple px-4 py-2 text-[13.5px] font-semibold disabled:opacity-40">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {t({ en: "Save", fr: "Enregistrer" })}
               </button>
             </div>
@@ -255,7 +228,7 @@ export default function MePage() {
       </AnimatePresence>
       <AnimatePresence>
         {toast && (
-          <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} className="fixed left-1/2 top-4 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full bg-navy px-4 py-2 text-[13px] text-white shadow-xl">
+          <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} className="fixed left-1/2 top-4 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full bg-navy px-4 py-2 text-[13.5px] text-white shadow-xl">
             <Check size={14} className="text-mint" /> {toast}
           </motion.div>
         )}
@@ -264,22 +237,31 @@ export default function MePage() {
   );
 }
 
-const inputCls = "h-11 w-full rounded-xl border border-navy/10 bg-light/60 px-3.5 text-[14.5px] text-navy outline-none transition focus:border-teal/50 focus:bg-white focus:ring-4 focus:ring-teal/10";
+const inputCls = "h-12 w-full rounded-xl border border-navy/15 bg-white px-3.5 text-[15px] text-navy outline-none transition focus:border-navy-600 focus:ring-4 focus:ring-navy-600/10";
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4 rounded-[24px] border border-navy/[0.06] bg-white p-6">
-      <h2 className="text-[15px] font-semibold text-navy">{title}</h2>
+      <h2 className="text-[17px] font-semibold text-navy">{title}</h2>
       {children}
     </section>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, required, missing }: { label: string; children: React.ReactNode; required?: boolean; missing?: boolean }) {
+  const { t } = useI18n();
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[12.5px] font-medium text-slate-ink">{label}</span>
+      <span className="mb-1.5 flex items-center gap-1 text-[13.5px] font-medium text-navy">
+        {label}
+        {required && (
+          <span className="text-maple" aria-hidden>
+            *
+          </span>
+        )}
+      </span>
       {children}
+      {missing && <span className="mt-1 block text-[12.5px] text-maple">{t({ en: "Required", fr: "Requis" })}</span>}
     </label>
   );
 }

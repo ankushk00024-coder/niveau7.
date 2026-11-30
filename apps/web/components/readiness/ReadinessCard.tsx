@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarClock, Lock, Radar, Target } from "lucide-react";
+import { CalendarClock, Lock, Radar, Target } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { SKILL_LABEL, formatDate } from "@/lib/goals";
@@ -114,9 +114,6 @@ export function ReadinessCard({ dark = false, className }: { dark?: boolean; cla
           ))}
         {r.band === "ready" && t({ en: "Every skill is likely at target. Time to pick a date.", fr: "Chaque compétence est probablement au niveau visé. Choisissez une date." })}
       </p>
-      <Link href="/app/tools/booking" className={cn("mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold", dark ? "text-aqua" : "text-teal")}>
-        {t({ en: "Booking Strategist", fr: "Stratège de réservation" })} <ArrowRight size={14} />
-      </Link>
     </section>
   );
 }

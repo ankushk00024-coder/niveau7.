@@ -191,3 +191,11 @@
 - New tables: billing_customers, billing_checkout_attempts, billing_subscriptions, billing_invoices, billing_payments,
   billing_refunds, billing_disputes, billing_entitlements, stripe_events, billing_notifications, feature_trials (all RLS).
 - Tests: 80 SQL checks, 16 concurrency checks, unit tests, 55-check sandbox end-to-end run.
+
+## 30 Nov — accuracy, profile, notifications, smoother sign-in
+- Returning learners go straight to the dashboard (landing/sign-in no longer flash); Google returns that land on the home page
+  finish signing in behind a loader.
+- Dashboard: big streak, honest NCLC 7 progress bar (0% for new accounts), live weekly time, no fake "weakest", readiness only
+  from measured skills. Plan: progress bars from real data, no strategy tools.
+- Profile redesigned: exam + month + CRS calculator, required details, push switch, delete account at the bottom.
+- Notifications: fresh welcome inbox, grouped by day, badge clears once read.

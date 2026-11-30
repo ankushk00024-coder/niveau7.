@@ -2,85 +2,111 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Bell, BellOff, CalendarCheck, Moon, Settings, Trophy, Users, Vote } from "lucide-react";
+import { Bell, BellOff, CalendarCheck, PartyPopper, Settings, Target, Trophy, Users, Vote } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { notifyChanged } from "@/components/engage/Notifications";
 import type { AppNotification, NotificationPrefs } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
-const ICON = { nudge: Bell, draw_day: Vote, weekly: CalendarCheck, squad: Users } as const;
+const ICON = { nudge: Bell, draw_day: Vote, weekly: CalendarCheck, squad: Users, welcome: PartyPopper } as const;
 
+/** Every notification the learner received, newest first, grouped by day. Opening the page marks them read. */
 export default function NotificationsPage() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const [list, setList] = useState<AppNotification[] | null>(null);
+  const [unseen, setUnseen] = useState<Set<string>>(new Set());
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
+
   useEffect(() => {
-    Promise.all([data.listNotifications(), data.getNotificationPrefs()]).then(([l, p]) => {
+    Promise.all([data.listNotifications(), data.getNotificationPrefs()]).then(async ([l, p]) => {
+      const fresh = l.filter((n) => !n.opened_at);
+      setUnseen(new Set(fresh.map((n) => n.id))); // still highlighted on this visit
       setList(l);
       setPrefs(p);
+      // seen = read: the red badge clears
+      for (const n of fresh) await data.markNotificationOpened(n.id);
+      if (fresh.length) notifyChanged();
     });
   }, []);
 
-  async function open(n: AppNotification) {
-    if (!n.opened_at) {
-      await data.markNotificationOpened(n.id);
-      data.track({ name: "nudge_opened", props: { arm: n.arm ?? n.kind } });
-      notifyChanged();
-    }
+  function open(n: AppNotification) {
+    data.track({ name: "nudge_opened", props: { arm: n.arm ?? n.kind } });
     router.push(n.href);
   }
 
+  const local = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = local(new Date());
+  const yesterday = local(new Date(Date.now() - 864e5));
+  const dayLabel = (iso: string) => {
+    const d = new Date(iso);
+    if (local(d) === today) return t({ en: "Today", fr: "Aujourd’hui" });
+    if (local(d) === yesterday) return t({ en: "Yesterday", fr: "Hier" });
+    return d.toLocaleDateString(locale === "fr" ? "fr-CA" : "en-CA", { weekday: "long", month: "long", day: "numeric" });
+  };
+  const groups: { key: string; label: string; items: AppNotification[] }[] = [];
+  for (const n of list ?? []) {
+    const key = local(new Date(n.sent_at));
+    const g = groups[groups.length - 1];
+    if (g && g.key === key) g.items.push(n);
+    else groups.push({ key, label: dayLabel(n.sent_at), items: [n] });
+  }
+
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[2rem] font-semibold tracking-[-0.03em] text-navy">{t({ en: "Notifications", fr: "Notifications" })}</h1>
-          <p className="text-slate-ink">{t({ en: "At most one nudge a day, never between 21:30 and 08:00.", fr: "Au plus un rappel par jour, jamais entre 21 h 30 et 8 h." })}</p>
+          <h1 className="font-display text-[2rem] leading-tight text-ink">{t({ en: "Notifications", fr: "Notifications" })}</h1>
+          <p className="text-[15px] text-slate-ink">{t({ en: "Everything we’ve sent you, newest first.", fr: "Tout ce que nous vous avons envoyé, du plus récent au plus ancien." })}</p>
         </div>
-        <Link href="/app/me#notifications" className="inline-flex items-center gap-1.5 rounded-full border border-navy/10 bg-white px-4 py-2 text-[13px] font-medium text-navy">
-          <Settings size={14} /> {t({ en: "Settings", fr: "Réglages" })}
+        <Link href="/app/me#notifications" className="inline-flex items-center gap-1.5 rounded-full border border-navy/10 bg-white px-4 py-2 text-[14px] font-medium text-navy hover:border-navy/30">
+          <Settings size={15} /> {t({ en: "Settings", fr: "Réglages" })}
         </Link>
       </div>
       {prefs && !prefs.enabled && (
-        <div className="flex items-center gap-2 rounded-2xl bg-navy/[0.05] px-4 py-3 text-[13.5px] text-navy">
-          <BellOff size={16} /> {t({ en: "Nudges are off. You can turn them back on in settings.", fr: "Les rappels sont désactivés. Réactivez-les dans les réglages." })}
+        <div className="flex items-center gap-2 rounded-2xl bg-navy/[0.05] px-4 py-3 text-[14px] text-navy">
+          <BellOff size={16} /> {t({ en: "Daily reminders are off. Turn them back on in Settings.", fr: "Les rappels quotidiens sont désactivés. Réactivez-les dans les réglages." })}
         </div>
       )}
       {!list ? (
         <div className="h-60 animate-pulse rounded-[24px] bg-white" />
       ) : !list.length ? (
         <section className="grid place-items-center rounded-[24px] border border-dashed border-navy/15 bg-white px-6 py-14 text-center">
-          <motion.span animate={{ rotate: [0, -12, 12, 0] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 2 }} className="grid h-14 w-14 place-items-center rounded-2xl bg-light text-navy">
-            <Moon size={24} />
-          </motion.span>
-          <h2 className="mt-4 font-semibold text-navy">{t({ en: "All quiet", fr: "Tout est calme" })}</h2>
-          <p className="mt-1 max-w-sm text-[13.5px] text-slate-ink">{t({ en: "Kind nudges, draw-day news and your weekly reset will land here.", fr: "Les rappels bienveillants, les nouvelles des tirages et votre bilan hebdomadaire arriveront ici." })}</p>
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-light text-navy">
+            <Target size={24} />
+          </span>
+          <h2 className="mt-4 font-semibold text-navy">{t({ en: "Nothing yet", fr: "Rien pour l’instant" })}</h2>
+          <p className="mt-1 max-w-sm text-[14px] text-slate-ink">{t({ en: "Your daily reminder and news about draws will land here.", fr: "Votre rappel quotidien et les nouvelles des tirages arriveront ici." })}</p>
         </section>
       ) : (
-        <section className="divide-y divide-navy/[0.06] overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white">
-          {list.map((n, i) => {
-            const Icon = ICON[n.kind] ?? Trophy;
-            return (
-              <motion.button key={n.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }} onClick={() => open(n)} className={cn("flex w-full items-start gap-3 px-5 py-4 text-left transition hover:bg-light/60", !n.opened_at && "bg-teal/[0.04]")}>
-                <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white", n.kind === "draw_day" ? "bg-gold" : "bg-navy")}>
-                  <Icon size={17} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 text-[12px] text-slate-ink">
-                    {t({ en: n.title_en, fr: n.title_fr })} · {new Date(n.sent_at).toLocaleString(locale === "fr" ? "fr-CA" : "en-CA", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    <span className="rounded bg-navy/[0.05] px-1.5 text-[10.5px] uppercase tracking-wider">{n.channel === "push" ? "push" : t({ en: "in-app", fr: "dans l’appli" })}</span>
-                  </span>
-                  <span className={cn("mt-0.5 block text-[14.5px] text-navy", !n.opened_at && "font-semibold")}>{t({ en: n.body_en, fr: n.body_fr })}</span>
-                </span>
-                {!n.opened_at && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maple" aria-label="unread" />}
-              </motion.button>
-            );
-          })}
-        </section>
+        groups.map((g) => (
+          <section key={g.key}>
+            <h2 className="mb-2 px-1 text-[14px] font-semibold capitalize text-slate-ink">{g.label}</h2>
+            <div className="divide-y divide-navy/[0.06] overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white" data-testid="notification-list">
+              {g.items.map((n) => {
+                const Icon = ICON[n.kind] ?? Trophy;
+                const isNew = unseen.has(n.id);
+                return (
+                  <button key={n.id} onClick={() => open(n)} className={cn("flex w-full items-start gap-3 px-5 py-4 text-left transition hover:bg-light/60", isNew && "bg-navy-600/[0.05]")}>
+                    <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white", n.kind === "welcome" ? "bg-maple" : n.kind === "draw_day" ? "bg-gold" : "bg-ink-900")}>
+                      <Icon size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2 text-[13px] text-slate-ink">
+                        <span className="font-semibold text-navy">{t({ en: n.title_en, fr: n.title_fr })}</span>
+                        <span>{new Date(n.sent_at).toLocaleTimeString(locale === "fr" ? "fr-CA" : "en-CA", { hour: "2-digit", minute: "2-digit" })}</span>
+                      </span>
+                      <span className={cn("mt-0.5 block text-[15px] text-navy", isNew && "font-semibold")}>{t({ en: n.body_en, fr: n.body_fr })}</span>
+                    </span>
+                    {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maple" aria-label={t({ en: "new", fr: "nouveau" })} />}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

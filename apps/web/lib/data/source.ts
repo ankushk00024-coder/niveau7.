@@ -134,6 +134,8 @@ export interface DataSource {
   getStreak(): Promise<StreakInfo>;
   /** Practice minutes this week (Mon–today) vs the weekly goal — Home goal card. */
   getWeekProgress(): Promise<{ week_start: string; minutes: number; goal_minutes: number }>;
+  /** Time the learner actively spent in the app (tab visible, recent interaction), in seconds. */
+  logActiveTime(seconds: number): void;
   setRestDay(day: string, on: boolean): Promise<StreakInfo>;
   getRestWeekdays(): Promise<number[]>;
   setRestWeekdays(days: number[]): Promise<void>;

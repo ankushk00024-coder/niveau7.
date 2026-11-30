@@ -7,7 +7,6 @@ import { ArrowRight, BedDouble, Dna, Flame, Play, Radar, Target } from "lucide-r
 import { SevenMeter, type Levels } from "@/components/ui/SevenMeter";
 import { ReadinessCard, BAND_COPY } from "@/components/readiness/ReadinessCard";
 import { GoalCta, GoalSummary } from "@/components/app/GoalSummary";
-import { ExamMonthPrompt } from "@/components/app/ExamMonthPrompt";
 import { MissionCard } from "@/components/plan/MissionCard";
 import { DrawDayBanner } from "@/components/engage/DrawDayBanner";
 import { WeeklyReset } from "@/components/engage/WeeklyReset";
@@ -20,6 +19,8 @@ import { SKILL_LABEL } from "@/lib/goals";
 import { QUALIFY_EFFORT, QUALIFY_WEAKEST } from "@/lib/engage/streak";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { progressToTarget, startingLevel, weakestOf } from "@/lib/core/progress";
+import { ACTIVE_TIME_EVENT } from "@/lib/engage/useActiveTime";
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
 const item = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] as const } } };
@@ -40,12 +41,21 @@ export default function HomePage() {
   const [active, setActive] = useState<string | null>(null);
   const [readiness, setReadiness] = useState<ReadinessInfo | null>(null);
   const [week, setWeek] = useState<{ minutes: number; goal_minutes: number } | null>(null);
+  const [start, setStart] = useState<number | null>(null);
+
+  // "This week" follows the time spent in the app, live
+  useEffect(() => {
+    const on = () => data.getWeekProgress().then(setWeek);
+    window.addEventListener(ACTIVE_TIME_EVENT, on);
+    return () => window.removeEventListener(ACTIVE_TIME_EVENT, on);
+  }, []);
 
   useEffect(() => {
     (async () => {
       const est = await data.getLevelEstimates();
       setEstimates(est);
-      const [p, s, g, a, r, w] = await Promise.all([data.getPlan(), data.getStreak(), data.getGenome(), data.getActiveMission(), data.getReadiness(), data.getWeekProgress()]);
+      const [p, s, g, a, r, w, h] = await Promise.all([data.getPlan(), data.getStreak(), data.getGenome(), data.getActiveMission(), data.getReadiness(), data.getWeekProgress(), data.getLevelHistory()]);
+      setStart(startingLevel(h));
       setReadiness(r);
       setWeek(w);
       setPlan(p);
@@ -59,10 +69,12 @@ export default function HomePage() {
   const currentLevel = estimates?.length ? estimates.reduce((a, e) => a + e.nclc_mean, 0) / estimates.length : (goal?.french_estimate ?? null);
   const levels: Partial<Levels> = Object.fromEntries((estimates ?? []).map((e) => [e.skill, { mean: e.nclc_mean, sd: e.nclc_sd }]));
   const measured = estimates?.length ?? 0;
+  const goalTarget = goal ? Math.min(goal.target_nclc.listening, goal.target_nclc.reading, goal.target_nclc.writing, goal.target_nclc.speaking) : 7;
   const nextRadar = estimates && measured < 4 ? "/app/diagnostic" : null;
   const today = plan?.days.find((d) => d.date === localToday());
   const due = genome.filter((g) => g.due).length;
-  const weakest = plan?.weakest ?? null;
+  // computed from today's scores (never a stale plan): named only when one skill is clearly behind
+  const weakest = estimates && goal ? weakestOf(Object.fromEntries(estimates.map((e) => [e.skill, { mean: e.nclc_mean }])), goal.target_nclc) : null;
   const weakEst = weakest ? estimates?.find((e) => e.skill === weakest) : null;
   const target = weakest ? (goal?.target_nclc?.[weakest] ?? 7) : 7;
   const next = useMemo(
@@ -87,10 +99,18 @@ export default function HomePage() {
           </h1>
         </div>
         {streak && (
-          <Link href="/app/streak" className="flex items-center gap-2 rounded-full border border-navy/[0.07] bg-white px-4 py-2 transition hover:border-navy/20">
-            <Flame size={17} className={streak.current ? "fill-maple-400 text-maple" : "text-slate-ink"} />
-            <span className="font-mono text-[15px] font-semibold text-navy">{streak.current}</span>
-            <span className="text-[12.5px] text-slate-ink">{t({ en: "day streak", fr: "jours" })}</span>
+          <Link
+            href="/app/streak"
+            data-testid="streak-big"
+            className="flex items-center gap-3 rounded-[22px] border border-navy/[0.08] bg-white py-2.5 pl-2.5 pr-5 transition hover:border-navy/25"
+          >
+            <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", streak.current ? "bg-maple-400 text-white" : "bg-light text-slate-ink")}>
+              <Flame size={24} className={streak.current ? "fill-white/30" : ""} />
+            </span>
+            <span className="leading-none">
+              <span className="font-display block text-[2rem] text-ink">{streak.current}</span>
+              <span className="mt-1 block text-[13px] text-slate-ink">{t({ en: streak.current === 1 ? "day streak" : "day streak", fr: "jours de suite" })}</span>
+            </span>
           </Link>
         )}
       </motion.div>
@@ -102,12 +122,7 @@ export default function HomePage() {
       )}
       {goal && (
         <motion.div variants={item}>
-          <ExamMonthPrompt goal={goal} onSaved={setGoal} />
-        </motion.div>
-      )}
-      {goal && (
-        <motion.div variants={item}>
-          <GoalSummary goal={goal} week={week} level={currentLevel} />
+          <GoalSummary goal={goal} week={week} level={currentLevel} progress={progressToTarget(start ?? currentLevel, currentLevel, goalTarget)} />
         </motion.div>
       )}
 
@@ -127,7 +142,11 @@ export default function HomePage() {
                   {t({ en: "Weakest", fr: "Plus faible" })}: {t(SKILL_LABEL[weakest])} · {weakEst.nclc_mean.toFixed(1)}
                 </span>
               ) : (
-                <span className="text-[12px] text-white/60">{t({ en: "Take the level test to see it", fr: "Faites le test de niveau pour le voir" })}</span>
+                <span className="text-[12.5px] text-white/70" data-testid="weakest-none">
+                  {measured === 4
+                    ? t({ en: "Your four skills are level for now", fr: "Vos quatre compétences sont au même niveau pour l’instant" })
+                    : t({ en: "Practice shows your weakest skill", fr: "La pratique révèle votre point faible" })}
+                </span>
               )}
             </div>
             <SevenMeter levels={estimates ? levels : null} dark animateKey={estimates?.length ?? 0} />
@@ -154,7 +173,7 @@ export default function HomePage() {
               </div>
             ) : (
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">{t({ en: "Up next", fr: "À suivre" })}</div>
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">{t({ en: "Up next", fr: "À suivre" })}</div>
                 <h2 className="mt-2 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">{next ? t(next.label) : "…"}</h2>
                 <p className="mt-1.5 text-[14.5px] leading-relaxed text-white/70">{next ? t(next.framing) : ""}</p>
               </div>

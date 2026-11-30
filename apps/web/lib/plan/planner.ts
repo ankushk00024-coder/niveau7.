@@ -6,6 +6,7 @@
  *     a mock every 14 days (weekly in the final 2 weeks)
  * (4) re-plan after each scored attempt — only future days change (see mergePlans).
  */
+import { weakestOf } from "@/lib/core/progress";
 import type { Mission, MissionType, Plan, PlanDay, Skill, SkillForecast } from "@/lib/types";
 import { weeksToTarget } from "@/lib/ml/forecast";
 
@@ -73,10 +74,9 @@ function skillMissionType(skill: Skill, available: Set<MissionType>): MissionTyp
   return available.has(t) ? t : null;
 }
 
+/** The skill clearly furthest from its target; null on a tie (e.g. a new account where the level check gave one level). */
 export function weakestSkill(levels: PlannerInput["levels"], targets: Record<Skill, number>): Skill | null {
-  const known = SKILLS.filter((s) => levels[s]);
-  if (!known.length) return null;
-  return known.reduce((a, b) => (targets[a] - levels[a]!.mean >= targets[b] - levels[b]!.mean ? a : b));
+  return weakestOf(levels, targets);
 }
 
 /** Weekly share of practice per trainable skill. Weakest ≥ every other; every other ≥ 15%. */

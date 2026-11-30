@@ -19,6 +19,7 @@ import { scoreArmour } from "@/lib/engage/armour";
 import { flagOn } from "@/lib/flags";
 
 const K = {
+  activeTime: "n7.mock.activeTime",
   session: "n7.mock.session",
   profile: "n7.mock.profile",
   goal: "n7.mock.goal",
@@ -41,6 +42,10 @@ const K = {
 /** Mission types that exist in the app. */
 export const AVAILABLE_TYPES: MissionType[] = ["examiner_session", "xray", "armour_drill", "genome_review", "listening_set", "reading_set", "mock", "shadowing", "story_episode"];
 
+function isoShift(iso: string, days: number) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
 export function todayIso() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -301,6 +306,7 @@ export const planMock: Pick<
   DataSource,
   | "getPlan"
   | "getWeekProgress"
+  | "logActiveTime"
   | "refreshPlan"
   | "updateMission"
   | "setActiveMission"
@@ -369,8 +375,19 @@ export const planMock: Pick<
     const dow = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
     const start = new Date(Date.UTC(y, m - 1, d - dow)).toISOString().slice(0, 10);
     const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
-    const minutes = Object.values(ledger).filter((e) => e.day >= start && e.day <= today).reduce((a, e) => a + e.effort_minutes, 0);
-    return { week_start: start, minutes, goal_minutes: Math.round((goal()?.hours_per_week ?? 5) * 60) };
+    const effort = Object.values(ledger).filter((e) => e.day >= start && e.day <= today).reduce((a, e) => a + e.effort_minutes, 0);
+    // time actually spent in the app this week (seconds per day), so even 10 minutes moves the bar
+    const active = Object.entries(read<Record<string, number>>(K.activeTime) ?? {}).filter(([day]) => day >= start && day <= today).reduce((a, [, sec]) => a + sec, 0) / 60;
+    return { week_start: start, minutes: Math.round(Math.max(effort, active) * 10) / 10, goal_minutes: Math.round((goal()?.hours_per_week ?? 5) * 60) };
+  },
+  logActiveTime(seconds) {
+    if (!(seconds > 0) || seconds > 600) return;
+    const day = todayIso();
+    const all = read<Record<string, number>>(K.activeTime) ?? {};
+    // keep ~5 weeks
+    const keep = Object.fromEntries(Object.entries(all).filter(([d]) => d >= isoShift(day, -35)));
+    keep[day] = (keep[day] ?? 0) + seconds;
+    write(K.activeTime, keep);
   },
   async getStreak() {
     await wait(100);

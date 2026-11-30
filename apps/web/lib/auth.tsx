@@ -31,10 +31,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus("signed_out");
       return;
     }
-    const me = await data.getMe();
-    setProfile(me.profile);
-    setEntitlement(me.entitlement);
-    setStatus("signed_in");
+    try {
+      const me = await data.getMe();
+      setProfile(me.profile);
+      setEntitlement(me.entitlement);
+      setStatus("signed_in");
+    } catch {
+      // the saved sign-in can't load a profile (expired, deleted account, network): ask to sign in again
+      setProfile(null);
+      setEntitlement(null);
+      setStatus("signed_out");
+    }
   }, []);
 
   useEffect(() => {

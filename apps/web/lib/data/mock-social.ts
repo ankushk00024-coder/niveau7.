@@ -38,6 +38,7 @@ const K = {
   prefs: "n7.mock.notifPrefs",
   devices: "n7.mock.devices",
   notifs: "n7.mock.notifications",
+  welcomeDay: "n7.mock.welcomeDay",
   bandit: "n7.mock.bandit",
   draws: "n7.mock.drawEvents",
   weekly: "n7.mock.weeklyDismissed",
@@ -250,8 +251,49 @@ function nudgeLog() {
   return notifs().filter((n) => n.kind === "nudge" || n.kind === "draw_day");
 }
 
+/**
+ * First open after signing up: start a fresh inbox with exactly two messages (welcome + the NCLC 7 target), and send
+ * nothing else that day.
+ */
+function ensureWelcome(): AppNotification | null {
+  if (notifs().some((n) => n.kind === "welcome")) return null;
+  const now = Date.now();
+  const mk = (i: number, en: string, fr: string, title_en: string, title_fr: string, href: string): AppNotification => ({
+    id: uuid(),
+    kind: "welcome",
+    arm: null,
+    bucket: null,
+    title_en,
+    title_fr,
+    body_en: en,
+    body_fr: fr,
+    href,
+    sent_at: new Date(now - i * 1000).toISOString(),
+    opened_at: null,
+    channel: "in_app",
+    reward: null,
+    rewarded_at: null,
+    practised_after: null,
+  });
+  const name = (profile()?.display_name ?? "").split(" ")[0];
+  const target = mk(0, "Your target is NCLC 7. Your plan starts today with one short practice.", "Votre cible : NCLC 7. Votre plan commence aujourd’hui par une courte pratique.", "Your target", "Votre cible", "/app/plan");
+  const hello = mk(
+    1,
+    name ? `Congratulations ${name}, you’re in. Welcome to Parlé 7.` : "Congratulations, you’re in. Welcome to Parlé 7.",
+    name ? `Félicitations ${name}, vous êtes connecté. Bienvenue sur Parlé 7.` : "Félicitations, vous êtes connecté. Bienvenue sur Parlé 7.",
+    "Welcome",
+    "Bienvenue",
+    "/app",
+  );
+  saveNotifs([target, hello]); // fresh inbox: nothing from before
+  write(K.welcomeDay, todayIso());
+  return hello;
+}
+
 /** `motivation_send` job (preview: runs when the app opens). */
 function runMotivationNow(now = new Date()): MotivationRun {
+  const welcome = ensureWelcome();
+  if (welcome) return { sent: welcome, reason: null };
   const p = prefs();
   const mc = motivationContext();
   const decision = canNudge({ now, tz: p.timezone, enabled: p.enabled, log: nudgeLog(), practisedToday: mc.practisedToday, lastPractice: read<string>(K.lastPractice) });

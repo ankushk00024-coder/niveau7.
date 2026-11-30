@@ -1,5 +1,6 @@
 "use client";
 
+import { weakestOf } from "@/lib/core/progress";
 import { motion } from "motion/react";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
@@ -41,7 +42,8 @@ export function SevenMeter({
   const skills: Skill[] = ["listening", "reading", "writing", "speaking"];
   // "weakest link" only makes sense once every skill has an estimate
   const complete = !!levels && skills.every((k) => levels[k]);
-  const weakest = complete ? skills.reduce((a, b) => (levels![a]!.mean <= levels![b]!.mean ? a : b)) : null;
+  // named only when one skill is clearly behind — never on a tie
+  const weakest = complete ? weakestOf(levels as Partial<Record<Skill, { mean: number }>>, { listening: 7, reading: 7, writing: 7, speaking: 7 }) : null;
 
   return (
     <div className={cn("relative", className)}>

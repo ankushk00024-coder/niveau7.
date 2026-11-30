@@ -1,20 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BarChart3, BedDouble, CalendarDays, Check, Compass, Flag, Languages, Loader2, Scale, Settings2, TrendingUp } from "lucide-react";
+import { BedDouble, CalendarDays, Check, Flag, Loader2, Settings2, TrendingUp } from "lucide-react";
 import { ReadinessCard } from "@/components/readiness/ReadinessCard";
 import { GoalCta } from "@/components/app/GoalSummary";
 import { MissionCard, MISSION_TINT } from "@/components/plan/MissionCard";
-import { SpotlightCard } from "@/components/fx/Spotlight";
 import { Stepper } from "@/components/ui/form";
 import { useActiveGoal } from "@/lib/useGoal";
 import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
 import { SKILL_LABEL, formatDate, formatMonth, todayIso } from "@/lib/goals";
 import { SKILLS, weekday } from "@/lib/plan/planner";
-import type { Plan, PlanDay } from "@/lib/types";
+import type { LevelEstimate, Plan, PlanDay, Skill } from "@/lib/types";
+import { progressToTarget, weakestOf } from "@/lib/core/progress";
 import { cn } from "@/lib/cn";
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -30,10 +29,23 @@ export default function PlanPage() {
   const [rest, setRest] = useState<number[]>([3, 0]);
   const [saving, setSaving] = useState(false);
 
+  const [est, setEst] = useState<LevelEstimate[] | null>(null);
+  const [firsts, setFirsts] = useState<Partial<Record<Skill, number>>>({});
+
   useEffect(() => {
-    data.getLevelEstimates().then(() => data.getPlan().then(setPlan));
+    data.getLevelEstimates().then((e) => {
+      setEst(e);
+      data.getPlan().then(setPlan);
+    });
+    data.getLevelHistory().then((h) => {
+      const f: Partial<Record<Skill, { at: string; mean: number }>> = {};
+      for (const p of h) if (!f[p.skill] || p.at < f[p.skill]!.at) f[p.skill] = { at: p.at, mean: p.mean };
+      setFirsts(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v!.mean])));
+    });
     data.getRestWeekdays().then(setRest);
   }, []);
+  // computed from today's scores; named only when one skill is clearly behind
+  const weakest = est && goal ? weakestOf(Object.fromEntries(est.map((e) => [e.skill, { mean: e.nclc_mean }])), goal.target_nclc) : null;
   useEffect(() => {
     if (goal) {
       setHours(goal.hours_per_week);
@@ -58,20 +70,13 @@ export default function PlanPage() {
   async function save() {
     if (!goal) return;
     setSaving(true);
-    const g = await data.updateGoal(goal.id, { hours_per_week: hours, exam_date: examDate || null, exam_booked: !!examDate });
+    const g = await data.updateGoal(goal.id, { hours_per_week: hours });
     setGoal(g);
     await data.setRestWeekdays(rest);
     setPlan(await data.refreshPlan());
     setSaving(false);
     setEditing(false);
   }
-
-  const tools = [
-    { href: "/app/tools/crs", icon: BarChart3, title: t({ en: "CRS Impact Panel", fr: "Impact sur le SCG" }), grad: "bg-maple" },
-    { href: "/app/tools/score-translator", icon: Languages, title: t({ en: "Score Translator", fr: "Traducteur de scores" }), grad: "bg-teal" },
-    { href: "/app/tools/exam-fit", icon: Scale, title: t({ en: "Exam Fit Test", fr: "Test TEF ou TCF" }), grad: "bg-gold" },
-    { href: "/app/tools/booking", icon: Compass, title: t({ en: "Booking Strategist", fr: "Stratège de réservation" }), grad: "bg-mint" },
-  ];
 
   return (
     <div className="space-y-5">
@@ -82,7 +87,7 @@ export default function PlanPage() {
         </div>
         {goal && (
           <button onClick={() => setEditing(!editing)} aria-expanded={editing} className={cn("inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-[13.5px] font-medium transition", editing ? "border-navy bg-navy text-white" : "border-navy/10 bg-white text-navy hover:border-navy/30")}>
-            <Settings2 size={15} /> {t({ en: "Hours, date & rest days", fr: "Heures, date et repos" })}
+            <Settings2 size={15} /> {t({ en: "Hours & rest days", fr: "Heures et repos" })}
           </button>
         )}
       </div>
@@ -92,15 +97,11 @@ export default function PlanPage() {
       <AnimatePresence>
         {editing && goal && (
           <motion.section initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="grid gap-4 rounded-[24px] border border-navy/[0.07] bg-white p-5 sm:grid-cols-3">
+            <div className="grid gap-4 rounded-[24px] border border-navy/[0.07] bg-white p-5 sm:grid-cols-2">
               <div>
                 <div className="mb-1.5 text-[13px] font-medium text-navy">{t({ en: "Hours per week", fr: "Heures par semaine" })}</div>
                 <Stepper ariaLabel="Hours per week" value={hours} min={1} max={20} onChange={setHours} format={(v) => `${v} h`} />
               </div>
-              <label className="block">
-                <span className="mb-1.5 block text-[13px] font-medium text-navy">{t({ en: "Exam date", fr: "Date d’examen" })}</span>
-                <input type="date" min={todayIso()} value={examDate} onChange={(e) => setExamDate(e.target.value)} className="h-12 w-full rounded-xl border border-navy/10 bg-white px-3 text-[14px] text-navy outline-none focus:border-teal/50" />
-              </label>
               <div>
                 <div className="mb-1.5 text-[13px] font-medium text-navy">{t({ en: "Rest days (pick 2)", fr: "Jours de repos (2)" })}</div>
                 <div className="flex gap-1">
@@ -120,7 +121,7 @@ export default function PlanPage() {
                   })}
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-3 sm:col-span-3">
+              <div className="flex items-center justify-between gap-3 sm:col-span-2">
                 <p className="text-[12.5px] text-slate-ink">{t({ en: "Only future days change — what you’ve done stays.", fr: "Seuls les jours à venir changent — ce qui est fait reste." })}</p>
                 <button onClick={save} disabled={saving || rest.length !== 2} className="inline-flex items-center gap-2 rounded-xl bg-maple px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-maple disabled:opacity-40">
                   {saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {t({ en: "Re-plan", fr: "Replanifier" })}
@@ -135,8 +136,8 @@ export default function PlanPage() {
       <section className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-5 text-white sm:p-7">
         <div className="relative">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-white/60">
-              <TrendingUp size={14} className="text-gold" /> {t({ en: "Forecast", fr: "Prévision" })}
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold text-white">
+              <TrendingUp size={16} className="text-maple-300" /> {t({ en: "Forecast", fr: "Prévision" })}
             </h2>
             {plan && <span className="text-[12px] text-white/60">{t({ en: "re-planned after every scored attempt", fr: "recalculée après chaque essai noté" })}</span>}
           </div>
@@ -144,12 +145,12 @@ export default function PlanPage() {
             {SKILLS.map((s, i) => {
               const f = plan?.forecast[s];
               const share = plan?.allocation[s];
-              const weak = plan?.weakest === s;
+              const weak = weakest === s;
               return (
                 <motion.div key={s} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className={cn("rounded-2xl p-4 ring-1", weak ? "bg-maple/15 ring-maple-400/40" : "bg-white/[0.05] ring-white/10")}>
                   <div className="flex items-center justify-between text-[12.5px]">
                     <span className="text-white/70">{t(SKILL_LABEL[s])}</span>
-                    {weak && <span className="text-[10px] font-bold uppercase tracking-wider text-maple-300">{t({ en: "weakest", fr: "faible" })}</span>}
+                    {weak && <span className="rounded-full bg-maple-400 px-2 py-0.5 text-[11.5px] font-semibold text-white">{t({ en: "Weakest", fr: "Plus faible" })}</span>}
                   </div>
                   <div className="mt-2 font-display text-[1.65rem] leading-tight">
                     {f?.current == null
@@ -165,10 +166,20 @@ export default function PlanPage() {
                     {f?.on_track === false && <span className="ml-1.5 text-gold">· {t({ en: "tight for your date", fr: "serré pour votre date" })}</span>}
                     {f?.on_track === true && <span className="ml-1.5 text-mint">· {t({ en: "on track", fr: "dans les temps" })}</span>}
                   </div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" title={share != null ? `${Math.round(share * 100)}% of practice` : undefined}>
-                    <motion.div className={cn("h-full rounded-full", weak ? "bg-maple" : "bg-aqua")} initial={{ width: 0 }} animate={{ width: `${(share ?? 0) * 100}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1 }} />
-                  </div>
-                  <div className="mt-1 text-[11px] text-white/60">{share != null ? t({ en: `${Math.round(share * 100)}% of your time`, fr: `${Math.round(share * 100)} % de votre temps` }) : ""}</div>
+                  {(() => {
+                    const prog = Math.round(progressToTarget(firsts[s] ?? f?.current ?? null, f?.current ?? null, f?.target ?? 7) * 100);
+                    return (
+                      <>
+                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog} aria-label={t({ en: `${t(SKILL_LABEL[s])}: progress to ${f?.target ?? 7}`, fr: `${t(SKILL_LABEL[s])} : progression vers ${f?.target ?? 7}` })} data-testid={`progress-${s}`}>
+                          <motion.div className={cn("h-full rounded-full", weak ? "bg-maple-400" : "bg-aqua")} initial={{ width: 0 }} animate={{ width: `${prog}%` }} transition={{ delay: 0.3 + i * 0.06, duration: 1 }} />
+                        </div>
+                        <div className="mt-1.5 flex justify-between text-[12px] text-white/65">
+                          <span>{t({ en: `${prog}% of the way`, fr: `${prog} % du chemin` })}</span>
+                          <span>{share != null ? t({ en: `${Math.round(share * 100)}% of time`, fr: `${Math.round(share * 100)} % du temps` }) : ""}</span>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </motion.div>
               );
             })}
@@ -225,7 +236,7 @@ export default function PlanPage() {
           <h3 className="font-semibold capitalize text-navy">{selDay ? formatDate(selDay.date, locale, { weekday: "long", month: "long", day: "numeric" }) : "—"}</h3>
           <div className="mt-4 space-y-2.5">
             {selDay?.missions.map((m, i) => (
-              <MissionCard key={m.id} m={m} weakest={plan?.weakest ?? null} i={i} />
+              <MissionCard key={m.id} m={m} weakest={weakest} i={i} />
             ))}
             {selDay && !selDay.missions.length && (
               <div className="rounded-2xl bg-light px-4 py-8 text-center text-[13.5px] text-slate-ink">
@@ -238,33 +249,6 @@ export default function PlanPage() {
 
       <ReadinessCard />
 
-      <section>
-        <h2 className="mb-3 text-[15px] font-semibold text-navy">{t({ en: "Strategy tools", fr: "Outils de stratégie" })}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {tools.map((x) => {
-            const inner = (
-              <SpotlightCard className="h-full rounded-[20px] border border-navy/[0.06] bg-white">
-                <div className="relative flex items-center gap-3 p-4">
-                  <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${x.grad} text-white`}>
-                    <x.icon size={18} />
-                  </span>
-                  <span className="flex-1 text-[14px] font-semibold text-navy">{x.title}</span>
-                  <ArrowRight size={15} className="text-navy" />
-                </div>
-              </SpotlightCard>
-            );
-            return x.href ? (
-              <Link key={x.title} href={x.href} className="block h-full">
-                {inner}
-              </Link>
-            ) : (
-              <div key={x.title} className="opacity-75">
-                {inner}
-              </div>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 }

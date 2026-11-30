@@ -276,7 +276,8 @@ function debrief(m: Mock, atts: Attempt[]): Mock["result"] {
 function readinessInfo(): ReadinessInfo {
   const lv = levels();
   const t = targets();
-  const L = Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, { mean: v!.nclc_mean, sd: v!.nclc_sd }])) as Partial<Record<Skill, { mean: number; sd: number }>>;
+  // only skills measured by real practice count — the onboarding level check is a starting guess, not a readiness signal
+  const L = Object.fromEntries(Object.entries(lv).filter(([, v]) => v && v.source !== "placement").map(([k, v]) => [k, { mean: v!.nclc_mean, sd: v!.nclc_sd }])) as Partial<Record<Skill, { mean: number; sd: number }>>;
   const d = readinessDetail(L, t);
   let weeks: number | null = null;
   if (d.complete) {
