@@ -7,6 +7,8 @@ import type { League, Standing, seasonFor } from "@/lib/duels/league";
 import type { ThemeCat, ThemeWeight } from "@/lib/themes/radar";
 import type { Currency, guaranteeStatus } from "@/lib/billing/guarantee";
 import type { EpisodeProgress, EpisodeStatus, FeatureFlag, GlossaryReview, ShadowResult, ShadowSentence, StoryCharacter, StoryEpisode, StoryMemory } from "@/lib/types";
+import type { ModuleKey } from "@/lib/admin/modules";
+import type { AdminApi } from "@/lib/admin/types";
 import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, MySquad, NotificationPrefs, SquadInvitePreview, SquadState, TranslateStatus, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
 import type { BillingState, CheckoutStart, PortalStart, TrialResult } from "@/lib/billing/types";
@@ -136,6 +138,13 @@ export interface DataSource {
   getWeekProgress(): Promise<{ week_start: string; minutes: number; goal_minutes: number }>;
   /** Time the learner actively spent in the app (tab visible, recent interaction), in seconds. */
   logActiveTime(seconds: number): void;
+  // Admin Control Center tracking: real active time per module, finished practice (scores only), app opens, account blocks
+  trackActivity(module: ModuleKey, seconds: number): Promise<void>;
+  recordPractice(p: PracticeRecord): Promise<void>;
+  appOpened(via: "sign_in" | "open"): Promise<void>;
+  getAccountState(): Promise<AccountState>;
+  /** Staff console (Supabase only; the browser preview has no other accounts to administer). */
+  admin: AdminApi;
   setRestDay(day: string, on: boolean): Promise<StreakInfo>;
   getRestWeekdays(): Promise<number[]>;
   setRestWeekdays(days: number[]): Promise<void>;
@@ -333,4 +342,23 @@ export interface DataSource {
 
   // Demo only — lets us preview role-gated screens before real auth exists.
   setDemoRole?(role: Profile["role"]): Promise<void>;
+}
+
+export interface PracticeRecord {
+  kind: "practice" | "exam" | "diagnostic";
+  module: ModuleKey;
+  skill?: Skill | null;
+  exam?: string | null;
+  score?: number | null;
+  correct?: number | null;
+  total?: number | null;
+  duration_s?: number | null;
+  completed?: boolean;
+  ref: string;
+}
+export interface AccountState {
+  blocked: boolean;
+  kind?: "suspension" | "deactivation";
+  ends_at?: string | null;
+  reason?: string | null;
 }

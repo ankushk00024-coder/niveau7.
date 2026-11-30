@@ -1,0 +1,141 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
+import { data } from "@/lib/data";
+import { RequirePerm, useAdmin } from "@/components/admin/control/context";
+import { Badge, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat } from "@/components/admin/control/ui";
+import { BarList } from "@/components/admin/control/charts";
+import { fmtDate, fmtMoney, fmtNum, pct } from "@/lib/admin/format";
+import type { AdminSubscriptions } from "@/lib/admin/types";
+
+type Status = "all" | "paid" | "complimentary" | "cancelled" | "failed";
+const PAGE = 25;
+
+export default function SubscriptionsPage() {
+  return (
+    <RequirePerm perm="subs.view">
+      <Subs />
+    </RequirePerm>
+  );
+}
+
+function Subs() {
+  const { can } = useAdmin();
+  const [status, setStatus] = useState<Status>("all");
+  const [page, setPage] = useState(0);
+  const [s, setS] = useState<AdminSubscriptions | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => {
+    setErr(null);
+    data.admin.subscriptions(status, PAGE, page * PAGE).then(setS).catch((e: Error) => setErr(e.message));
+  }, [status, page]);
+  useEffect(() => load(), [load]);
+  const st = s?.stats;
+  const live = (st?.paying_live ?? 0) > 0;
+  return (
+    <div className="space-y-6" data-testid="admin-subscriptions">
+      <div>
+        <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Subscriptions</h1>
+        <p className="mt-1 text-[14px] text-slate-ink">Paid subscriptions come from Stripe webhooks (Stripe is the source of truth). Complimentary access is granted by staff.</p>
+      </div>
+      {err && <ErrorBox code={err} onRetry={load} />}
+      {!st ? (
+        !err && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Paying subscribers" value={fmtNum(st.paying)} sub={live ? `${st.paying_live} live` : st.paying ? "all in Stripe test mode" : undefined} />
+            <Stat label="Complimentary" value={fmtNum(st.complimentary)} sub="Granted by staff" tone="gold" />
+            <Stat label="MRR" value={st.mrr == null ? "—" : fmtMoney(live ? st.mrr : st.mrr_test ?? 0)} sub={st.mrr == null ? "Finance access needed" : live ? "Live subscriptions" : "Test mode"} tone="navy" />
+            <Stat label="Conversion" value={pct(st.ever_paid, st.users)} sub={`${st.ever_paid} of ${st.users} users ever paid`} tone="mint" />
+            <Stat label="Active" value={fmtNum(st.active)} sub={`${st.cancelling} cancelling at period end`} tone="mint" />
+            <Stat label="Past due" value={fmtNum(st.past_due)} sub={`${st.failed_payments_30d} failed payments (30 days)`} tone="maple" />
+            <Stat label="Cancelled" value={fmtNum(st.cancelled)} tone="slate" />
+            <Stat label="Expired grants" value={fmtNum(st.expired)} tone="slate" />
+          </div>
+          {st.by_plan && (
+            <Card>
+              <CardHead title="Revenue by plan" sub="Succeeded payments minus refunds" />
+              <div className="p-5">
+                <BarList rows={st.by_plan.map((p) => ({ label: `${p.plan ?? "unknown"}${p.livemode ? "" : " (test)"}`, value: p.revenue, sub: `${p.subs} subscriptions` }))} format={(v) => fmtMoney(v)} />
+              </div>
+            </Card>
+          )}
+        </>
+      )}
+      {s && s.expiring.length > 0 && (
+        <Card>
+          <CardHead title="Expiring in the next 7 days" />
+          <ul className="divide-y divide-navy/[0.06] text-[13.5px]">
+            {s.expiring.map((e, i) => (
+              <li key={i} className="flex justify-between gap-2 px-5 py-2.5">
+                <Link href={`/admin/users/${e.user_id}`} className="font-medium text-navy hover:underline">{e.email}</Link>
+                <span className="text-slate-ink">{e.source === "stripe" ? "Paid, not renewing" : "Complimentary"} · {fmtDate(e.ends_at)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card className="overflow-hidden">
+        <CardHead
+          title="All subscriptions and grants"
+          right={
+            <Segmented
+              label="Status"
+              value={status}
+              onChange={(v) => {
+                setStatus(v);
+                setPage(0);
+              }}
+              options={[
+                { value: "all", label: "All" },
+                { value: "paid", label: "Paid" },
+                { value: "complimentary", label: "Complimentary" },
+                { value: "cancelled", label: "Cancelled" },
+                { value: "failed", label: "Failed / past due" },
+              ]}
+            />
+          }
+        />
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-left text-[13.5px]" data-testid="subs-table">
+            <thead className="bg-light/60 text-[12.5px] text-slate-ink">
+              <tr><th className="px-5 py-2.5 font-semibold">User</th><th className="px-3 py-2.5 font-semibold">Source</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-3 py-2.5 font-semibold">Started</th><th className="px-3 py-2.5 font-semibold">Ends / renews</th><th className="px-3 py-2.5 font-semibold">Reference</th></tr>
+            </thead>
+            <tbody className="divide-y divide-navy/[0.06]">
+              {!s ? (
+                <tr><td colSpan={6} className="p-4"><Skeleton className="h-10" /></td></tr>
+              ) : (
+                s.rows.map((r) => (
+                  <tr key={`${r.source}${r.id}`}>
+                    <td className="px-5 py-2.5">{r.user_id ? <Link href={`/admin/users/${r.user_id}`} className="font-medium text-navy hover:underline">{r.email}</Link> : <span className="text-slate-ink">(deleted account)</span>}</td>
+                    <td className="px-3 py-2.5">{r.source === "stripe" ? <>Stripe{!r.livemode && <Badge tone="gold" className="ml-1.5">test</Badge>}</> : <Badge tone="gold">Complimentary</Badge>}</td>
+                    <td className="px-3 py-2.5"><Badge tone={["active", "trialing"].includes(r.status) ? (r.cancel_at_period_end ? "gold" : "mint") : ["canceled", "revoked", "expired"].includes(r.status) ? "slate" : "maple"}>{r.cancel_at_period_end ? "cancelling" : r.status}</Badge></td>
+                    <td className="px-3 py-2.5 text-slate-ink">{fmtDate(r.created_at)}</td>
+                    <td className="px-3 py-2.5 text-slate-ink">{r.ends_at ? fmtDate(r.ends_at) : r.source === "complimentary" ? "No end" : "—"}</td>
+                    <td className="px-3 py-2.5">
+                      {r.source === "stripe" && can("subs.finance") ? (
+                        <a href={`https://dashboard.stripe.com/${r.livemode ? "" : "test/"}subscriptions/${r.ref}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-[12px] text-navy-600 hover:underline">{r.ref} <ExternalLink size={12} /></a>
+                      ) : (
+                        <span className="text-[12.5px] text-slate-ink">{r.reason ? `“${r.reason}”` : r.source === "stripe" ? r.ref : "—"}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        {s && !s.rows.length && <Empty title="Nothing here yet" />}
+        {s && (page > 0 || s.rows.length === PAGE) && (
+          <div className="flex justify-end gap-1 border-t border-navy/[0.06] px-4 py-3">
+            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-lg border border-navy/15 bg-white disabled:opacity-40" aria-label="Previous page"><ChevronLeft size={16} /></button>
+            <button type="button" disabled={s.rows.length < PAGE} onClick={() => setPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-lg border border-navy/15 bg-white disabled:opacity-40" aria-label="Next page"><ChevronRight size={16} /></button>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
  * Front-end mirror of the Supabase schema (PRD §7). When Supabase is connected,
  * replace these with the generated types from packages/db.
  */
-export type UserRole = "learner" | "examiner" | "content_editor" | "admin" | "b2b_admin";
+export type UserRole = "learner" | "examiner" | "content_editor" | "admin" | "b2b_admin" | "super_admin" | "support";
 export type Skill = "listening" | "reading" | "writing" | "speaking";
 export type ExamType = "TEF_CANADA" | "TCF_CANADA" | "TCF_QUEBEC" | "TEFAQ" | "SLE" | "CITIZENSHIP";
 export type PlanTier = "free" | "sprint" | "exam_pack" | "pro_b2b" | "premium";
@@ -93,7 +93,9 @@ export interface DlqMessage {
 }
 
 export const STAFF_ROLES: UserRole[] = ["admin", "content_editor", "examiner"];
-export const ADMIN_ROLES: UserRole[] = ["admin", "content_editor"];
+export const ADMIN_ROLES: UserRole[] = ["super_admin", "admin", "support", "content_editor"];
+/** Roles that use the Admin Control Center (users, subscriptions, audit). Content editors keep the content tools only. */
+export const CONTROL_ROLES: UserRole[] = ["super_admin", "admin", "support"];
 
 // ── M2: goals, draws, leads ──
 export type GoalType = "EXPRESS_ENTRY" | "WORK_PERMIT" | "QUEBEC_PEQ" | "QUEBEC_PSTQ" | "CITIZENSHIP" | "SLE" | "CAREER" | "OTHER";

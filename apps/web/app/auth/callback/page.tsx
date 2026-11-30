@@ -31,6 +31,9 @@ export default function AuthCallbackPage() {
         if (!s) return setFailed("no_session");
         await refresh();
         const goal = next.startsWith("/app") ? await data.getActiveGoal() : true;
+        try {
+          sessionStorage.setItem("n7.justSignedIn", "1");
+        } catch {}
         router.replace(goal ? next : "/onboarding");
       } catch {
         if (alive) setFailed("no_session");

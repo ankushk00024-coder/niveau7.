@@ -1,0 +1,183 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { data } from "@/lib/data";
+import { RequirePerm } from "@/components/admin/control/context";
+import { Badge, Card, Empty, ErrorBox, Segmented, Skeleton, UserAvatar } from "@/components/admin/control/ui";
+import { fmtAgo, fmtDate, fmtNum, PLAN_LABEL, ROLE_LABEL } from "@/lib/admin/format";
+import type { AdminUserRow, UserFilter, UserSort } from "@/lib/admin/types";
+import { cn } from "@/lib/cn";
+
+const FILTERS: { value: UserFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "free", label: "Free" },
+  { value: "premium", label: "Premium" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "suspended", label: "Suspended" },
+  { value: "recent", label: "New (7 days)" },
+  { value: "expired", label: "Expired" },
+  { value: "staff", label: "Staff" },
+];
+const PAGE = 25;
+
+export default function UsersPage() {
+  return (
+    <RequirePerm perm="users.view">
+      <Users />
+    </RequirePerm>
+  );
+}
+
+function Users() {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<UserFilter>("all");
+  const [sort, setSort] = useState<UserSort>("created");
+  const [dir, setDir] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(0);
+  const [res, setRes] = useState<{ total: number; rows: AdminUserRow[] } | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setQ(search.trim());
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(id);
+  }, [search]);
+  const load = useCallback(() => {
+    setErr(null);
+    data.admin
+      .users({ search: q || undefined, filter, sort, dir, limit: PAGE, offset: page * PAGE })
+      .then(setRes)
+      .catch((e: Error) => setErr(e.message));
+  }, [q, filter, sort, dir, page]);
+  useEffect(() => load(), [load]);
+
+  const sortBy = (s: UserSort) => {
+    if (sort === s) setDir(dir === "desc" ? "asc" : "desc");
+    else {
+      setSort(s);
+      setDir("desc");
+    }
+    setPage(0);
+  };
+  const pages = res ? Math.max(1, Math.ceil(res.total / PAGE)) : 1;
+
+  return (
+    <div className="space-y-5" data-testid="admin-users">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Users</h1>
+          <p className="mt-1 text-[14px] text-slate-ink">{res ? `${fmtNum(res.total)} ${res.total === 1 ? "account" : "accounts"}` : "Loading…"}</p>
+        </div>
+        <div className="relative w-full sm:w-80">
+          <label htmlFor="user-search" className="sr-only">Search by name, e-mail or user ID</label>
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-ink" />
+          <input id="user-search" data-testid="user-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, e-mail or user ID" className="h-10 w-full rounded-xl border border-navy/15 bg-white pl-9 pr-3 text-[14px] text-navy outline-none focus:border-navy-600" />
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <Segmented
+          label="Filter"
+          value={filter}
+          options={FILTERS}
+          onChange={(f) => {
+            setFilter(f);
+            setPage(0);
+          }}
+        />
+      </div>
+      {err && <ErrorBox code={err} onRetry={load} />}
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1080px] text-left text-[13.5px]" data-testid="users-table">
+            <thead className="border-b border-navy/[0.07] bg-light/60 text-[12.5px] text-slate-ink">
+              <tr>
+                <th className="px-4 py-3 font-semibold">User</th>
+                <Th label="Joined" s="created" sort={sort} dir={dir} onSort={sortBy} />
+                <Th label="Last active" s="last_active" sort={sort} dir={dir} onSort={sortBy} />
+                <th className="px-3 py-3 font-semibold">Status</th>
+                <th className="px-3 py-3 font-semibold">Plan</th>
+                <Th label="Learning" s="hours" sort={sort} dir={dir} onSort={sortBy} />
+                <th className="px-3 py-3 text-right font-semibold">Sessions</th>
+                <Th label="Exams" s="exams" sort={sort} dir={dir} onSort={sortBy} right />
+                <Th label="Premium until" s="expiry" sort={sort} dir={dir} onSort={sortBy} />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-navy/[0.06]">
+              {!res
+                ? Array.from({ length: 6 }, (_, i) => (
+                    <tr key={i}>
+                      <td colSpan={9} className="px-4 py-3">
+                        <Skeleton className="h-9" />
+                      </td>
+                    </tr>
+                  ))
+                : res.rows.map((u) => (
+                    <tr key={u.id} className="cursor-pointer transition hover:bg-light/60" onClick={() => router.push(`/admin/users/${u.id}`)} data-testid="user-row">
+                      <td className="px-4 py-3">
+                        <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                          <UserAvatar name={u.name} email={u.email} src={u.avatar} size={34} />
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-1.5 font-semibold text-navy">
+                              <span className="truncate">{u.name || "—"}</span>
+                              {u.role !== "learner" && <Badge tone="ink">{ROLE_LABEL[u.role] ?? u.role}</Badge>}
+                            </span>
+                            <span className="block truncate text-[12.5px] text-slate-ink">{u.email}</span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className="px-3 py-3 text-slate-ink">{fmtDate(u.created_at)}</td>
+                      <td className="px-3 py-3 text-slate-ink">{u.last_active ? fmtAgo(u.last_active) : u.last_sign_in_at ? `signed in ${fmtAgo(u.last_sign_in_at)}` : "never"}</td>
+                      <td className="px-3 py-3">
+                        <Badge tone={u.status === "active" ? "mint" : "maple"}>{u.status}</Badge>
+                      </td>
+                      <td className="px-3 py-3">
+                        <Badge tone={u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
+                      </td>
+                      <td className="px-3 py-3 tabular-nums text-navy">{u.hours.toFixed(1)} h</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-navy">{fmtNum(u.sessions)}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-navy">{fmtNum(u.exams)}</td>
+                      <td className="px-3 py-3 text-slate-ink">{u.expiry ? (u.expiry.startsWith("infinity") ? "Lifetime" : fmtDate(u.expiry)) : "—"}</td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        </div>
+        {res && !res.rows.length && <Empty title="No users match" sub="Try another filter or search." />}
+        {res && res.total > PAGE && (
+          <div className="flex items-center justify-between border-t border-navy/[0.06] px-4 py-3 text-[13.5px] text-slate-ink">
+            <span>
+              {page * PAGE + 1}–{Math.min(res.total, (page + 1) * PAGE)} of {fmtNum(res.total)}
+            </span>
+            <span className="flex gap-1">
+              <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} className="grid h-9 w-9 place-items-center rounded-lg border border-navy/15 bg-white disabled:opacity-40" aria-label="Previous page">
+                <ChevronLeft size={16} />
+              </button>
+              <button type="button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)} className="grid h-9 w-9 place-items-center rounded-lg border border-navy/15 bg-white disabled:opacity-40" aria-label="Next page">
+                <ChevronRight size={16} />
+              </button>
+            </span>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Th({ label, s, sort, dir, onSort, right }: { label: string; s: UserSort; sort: UserSort; dir: "asc" | "desc"; onSort: (s: UserSort) => void; right?: boolean }) {
+  const on = sort === s;
+  return (
+    <th className={cn("px-3 py-3 font-semibold", right && "text-right")} aria-sort={on ? (dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => onSort(s)} className={cn("inline-flex items-center gap-1 hover:text-navy", on && "text-navy")}>
+        {label} {on ? dir === "asc" ? <ArrowUp size={13} /> : <ArrowDown size={13} /> : null}
+      </button>
+    </th>
+  );
+}

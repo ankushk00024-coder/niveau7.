@@ -1,0 +1,11 @@
+import type { AdminApi } from "@/lib/admin/types";
+
+/** The browser preview has no other accounts to administer: every admin call says the backend is required. */
+const need = async (): Promise<never> => {
+  throw new Error("backend_required");
+};
+export const previewAdmin: AdminApi = {
+  me: need, overview: need, learning: need, exams: need, users: need, findUser: need, userDetail: need, userActivity: need, subscriptions: need,
+  audit: need, staff: need, grantPremium: need, revokeGrant: need, suspend: need, lift: need, deleteAccount: need, setRole: need,
+  notifications: need, markNotificationsRead: need, setNotificationPrefs: need,
+};

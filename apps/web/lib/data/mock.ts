@@ -12,6 +12,7 @@ import { b2bMock } from "./mock-b2b";
 import { arenaMock } from "./mock-arena";
 import { opsMock } from "./mock-ops";
 import { communityMock } from "./mock-community";
+import { previewAdmin } from "./admin-preview";
 
 const KEY_SESSION = "n7.mock.session";
 const KEY_PROFILE = "n7.mock.profile";
@@ -171,6 +172,14 @@ export const mockSource: DataSource = {
   ...b2bMock,
   ...arenaMock,
   ...communityMock,
+  // admin tracking is a no-op in the browser preview (no server to report to)
+  async trackActivity() {},
+  async recordPractice() {},
+  async appOpened() {},
+  async getAccountState() {
+    return read<{ blocked: boolean; kind?: "suspension" | "deactivation"; ends_at?: string | null; reason?: string | null }>("n7.mock.accountState") ?? { blocked: false };
+  },
+  admin: previewAdmin,
   ...opsMock,
   // mock sections are scored attempts: advance pending scoring before reading the mock
   async getMock(id: string) {

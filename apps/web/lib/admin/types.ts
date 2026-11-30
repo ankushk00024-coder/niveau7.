@@ -1,0 +1,311 @@
+/** Shapes returned by the admin_* database functions (see supabase/migrations/20261201000400_admin_center.sql). */
+import type { ModuleKey } from "./modules";
+
+export type AdminRole = "super_admin" | "admin" | "support" | "content_editor" | "examiner" | "learner" | "b2b_admin";
+export type AdminPerm =
+  | "users.view" | "users.activity" | "users.manage" | "users.delete" | "premium.grant" | "premium.revoke" | "subs.view" | "subs.finance"
+  | "analytics.view" | "analytics.export" | "audit.view" | "admins.manage" | "settings.manage" | "notifications.view";
+
+export interface AdminMe {
+  id: string;
+  role: AdminRole;
+  perms: AdminPerm[];
+  blocked: boolean;
+  email: string;
+  name: string | null;
+  avatar: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  recent: { id: number; action: string; target_email: string | null; target_user_id: string | null; reason: string | null; created_at: string }[];
+}
+
+export type AccountStatus = "active" | "suspended" | "deactivated";
+export type PlanStatus = "premium_paid" | "premium_comp" | "premium_other" | "expired" | "free";
+
+export interface AdminUserRow {
+  id: string;
+  name: string | null;
+  email: string;
+  role: AdminRole;
+  avatar: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  status: AccountStatus;
+  plan: PlanStatus;
+  hours: number;
+  sessions: number;
+  last_active: string | null;
+  exams: number;
+  expiry: string | null;
+}
+export type UserFilter = "all" | "free" | "premium" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff";
+export type UserSort = "created" | "hours" | "last_active" | "expiry" | "exams";
+
+export interface Grant {
+  id: string;
+  type: "subscription" | "one_time" | "manual";
+  product_id: string | null;
+  status: "active" | "expired" | "revoked";
+  starts_at: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+  revoke_reason: string | null;
+  created_at: string;
+  reason: string | null;
+  granted_by: string | null;
+  revoked_by: string | null;
+  active: boolean;
+}
+export interface SubscriptionRow {
+  id: string;
+  stripe_subscription_id: string;
+  stripe_customer_id: string;
+  plan_id: string | null;
+  status: string;
+  currency: string | null;
+  interval: string | null;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean;
+  canceled_at: string | null;
+  ended_at: string | null;
+  livemode: boolean;
+  created_at: string;
+}
+export interface PaymentRow {
+  id: string;
+  amount: number;
+  refunded: number | null;
+  currency: string;
+  status: string;
+  type: string | null;
+  paid_at: string | null;
+  created_at: string;
+  failure: string | null;
+  disputed: boolean;
+  invoice: string | null;
+  livemode: boolean;
+}
+export interface SuspensionRow {
+  id: string;
+  kind: "suspension" | "deactivation";
+  reason: string;
+  notes: string | null;
+  starts_at: string;
+  ends_at: string | null;
+  created_at: string;
+  created_by: string | null;
+  lifted_at: string | null;
+  lifted_by: string | null;
+  lift_reason: string | null;
+}
+export interface GoalRow {
+  id: string;
+  goal: string;
+  exam: string | null;
+  target_nclc: Record<string, number>;
+  exam_date: string | null;
+  exam_booked: boolean;
+  hours_per_week: number;
+  french_estimate: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+export interface AdminUserDetail {
+  profile: {
+    id: string;
+    name: string | null;
+    email: string;
+    role: AdminRole;
+    l1: string | null;
+    country: string | null;
+    province: string | null;
+    timezone: string;
+    ui_locale: string | null;
+    birth_year: number | null;
+    created_at: string;
+    last_sign_in_at: string | null;
+    email_confirmed_at: string | null;
+    provider: string | null;
+    providers: string[] | null;
+    avatar: string | null;
+    consents: { voice: boolean; research: boolean; marketing: boolean };
+  };
+  status: AccountStatus;
+  plan: PlanStatus;
+  block: SuspensionRow | null;
+  last_active: string | null;
+  goals: GoalRow[];
+  levels: { skill: string; nclc_mean: number; nclc_sd: number; source: string; updated_at: string }[];
+  level_history: { skill: string; mean: number; at: string }[];
+  opens: { last_30d: number; sign_ins_30d: number; days_30d: number };
+  entitlement: { tier: string; source: string | null; expires_at: string | null; will_renew: boolean } | null;
+  grants: Grant[];
+  subscriptions: SubscriptionRow[];
+  payments: PaymentRow[] | null;
+  refunds: { amount: number; currency: string; status: string; reason: string | null; created_at: string }[] | null;
+  customer_id: string | null;
+  suspensions: SuspensionRow[];
+  audit: { id: number; action: string; admin_email: string | null; reason: string | null; created_at: string }[];
+  squad: { name: string; members: number; owner: boolean } | null;
+  translations: number | null;
+}
+
+export interface SessionRow {
+  id: string;
+  module: ModuleKey;
+  day: string;
+  started_at: string;
+  ended_at: string;
+  seconds: number;
+}
+export interface ResultRow {
+  id: string;
+  kind: "practice" | "exam" | "diagnostic";
+  module: ModuleKey;
+  skill: string | null;
+  exam: string | null;
+  score: number | null;
+  correct: number | null;
+  total: number | null;
+  duration_s: number | null;
+  completed: boolean;
+  at: string;
+  day: string;
+}
+export interface AdminUserActivity {
+  tz: string;
+  from: string;
+  to: string;
+  today: string;
+  sessions: SessionRow[];
+  days: { day: string; seconds: number; sessions: number }[];
+  results: ResultRow[];
+  totals: { seconds: number; sessions: number; first: string | null; last: string | null };
+}
+
+export interface SeriesPoint {
+  day: string;
+  [k: string]: number | string | null;
+}
+export interface AdminOverview {
+  from: string;
+  to: string;
+  tz: string;
+  series: SeriesPoint[];
+  users: {
+    total: number; dau: number; wau: number; mau: number; active_in_range: number; new_today: number; new_week: number; new_in_range: number;
+    premium: number; free: number; paid: number; complimentary: number; suspended: number; deactivated: number; deleted: number;
+  };
+  revenue: {
+    currency: string; in_range: number; in_range_test: number; all_time: number; all_time_test: number; mrr: number; mrr_test: number;
+    cancellations: number; failed_payments: number; ever_paid: number;
+  };
+  learning: {
+    seconds_all: number; seconds_range: number; sessions_range: number; practice_range: number; exams_range: number; exams_all: number;
+    avg_exam_score: number | null; retention_7d: number | null;
+    modules: { module: ModuleKey; seconds: number; users: number; sessions: number }[];
+    activities: { module: ModuleKey; kind: string; n: number }[];
+  };
+}
+export interface AdminLearning {
+  from: string;
+  to: string;
+  series: SeriesPoint[];
+  modules: { module: ModuleKey; seconds: number; learners: number; sessions: number; completions: number; avg_score: number | null }[];
+  completions: { module: ModuleKey; kind: string; n: number; done: number }[];
+  totals: { seconds: number; sessions: number; learners: number; dau: number; wau: number; mau: number };
+  streaks: { learners: number; with_streak: number; avg_current: number | null; best: number; buckets: Record<string, number> } | null;
+  cohorts: { week: string; size: number; w1: number; w2: number; w4: number }[];
+}
+export interface AdminExams {
+  from: string;
+  to: string;
+  goals: { exam: string | null; goal: string; n: number }[];
+  exam_months: { month: string; n: number }[];
+  by_module: { module: ModuleKey; kind: string; skill: string | null; n: number; avg: number | null; best: number | null }[];
+  series: SeriesPoint[];
+  prep_seconds: number;
+  totals: { attempts: number; learners: number; avg: number | null };
+}
+export interface AdminSubscriptions {
+  stats: {
+    paying: number; paying_live: number; complimentary: number; active: number; past_due: number; cancelling: number; cancelled: number; expired: number;
+    failed_payments_30d: number; mrr: number | null; mrr_test: number | null; users: number; ever_paid: number;
+    by_plan: { plan: string | null; subs: number; revenue: number; livemode: boolean }[] | null;
+  };
+  rows: {
+    source: "stripe" | "complimentary"; id: string; user_id: string | null; email: string | null; plan_id: string | null; status: string; ends_at: string | null;
+    cancel_at_period_end: boolean; created_at: string; livemode: boolean; ref: string; customer: string | null; reason: string | null;
+  }[];
+  expiring: { source: "stripe" | "complimentary"; user_id: string; email: string; ends_at: string }[];
+}
+export interface AuditRow {
+  id: number;
+  admin_id: string | null;
+  admin_email: string | null;
+  admin_role: string | null;
+  action: string;
+  target_user_id: string | null;
+  target_email: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  reason: string | null;
+  ref: string | null;
+  meta: { ip?: string; ua?: string };
+  created_at: string;
+}
+export interface StaffRow {
+  id: string;
+  name: string | null;
+  email: string;
+  role: AdminRole;
+  rank: number;
+  created_at: string;
+  last_sign_in_at: string | null;
+  avatar: string | null;
+  status: AccountStatus;
+  last_action: string | null;
+}
+export type AdminNotificationKind = "registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity";
+export interface AdminNotification {
+  id: number;
+  kind: AdminNotificationKind;
+  user_id: string | null;
+  title: string;
+  body: string | null;
+  data: Record<string, unknown>;
+  created_at: string;
+  read: boolean;
+}
+export interface FoundUser {
+  id: string;
+  name: string | null;
+  email: string;
+  status: AccountStatus;
+  plan: PlanStatus;
+  avatar: string | null;
+}
+
+export interface AdminApi {
+  me(): Promise<AdminMe>;
+  overview(from: string, to: string, tz: string): Promise<AdminOverview>;
+  learning(from: string, to: string, tz: string): Promise<AdminLearning>;
+  exams(from: string, to: string, tz: string): Promise<AdminExams>;
+  users(q: { search?: string; filter?: UserFilter; sort?: UserSort; dir?: "asc" | "desc"; limit?: number; offset?: number }): Promise<{ total: number; rows: AdminUserRow[] }>;
+  findUser(q: string): Promise<FoundUser[]>;
+  userDetail(id: string): Promise<AdminUserDetail>;
+  userActivity(id: string, from?: string | null, to?: string | null): Promise<AdminUserActivity>;
+  subscriptions(status: "all" | "paid" | "complimentary" | "cancelled" | "failed", limit: number, offset: number): Promise<AdminSubscriptions>;
+  audit(q: { adminId?: string | null; userId?: string | null; action?: string | null; from?: string | null; to?: string | null; limit?: number; offset?: number }): Promise<{ total: number; rows: AuditRow[]; admins: { id: string | null; email: string | null }[] }>;
+  staff(): Promise<StaffRow[]>;
+  grantPremium(userId: string, days: number | null, startsAt: string | null, reason: string): Promise<{ id: string; starts_at: string; expires_at: string | null }>;
+  revokeGrant(grantId: string, reason: string): Promise<void>;
+  suspend(userId: string, kind: "suspension" | "deactivation", reason: string, notes: string | null, startsAt: string | null, endsAt: string | null): Promise<{ id: string; ban_synced: boolean }>;
+  lift(userId: string, reason: string): Promise<{ ban_synced: boolean }>;
+  deleteAccount(userId: string, confirmEmail: string, reason: string): Promise<{ files_deleted: number }>;
+  setRole(userId: string, role: AdminRole, reason: string): Promise<void>;
+  notifications(limit: number): Promise<{ unread: number; kinds: AdminNotificationKind[]; rows: AdminNotification[] }>;
+  markNotificationsRead(ids: number[] | null): Promise<void>;
+  setNotificationPrefs(kinds: AdminNotificationKind[]): Promise<void>;
+}

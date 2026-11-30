@@ -3,16 +3,37 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
-import { Activity, ArrowLeft, Award, FileText, FlaskConical, Gauge, Layers, ListChecks, Mic, ShieldAlert, Vote, Library, MessagesSquare, BookHeart, Languages, ToggleRight, FileCheck2, Cpu, GraduationCap, Swords, Rocket, Inbox, Briefcase, Database } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Activity, ArrowLeft, Award, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
+  Languages, Layers, Library, LineChart, ListChecks, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Swords, ToggleRight, Users, Vote,
+} from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { ADMIN_ROLES } from "@/lib/types";
+import { data } from "@/lib/data";
+import type { AdminPerm, FoundUser } from "@/lib/admin/types";
+import { PLAN_LABEL, ROLE_LABEL } from "@/lib/admin/format";
+import { AdminProvider, useAdmin } from "@/components/admin/control/context";
+import { Badge, ToastProvider, UserAvatar } from "@/components/admin/control/ui";
 
-const NAV = [
-  { href: "/admin", label: "Overview", icon: Gauge },
-  { href: "/admin/agent-runs", label: "Agent runs", icon: Activity },
+type Nav = { href: string; label: string; icon: typeof Gauge; perm?: AdminPerm };
+const CONTROL: Nav[] = [
+  { href: "/admin", label: "Overview", icon: Gauge, perm: "analytics.view" },
+  { href: "/admin/users", label: "Users", icon: Users, perm: "users.view" },
+  { href: "/admin/learning", label: "Learning analytics", icon: LineChart, perm: "analytics.view" },
+  { href: "/admin/exams", label: "Examinations", icon: GraduationCap, perm: "analytics.view" },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, perm: "subs.view" },
+  { href: "/admin/premium", label: "Premium access", icon: Sparkles, perm: "premium.grant" },
+  { href: "/admin/notifications", label: "Notifications", icon: Bell, perm: "notifications.view" },
+  { href: "/admin/administrators", label: "Administrators", icon: ShieldCheck, perm: "users.view" },
+  { href: "/admin/audit", label: "Audit logs", icon: ClipboardList, perm: "users.view" },
+  { href: "/admin/settings", label: "Settings", icon: Settings, perm: "notifications.view" },
+];
+const CONTENT: Nav[] = [
+  { href: "/admin/ops", label: "AI & jobs", icon: Activity },
+  { href: "/admin/agent-runs", label: "Agent runs", icon: Cpu },
   { href: "/admin/queues", label: "Queues", icon: Layers },
   { href: "/admin/draws", label: "Draws", icon: Vote },
   { href: "/admin/content", label: "Content", icon: FileText },
@@ -33,6 +54,7 @@ const NAV = [
   { href: "/admin/launch", label: "Launch", icon: Rocket },
   { href: "/admin/backend", label: "Backend", icon: Database },
 ];
+const CONTENT_ROLES = ["super_admin", "admin", "content_editor"];
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const { status, profile } = useAuth();
@@ -52,79 +74,233 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </div>
     );
   }
-
-  // PRD M0: /admin requires role ≥ content_editor; everyone else gets 403.
+  // staff only (the database enforces the same rule on every call)
   if (!ADMIN_ROLES.includes(profile.role)) return <Forbidden role={profile.role} />;
 
   return (
-    <div className="min-h-dvh bg-[#f5f6f9]">
-      <aside className="no-scrollbar fixed inset-y-0 left-0 z-40 hidden w-60 flex-col overflow-y-auto bg-ink-900 p-4 text-white lg:flex">
+    <AdminProvider>
+      <ToastProvider>
+        <Frame role={profile.role} path={path}>
+          {children}
+        </Frame>
+      </ToastProvider>
+    </AdminProvider>
+  );
+}
+
+function Frame({ role, path, children }: { role: string; path: string; children: ReactNode }) {
+  const { me, can } = useAdmin();
+  const control = CONTROL.filter((n) => !n.perm || can(n.perm));
+  const content = CONTENT_ROLES.includes(role) ? CONTENT : [];
+  const on = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!can("notifications.view")) return;
+    const load = () => data.admin.notifications(1).then((n) => setUnread(n.unread)).catch(() => {});
+    load();
+    const id = setInterval(load, 60_000);
+    const onRead = () => load();
+    window.addEventListener("n7:admin-notifications", onRead);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("n7:admin-notifications", onRead);
+    };
+  }, [can]);
+
+  const link = (n: Nav) => (
+    <Link key={n.href} href={n.href} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] transition", on(n.href) ? "text-white" : "text-white/70 hover:text-white")}>
+      {on(n.href) && <motion.span layoutId="admin-pill" className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-white/10" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+      <n.icon size={17} className="relative shrink-0" />
+      <span className="relative flex-1">{n.label}</span>
+      {n.href === "/admin/notifications" && unread > 0 && <span className="relative rounded-full bg-maple px-1.5 text-[11px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
+    </Link>
+  );
+
+  return (
+    <div className="min-h-dvh bg-[#f4f6fa]">
+      <aside className="no-scrollbar fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-y-auto bg-ink-900 p-4 text-white lg:flex" aria-label="Admin navigation">
         <Link href="/admin" className="flex items-center gap-2 px-2 py-2">
           <Logo dark />
         </Link>
-        <span className="ml-2 mt-1 w-fit rounded-full bg-maple/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-maple-300">Staff console</span>
-        <nav className="mt-6 space-y-0.5">
-          {NAV.map((n) => {
-            const on = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
-            return (
-              <Link key={n.href} href={n.href} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] transition", on ? "text-white" : "text-white/55 hover:text-white")}>
-                {on && <motion.span layoutId="admin-pill" className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-white/10" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-                <n.icon size={17} className="relative" />
-                <span className="relative">{n.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-        <Link href="/b2b" className="mt-4 flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-white/55 transition hover:bg-white/5 hover:text-white">
-          <Briefcase size={15} /> B2B console
-        </Link>
-        <Link href="/app" className="mt-auto flex shrink-0 items-center gap-2 rounded-xl px-3 py-2.5 text-[13px] text-white/55 transition hover:bg-white/5 hover:text-white">
-          <ArrowLeft size={15} /> Learner app
-        </Link>
+        <span className="ml-2 mt-1 w-fit rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">Admin control center</span>
+        {control.length > 0 && (
+          <nav className="mt-6 space-y-0.5" aria-label="Control center">
+            {control.map(link)}
+          </nav>
+        )}
+        {content.length > 0 && (
+          <>
+            <p className="mt-6 px-3 text-[12px] font-semibold text-white/60">Content &amp; AI</p>
+            <nav className="mt-1.5 space-y-0.5" aria-label="Content and AI">
+              {content.map(link)}
+            </nav>
+          </>
+        )}
+        <div className="mt-auto space-y-1 pt-6">
+          <Link href="/b2b" className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-white/70 transition hover:bg-white/5 hover:text-white">
+            <Briefcase size={15} /> B2B console
+          </Link>
+          <Link href="/app" className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-white/70 transition hover:bg-white/5 hover:text-white">
+            <ArrowLeft size={15} /> Learner app
+          </Link>
+        </div>
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center gap-2 overflow-x-auto border-b border-navy/[0.06] bg-ink-900 px-3 py-2.5 lg:hidden no-scrollbar">
-        <LogoMark className="h-8 w-8 shrink-0" />
-        {NAV.map((n) => {
-          const on = n.href === "/admin" ? path === "/admin" : path.startsWith(n.href);
-          return (
-            <Link key={n.href} href={n.href} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-[13px]", on ? "bg-white/10 text-white" : "text-white/55")}>
-              {n.label}
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
+            <Link href="/admin" className="lg:hidden" aria-label="Admin home">
+              <LogoMark className="h-8 w-8" />
             </Link>
-          );
-        })}
-      </header>
+            {can("users.view") ? <GlobalSearch /> : <div className="flex-1" />}
+            {can("notifications.view") && (
+              <Link href="/admin/notifications" className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl text-navy hover:bg-light" aria-label={`Notifications, ${unread} unread`}>
+                <Bell size={19} />
+                {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-maple" />}
+              </Link>
+            )}
+            <Link href="/admin/profile" className="flex shrink-0 items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 hover:bg-light" data-testid="admin-profile-chip" aria-label="Your admin profile">
+              <UserAvatar name={me?.name} email={me?.email} src={me?.avatar} size={32} />
+              <span className="hidden text-left leading-tight sm:block">
+                <span className="block max-w-[160px] truncate text-[13.5px] font-semibold text-navy">{me?.name || me?.email || "…"}</span>
+                <span className="block text-[12px] text-slate-ink">{ROLE_LABEL[me?.role ?? role] ?? role}</span>
+              </span>
+            </Link>
+          </div>
+          <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Admin sections">
+            {[...control, ...content].map((n) => (
+              <Link key={n.href} href={n.href} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium", on(n.href) ? "bg-ink-900 text-white" : "text-slate-ink hover:text-navy")}>
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+        </header>
+        <main>
+          <motion.div key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+            {children}
+          </motion.div>
+        </main>
+      </div>
+    </div>
+  );
+}
 
-      <main className="lg:pl-60">
-        <motion.div key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-          {children}
-        </motion.div>
-      </main>
+/** Type an e-mail, name or user id → jump to the profile. "/" focuses it. */
+function GlobalSearch() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [rows, setRows] = useState<FoundUser[]>([]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState(0);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement).tagName)) {
+        e.preventDefault();
+        ref.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+  useEffect(() => {
+    if (q.trim().length < 2) {
+      setRows([]);
+      return;
+    }
+    setBusy(true);
+    const id = setTimeout(() => {
+      data.admin
+        .findUser(q.trim())
+        .then((r) => {
+          setRows(r);
+          setActive(0);
+        })
+        .catch(() => setRows([]))
+        .finally(() => setBusy(false));
+    }, 220);
+    return () => clearTimeout(id);
+  }, [q]);
+  const go = (u: FoundUser) => {
+    setOpen(false);
+    setQ("");
+    router.push(`/admin/users/${u.id}`);
+  };
+  return (
+    <div className="relative min-w-0 flex-1">
+      <label htmlFor="admin-search" className="sr-only">Search users by e-mail, name or ID</label>
+      <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-ink" />
+      <input
+        ref={ref}
+        id="admin-search"
+        data-testid="admin-search"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") setActive((a) => Math.min(a + 1, rows.length - 1));
+          if (e.key === "ArrowUp") setActive((a) => Math.max(a - 1, 0));
+          if (e.key === "Enter" && rows[active]) go(rows[active]);
+        }}
+        placeholder="Search users by e-mail, name or ID"
+        autoComplete="off"
+        className="h-10 w-full max-w-xl rounded-xl border border-navy/10 bg-light/70 pl-9 pr-3 text-[14px] text-navy outline-none transition focus:border-navy-600 focus:bg-white"
+      />
+      {open && q.trim().length >= 2 && (
+        <div className="absolute left-0 top-12 z-50 w-full max-w-xl overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-[0_24px_60px_-24px_rgba(10,26,80,0.45)]" role="listbox" data-testid="admin-search-results">
+          {busy && !rows.length ? (
+            <p className="px-4 py-3 text-[13.5px] text-slate-ink">Searching…</p>
+          ) : !rows.length ? (
+            <p className="px-4 py-3 text-[13.5px] text-slate-ink">No account matches “{q.trim()}”.</p>
+          ) : (
+            rows.map((u, i) => (
+              <button
+                key={u.id}
+                type="button"
+                role="option"
+                aria-selected={i === active}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(u)}
+                className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left", i === active ? "bg-light" : "hover:bg-light/60")}
+              >
+                <UserAvatar name={u.name} email={u.email} src={u.avatar} size={30} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold text-navy">{u.name || u.email}</span>
+                  <span className="block truncate text-[12.5px] text-slate-ink">{u.email}</span>
+                </span>
+                <span className="flex shrink-0 gap-1">
+                  {u.status !== "active" && <Badge tone="maple">{u.status}</Badge>}
+                  <Badge tone={u.plan.startsWith("premium") ? "ink" : "slate"}>{PLAN_LABEL[u.plan]?.split(" ")[0] ?? u.plan}</Badge>
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 function Forbidden({ role }: { role: string }) {
   return (
-    <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-ink-900 px-6 text-center text-white">
-      <div className="absolute left-1/2 top-1/3 h-80 w-80 -translate-x-1/2 rounded-full bg-maple/30 blur-[120px]" />
-      <div className="relative">
-        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }} className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-maple/15 text-maple-300">
+    <main className="grid min-h-dvh place-items-center bg-ink-900 px-6 text-center text-white">
+      <div>
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/10 text-maple-300">
           <ShieldAlert size={30} />
-        </motion.div>
-        <div className="mt-6 font-display text-7xl italic text-white/90">403</div>
-        <h1 className="mt-2 text-xl font-semibold">Staff only</h1>
-        <p className="mx-auto mt-2 max-w-sm text-[14px] text-white/55">
-          The admin console needs the <span className="font-mono text-white/80">content_editor</span> or <span className="font-mono text-white/80">admin</span> role. You’re signed in as <span className="font-mono text-white/80">{role}</span>.
-        </p>
-        <div className="mt-8 flex justify-center gap-3">
-          <Link href="/app" className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink-900">
-            Back to app
-          </Link>
-          <Link href="/app/me" className="rounded-full border border-white/15 px-5 py-2.5 text-sm text-white/80 hover:text-white">
-            Switch role (preview)
-          </Link>
         </div>
+        <div className="mt-6 font-display text-6xl text-white/90">403</div>
+        <h1 className="mt-2 text-xl font-semibold">Staff only</h1>
+        <p className="mx-auto mt-2 max-w-sm text-[14px] text-white/75">
+          The admin console is for Parlé 7 staff. You’re signed in as <span className="font-mono text-white/90">{role}</span>.
+        </p>
+        <Link href="/app" className="mt-8 inline-block rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink-900">
+          Back to the app
+        </Link>
       </div>
     </main>
   );

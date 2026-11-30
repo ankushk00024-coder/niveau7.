@@ -11,6 +11,8 @@ import { onDrawCreated } from "./mock-social";
 import { entitlement, setRemoteEntitlement } from "./mock-plan";
 import { squadSnapshot } from "./mock-community";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
+import { supabaseAdmin } from "./admin-supabase";
+import type { AccountState, PracticeRecord } from "./source";
 import { EMPTY_BILLING, type BillingState, type CheckoutStart, type PortalStart, type TrialResult } from "@/lib/billing/types";
 import { read, write } from "./store";
 import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
@@ -262,6 +264,47 @@ async function loadMySquad(userId: string): Promise<MySquad | null> {
   return { id: row.id, name: row.name, token: row.invite_token, is_owner: row.owner_id === userId, max_members: row.max_members, members };
 }
 
+
+// ── practice results → admin console (scores only, never answers) ──────────
+let lastLevelSync = 0;
+async function syncLevels(force = false) {
+  if (!force && Date.now() - lastLevelSync < 60_000) return;
+  lastLevelSync = Date.now();
+  const est = await mockSource.getLevelEstimates();
+  if (!est.length) return;
+  await supabase().rpc("learner_levels_sync", { p: est.slice(0, 4).map((e) => ({ skill: e.skill, nclc_mean: e.nclc_mean, nclc_sd: e.nclc_sd, p_at_target: e.p_at_target, source: e.source })) });
+}
+async function recordPracticeNow(p: PracticeRecord) {
+  try {
+    await supabase().rpc("practice_record", { p });
+    await syncLevels(p.kind !== "practice");
+  } catch {
+    /* tracking never blocks practice */
+  }
+}
+const kindFor = (context: string | null | undefined): PracticeRecord["kind"] => (context === "diagnostic" ? "diagnostic" : context === "mock" ? "exam" : "practice");
+const secsBetween = (a?: string | null, b?: string | null) => (a && b ? Math.max(0, Math.round((new Date(b).getTime() - new Date(a).getTime()) / 1000)) : null);
+/** Writing is scored in the background: wait (≤ 2 min) for the score, then record it. */
+function recordWritingWhenScored(attemptId: string, base: Omit<PracticeRecord, "score">) {
+  let tries = 0;
+  const tick = async () => {
+    tries++;
+    const a = await mockSource.getAttempt(attemptId).catch(() => null);
+    const score = a?.result?.overall ?? null;
+    if (score != null || tries >= 12) return recordPracticeNow({ ...base, score });
+    setTimeout(tick, 10_000);
+  };
+  setTimeout(tick, 8_000);
+}
+async function recordMockIfFinished(mockId: string | null | undefined) {
+  if (!mockId) return;
+  const m = await mockSource.getMock(mockId).catch(() => null);
+  if (!m?.finished_at || !m.result) return;
+  const vals = Object.values(m.result.per_skill).filter((v): v is number => typeof v === "number");
+  const score = vals.length ? Math.round((vals.reduce((a, v) => a + v, 0) / vals.length) * 10) / 10 : null;
+  await recordPracticeNow({ kind: "exam", module: "mock", exam: m.exam, score, duration_s: secsBetween(m.started_at, m.finished_at), ref: `mock:${m.id}` });
+}
+
 export const supabaseSource: DataSource = {
   ...mockSource,
 
@@ -269,13 +312,55 @@ export const supabaseSource: DataSource = {
   async submitWriting(input) {
     const a = await mockSource.submitWriting(input);
     void aiScoreWriting(a.id, input);
+    if (input.context !== "gold") {
+      recordWritingWhenScored(a.id, { kind: kindFor(input.context), module: input.context === "diagnostic" ? "diagnostic" : "writing", skill: "writing", duration_s: Math.round(input.durationMs / 1000), ref: `w:${a.id}` });
+      if (input.mockId) setTimeout(() => void recordMockIfFinished(input.mockId), 30_000);
+    }
     return a;
   },
 
   async completeSpeaking(sessionId, opts) {
     const out = await mockSource.completeSpeaking(sessionId, opts);
     if (out.attempt) void aiScoreSpeaking(out.attempt.id, out.session);
+    const ctx = out.attempt?.context ?? null;
+    void recordPracticeNow({
+      kind: kindFor(ctx), module: ctx === "diagnostic" ? "diagnostic" : "speaking", skill: "speaking",
+      score: out.attempt?.speaking_result?.overall ?? null, duration_s: secsBetween(out.session.started_at, out.session.ended_at ?? new Date().toISOString()),
+      completed: !out.session.abandoned, ref: `s:${out.session.id}`,
+    });
+    void recordMockIfFinished(out.attempt?.mock_id);
     return out;
+  },
+
+  async finishMcqSet(setId) {
+    const set = await mockSource.finishMcqSet(setId);
+    const mod = set.context === "diagnostic" ? "diagnostic" : set.mock_id ? "mock" : set.ghost_of ? "ghost" : set.skill;
+    void recordPracticeNow({
+      kind: kindFor(set.context), module: mod, skill: set.skill, score: set.result?.nclc ?? null, correct: set.result?.correct ?? null,
+      total: set.result?.total ?? null, duration_s: secsBetween(set.started_at, set.finished_at), ref: `mcq:${set.id}`,
+    });
+    void recordMockIfFinished(set.mock_id);
+    return set;
+  },
+  async submitArmour(drillId, input) {
+    const r = await mockSource.submitArmour(drillId, input);
+    void recordPracticeNow({ kind: "practice", module: "opinion", skill: input.input === "voice" ? "speaking" : "writing", score: r.nclc, duration_s: Math.round(input.durationMs / 1000), ref: `arm:${drillId}:${Date.now()}` });
+    return r;
+  },
+  async reviewGenome(errorType, grade, seconds) {
+    const r = await mockSource.reviewGenome(errorType, grade, seconds);
+    void recordPracticeNow({ kind: "practice", module: "genome", skill: "writing", correct: grade === "again" ? 0 : 1, total: 1, duration_s: Math.round(seconds), ref: `gen:${errorType}:${Date.now()}` });
+    return r;
+  },
+  async completeStoryTask(id, nodeId, result) {
+    const r = await mockSource.completeStoryTask(id, nodeId, result);
+    void recordPracticeNow({ kind: "practice", module: "story", score: result.score, completed: result.status === "done", ref: `story:${id}:${nodeId}` });
+    return r;
+  },
+  async submitDuel(input) {
+    const r = await mockSource.submitDuel(input);
+    void recordPracticeNow({ kind: "practice", module: "duels", skill: input.input === "voice" ? "speaking" : "writing", duration_s: Math.round(input.durationMs / 1000), ref: `duel:${r.id}` });
+    return r;
   },
 
   // ── Auth ────────────────────────────────────────────────────────────────
@@ -461,7 +546,9 @@ export const supabaseSource: DataSource = {
       const sentence = (await mockSource.listShadowSentences()).find((x) => x.id === input.sentenceId);
       if (sentence) acoustic = await scorePronunciation(input.audio, sentence.fr);
     }
-    return mockSource.submitShadow({ ...input, audio: null, acoustic });
+    const r = await mockSource.submitShadow({ ...input, audio: null, acoustic });
+    void recordPracticeNow({ kind: "practice", module: "pronunciation", skill: "speaking", correct: Math.round(r.accuracy), total: 100, duration_s: Math.round(input.durationMs / 1000), ref: `sh:${r.id}` });
+    return r;
   },
   // ── Invite-link squads + leaderboard ────────────────────────────────────
   async getMySquad() {
@@ -530,6 +617,23 @@ export const supabaseSource: DataSource = {
     if (!r || !r.ok || !Array.isArray(j.en)) throw new Error("translate_unavailable");
     return { en: j.en, status: { premium: !!j.premium, used: j.used ?? 0, limit: j.limit ?? FREE_TRANSLATIONS } };
   },
+
+  // ── Admin Control Center tracking (server clamps and validates everything) ──
+  async trackActivity(module, seconds) {
+    await supabase().rpc("activity_beat", { p_module: module, p_seconds: Math.round(seconds) });
+  },
+  async recordPractice(p) {
+    await recordPracticeNow(p);
+  },
+  async appOpened(via) {
+    await supabase().rpc("app_open", { p_via: via });
+  },
+  async getAccountState() {
+    const { data, error } = await supabase().rpc("account_state");
+    if (error) return { blocked: false };
+    return data as AccountState;
+  },
+  admin: supabaseAdmin,
 
   async getBackendStatus(): Promise<BackendStatus> {
     const ref = projectRef();

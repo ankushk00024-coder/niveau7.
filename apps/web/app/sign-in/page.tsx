@@ -54,6 +54,9 @@ function SignIn() {
 
   async function finish() {
     setStep("done");
+    try {
+      sessionStorage.setItem("n7.justSignedIn", "1");
+    } catch {}
     await refresh();
     const d = await destination();
     setTimeout(() => router.push(d), 1100);

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { data } from "@/lib/data";
+import { moduleForPath } from "@/lib/admin/modules";
 
 /** Fired after time is added, so "This week" can redraw live. */
 export const ACTIVE_TIME_EVENT = "n7:active-time";
@@ -28,6 +29,9 @@ export function useActiveTime(enabled: boolean) {
       if (visible && (Date.now() - last < IDLE_S * 1000 || playing || speaking)) {
         data.logActiveTime(TICK_S);
         window.dispatchEvent(new Event(ACTIVE_TIME_EVENT));
+        // the admin console's learning time: same 15 s ticks, tagged with the module the learner is in
+        const setSkill = document.querySelector<HTMLElement>("[data-module-skill]")?.dataset.moduleSkill as "listening" | "reading" | undefined;
+        void data.trackActivity(moduleForPath(window.location.pathname, setSkill ?? null), TICK_S).catch(() => {});
         void data.publishSquadStats().catch(() => {}); // squadmates see today's minutes (throttled to 90 s)
       }
     }, TICK_S * 1000);

@@ -1,0 +1,83 @@
+/**
+ * Admin Control Center API over Supabase. Every call runs as the signed-in staff member (their JWT); the database
+ * functions check the role/permission, validate input and write the audit log. Two operations also need the server's
+ * secret key and go through /api/admin/* (which re-checks the permission first): syncing a Supabase Auth ban with a
+ * suspension, and permanently deleting an account.
+ */
+import { supabase } from "@/lib/supabase/client";
+import type { AdminApi } from "@/lib/admin/types";
+
+/** Database error → stable code the UI can translate (e.g. "forbidden", "user_not_found", "active_subscription"). */
+function code(e: { message?: string; code?: string } | null | undefined): string {
+  const m = (e?.message ?? "").toLowerCase();
+  for (const k of ["forbidden_target", "forbidden", "not signed in", "user_not_found", "reason_required", "invalid_duration", "lifetime_super_admin_only",
+    "invalid_start", "invalid_end", "not_on_yourself", "not_complimentary", "already_inactive", "not_blocked", "confirmation_mismatch",
+    "active_subscription", "last_super_admin", "rate_limited", "validation"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
+  if (e?.code === "42501") return "forbidden";
+  return "admin_failed";
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase().rpc(fn, args);
+  if (error) throw new Error(code(error));
+  return data as T;
+}
+
+async function server<T>(path: string, body: unknown): Promise<T> {
+  const { data } = await supabase().auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("unauthenticated");
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error(j.error || `http_${r.status}`);
+  return j;
+}
+
+/** Keep Supabase Auth's ban in step with the suspension table (new sign-ins blocked while suspended). */
+async function syncBan(userId: string): Promise<boolean> {
+  try {
+    await server<{ ok: boolean }>("/api/admin/account", { action: "sync_ban", user_id: userId });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const supabaseAdmin: AdminApi = {
+  me: () => rpc("admin_me"),
+  overview: (from, to, tz) => rpc("admin_overview", { p_from: from, p_to: to, p_tz: tz }),
+  learning: (from, to, tz) => rpc("admin_learning", { p_from: from, p_to: to, p_tz: tz }),
+  exams: (from, to, tz) => rpc("admin_exams", { p_from: from, p_to: to, p_tz: tz }),
+  users: (q) =>
+    rpc("admin_users", { p_q: q.search ?? null, p_filter: q.filter ?? "all", p_sort: q.sort ?? "created", p_dir: q.dir ?? "desc", p_limit: q.limit ?? 25, p_offset: q.offset ?? 0 }),
+  findUser: (q) => rpc("admin_find_user", { p_q: q }),
+  userDetail: (id) => rpc("admin_user_detail", { p_user: id }),
+  userActivity: (id, from, to) => rpc("admin_user_activity", { p_user: id, p_from: from ?? null, p_to: to ?? null }),
+  subscriptions: (status, limit, offset) => rpc("admin_subscriptions", { p_status: status, p_limit: limit, p_offset: offset }),
+  audit: (q) =>
+    rpc("admin_audit_list", { p_admin: q.adminId ?? null, p_user: q.userId ?? null, p_action: q.action ?? null, p_from: q.from ?? null, p_to: q.to ?? null, p_limit: q.limit ?? 50, p_offset: q.offset ?? 0 }),
+  staff: () => rpc("admin_staff_list"),
+  grantPremium: (userId, days, startsAt, reason) => rpc("admin_grant_premium", { p_user: userId, p_days: days, p_starts_at: startsAt, p_reason: reason }),
+  revokeGrant: async (grantId, reason) => {
+    await rpc("admin_revoke_grant", { p_grant: grantId, p_reason: reason });
+  },
+  suspend: async (userId, kind, reason, notes, startsAt, endsAt) => {
+    const r = await rpc<{ id: string }>("admin_suspend", { p_user: userId, p_kind: kind, p_reason: reason, p_notes: notes, p_starts_at: startsAt, p_ends_at: endsAt });
+    return { id: r.id, ban_synced: await syncBan(userId) };
+  },
+  lift: async (userId, reason) => {
+    await rpc("admin_lift", { p_user: userId, p_reason: reason });
+    return { ban_synced: await syncBan(userId) };
+  },
+  deleteAccount: (userId, confirmEmail, reason) => server("/api/admin/account", { action: "delete", user_id: userId, confirm_email: confirmEmail, reason }),
+  setRole: async (userId, role, reason) => {
+    await rpc("admin_set_staff_role", { p_user: userId, p_role: role, p_reason: reason });
+  },
+  notifications: (limit) => rpc("admin_notifications_list", { p_limit: limit }),
+  markNotificationsRead: async (ids) => {
+    await rpc("admin_notifications_read", { p_ids: ids });
+  },
+  setNotificationPrefs: async (kinds) => {
+    await rpc("admin_notification_prefs_set", { p_kinds: kinds });
+  },
+};

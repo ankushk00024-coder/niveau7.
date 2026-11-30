@@ -11,7 +11,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `app/(marketing)/page.tsx` — landing page
   - `app/sign-in` — email OTP / magic link + Google + Apple
   - `app/app/*` — learner shell: Home, Train, Plan, Squad, Me
-  - `app/admin/*` — staff console: Overview, Agent runs, Queues (role ≥ content_editor, else 403)
+  - `app/admin/*` — Admin Control Center (docs/ADMIN.md): Overview, Users (+ `users/[id]` profile with 8 tabs), Learning analytics,
+    Examinations, Subscriptions, Premium access, Notifications, Administrators, Audit logs, Settings, Profile; content & AI tools
+    (old overview → `/admin/ops`). `components/admin/control/*` (context/RequirePerm, ui kit, SVG charts, action dialogs, UserProfile),
+    `lib/admin/*` (types, module map, activity/engagement maths, formatting, CSV, server helpers), `lib/data/admin-supabase.ts`,
+    `app/api/admin/account` (ban sync + permanent deletion with the secret key), `components/app/AccountBlocked.tsx`
   - `lib/data/source.ts` — the `DataSource` interface every screen uses
   - `lib/data/mock.ts` — in-browser mock (localStorage). Swap for Supabase in `lib/data/index.ts`
   - `lib/types.ts` — front-end mirror of PRD §7 tables
@@ -323,6 +327,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   reset the link. Members share only `squad_member_stats` (first name, NCLC from measured skills, best skill, minutes today/week,
   streak), published at most every 90 s with active time. Leaderboard ranks by minutes (week/today). Free learners see a sample
   leaderboard labelled "Example" (Indian/Canadian first names). Old matching/chat squad UI retired (mock code kept).
+
+- 2026-12-01: **Admin Control Center** (migrations 20261201000300–0400, docs/ADMIN.md): roles super_admin / admin / support with
+  permissions in `private.role_perms`; every admin call is a SECURITY DEFINER function that checks the caller's permission, validates,
+  acts and writes the append-only `admin_audit_logs`. First super admin only via `private.provision_super_admin(email)` (server/SQL).
+  Tracking: `activity_beat` (15 s ticks, server-clamped, per module) → `learning_sessions`; `practice_record` (scores only) →
+  `practice_results`; `learner_levels_sync`; `app_open`. Complimentary Premium = `billing_entitlements` type `manual` (never Stripe);
+  revoke only touches manual grants. Suspensions/deactivations in `account_suspensions`, enforced in SQL (RLS + triggers + AI quota) and
+  by a Supabase Auth ban synced by `/api/admin/account`; the app shows AccountBlocked. Deletion: super admin, typed e-mail, refused with
+  a live paid subscription, files + auth user deleted, financial rows kept unlinked (FKs now ON DELETE SET NULL), audit e-mails redacted.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

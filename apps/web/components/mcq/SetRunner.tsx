@@ -130,7 +130,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
   const qTime = Math.max(0, Math.round((now - shownAt.current) / 1000));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-module-skill={set.skill}>
       {/* header: progress + timer + live estimate */}
       <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white px-4 py-3">
         <span className={cn("grid h-9 w-9 place-items-center rounded-xl text-white", set.skill === "listening" ? "bg-teal" : "bg-navy-600")}>

@@ -211,3 +211,15 @@
   week and streak. Free learners see a labelled example squad. Join page at /squad/<token> with sign-in hand-off.
 - Tests: 394 unit (translate helpers, leaderboard ranking, billing route map), SQL checks for translate quota and squad RLS,
   browser suites m2–m10 + dec1 (43 checks) green, axe clean on the new screens.
+
+## 1 Dec 2026 — Admin Control Center
+- New staff console at /admin: platform overview (users, DAU/WAU/MAU, Premium vs free, revenue + MRR with test-mode labelling,
+  conversion, cancellations, learning hours, exams, retention) with date filters and charts; Users table (search, 9 filters, sort,
+  pagination); full user profile (personal, learning activity with calendar + timeline, daily report, examinations, behaviour with a
+  transparent engagement level, progress, subscription incl. Stripe links, account actions); Learning analytics (modules, completions,
+  streaks, weekly retention cohorts, CSV export); Examinations; Subscriptions; Premium access by e-mail; Notifications; Administrators
+  (roles + permission matrix); Audit logs (filters, details); Settings; admin profile; global user search.
+- Real tracking: server-clamped activity heartbeats per module, finished-practice scores, level history, app opens.
+- Complimentary Premium grant/revoke (separate from Stripe), suspension/deactivation with backend enforcement and Auth bans,
+  restore, permanent deletion with retention of financial records, append-only audit log, admin notifications.
+- Tests: SQL admin suite (63), unit (admin maths), live-database browser runs (46 checks), axe clean on all admin pages.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CalendarRange, Dumbbell, Home, LogOut, Shield, Users } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { MotivationRunner, NotificationBell } from "@/components/engage/Notifications";
@@ -17,6 +17,8 @@ import { ADMIN_ROLES } from "@/lib/types";
 import { FeatureGate } from "@/components/billing/FeatureGate";
 import { featureForPath } from "@/lib/billing/features";
 import { useActiveTime } from "@/lib/engage/useActiveTime";
+import { AccountBlocked } from "@/components/app/AccountBlocked";
+import type { AccountState } from "@/lib/data/source";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -29,6 +31,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [status, router, path]);
 
   useActiveTime(status === "signed_in");
+
+  // suspended / deactivated accounts see why and nothing else (re-checked every 5 minutes); app opens feed login frequency
+  const [block, setBlock] = useState<AccountState | null>(null);
+  useEffect(() => {
+    if (status !== "signed_in") return;
+    const check = () => data.getAccountState().then((s) => setBlock(s.blocked ? s : null)).catch(() => {});
+    void check();
+    try {
+      if (!sessionStorage.getItem("n7.opened")) {
+        sessionStorage.setItem("n7.opened", "1");
+        const via = sessionStorage.getItem("n7.justSignedIn") ? "sign_in" : "open";
+        sessionStorage.removeItem("n7.justSignedIn");
+        void data.appOpened(via).catch(() => {});
+      }
+    } catch {}
+    const id = setInterval(check, 5 * 60_000);
+    return () => clearInterval(id);
+  }, [status]);
 
   // audio retention (PRD M4 cron): drop recordings older than the learner's retention setting
   useEffect(() => {
@@ -45,6 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href) || (href === "/app/plan" && path.startsWith("/app/tools")) || (href === "/app/train" && /^\/app\/(write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)));
 
   if (status !== "signed_in" || !profile) return <ShellSkeleton />;
+  if (block) return <AccountBlocked state={block} onSignOut={signOut} />;
 
   return (
     <div className="min-h-dvh bg-light">
