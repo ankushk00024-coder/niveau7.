@@ -3,7 +3,7 @@
  * GET  /api/ai/translate — the learner's translation allowance ({ premium, used, limit }).
  * Order: allowance check → shared cache or AI → take one use (so a failure never costs a free translation) → cache.
  */
-import { AiUnavailable, generate } from "@/lib/ai/gemini";
+import { AiUnavailable, FAST_MODELS, generate } from "@/lib/ai/gemini";
 import { json, readJson } from "@/lib/ai/auth";
 import { cleanParts, hashParts, translatePrompt, TRANSLATE_SCHEMA, validTranslation, type TranslateStatus } from "@/lib/ai/translate";
 import { cacheGet, cachePut, rpc, userHeaders } from "@/lib/ai/translate-server";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (!en || en.length !== parts.length) {
     const { system, user } = translatePrompt(parts);
     try {
-      const r = await generate<{ en: string[] }>({ system, user, schema: TRANSLATE_SCHEMA, temperature: 0, maxTokens: 4000, budgetMs: 30_000 });
+      const r = await generate<{ en: string[] }>({ system, user, schema: TRANSLATE_SCHEMA, temperature: 0, maxTokens: 4000, budgetMs: 30_000, timeoutMs: 14_000, models: ["gemini-3.5-flash", ...FAST_MODELS] });
       en = validTranslation(parts, r.data);
       model = r.model;
     } catch (e) {
