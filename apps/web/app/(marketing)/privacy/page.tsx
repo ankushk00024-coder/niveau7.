@@ -179,8 +179,8 @@ const S: LegalSection[] = [
     h: { en: "Contact and person in charge of privacy", fr: "Contact et responsable de la vie privée" },
     p: [
       {
-        en: "For any question about privacy, write to hello@parle7.com with “Privacy” in the subject. Under Quebec’s Law 25, the person in charge of the protection of personal information at Parlé 7 can be reached at the same address; their name and title will be published here before the commercial launch.",
-        fr: "Pour toute question sur la vie privée, écrivez à hello@parle7.com avec « Vie privée » en objet. Conformément à la Loi 25, la personne responsable de la protection des renseignements personnels chez Parlé 7 est joignable à la même adresse ; son nom et son titre seront publiés ici avant le lancement commercial.",
+        en: "For any question about privacy, write to hello@parle7.com with “Privacy” in the subject. Our privacy officer, the person in charge of the protection of personal information at Parlé 7 under Quebec’s Law 25, can be reached by email at the same address.",
+        fr: "Pour toute question sur la vie privée, écrivez à hello@parle7.com avec « Vie privée » en objet. Notre responsable de la protection des renseignements personnels, désigné conformément à la Loi 25 du Québec, est joignable par courriel à la même adresse.",
       },
     ],
   },
@@ -199,8 +199,9 @@ export default function PrivacyPage() {
       aside={
         <div className="rounded-[22px] bg-ink-900 p-5 text-white" data-testid="privacy-officer">
           <Mail size={18} className="text-aqua" />
-          <div className="mt-2 font-semibold">{t({ en: "Questions about your data", fr: "Questions sur vos données" })}</div>
+          <div className="mt-2 font-semibold">{t({ en: "Privacy officer", fr: "Responsable de la vie privée" })}</div>
           <p className="mt-1 text-[13px] text-white/75">
+            {t({ en: "Reach our privacy officer by email: ", fr: "Écrivez à notre responsable : " })}
             <a href="mailto:hello@parle7.com?subject=Privacy" className="font-semibold text-white underline underline-offset-4">
               hello@parle7.com
             </a>

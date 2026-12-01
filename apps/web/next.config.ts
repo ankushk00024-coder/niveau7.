@@ -11,9 +11,13 @@ const nextConfig: NextConfig = {
         source: "/:path((?!api/).*)",
         has: [{ type: "host", value: "niveau7-eight.vercel.app" }],
         destination: `${CANONICAL}/:path`,
-        permanent: false,
+        permanent: true, // 308: search engines merge the old address into parle7.com
       },
     ];
+  },
+  // utility pages stay reachable but out of search results (they showed up as extra, confusing links)
+  async headers() {
+    return ["/status", "/accuracy", "/results", "/sign-in"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] }));
   },
 };
 

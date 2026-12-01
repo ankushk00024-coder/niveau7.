@@ -376,6 +376,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   18+, contact hello@parle7.com. `LegalPage` gained an "In short" summary + bullet lists. Profile has a "Legal and privacy" section.
   Keep these pages in sync whenever data handling, providers or billing change.
 
+- 2026-12-01: **Search + favicon**: metadataBase www.parle7.com, title template "%s | Parlé 7" (home keeps the full headline), per-page
+  metadata layouts for privacy/terms/pricing/crs-calculator/ai-disclosure, canonical URLs, WebSite + Organization JSON-LD (site name
+  "Parlé 7"), `app/robots.ts` (app/admin/api… disallowed), `app/sitemap.ts` (6 public pages), X-Robots-Tag noindex on /status /accuracy
+  /results /sign-in, vercel.app → parle7.com redirect now permanent (308), OG/Twitter image. Favicon set regenerated on a white rounded tile
+  (logo fills the width; visible on dark tabs): favicon.ico 16/32/48, icon.svg, icon1-3.png (48/96/192 for Google), apple-icon 180, PWA icons.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

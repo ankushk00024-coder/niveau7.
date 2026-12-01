@@ -7,11 +7,19 @@ import "./globals.css";
 const quicksand = localFont({ src: "./fonts/quicksand-latin.woff2", weight: "300 700", variable: "--font-quicksand", display: "swap" });
 const geistMono = localFont({ src: "./fonts/geist-mono-latin.woff2", weight: "100 900", variable: "--font-geist-mono", display: "swap" });
 
+const SITE = "https://www.parle7.com";
+const HEADLINE = "Parlé 7 — The shortest path to NCLC 7 and Canadian PR";
+const DESCRIPTION =
+  "Prepare for TEF Canada and TCF Canada with an AI examiner. Find your French level in 2 minutes, practise the skill that holds your score back and reach NCLC 7 for Canadian PR. Start free.";
+
 export const metadata: Metadata = {
-  title: "Parlé 7 — The shortest path to NCLC 7 and Canadian PR",
-  description: "Find your French level in 2 minutes, practise TEF and TCF Canada at your level with an AI examiner, and know when you’re ready to book.",
+  metadataBase: new URL(SITE),
+  title: { default: HEADLINE, template: "%s | Parlé 7" },
+  description: DESCRIPTION,
   applicationName: "Parlé 7",
   appleWebApp: { capable: true, title: "Parlé 7", statusBarStyle: "default" },
+  openGraph: { type: "website", siteName: "Parlé 7", title: HEADLINE, description: DESCRIPTION, url: SITE, locale: "en_CA", alternateLocale: ["fr_CA"] },
+  twitter: { card: "summary_large_image", title: HEADLINE, description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {
