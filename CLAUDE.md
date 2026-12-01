@@ -356,6 +356,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   50 CRS points, bars fill + stamp), steps revealed along a drawn line, phone sticky CTA. Brand colours only, no gradients/glows;
   small red text/fills behind small white text use #D3121C; reduced motion shows the finished state. `Nav tone="light"` on the landing.
 
+- 2026-12-01: **Stay signed in on phones** (iPhone users had to Google again after closing the tab: sessions were never refreshed or
+  revoked server-side, so the app was treating a failed token renewal as "signed out"). Now: a network failure while renewing a saved
+  sign-in never signs out — `currentSession` renews it directly with retries (supabase-js caches a failed refresh for 60 s) and throws
+  `AUTH_NETWORK`; `AuthProvider` shows "Reconnecting…" and retries (also on online / tab visible). Backup: after every sign-in / refresh
+  the refresh token is stored in an HttpOnly, SameSite=Lax cookie `p7_keep` (path /api/auth, 400 days) via `/api/auth/keep` (access token
+  verified); if the browser lost its storage, `/api/auth/restore` renews from it. Sign-out / deletion clears it. Same-origin checks on both.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

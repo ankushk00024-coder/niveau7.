@@ -4,7 +4,8 @@
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
 import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
-import { supabase, projectRef, supabaseEnabled } from "@/lib/supabase/client";
+import { supabase, projectRef, supabaseEnabled, SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/client";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import type { BackendStatus, DataSource, Session } from "./source";
 import { mockSource } from "./mock";
 import { onDrawCreated } from "./mock-social";
@@ -72,12 +73,132 @@ function nextParam() {
 }
 const callbackUrl = () => `${origin()}/auth/callback?next=${encodeURIComponent(nextParam())}`;
 
+/** The saved sign-in exists but the network didn't answer (phone waking up, offline): not a sign-out, try again. */
+export class AuthNetworkError extends Error {
+  constructor() {
+    super("AUTH_NETWORK");
+  }
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const storeKey = () => `sb-${projectRef()}-auth-token`;
+
+function storedRefreshToken(): string | null {
+  try {
+    const raw = localStorage.getItem(storeKey());
+    const j = raw ? (JSON.parse(raw) as { refresh_token?: string }) : null;
+    return j?.refresh_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Renew a saved sign-in ourselves, with short retries. supabase-js caches a failed refresh for 60 s, so after a network blip
+ * (very common when an iPhone reopens Safari) its own getSession() keeps answering "no session" for a minute.
+ */
+async function renewSaved(refreshToken: string): Promise<"ok" | "invalid" | "network"> {
+  for (const wait of [0, 700, 1600, 3200]) {
+    if (wait) await sleep(wait);
+    let r: Response | null = null;
+    try {
+      r = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+    } catch {
+      r = null;
+    }
+    if (!r || r.status >= 500 || r.status === 429) continue;
+    if (!r.ok) return "invalid";
+    const t = (await r.json().catch(() => null)) as { access_token?: string; refresh_token?: string } | null;
+    if (!t?.access_token || !t.refresh_token) continue;
+    const { error } = await supabase().auth.setSession({ access_token: t.access_token, refresh_token: t.refresh_token });
+    if (!error) return "ok";
+    if (!isAuthRetryableFetchError(error)) return "invalid";
+  }
+  return "network";
+}
+
+/** The browser lost its saved sign-in: restore it from the HttpOnly backup cookie (once per page load). */
+let restoreTried = false;
+async function restoreFromBackup(): Promise<"ok" | "none" | "network"> {
+  if (restoreTried) return "none";
+  restoreTried = true;
+  let r: Response;
+  try {
+    r = await fetch("/api/auth/restore", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" } });
+  } catch {
+    restoreTried = false;
+    return "network";
+  }
+  if (r.status === 503) {
+    restoreTried = false;
+    return "network";
+  }
+  if (r.status !== 200) return "none";
+  const j = (await r.json().catch(() => null)) as { session?: { access_token?: string; refresh_token?: string } } | null;
+  if (!j?.session?.access_token || !j.session.refresh_token) return "none";
+  const { error } = await supabase().auth.setSession({ access_token: j.session.access_token, refresh_token: j.session.refresh_token });
+  if (!error) return "ok";
+  if (isAuthRetryableFetchError(error)) {
+    restoreTried = false;
+    return "network";
+  }
+  return "none";
+}
+
 async function currentSession(): Promise<Session | null> {
-  const { data } = await supabase().auth.getSession();
-  const u = data.session?.user;
+  const first = await supabase().auth.getSession();
+  let session = first.data.session;
+  // saved sign-in, but renewing it failed on the network: retry ourselves instead of reporting "signed out"
+  if (!session && first.error && isAuthRetryableFetchError(first.error)) {
+    const rt = storedRefreshToken();
+    if (rt) {
+      const res = await renewSaved(rt);
+      if (res === "network") throw new AuthNetworkError();
+      if (res === "ok") session = (await supabase().auth.getSession()).data.session;
+    }
+  }
+  // nothing saved in this browser (storage wiped, private tab closed): try the server-side backup
+  if (!session && !storedRefreshToken()) {
+    const res = await restoreFromBackup();
+    if (res === "network") throw new AuthNetworkError();
+    if (res === "ok") session = (await supabase().auth.getSession()).data.session;
+  }
+  const u = session?.user;
   const s = u ? { userId: u.id, email: u.email ?? "" } : null;
   mirrorSession(s);
   return s;
+}
+
+/** Back up the current sign-in in the HttpOnly cookie whenever it changes (sign-in, hourly token refresh). */
+const KEPT = "n7.kept";
+function keepBackup(accessToken: string, refreshToken: string) {
+  const tag = refreshToken.slice(-10);
+  try {
+    if (localStorage.getItem(KEPT) === tag) return;
+  } catch {}
+  void fetch("/api/auth/keep", {
+    method: "POST",
+    credentials: "same-origin",
+    keepalive: true,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ access_token: accessToken, refresh_token: refreshToken }),
+  })
+    .then((r) => {
+      if (r.ok)
+        try {
+          localStorage.setItem(KEPT, tag);
+        } catch {}
+    })
+    .catch(() => {});
+}
+async function forgetBackup() {
+  try {
+    localStorage.removeItem(KEPT);
+  } catch {}
+  await fetch("/api/auth/keep", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
 }
 
 function toDraw(r: Record<string, unknown>): DrawEvent {
@@ -386,6 +507,7 @@ export const supabaseSource: DataSource = {
     return new Promise<Session>(() => {});
   },
   async signOut() {
+    await forgetBackup(); // a real sign-out also forgets the "stay signed in" backup
     await supabase().auth.signOut();
     mirrorSession(null);
   },
@@ -501,6 +623,7 @@ export const supabaseSource: DataSource = {
     const { data, error } = await supabase().rpc("request_account_deletion");
     if (error) fail(error);
     const local = await mockSource.deleteAccount(confirm);
+    await forgetBackup();
     await supabase().auth.signOut();
     mirrorSession(null);
     return { ...local, hard_delete_by: data ? String(data) : local.hard_delete_by };
@@ -659,9 +782,13 @@ if (typeof window !== "undefined" && supabaseEnabled && process.env.NEXT_PUBLIC_
 // keep the mock mirror in step with token refreshes / sign-outs in other tabs
 if (typeof window !== "undefined") {
   try {
-    supabase().auth.onAuthStateChange((_e, session) => {
+    supabase().auth.onAuthStateChange((event, session) => {
       const u = session?.user;
       mirrorSession(u ? { userId: u.id, email: u.email ?? "" } : null);
+      if (session && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION")) {
+        // outside the auth lock: never call Supabase from inside this callback
+        setTimeout(() => keepBackup(session.access_token, session.refresh_token), 0);
+      }
     });
   } catch {}
 }

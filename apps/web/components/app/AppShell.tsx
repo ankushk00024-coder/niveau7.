@@ -21,11 +21,12 @@ import { FeatureGate } from "@/components/billing/FeatureGate";
 import { featureForPath } from "@/lib/billing/features";
 import { useActiveTime } from "@/lib/engage/useActiveTime";
 import { AccountBlocked } from "@/components/app/AccountBlocked";
+import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { status, profile, signOut } = useAuth();
+  const { status, profile, signOut, reconnecting, refresh } = useAuth();
   const router = useRouter();
   const path = usePathname();
 
@@ -78,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     else router.push(parentOf(path));
   };
 
-  if (status !== "signed_in" || !profile) return <ShellSkeleton />;
+  if (status !== "signed_in" || !profile) return <ShellSkeleton reconnecting={reconnecting} onRetry={() => void refresh()} />;
   if (block) return <AccountBlocked state={block} onSignOut={signOut} />;
 
   return (
@@ -210,12 +211,33 @@ export function Avatar({ name, className }: { name: string; className?: string }
   return <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maple text-[13px] font-semibold text-white", className)}>{initials}</span>;
 }
 
-function ShellSkeleton() {
+function ShellSkeleton({ reconnecting = false, onRetry }: { reconnecting?: boolean; onRetry?: () => void }) {
+  const { t } = useI18n();
+  // a slow phone network shouldn't look frozen: after 5 s say what is happening
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(id);
+  }, []);
+  const show = reconnecting || (slow && hasStoredSession());
   return (
-    <div className="grid min-h-dvh place-items-center bg-light">
-      <motion.div animate={{ scale: [1, 1.08, 1], rotate: [0, 4, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
-        <LogoMark className="h-14 w-14" />
-      </motion.div>
+    <div className="grid min-h-dvh place-items-center bg-light px-6">
+      <div className="text-center">
+        <motion.div className="inline-block" animate={{ scale: [1, 1.08, 1], rotate: [0, 4, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>
+          <LogoMark className="h-14 w-14" />
+        </motion.div>
+        {show && (
+          <div role="status" aria-live="polite" className="mt-6" data-testid="reconnecting">
+            <p className="text-[16px] font-semibold text-navy">{t({ en: "Reconnecting…", fr: "Reconnexion…" })}</p>
+            <p className="mx-auto mt-1 max-w-xs text-[14px] text-slate-ink">
+              {t({ en: "You’re still signed in. We’ll open Parlé 7 as soon as your connection is back.", fr: "Vous êtes toujours connecté. Parlé 7 s’ouvrira dès que la connexion reviendra." })}
+            </p>
+            <button type="button" onClick={onRetry} className="mt-4 inline-flex h-11 items-center rounded-full bg-navy px-5 text-[14px] font-semibold text-white">
+              {t({ en: "Try again", fr: "Réessayer" })}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
