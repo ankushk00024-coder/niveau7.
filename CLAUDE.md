@@ -363,6 +363,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the refresh token is stored in an HttpOnly, SameSite=Lax cookie `p7_keep` (path /api/auth, 400 days) via `/api/auth/keep` (access token
   verified); if the browser lost its storage, `/api/auth/restore` renews from it. Sign-out / deletion clears it. Same-origin checks on both.
 
+- 2026-12-01: **Home-screen app + Google on iPhone**: iOS home-screen web apps have storage separate from Safari/Chrome, so Google can't
+  show the browser's accounts the first time (shows the email form). `app/manifest.ts` (Parlé 7, start /app, standalone, icons in
+  public/icons) + appleWebApp meta; Google sign-in sends `prompt=select_account` and `login_hint` = last account used on this device
+  (`n7.lastEmail`, device only) so it opens on that account; sign-in shows "Google will open on …" or, in the home-screen app the first
+  time, a short note. Google's "to continue to …supabase.co" text needs Google brand verification or a Supabase custom domain.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

@@ -21,3 +21,24 @@ export function hasAuthReturn(): boolean {
   const h = new URLSearchParams(window.location.hash.slice(1));
   return q.has("code") || h.has("access_token");
 }
+
+/** Last account used on this device (set after a sign-in), shown as "Continue as …". Hint only. */
+export function lastAccountHint(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const e = localStorage.getItem("n7.lastEmail");
+    return e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Opened from the home screen as an app (iOS / Android), not in a browser tab. */
+export function isHomeScreenApp(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  } catch {
+    return false;
+  }
+}

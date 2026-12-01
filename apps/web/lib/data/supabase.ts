@@ -33,8 +33,23 @@ const GOAL_COLS = "id, user_id, goal, exam, target_nclc, exam_date, exam_booked,
 let uid: string | null = null;
 
 /** Keep the mock layer keyed to the signed-in user; a different user on this browser starts clean. */
+/** The last account used on this device, so Google can open straight on it next time (stays on this device only). */
+const KEY_LAST_EMAIL = "n7.lastEmail";
+export function lastEmail(): string | null {
+  try {
+    const e = localStorage.getItem(KEY_LAST_EMAIL);
+    return e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
+  } catch {
+    return null;
+  }
+}
+
 function mirrorSession(s: Session | null) {
   uid = s?.userId ?? null;
+  if (s?.email)
+    try {
+      localStorage.setItem(KEY_LAST_EMAIL, s.email);
+    } catch {}
   const prev = read<Session>(KEY_SESSION);
   if (!s) {
     try {
@@ -501,7 +516,13 @@ export const supabaseSource: DataSource = {
     return s;
   },
   async signInWithProvider(provider) {
-    const { error } = await supabase().auth.signInWithOAuth({ provider, options: { redirectTo: callbackUrl() } });
+    // Google opens on the account last used here (no typing in a home-screen app, whose storage is separate from the browser);
+    // "select_account" still lets the learner pick another one
+    const hint = lastEmail();
+    const { error } = await supabase().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: callbackUrl(), queryParams: { prompt: "select_account", ...(hint ? { login_hint: hint } : {}) } },
+    });
     if (error) fail(error, "provider_unavailable");
     // the browser is now leaving for the provider; this promise intentionally never settles
     return new Promise<Session>(() => {});

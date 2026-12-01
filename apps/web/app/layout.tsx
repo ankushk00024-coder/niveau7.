@@ -11,6 +11,7 @@ export const metadata: Metadata = {
   title: "Parlé 7 — The shortest path to NCLC 7 and Canadian PR",
   description: "Find your French level in 2 minutes, practise TEF and TCF Canada at your level with an AI examiner, and know when you’re ready to book.",
   applicationName: "Parlé 7",
+  appleWebApp: { capable: true, title: "Parlé 7", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

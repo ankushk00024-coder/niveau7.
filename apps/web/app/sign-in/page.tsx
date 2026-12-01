@@ -10,7 +10,7 @@ import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
-import { hasStoredSession } from "@/lib/auth-hint";
+import { hasStoredSession, isHomeScreenApp, lastAccountHint } from "@/lib/auth-hint";
 import { cn } from "@/lib/cn";
 
 type Step = "email" | "code" | "done";
@@ -32,6 +32,13 @@ function SignIn() {
   const rawNext = params.get("next");
   const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.includes("\\") ? rawNext : "/app";
   const { refresh, status } = useAuth();
+  // decided after mount (device-only hints)
+  const [knownAccount, setKnownAccount] = useState<string | null>(null);
+  const [homeApp, setHomeApp] = useState(false);
+  useEffect(() => {
+    setKnownAccount(lastAccountHint());
+    setHomeApp(isHomeScreenApp());
+  }, []);
 
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
@@ -171,6 +178,20 @@ function SignIn() {
                   <ProviderButton onClick={() => provider("google")} loading={busy === "google"} disabled={!!busy}>
                     <GoogleIcon /> {t({ en: "Continue with Google", fr: "Continuer avec Google" })}
                   </ProviderButton>
+                  {knownAccount && (
+                    <p className="text-center text-[13.5px] text-slate-ink" data-testid="google-hint">
+                      {t({ en: "Google will open on ", fr: "Google s’ouvrira sur " })}
+                      <span className="font-semibold text-navy">{knownAccount}</span>
+                    </p>
+                  )}
+                  {homeApp && !knownAccount && (
+                    <p className="rounded-2xl bg-light px-4 py-3 text-[13.5px] leading-relaxed text-slate-ink" data-testid="homeapp-note">
+                      {t({
+                        en: "In the home-screen app, Google asks for your email the first time only (the app keeps its own sign-ins, separate from your browser). After that you stay signed in.",
+                        fr: "Dans l’app de l’écran d’accueil, Google demande votre courriel la première fois seulement (l’app garde ses propres connexions, séparées du navigateur). Ensuite, vous restez connecté.",
+                      })}
+                    </p>
+                  )}
                 </div>
 
                 <div className="my-7 flex items-center gap-4 text-[14px] text-slate-ink">
