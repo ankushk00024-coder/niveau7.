@@ -3,51 +3,186 @@
 import Link from "next/link";
 import { Lock, Mail } from "lucide-react";
 import { LegalPage, type LegalSection } from "@/components/marketing/LegalPage";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Bi } from "@/lib/i18n";
+
+/**
+ * Privacy policy. Every statement here must match what the app really does (see CLAUDE.md decisions log):
+ * providers, data kept, retention, staff access. Update this page whenever data handling changes.
+ */
+const UPDATED = "2026-12-01";
+
+const SUMMARY: Bi[] = [
+  { en: "We collect what we need to teach you: your account, your goal, your practice and your scores.", fr: "Nous recueillons ce qu’il faut pour vous faire progresser : votre compte, votre objectif, votre pratique et vos scores." },
+  { en: "We never sell your data and we show no ads.", fr: "Nous ne vendons jamais vos données et n’affichons aucune publicité." },
+  { en: "Practice recordings stay on your device. Text or audio is sent to an AI provider only to score the task you asked for.", fr: "Les enregistrements d’entraînement restent sur votre appareil. Le texte ou l’audio n’est envoyé à un fournisseur d’IA que pour noter la tâche demandée." },
+  { en: "Stripe handles payments; we never see your full card number.", fr: "Stripe traite les paiements ; nous ne voyons jamais votre numéro de carte complet." },
+  { en: "You can correct your profile, withdraw consents and delete your account at any time from your profile.", fr: "Vous pouvez corriger votre profil, retirer vos consentements et supprimer votre compte à tout moment depuis votre profil." },
+];
 
 const S: LegalSection[] = [
   {
-    h: { en: "Who we are", fr: "Qui nous sommes" },
-    p: [{ en: "Parlé 7 helps people prepare for TEF Canada and TCF Canada. This policy explains what we collect, why, where it is stored and the rights you have under Quebec’s Law 25 and Canada’s PIPEDA.", fr: "Parlé 7 aide à préparer le TEF Canada et le TCF Canada. Cette politique explique ce que nous recueillons, pourquoi, où c’est stocké et vos droits selon la Loi 25 du Québec et la LPRPDE." }],
-  },
-  {
-    h: { en: "What we collect", fr: "Ce que nous recueillons" },
+    h: { en: "Who we are and what this covers", fr: "Qui nous sommes et ce que couvre cette politique" },
     p: [
-      { en: "Account: email, display name, first language, province and time zone. Learning: your goal, attempts (texts and transcripts), scores, plans and progress.", fr: "Compte : courriel, nom affiché, langue maternelle, province et fuseau horaire. Apprentissage : objectif, essais (textes et transcriptions), scores, plans et progrès." },
-      { en: "Voice recordings only after you turn on voice consent; you choose how long we keep them (30, 90 or 365 days) and can delete them all in one tap.", fr: "Enregistrements vocaux seulement après votre consentement ; vous choisissez leur durée de conservation (30, 90 ou 365 jours) et pouvez tout supprimer d’un geste." },
-      { en: "Certificates you choose to upload, used to verify results and — only with your consent — to measure our accuracy.", fr: "Les attestations que vous choisissez de téléverser, pour vérifier les résultats et — seulement avec votre accord — mesurer notre précision." },
-      { en: "Payments: if you subscribe, Stripe processes your payment and keeps your card details; we never receive your full card number. We keep your subscription status, invoices (amount, tax, date) and the billing address Stripe collects, so we can open Premium for you and meet our tax and accounting obligations.", fr: "Paiements : si vous vous abonnez, Stripe traite votre paiement et conserve les données de votre carte ; nous ne recevons jamais votre numéro de carte complet. Nous conservons l’état de votre abonnement, vos factures (montant, taxes, date) et l’adresse de facturation recueillie par Stripe, afin d’ouvrir Premium et de respecter nos obligations fiscales et comptables." },
+      {
+        en: "Parlé 7 (“Parlé 7”, “we”, “us”) is an online app that helps people prepare for the TEF Canada and TCF Canada French exams. This policy explains what personal information we collect when you use our website www.parle7.com and the Parlé 7 app (together, the “Service”), why we collect it, who we share it with, how long we keep it and the choices and rights you have.",
+        fr: "Parlé 7 (« Parlé 7 », « nous ») est une application en ligne qui aide à préparer les examens de français TEF Canada et TCF Canada. Cette politique explique quels renseignements personnels nous recueillons lorsque vous utilisez le site www.parle7.com et l’application Parlé 7 (ensemble, le « Service »), pourquoi, avec qui nous les partageons, combien de temps nous les gardons, ainsi que vos choix et vos droits.",
+      },
+      {
+        en: "We follow Canada’s Personal Information Protection and Electronic Documents Act (PIPEDA) and Quebec’s Act respecting the protection of personal information in the private sector (Law 25). If you live elsewhere, the privacy laws of your country may give you additional rights, and we respect them.",
+        fr: "Nous respectons la Loi sur la protection des renseignements personnels et les documents électroniques (LPRPDE) et la Loi sur la protection des renseignements personnels dans le secteur privé du Québec (Loi 25). Si vous vivez ailleurs, les lois de votre pays peuvent vous accorder des droits supplémentaires, que nous respectons.",
+      },
     ],
   },
   {
-    h: { en: "How we use it", fr: "Comment nous l’utilisons" },
-    p: [
-      { en: "To score your practice, plan your study and show your readiness. AI providers receive only the text or audio needed for a task — never your email or name.", fr: "Pour noter votre pratique, planifier vos études et montrer votre préparation. Les fournisseurs d’IA ne reçoivent que le texte ou l’audio nécessaire — jamais votre courriel ni votre nom." },
-      { en: "Research use (improving scoring, examiner gold set, Results Wall) happens only if you opt in, and samples are anonymised.", fr: "L’usage de recherche (amélioration de la notation, jeu de référence, mur des résultats) n’a lieu que si vous y consentez, et les échantillons sont anonymisés." },
+    h: { en: "Information you give us", fr: "Les renseignements que vous nous donnez" },
+    p: [],
+    items: [
+      { en: "Account: your email address and, if you sign in with Google, the name and profile picture on your Google account.", fr: "Compte : votre adresse courriel et, si vous vous connectez avec Google, le nom et la photo de votre compte Google." },
+      { en: "Profile: your name, first language, birth year, country or province, time zone and app language. We use your first language to explain feedback in it and your birth year to confirm you are 18 or over.", fr: "Profil : votre nom, votre langue maternelle, votre année de naissance, votre pays ou province, votre fuseau horaire et la langue de l’appli. La langue maternelle sert à expliquer les corrections dans votre langue ; l’année de naissance, à confirmer que vous avez 18 ans ou plus." },
+      { en: "Your goal: the immigration goal you choose, your exam (TEF or TCF Canada), target level, exam month, study hours per week and when you like to practise.", fr: "Votre objectif : l’objectif d’immigration choisi, votre examen (TEF ou TCF Canada), le niveau visé, le mois d’examen, vos heures d’étude par semaine et vos moments préférés." },
+      { en: "Your practice: answers to the level check and practice questions, texts you write, transcripts of what you say, and the scores, levels, mistakes and plans we calculate from them.", fr: "Votre pratique : vos réponses au test de niveau et aux exercices, les textes que vous écrivez, les transcriptions de ce que vous dites, ainsi que les scores, niveaux, erreurs et plans que nous en tirons." },
+      { en: "Voice: if you turn on voice practice, your microphone is used while you answer. Recordings are kept on your device for the period you choose (30, 90 or 365 days) and you can delete them all at any time. For pronunciation practice, the short recording of the sentence you read is sent to our pronunciation provider to be scored.", fr: "Voix : si vous activez la pratique orale, votre micro est utilisé pendant vos réponses. Les enregistrements restent sur votre appareil pour la durée choisie (30, 90 ou 365 jours) et vous pouvez tous les supprimer à tout moment. Pour la prononciation, le court enregistrement de la phrase lue est envoyé à notre fournisseur de prononciation pour être noté." },
+      { en: "Official results you choose to upload (for example a TEF or TCF certificate), to verify your result and, only with your consent, to measure how accurate our predictions are.", fr: "Les résultats officiels que vous choisissez de téléverser (par exemple une attestation TEF ou TCF), pour vérifier votre résultat et, seulement avec votre accord, mesurer la précision de nos prévisions." },
+      { en: "Messages you send us through “Help & feedback” or by email.", fr: "Les messages que vous nous envoyez via « Aide et commentaires » ou par courriel." },
+      { en: "Payments: if you subscribe to Premium, Stripe collects your card or wallet details and billing address. We receive and keep your subscription status, invoices (amount, tax, date), the billing country and the last four digits and brand of your card — never the full card number.", fr: "Paiements : si vous vous abonnez à Premium, Stripe recueille vos données de carte ou de portefeuille et votre adresse de facturation. Nous recevons et gardons l’état de votre abonnement, vos factures (montant, taxes, date), le pays de facturation, ainsi que la marque et les quatre derniers chiffres de votre carte — jamais le numéro complet." },
     ],
   },
   {
-    h: { en: "Consultants and schools", fr: "Consultants et écoles" },
-    p: [{ en: "If you join a consultant or school, you choose exactly what they see (levels, readiness, activity, writing samples). Recordings, messages, payments and your first language are never shared. You can stop sharing at any time.", fr: "Si vous rejoignez un consultant ou une école, vous choisissez ce qu’ils voient (niveaux, préparation, activité, extraits). Enregistrements, messages, paiements et langue maternelle ne sont jamais partagés. Vous pouvez arrêter à tout moment." }],
+    h: { en: "Information collected when you use the Service", fr: "Les renseignements recueillis quand vous utilisez le Service" },
+    p: [],
+    items: [
+      { en: "Learning activity: the time you actively spend in each part of the app (counted only while the page is open and you are using it), when you open the app, the practice you complete and its score, your streak and your level over time. We use this to plan your study, show your progress and understand which features help people most.", fr: "Activité d’apprentissage : le temps passé activement dans chaque partie de l’appli (compté seulement quand la page est ouverte et que vous l’utilisez), quand vous ouvrez l’appli, les exercices terminés et leur score, votre série et votre niveau dans le temps. Cela nous sert à planifier vos études, montrer vos progrès et comprendre quelles fonctions aident le plus." },
+      { en: "Sign-in information: when you sign in, we send you a security email that shows the time, your device type (for example “Chrome on Android”) and an approximate location (city and country) worked out from your internet address. We keep only the device type in our records.", fr: "Connexion : à chaque connexion, nous vous envoyons un courriel de sécurité indiquant l’heure, le type d’appareil (par exemple « Chrome sur Android ») et un lieu approximatif (ville et pays) déduit de votre adresse internet. Nous ne gardons que le type d’appareil." },
+      { en: "Technical information: like every website, our hosting provider receives your IP address, browser type and the pages you request, and keeps these logs for a short time to run the Service securely.", fr: "Renseignements techniques : comme pour tout site, notre hébergeur reçoit votre adresse IP, votre navigateur et les pages demandées, et garde ces journaux peu de temps pour faire fonctionner le Service en sécurité." },
+    ],
+    after: [{ en: "We do not use advertising trackers, we do not build advertising profiles and we do not track you on other websites.", fr: "Nous n’utilisons aucun traceur publicitaire, ne créons aucun profil publicitaire et ne vous suivons pas sur d’autres sites." }],
   },
   {
-    h: { en: "Where it is stored", fr: "Où c’est stocké" },
-    p: [{ en: "During this preview, account data is stored with Supabase in a US East (North Virginia) data region, protected by row-level security, in private storage buckets with links that expire within an hour. Practice recordings stay on your device. We will move to a Canadian data region before the commercial launch and tell you when we do. Our vendors and data-processing agreements are listed and reviewed before launch.", fr: "Pendant cet aperçu, les données de compte sont stockées chez Supabase dans une région de données de l’est des États-Unis (Virginie du Nord), protégées par la sécurité au niveau des lignes, dans des espaces privés avec des liens qui expirent en moins d’une heure. Les enregistrements d’entraînement restent sur votre appareil. Nous passerons à une région de données canadienne avant le lancement commercial et vous en informerons. Nos fournisseurs et ententes de traitement sont listés et revus avant le lancement." }],
-  },
-  {
-    h: { en: "Your rights", fr: "Vos droits" },
+    h: { en: "Google sign-in", fr: "Connexion avec Google" },
     p: [
-      { en: "Access and portability: download everything (data + recordings) as a ZIP from Me → Your data. Correction: edit your profile at any time. Deletion: delete your account from Me → Your data; everything on our servers is erased within 30 days.", fr: "Accès et portabilité : téléchargez tout (données + enregistrements) en ZIP depuis Moi → Vos données. Rectification : modifiez votre profil à tout moment. Suppression : supprimez votre compte depuis Moi → Vos données ; tout est effacé de nos serveurs sous 30 jours." },
-      { en: "You can withdraw any consent in Me → Privacy & consent. You may also file a complaint with the Commission d’accès à l’information du Québec or the Office of the Privacy Commissioner of Canada.", fr: "Vous pouvez retirer tout consentement dans Moi → Confidentialité. Vous pouvez aussi porter plainte auprès de la Commission d’accès à l’information du Québec ou du Commissariat à la protection de la vie privée du Canada." },
+      {
+        en: "If you choose “Continue with Google”, Google shares your name, email address and profile picture with us. We use them only to create and secure your account, show your name in the app and contact you about your account. We do not ask for access to your Gmail, contacts, Drive or any other Google data.",
+        fr: "Si vous choisissez « Continuer avec Google », Google nous transmet votre nom, votre adresse courriel et votre photo de profil. Nous les utilisons seulement pour créer et sécuriser votre compte, afficher votre nom dans l’appli et vous écrire au sujet de votre compte. Nous ne demandons pas l’accès à Gmail, à vos contacts, à Drive ni à aucune autre donnée Google.",
+      },
+      {
+        en: "Our use of information received from Google follows the Google API Services User Data Policy, including its Limited Use requirements. We never sell it, use it for advertising or share it with anyone except the service providers listed below that help us run Parlé 7.",
+        fr: "Notre utilisation des renseignements reçus de Google respecte la Politique relative aux données utilisateur des services d’API Google, y compris ses exigences d’utilisation limitée. Nous ne les vendons jamais, ne les utilisons pas pour la publicité et ne les partageons qu’avec les fournisseurs listés ci-dessous qui nous aident à faire fonctionner Parlé 7.",
+      },
+    ],
+  },
+  {
+    h: { en: "How we use your information", fr: "Comment nous utilisons vos renseignements" },
+    p: [],
+    items: [
+      { en: "To provide the Service: create your account, keep you signed in, run practice, score your answers, build your study plan and show your progress.", fr: "Fournir le Service : créer votre compte, vous garder connecté, faire fonctionner les exercices, noter vos réponses, bâtir votre plan d’étude et afficher vos progrès." },
+      { en: "To handle Premium: open and renew your subscription, send receipts and payment emails, and meet our tax and accounting obligations.", fr: "Gérer Premium : activer et renouveler votre abonnement, envoyer reçus et courriels de paiement, et respecter nos obligations fiscales et comptables." },
+      { en: "To keep your account safe: sign-in alerts, preventing abuse and fraud, and enforcing our Terms of use.", fr: "Protéger votre compte : alertes de connexion, prévention des abus et de la fraude, et application de nos conditions d’utilisation." },
+      { en: "To send messages you can expect: account, security, payment and practice reminders. Product news is sent only if you turn it on in your profile.", fr: "Envoyer des messages attendus : compte, sécurité, paiements et rappels de pratique. Les nouveautés ne sont envoyées que si vous les activez dans votre profil." },
+      { en: "To improve Parlé 7: we look at overall usage (for example how many people finish a practice exam). Samples of your writing or speaking are used to improve scoring only if you turn on “Help improve scoring”, and they are anonymised first.", fr: "Améliorer Parlé 7 : nous regardons l’usage global (par exemple combien de personnes terminent un examen blanc). Vos textes ou enregistrements ne servent à améliorer la notation que si vous activez « Aider à améliorer la notation », et ils sont anonymisés d’abord." },
+      { en: "To answer you when you contact us, and to comply with the law.", fr: "Vous répondre quand vous nous écrivez, et respecter la loi." },
+    ],
+  },
+  {
+    h: { en: "AI and automated scoring", fr: "IA et notation automatique" },
+    p: [
+      {
+        en: "Parlé 7 uses automated systems to score practice and write feedback. These scores are practice estimates to guide your study; they are never used to make decisions about you outside the app, and they are not official exam results. You can always ask us to review a result.",
+        fr: "Parlé 7 utilise des systèmes automatisés pour noter vos exercices et rédiger des commentaires. Ces scores sont des estimations d’entraînement pour guider vos études ; ils ne servent jamais à prendre des décisions vous concernant hors de l’appli et ne sont pas des résultats officiels. Vous pouvez toujours nous demander de revoir un résultat.",
+      },
+      {
+        en: "To score a task, we send only what is needed — for example your text, the transcript of your answer or the question to translate — to our AI provider, Google (Gemini API). We do not send your name or email. During this preview, the Gemini API terms that apply to us allow Google to keep content it receives and use it to improve its services, including review by people. Please don’t put personal details such as your address or ID numbers in practice answers. Before the commercial launch we will move to a paid plan under which Google does not use this content to improve its products, and we will update this page.",
+        fr: "Pour noter une tâche, nous envoyons seulement ce qui est nécessaire — par exemple votre texte, la transcription de votre réponse ou la question à traduire — à notre fournisseur d’IA, Google (API Gemini). Nous n’envoyons ni votre nom ni votre courriel. Pendant cet aperçu, les conditions de l’API Gemini qui s’appliquent à nous permettent à Google de conserver le contenu reçu et de l’utiliser pour améliorer ses services, y compris par une relecture humaine. Évitez donc d’inclure des renseignements personnels (adresse, numéros d’identité) dans vos réponses. Avant le lancement commercial, nous passerons à une offre payante où Google n’utilise pas ce contenu pour améliorer ses produits, et nous mettrons cette page à jour.",
+      },
+      {
+        en: "Speech-to-text in speaking practice is done by your browser’s or phone’s own speech service (for example Google in Chrome or Apple on iPhone), under that company’s privacy terms. Pronunciation recordings are scored by our pronunciation provider, Lingolix.",
+        fr: "La transcription de la parole à l’oral est faite par le service vocal de votre navigateur ou de votre téléphone (par exemple Google dans Chrome ou Apple sur iPhone), selon les conditions de cette entreprise. Les enregistrements de prononciation sont notés par notre fournisseur de prononciation, Lingolix.",
+      },
+    ],
+  },
+  {
+    h: { en: "Who we share it with", fr: "Avec qui nous les partageons" },
+    p: [{ en: "We do not sell or rent your personal information. We share it only as follows:", fr: "Nous ne vendons ni ne louons vos renseignements personnels. Nous les partageons seulement ainsi :" }],
+    items: [
+      { en: "Service providers who run parts of Parlé 7 for us, under contracts that limit their use of your data to providing their service: Supabase (database, sign-in and file storage), Vercel (website hosting), Google (Google sign-in and the Gemini AI used for scoring, feedback and translation), Lingolix (pronunciation scoring), Stripe (payments and invoices) and Brevo (account and payment emails).", fr: "Les fournisseurs qui font fonctionner des parties de Parlé 7 pour nous, sous contrat limitant l’usage de vos données à leur service : Supabase (base de données, connexion et fichiers), Vercel (hébergement du site), Google (connexion Google et l’IA Gemini utilisée pour la notation, les commentaires et la traduction), Lingolix (notation de la prononciation), Stripe (paiements et factures) et Brevo (courriels de compte et de paiement)." },
+      { en: "Your squad: if you join a squad, its members see your first name, your level from measured skills, your best skill, minutes practised today and this week, and your streak. Nothing else.", fr: "Votre escouade : si vous en rejoignez une, ses membres voient votre prénom, votre niveau mesuré, votre meilleure compétence, vos minutes de pratique du jour et de la semaine, et votre série. Rien d’autre." },
+      { en: "A consultant or school, only if you join one and only what you choose to share (levels, readiness, activity and, if you allow it, writing samples). Recordings, messages, payments and your first language are never shared.", fr: "Un consultant ou une école, seulement si vous le rejoignez et seulement ce que vous choisissez de partager (niveaux, préparation, activité et, si vous l’autorisez, des extraits écrits). Enregistrements, messages, paiements et langue maternelle ne sont jamais partagés." },
+      { en: "Our team: a small number of authorised staff can see account and learning information to give support, prevent abuse and manage subscriptions. Access depends on their role and every administrative action is recorded in an audit log that cannot be edited.", fr: "Notre équipe : un petit nombre d’employés autorisés peuvent voir les renseignements de compte et d’apprentissage pour le soutien, la prévention des abus et la gestion des abonnements. L’accès dépend de leur rôle et chaque action administrative est inscrite dans un journal d’audit non modifiable." },
+      { en: "The law: when we must, to comply with a valid legal request, or to protect the rights, safety and property of our users or of Parlé 7.", fr: "La loi : lorsque nous y sommes tenus, pour répondre à une demande légale valide, ou pour protéger les droits, la sécurité et les biens de nos utilisateurs ou de Parlé 7." },
+      { en: "A business change: if Parlé 7 is sold or merged, your information may move to the new owner, who must respect this policy; we will tell you before it happens.", fr: "Un changement d’entreprise : si Parlé 7 est vendue ou fusionnée, vos renseignements peuvent passer au nouveau propriétaire, qui devra respecter cette politique ; nous vous en informerons avant." },
+    ],
+  },
+  {
+    h: { en: "Cookies and storage on your device", fr: "Témoins et stockage sur votre appareil" },
+    p: [
+      {
+        en: "We use only what the app needs to work. Your browser’s storage keeps you signed in, remembers your language and settings and holds your practice recordings. One secure cookie (“p7_keep”, readable only by our server, kept up to 400 days) keeps you signed in if your browser clears its storage; it is deleted when you sign out. Stripe sets its own cookies on its checkout pages to prevent fraud.",
+        fr: "Nous utilisons seulement ce qui est nécessaire au fonctionnement de l’appli. Le stockage de votre navigateur vous garde connecté, mémorise votre langue et vos réglages, et conserve vos enregistrements d’entraînement. Un témoin sécurisé (« p7_keep », lisible seulement par notre serveur, gardé jusqu’à 400 jours) vous garde connecté si votre navigateur efface son stockage ; il est supprimé à la déconnexion. Stripe place ses propres témoins sur ses pages de paiement pour prévenir la fraude.",
+      },
+      { en: "We use no advertising or third-party analytics cookies, so there is nothing to opt out of.", fr: "Nous n’utilisons aucun témoin publicitaire ni d’analyse tiers ; il n’y a donc rien à refuser." },
+    ],
+  },
+  {
+    h: { en: "Where your information is stored", fr: "Où vos renseignements sont stockés" },
+    p: [
+      {
+        en: "During this preview, our database is hosted by Supabase in the United States (US East, North Virginia) and the website by Vercel. Our other providers may process data in the United States, the European Union or other countries. Wherever it is processed, your information is protected by contracts and by the safeguards described here, but it may be accessible to the courts and authorities of those countries. We plan to move our database to a Canadian data region before the commercial launch and will tell you when we do.",
+        fr: "Pendant cet aperçu, notre base de données est hébergée par Supabase aux États-Unis (est des États-Unis, Virginie du Nord) et le site par Vercel. Nos autres fournisseurs peuvent traiter des données aux États-Unis, dans l’Union européenne ou ailleurs. Où qu’ils soient traités, vos renseignements sont protégés par des contrats et par les mesures décrites ici, mais ils peuvent être accessibles aux tribunaux et autorités de ces pays. Nous prévoyons de déplacer notre base de données dans une région canadienne avant le lancement commercial et vous en informerons.",
+      },
+    ],
+  },
+  {
+    h: { en: "How long we keep it", fr: "Combien de temps nous les gardons" },
+    p: [],
+    items: [
+      { en: "Account, profile and learning data: for as long as your account is open.", fr: "Compte, profil et données d’apprentissage : tant que votre compte est ouvert." },
+      { en: "Practice recordings: on your device, for the period you choose (30, 90 or 365 days), or until you delete them.", fr: "Enregistrements d’entraînement : sur votre appareil, pour la durée choisie (30, 90 ou 365 jours) ou jusqu’à leur suppression." },
+      { en: "When you delete your account: your profile is removed straight away and the rest of your personal information within 30 days.", fr: "Quand vous supprimez votre compte : votre profil est retiré immédiatement et le reste de vos renseignements personnels dans les 30 jours." },
+      { en: "Payment records (invoices, refunds): kept for as long as tax law requires (in Canada, generally six years), without your name or email once your account is deleted.", fr: "Dossiers de paiement (factures, remboursements) : conservés aussi longtemps que l’exige la loi fiscale (au Canada, généralement six ans), sans votre nom ni votre courriel une fois le compte supprimé." },
+      { en: "Audit logs of staff actions: kept to protect accounts; email addresses in them are removed when an account is deleted.", fr: "Journaux d’audit des actions du personnel : conservés pour protéger les comptes ; les adresses courriel y sont retirées à la suppression d’un compte." },
+    ],
+  },
+  {
+    h: { en: "How we protect it", fr: "Comment nous les protégeons" },
+    p: [
+      {
+        en: "All traffic is encrypted (HTTPS) and data is encrypted at rest by our providers. Every table in our database is protected so each person can reach only their own data. Staff access is limited by role and logged. Payment details are handled by Stripe, which is certified to the highest payment-card security standard (PCI DSS Level 1). No system is perfectly secure; if a breach affects you and creates a risk of serious harm, we will tell you and the authorities as the law requires.",
+        fr: "Tous les échanges sont chiffrés (HTTPS) et les données sont chiffrées au repos par nos fournisseurs. Chaque table de notre base de données est protégée pour que chacun n’accède qu’à ses propres données. L’accès du personnel est limité par rôle et journalisé. Les données de paiement sont gérées par Stripe, certifié au plus haut niveau de sécurité des cartes (PCI DSS niveau 1). Aucun système n’est parfaitement sûr ; si un incident vous touche et crée un risque de préjudice grave, nous vous en informerons, ainsi que les autorités, comme la loi l’exige.",
+      },
+    ],
+  },
+  {
+    h: { en: "Your choices and rights", fr: "Vos choix et vos droits" },
+    p: [],
+    items: [
+      { en: "Access and a copy: ask us for a copy of the personal information we hold about you; we will answer within 30 days.", fr: "Accès et copie : demandez-nous une copie des renseignements que nous détenons sur vous ; nous répondons dans les 30 jours." },
+      { en: "Correction: edit your profile at any time in the app, or ask us to correct anything else.", fr: "Rectification : modifiez votre profil à tout moment dans l’appli, ou demandez-nous de corriger autre chose." },
+      { en: "Deletion: use “Delete my account” at the bottom of your profile, or ask us.", fr: "Suppression : utilisez « Supprimer mon compte » au bas de votre profil, ou demandez-nous." },
+      { en: "Consents: turn voice practice, “Help improve scoring” and product news on or off in your profile; delete all recordings in one tap.", fr: "Consentements : activez ou désactivez la pratique orale, « Aider à améliorer la notation » et les nouveautés dans votre profil ; supprimez tous les enregistrements d’un geste." },
+      { en: "Portability and other rights: where your local law gives you more rights (for example in the European Union or India), contact us and we will help.", fr: "Portabilité et autres droits : si la loi de votre pays vous donne plus de droits (par exemple dans l’Union européenne ou en Inde), écrivez-nous et nous vous aiderons." },
+    ],
+    after: [
+      {
+        en: "To use any of these rights, email hello@parle7.com from the address on your account. If you are not satisfied with our answer, you can complain to the Office of the Privacy Commissioner of Canada (priv.gc.ca) or, in Quebec, the Commission d’accès à l’information (cai.gouv.qc.ca), or to the data protection authority where you live.",
+        fr: "Pour exercer ces droits, écrivez à hello@parle7.com depuis l’adresse de votre compte. Si notre réponse ne vous satisfait pas, vous pouvez porter plainte au Commissariat à la protection de la vie privée du Canada (priv.gc.ca) ou, au Québec, à la Commission d’accès à l’information (cai.gouv.qc.ca), ou auprès de l’autorité de votre pays.",
+      },
     ],
   },
   {
     h: { en: "Age", fr: "Âge" },
-    p: [{ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." }],
+    p: [{ en: "Parlé 7 is for people aged 18 and over. We do not knowingly collect information from anyone younger. If you think a minor has created an account, contact us and we will delete it.", fr: "Parlé 7 est réservé aux personnes de 18 ans et plus. Nous ne recueillons pas sciemment de renseignements sur des personnes plus jeunes. Si vous pensez qu’un mineur a créé un compte, écrivez-nous et nous le supprimerons." }],
   },
   {
-    h: { en: "Person in charge of personal information", fr: "Responsable de la protection des renseignements personnels" },
-    p: [{ en: "Under Law 25 we name a person responsible for personal information. Their name and title will be published here before the commercial launch. Until then, reach us through “Help & feedback” in the app and choose “A question”.", fr: "Conformément à la Loi 25, nous désignons une personne responsable des renseignements personnels. Son nom et son titre seront publiés ici avant le lancement commercial. D’ici là, écrivez-nous via « Aide et commentaires » dans l’appli (« Une question »)." }],
+    h: { en: "Changes to this policy", fr: "Modifications de cette politique" },
+    p: [{ en: "We will update this page when our practices change and change the date at the top. If a change materially affects how we use your information, we will tell you by email or in the app before it takes effect.", fr: "Nous mettrons cette page à jour quand nos pratiques changent, avec la date en haut. Si un changement modifie de façon importante l’usage de vos renseignements, nous vous en informerons par courriel ou dans l’appli avant qu’il s’applique." }],
+  },
+  {
+    h: { en: "Contact and person in charge of privacy", fr: "Contact et responsable de la vie privée" },
+    p: [
+      {
+        en: "For any question about privacy, write to hello@parle7.com with “Privacy” in the subject. Under Quebec’s Law 25, the person in charge of the protection of personal information at Parlé 7 can be reached at the same address; their name and title will be published here before the commercial launch.",
+        fr: "Pour toute question sur la vie privée, écrivez à hello@parle7.com avec « Vie privée » en objet. Conformément à la Loi 25, la personne responsable de la protection des renseignements personnels chez Parlé 7 est joignable à la même adresse ; son nom et son titre seront publiés ici avant le lancement commercial.",
+      },
+    ],
   },
 ];
 
@@ -56,17 +191,22 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       icon={<Lock size={24} />}
-      kicker={{ en: "Privacy · Law 25", fr: "Confidentialité · Loi 25" }}
+      kicker={{ en: "Privacy policy", fr: "Politique de confidentialité" }}
       title={{ en: "Your data, your call.", fr: "Vos données, votre choix." }}
-      updated="2026-11-29"
+      updated={UPDATED}
+      summary={SUMMARY}
       sections={S}
       aside={
         <div className="rounded-[22px] bg-ink-900 p-5 text-white" data-testid="privacy-officer">
           <Mail size={18} className="text-aqua" />
-          <div className="mt-2 font-semibold">{t({ en: "Privacy officer", fr: "Responsable de la vie privée" })}</div>
-          <p className="mt-1 text-[13px] text-white/65">{t({ en: "Named before the commercial launch. Questions now: “Help & feedback” in the app.", fr: "Désigné avant le lancement commercial. Questions : « Aide et commentaires » dans l’appli." })}</p>
+          <div className="mt-2 font-semibold">{t({ en: "Questions about your data", fr: "Questions sur vos données" })}</div>
+          <p className="mt-1 text-[13px] text-white/75">
+            <a href="mailto:hello@parle7.com?subject=Privacy" className="font-semibold text-white underline underline-offset-4">
+              hello@parle7.com
+            </a>
+          </p>
           <Link href="/app/me" className="mt-3 inline-block text-[13px] font-semibold text-aqua">
-            {t({ en: "Export or delete my data →", fr: "Exporter ou supprimer mes données →" })}
+            {t({ en: "Manage consents or delete my account", fr: "Gérer mes consentements ou supprimer mon compte" })}
           </Link>
         </div>
       }

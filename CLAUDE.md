@@ -369,6 +369,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (`n7.lastEmail`, device only) so it opens on that account; sign-in shows "Google will open on …" or, in the home-screen app the first
   time, a short note. Google's "to continue to …supabase.co" text needs Google brand verification or a Supabase custom domain.
 
+- 2026-12-01: **Full Privacy policy (15 sections) + Terms of use (19 sections)**, EN/FR, written from what the app really does: data
+  collected (account, profile, goal, practice, voice on device, pronunciation audio → Lingolix, certificates, payments via Stripe, activity
+  tracking, sign-in alert location), Google sign-in + Limited Use statement, AI (Gemini; free-tier data use disclosed until the paid tier),
+  providers list, squads/consultants/staff access, cookies (`p7_keep` only), US storage, retention (30-day deletion, tax records), rights,
+  18+, contact hello@parle7.com. `LegalPage` gained an "In short" summary + bullet lists. Profile has a "Legal and privacy" section.
+  Keep these pages in sync whenever data handling, providers or billing change.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

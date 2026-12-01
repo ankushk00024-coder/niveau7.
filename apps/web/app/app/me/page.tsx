@@ -198,6 +198,19 @@ export default function MePage() {
         ))}
       </nav>
 
+      <nav className="overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white" aria-label={t({ en: "Legal", fr: "Mentions légales" })} data-testid="profile-legal">
+        <h2 className="px-6 pb-1 pt-4 text-[13px] font-semibold text-slate-ink">{t({ en: "Legal and privacy", fr: "Mentions légales et confidentialité" })}</h2>
+        {[
+          { href: "/privacy", label: t({ en: "Privacy policy", fr: "Politique de confidentialité" }) },
+          { href: "/terms", label: t({ en: "Terms of use", fr: "Conditions d’utilisation" }) },
+          { href: "/ai-disclosure", label: t({ en: "How we use AI", fr: "Notre usage de l’IA" }) },
+        ].map((x) => (
+          <Link key={x.href} href={x.href} className="flex min-h-12 items-center justify-between border-b border-navy/[0.06] px-6 py-3.5 text-[15px] font-medium text-navy last:border-0 hover:bg-light/60">
+            {x.label} <ChevronRight size={17} className="text-slate-ink" />
+          </Link>
+        ))}
+      </nav>
+
       <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-navy/10 bg-white py-3.5 text-[15px] font-semibold text-navy transition hover:border-navy/25">
         <LogOut size={17} /> {t({ en: "Sign out", fr: "Se déconnecter" })}
       </button>
