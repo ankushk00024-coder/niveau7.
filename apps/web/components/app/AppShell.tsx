@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import { ChevronLeft, Flame, LayoutGrid, LogOut, Shield, X } from "lucide-react";
 import { MAIN_TABS, NAV_GROUPS, isFocusRoute, itemActive, parentOf, tabFor } from "@/lib/nav";
@@ -72,6 +72,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [status, path]);
 
   const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
   useEffect(() => setMenu(false), [path]);
 
   const back = () => {
@@ -196,7 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       )}
 
-      <MenuSheet open={menu} onClose={() => setMenu(false)} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} />
+      <MenuSheet open={menu} onClose={closeMenu} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} />
     </div>
   );
 }
@@ -246,6 +247,31 @@ function ShellSkeleton({ reconnecting = false, onRetry }: { reconnecting?: boole
 function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { open: boolean; onClose: () => void; path: string; isAdmin: boolean; onSignOut: () => void; name: string; email: string }) {
   const { t } = useI18n();
   const panel = useRef<HTMLDivElement>(null);
+  // Android Back (and the iPhone back swipe) closes the menu instead of leaving the page: the open menu owns one history entry
+  const pushed = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      if (pushed.current) {
+        pushed.current = false;
+        if ((window.history.state as { p7Menu?: boolean } | null)?.p7Menu) window.history.back();
+      }
+      return;
+    }
+    window.history.pushState({ ...(window.history.state ?? {}), p7Menu: true }, "");
+    pushed.current = true;
+    const onPop = () => {
+      pushed.current = false;
+      onClose();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open, onClose]);
+  // following a link: the app navigates forward, so don't also step back
+  const leave = () => {
+    pushed.current = false;
+    onClose();
+  };
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -291,7 +317,7 @@ function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { o
               </button>
             </div>
             <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-5">
-              <Link href="/app/me" className="flex items-center gap-3 rounded-2xl bg-light p-3" onClick={onClose}>
+              <Link href="/app/me" className="flex items-center gap-3 rounded-2xl bg-light p-3" onClick={leave}>
                 <Avatar name={name} className="h-11 w-11" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-navy">{name}</span>
@@ -305,7 +331,7 @@ function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { o
                     {g.items.map((it) => {
                       const on = itemActive(it.href, path);
                       return (
-                        <Link key={it.href} href={it.href} onClick={onClose} aria-current={on ? "page" : undefined} className={cn("flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-[14px] font-semibold transition active:scale-[0.98]", on ? "border-navy bg-navy text-white" : "border-navy/[0.08] bg-white text-navy")}>
+                        <Link key={it.href} href={it.href} onClick={leave} aria-current={on ? "page" : undefined} className={cn("flex min-h-[52px] items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-[14px] font-semibold transition active:scale-[0.98]", on ? "border-navy bg-navy text-white" : "border-navy/[0.08] bg-white text-navy")}>
                           <it.icon size={18} className={cn("shrink-0", on ? "text-white" : "text-navy-600")} />
                           <span className="min-w-0 leading-tight">{t(it.label)}</span>
                         </Link>
@@ -321,7 +347,7 @@ function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { o
                 </div>
                 <FeedbackButton className="flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border border-navy/[0.08] px-4 text-[14px] font-semibold text-navy" />
                 {isAdmin && (
-                  <Link href="/admin" onClick={onClose} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-navy/[0.08] px-4 text-[14px] font-semibold text-navy">
+                  <Link href="/admin" onClick={leave} className="flex min-h-[52px] items-center gap-2.5 rounded-2xl border border-navy/[0.08] px-4 text-[14px] font-semibold text-navy">
                     <Shield size={18} className="text-navy-600" /> Admin
                   </Link>
                 )}

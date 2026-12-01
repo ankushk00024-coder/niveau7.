@@ -67,8 +67,8 @@ function Billing() {
 
   return (
     <div className="space-y-6">
-      <Link href="/app/me" className="inline-flex items-center gap-1.5 text-[14px] text-slate-ink hover:text-navy">
-        <ArrowLeft size={15} /> {t({ en: "Me", fr: "Moi" })}
+      <Link href="/app/me" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[14px] text-slate-ink hover:text-navy">
+        <ArrowLeft size={15} /> {t({ en: "Your profile", fr: "Votre profil" })}
       </Link>
 
       {confirm === "waiting" && (

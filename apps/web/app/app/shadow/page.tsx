@@ -191,7 +191,7 @@ function Studio() {
                 <span className="flex items-center gap-1 normal-case tracking-normal">
                   <Gauge size={12} />
                   {[0.8, 0.9, 1].map((v) => (
-                    <button key={v} onClick={() => setSpeed(v)} aria-pressed={speed === v} className={cn("rounded-md px-1.5 py-0.5 font-mono", speed === v ? "bg-navy text-white" : "text-slate-ink hover:text-navy")}>
+                    <button key={v} onClick={() => setSpeed(v)} aria-pressed={speed === v} aria-label={`${v}×`} className={cn("inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 font-mono text-[12.5px]", speed === v ? "bg-navy text-white" : "text-slate-ink hover:text-navy")}>
                       {v}×
                     </button>
                   ))}
