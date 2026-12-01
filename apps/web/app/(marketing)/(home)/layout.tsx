@@ -1,8 +1,4 @@
 import type { Metadata } from "next";
-import { Nav } from "@/components/marketing/Nav";
-import { FrenchPoints, Hero, MobileCta, Steps } from "@/components/marketing/Hero";
-import { Footer } from "@/components/marketing/Sections";
-import { SignedInRedirect } from "@/components/marketing/SignedInRedirect";
 
 export const metadata: Metadata = {
   title: { absolute: "Parlé 7 — The shortest path to NCLC 7 and Canadian PR" },
@@ -26,17 +22,12 @@ const JSON_LD = {
   ],
 };
 
-export default function LandingPage() {
+/** Home page only: full headline, canonical URL and the site-name data search engines read. */
+export default function HomeLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="overflow-x-clip">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      <SignedInRedirect />
-      <Nav tone="light" />
-      <Hero />
-      <Steps />
-      <FrenchPoints />
-      <Footer />
-      <MobileCta />
-    </main>
+      {children}
+    </>
   );
 }
