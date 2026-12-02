@@ -4,6 +4,7 @@ import { read, uuid, wait, write } from "./store";
 import { writingMock } from "./mock-writing";
 import { deleteAllClips, speakingMock } from "./mock-speaking";
 import { entitlement, planMock } from "./mock-plan";
+import { basicsMock } from "./mock-basics";
 import { mcqMock } from "./mock-mcq";
 import { onDrawCreated, socialMock } from "./mock-social";
 import { storyMock } from "./mock-story";
@@ -165,6 +166,7 @@ export const mockSource: DataSource = {
   ...writingMock,
   ...speakingMock,
   ...planMock,
+  ...basicsMock,
   ...mcqMock,
   ...socialMock,
   ...storyMock,

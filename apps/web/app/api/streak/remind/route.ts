@@ -1,0 +1,83 @@
+/**
+ * POST /api/streak/remind — called every 15 minutes by Supabase pg_cron (`streak-reminders`), carrying the Vault key in
+ * `x-p7-cron`. The database decides who is due in their own time zone (`streak_reminders_claim`: at their reminder time,
+ * or 21:30 when the streak is at risk; never after they practised today; once per kind per day) and this route delivers:
+ * web push to each of their devices + one e-mail. Every claimed row is marked done with what happened (no addresses).
+ */
+import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
+import { blog, errText } from "@/lib/billing/server/log";
+import { json } from "@/lib/billing/server/user";
+import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
+import { render } from "@/lib/email/templates";
+import { reminderCopy } from "@/lib/engage/duo-streak";
+import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
+import { sendPush } from "@/lib/push/webpush";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+type Due = {
+  id: string;
+  kind: "practice" | "at_risk";
+  current: number;
+  freezes_left: number;
+  email: string | null;
+  name: string | null;
+  locale: string | null;
+  push: { id: string; endpoint: string; p256dh: string; auth: string }[];
+};
+
+export async function POST(req: Request) {
+  if (!billingDbConfigured()) return json({ error: "not_configured" }, 503);
+  const key = req.headers.get("x-p7-cron") ?? "";
+  if (!/^[0-9a-f]{64}$/.test(key)) return json({ error: "forbidden" }, 403);
+  try {
+    if (!(await serviceRpc<boolean>("cron_key_ok", { k: key }))) return json({ error: "forbidden" }, 403);
+  } catch (e) {
+    blog("error", "streak_remind_auth_failed", { error: errText(e) });
+    return json({ error: "unavailable" }, 503);
+  }
+
+  let due: Due[] = [];
+  try {
+    due = (await serviceRpc<Due[]>("streak_reminders_claim", { p_limit: 300 })) ?? [];
+  } catch (e) {
+    blog("error", "streak_claim_failed", { error: errText(e) });
+    return json({ error: "claim_failed" }, 500);
+  }
+
+  const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
+  const base = appUrl();
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0 };
+
+  await Promise.all(
+    due.map(async (d) => {
+      const locale = d.locale === "fr" ? "fr" : "en";
+      const copy = reminderCopy(d.kind, d.current, locale);
+      const result = { push_ok: 0, push_failed: 0, email: null as string | null };
+      if (keys) {
+        for (const s of d.push.slice(0, 5)) {
+          const r = await sendPush(s, { title: copy.title, body: copy.body, url: "/app", tag: `streak-${d.kind}` }, keys, VAPID_SUBJECT());
+          if (r.ok) {
+            rep.push_ok++;
+            result.push_ok++;
+          } else {
+            rep.push_failed++;
+            result.push_failed++;
+          }
+          await serviceRpc("push_result", { p_id: s.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
+        }
+      }
+      if (d.email && emailConfigured()) {
+        const mail = render(d.kind === "at_risk" ? "streak_at_risk" : "streak_practice", { locale, name: d.name, appUrl: base, streak: d.current, freezesLeft: d.freezes_left });
+        const r = await sendEmail({ email: d.email, name: d.name }, mail, `streak_${d.kind}`);
+        result.email = r.ok ? "sent" : "failed";
+        if (r.ok) rep.email_ok++;
+        else rep.email_failed++;
+      }
+      await serviceRpc("streak_reminder_done", { p_id: d.id, p_result: result }).catch(() => {});
+    }),
+  );
+  if (due.length) blog("info", "streak_reminders_sent", rep);
+  return json(rep);
+}

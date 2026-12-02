@@ -4,6 +4,8 @@
  * Tone: honest, warm, short. No guilt, no marketing.
  */
 
+import { reminderCopy } from "@/lib/engage/duo-streak";
+
 export type Locale = "en" | "fr";
 export type EmailKind =
   | "receipt"
@@ -13,7 +15,9 @@ export type EmailKind =
   | "cancel_scheduled"
   | "subscription_ended"
   | "refund"
-  | "sign_in";
+  | "sign_in"
+  | "streak_practice"
+  | "streak_at_risk";
 
 export interface EmailVars {
   locale: Locale;
@@ -31,6 +35,9 @@ export interface EmailVars {
   fullRefund?: boolean | null;
   device?: string | null;
   place?: string | null;
+  /** streak reminders */
+  streak?: number | null;
+  freezesLeft?: number | null;
 }
 
 export interface RenderedEmail {
@@ -216,6 +223,31 @@ function content(kind: EmailKind, v: EmailVars): Block {
         cta: { label: tr(l, { en: "View billing", fr: "Voir la facturation" }), url: billing },
         note: help,
       };
+    case "streak_practice":
+    case "streak_at_risk": {
+      const n = Math.max(0, v.streak ?? 0);
+      const c = reminderCopy(kind === "streak_at_risk" ? "at_risk" : "practice", n, l);
+      const settings = tr(l, {
+        en: "You get at most one reminder a day, never after you’ve practised. Change the time or turn reminders off in Notifications.",
+        fr: "Vous recevez au plus un rappel par jour, jamais après avoir pratiqué. Changez l’heure ou désactivez les rappels dans Notifications.",
+      });
+      const freeze =
+        kind === "streak_at_risk" && (v.freezesLeft ?? 0) > 0
+          ? tr(l, {
+              en: `You have ${v.freezesLeft} streak freeze${v.freezesLeft === 1 ? "" : "s"}, so missing today won’t end it, but it will use one.`,
+              fr: `Vous avez ${v.freezesLeft} protection${v.freezesLeft === 1 ? "" : "s"} de série : manquer aujourd’hui ne la termine pas, mais en utilise une.`,
+            })
+          : null;
+      return {
+        subject: c.title,
+        preheader: c.body,
+        heading: c.title,
+        paras: [c.body.replace(/\s*🔥$/, ""), ...(freeze ? [freeze] : [])],
+        rows: n > 0 ? [[tr(l, { en: "Current streak", fr: "Série actuelle" }), tr(l, { en: `${n} day${n > 1 ? "s" : ""}`, fr: `${n} jour${n > 1 ? "s" : ""}` })]] : undefined,
+        cta: { label: tr(l, { en: "Do a lesson", fr: "Faire une leçon" }), url: `${v.appUrl}/app` },
+        note: settings,
+      };
+    }
     case "sign_in": {
       const when = longDate(v.date, l, v.timezone, true);
       const rows: [string, string][] = [];

@@ -10,7 +10,7 @@ import type { ArmourResult, Attempt, Entitlement2, GenomeEntry, Goal, LevelEstim
 import type { DataSource, Session } from "./source";
 import { read, uuid, wait, write } from "./store";
 import { buildPlan, mergePlans, weakestSkill } from "@/lib/plan/planner";
-import { computeStreak } from "@/lib/engage/streak";
+import { replay, view } from "@/lib/engage/duo-streak";
 import { isDue, newCard, review } from "@/lib/ml/fsrs";
 import { updateMastery } from "@/lib/ml/bkt";
 import { CRITERION_MAP, ERROR_MICRO, microSkill } from "@/lib/core/microskills";
@@ -51,6 +51,17 @@ function isoShift(iso: string, days: number) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
+/** Days with any finished practice on this device (the browser preview's streak; Supabase keeps the real one). */
+export function practicedDays() {
+  const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
+  return Object.values(ledger).filter((d) => d.effort_minutes > 0).map((d) => d.day);
+}
+export function deviceStreak(): StreakInfo {
+  const days = practicedDays();
+  const today = todayIso();
+  return view(replay(days.filter((d) => d <= today)), today, new Set(days));
+}
+
 export function todayIso() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -317,7 +328,6 @@ export const planMock: Pick<
   | "setActiveMission"
   | "getActiveMission"
   | "getStreak"
-  | "setRestDay"
   | "getRestWeekdays"
   | "setRestWeekdays"
   | "getGenome"
@@ -395,16 +405,8 @@ export const planMock: Pick<
     write(K.activeTime, keep);
   },
   async getStreak() {
-    await wait(100);
-    return computeStreak(read<Record<string, PracticeDay>>(K.ledger) ?? {}, todayIso(), currentWeakest(), 28, bonusRest());
-  },
-  async setRestDay(day, on) {
-    await wait(150);
-    const ledger = read<Record<string, PracticeDay>>(K.ledger) ?? {};
-    const e = ledger[day] ?? { day, effort_minutes: 0, weakest_skill_minutes: 0, by_skill: {}, rest_day: false };
-    ledger[day] = { ...e, rest_day: on };
-    write(K.ledger, ledger);
-    return computeStreak(ledger, todayIso(), currentWeakest(), 28, bonusRest()) as StreakInfo;
+    await wait(60);
+    return deviceStreak();
   },
   async getRestWeekdays() {
     return read<number[]>(K.rest) ?? [3, 0];

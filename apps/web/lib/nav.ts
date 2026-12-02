@@ -2,7 +2,7 @@
  * One navigation map for the learner app: the desktop sidebar and the phone menu sheet render the same groups in the
  * same order, so a feature is always in the same place on every device.
  */
-import { AudioLines, Bell, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
+import { AudioLines, Bell, Sprout, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 
 export type NavItem = { href: string; label: Bi; icon: typeof Home };
@@ -16,6 +16,10 @@ export const MAIN_TABS: NavItem[] = [
 ];
 
 export const NAV_GROUPS: NavGroup[] = [
+  {
+    title: { en: "Start here", fr: "Commencer ici" },
+    items: [{ href: "/app/basics", label: { en: "French from zero", fr: "Français depuis zéro" }, icon: Sprout }],
+  },
   {
     title: { en: "The four skills", fr: "Les quatre compétences" },
     items: [
@@ -64,7 +68,7 @@ export function tabFor(path: string): string | null {
   if (path === "/app") return "/app";
   if (path.startsWith("/app/plan") || path.startsWith("/app/tools")) return "/app/plan";
   if (path.startsWith("/app/squad")) return "/app/squad";
-  if (/^\/app\/(train|write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) return "/app/train";
+  if (/^\/app\/(train|basics|write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) return "/app/train";
   return null;
 }
 
@@ -78,11 +82,12 @@ export function itemActive(href: string, path: string) {
  * question and its Back / Check / Next buttons own the screen.
  */
 export function isFocusRoute(path: string) {
-  return /^\/app\/(sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare)$/.test(path);
+  return /^\/app\/(basics\/(?!guide)[^/]+|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare)$/.test(path);
 }
 
 /** Where "Back" goes from a task screen when there is no history (opened from a link). */
 export function parentOf(path: string) {
+  if (path.startsWith("/app/basics/")) return "/app/basics";
   if (path.startsWith("/app/sets/")) return "/app/train";
   if (path.startsWith("/app/mock/")) return "/app/mock";
   if (path.startsWith("/app/speak/")) return "/app/speak";

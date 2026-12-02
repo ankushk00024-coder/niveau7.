@@ -1,7 +1,7 @@
 /** Learning modules as the admin console reports them (heartbeats + practice results use the same keys). */
 export const MODULES = [
   "home", "plan", "writing", "speaking", "listening", "reading", "pronunciation", "mock", "diagnostic", "genome", "opinion",
-  "story", "duels", "squad", "ghost", "tools", "streak", "results", "topics", "profile", "notifications", "premium", "other",
+  "story", "duels", "squad", "ghost", "tools", "streak", "results", "topics", "profile", "notifications", "premium", "basics", "other",
 ] as const;
 export type ModuleKey = (typeof MODULES)[number];
 
@@ -9,15 +9,16 @@ export const MODULE_LABEL: Record<ModuleKey, string> = {
   home: "Home", plan: "Plan", writing: "Writing practice", speaking: "Speaking practice", listening: "Listening practice",
   reading: "Reading practice", pronunciation: "Pronunciation", mock: "Practice exam", diagnostic: "Level test", genome: "Repeat mistakes",
   opinion: "Opinion practice", story: "Story", duels: "Duels", squad: "Squad", ghost: "Beat your score", tools: "Score tools",
-  streak: "Streak", results: "Exam results", topics: "Exam topics", profile: "Profile", notifications: "Notifications", premium: "Premium", other: "Other",
+  streak: "Streak", results: "Exam results", topics: "Exam topics", profile: "Profile", notifications: "Notifications", premium: "Premium", basics: "French from zero", other: "Other",
 };
 
 /** Modules where time counts as study (the rest is navigation / account pages). */
-export const STUDY_MODULES: ReadonlySet<ModuleKey> = new Set(["writing", "speaking", "listening", "reading", "pronunciation", "mock", "diagnostic", "genome", "opinion", "story", "duels", "ghost"]);
+export const STUDY_MODULES: ReadonlySet<ModuleKey> = new Set(["basics", "writing", "speaking", "listening", "reading", "pronunciation", "mock", "diagnostic", "genome", "opinion", "story", "duels", "ghost"]);
 /** Modules that count as exam preparation. */
 export const EXAM_MODULES: ReadonlySet<ModuleKey> = new Set(["mock", "diagnostic", "ghost"]);
 
 const ROUTES: [RegExp, ModuleKey][] = [
+  [/^\/app\/basics/, "basics"],
   [/^\/app\/(write|attempts)/, "writing"],
   [/^\/app\/diagnostic/, "diagnostic"],
   [/^\/app\/speak/, "speaking"],

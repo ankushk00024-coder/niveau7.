@@ -3,7 +3,17 @@
  * Two rest days per ISO week — chosen in advance, or applied automatically to missed past days —
  * never break the streak. Today never breaks it while still in progress. No streak-loss paywall, ever.
  */
-import type { PracticeDay, Skill, StreakInfo } from "@/lib/types";
+import type { PracticeDay, Skill } from "@/lib/types";
+
+/** The old quality-gated streak (kept for the weekly summary maths and its tests; the app shows lib/engage/duo-streak). */
+export interface StreakInfo {
+  current: number;
+  best: number;
+  today: { effort: number; weakest: number; qualified: boolean; rest: boolean };
+  weakest_skill: Skill | null;
+  days: { day: string; effort: number; weakest: number; qualified: boolean; rest: boolean; auto_rest: boolean; future: boolean; before?: boolean }[];
+  rest_left_this_week: number;
+}
 import { isoAdd, weekday } from "@/lib/plan/planner";
 
 export const QUALIFY_EFFORT = 15;

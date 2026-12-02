@@ -542,13 +542,17 @@ export interface PracticeDay {
   by_skill: Partial<Record<Skill, number>>;
   rest_day: boolean; // chosen in advance
 }
-export interface StreakInfo {
-  current: number;
-  best: number;
-  today: { effort: number; weakest: number; qualified: boolean; rest: boolean };
-  weakest_skill: Skill | null;
-  days: { day: string; effort: number; weakest: number; qualified: boolean; rest: boolean; auto_rest: boolean; future: boolean; before?: boolean }[];
-  rest_left_this_week: number;
+/** Daily streak, Duolingo-style (lib/engage/duo-streak.ts). */
+export type StreakInfo = import("@/lib/engage/duo-streak").DuoStreak;
+/** Streak reminder settings (server: reminder_prefs). */
+export interface ReminderPrefs {
+  enabled: boolean;
+  /** local time "HH:MM", 06:00–22:00 */
+  remind_at: string;
+  email: boolean;
+  push: boolean;
+  /** devices subscribed to push reminders */
+  push_devices: number;
 }
 export interface GenomeEntry {
   error_type: string;

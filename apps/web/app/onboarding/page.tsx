@@ -54,6 +54,7 @@ const thisMonth = () => monthOptions()[0];
 /** placement NCLC → the closest "French today" chip on the CRS step */
 const crsChip = (n: number) => (n < 5 ? 4 : Math.min(9, Math.floor(n)));
 const DRAFT_KEY = "n7.onboarding.draft";
+const START_KEY = "n7.start";
 
 export default function OnboardingPage() {
   const { t, locale, setLocale } = useI18n();
@@ -77,6 +78,13 @@ export default function OnboardingPage() {
     level: EMPTY_CHECK,
   }));
   const [i, setI] = useState(0);
+  /** chose "I'm starting from zero" on the landing page: no level check, straight to the beginner course */
+  const [zero, setZero] = useState(false);
+  useEffect(() => {
+    try {
+      setZero(localStorage.getItem(START_KEY) === "zero");
+    } catch {}
+  }, []);
   const [dir, setDir] = useState(1);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -138,8 +146,9 @@ export default function OnboardingPage() {
 
   const steps = useMemo<StepId[]>(() => {
     // exam month is asked later, inside the app (team decision 26 Nov); the CRS points screen lives in Tools
-    return ["welcome", "goal", "exam", "targets", "hours", "anchor", "language", "consent", "level"] as StepId[];
-  }, [d.goal]);
+    const all: StepId[] = ["welcome", "goal", "exam", "targets", "hours", "anchor", "language", "consent", "level"];
+    return zero ? all.filter((x) => x !== "level") : all;
+  }, [zero]);
   const step = steps[Math.min(i, steps.length - 1)];
 
   useEffect(() => {
@@ -181,13 +190,14 @@ export default function OnboardingPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function finish() {
+  async function finish(startZero = zero) {
     if (!d.goal || !d.exam) return;
     setSaving(true);
     setError(null);
     try {
       const isEE = d.goal === "EXPRESS_ENTRY";
-      const placed = d.level.result?.nclc ?? null;
+      // a complete beginner starts at the bottom of the scale (a starting guess, not a measurement)
+      const placed = startZero ? 1.5 : (d.level.result?.nclc ?? null);
       const input = {
         goal: d.goal,
         exam: d.exam === "HELP" ? null : d.exam,
@@ -210,9 +220,10 @@ export default function OnboardingPage() {
       setLocale(d.uiLocale);
       try {
         localStorage.removeItem(DRAFT_KEY);
+        localStorage.removeItem(START_KEY);
       } catch {}
       setDone(true);
-      router.replace("/app");
+      router.replace(startZero ? "/app/basics" : "/app");
     } catch {
       setError(t({ en: "We couldn’t save that. Your answers are kept — try again in a moment.", fr: "Impossible d’enregistrer. Vos réponses sont conservées — réessayez dans un instant." }));
     } finally {
@@ -516,6 +527,24 @@ export default function OnboardingPage() {
 
             {step === "level" && (
               <StepFrame eyebrow={t({ en: "Your level", fr: "Votre niveau" })} title={t({ en: "Quick level check", fr: "Test de niveau rapide" })} sub={t({ en: "6 quick questions, easy to hard. You’ll see your level: A1, A2, B1 or B2.", fr: "6 questions rapides, du plus facile au plus difficile. Vous verrez votre niveau : A1, A2, B1 ou B2." })}>
+                {!d.level.result && (
+                  <button
+                    type="button"
+                    data-testid="start-from-zero"
+                    disabled={saving}
+                    onClick={() => {
+                      setZero(true);
+                      void finish(true);
+                    }}
+                    className="mb-5 flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-navy/10 bg-white p-4 text-left transition hover:border-navy/30"
+                  >
+                    <span>
+                      <span className="block text-[15.5px] font-bold text-navy">{t({ en: "I’m starting from zero", fr: "Je pars de zéro" })}</span>
+                      <span className="block text-[13.5px] text-slate-ink">{t({ en: "Skip the check and learn the basics first: letters, numbers, first words.", fr: "Passez le test et apprenez d’abord les bases : lettres, nombres, premiers mots." })}</span>
+                    </span>
+                    <ArrowRight size={18} className="shrink-0 text-navy" />
+                  </button>
+                )}
                 <LevelCheck value={d.level} onChange={(v) => set("level", v)} />
               </StepFrame>
             )}
@@ -535,7 +564,7 @@ export default function OnboardingPage() {
             {step === "level" && !d.level.result && (
               <button type="button" onClick={() => {
                   set("level", { ...EMPTY_CHECK, skipped: true });
-                  if (isLast) void finish();
+                  if (isLast) void finish(false);
                   else go(1);
                 }} className="text-[13.5px] text-slate-ink hover:text-navy">
                 {t({ en: "Later", fr: "Plus tard" })}

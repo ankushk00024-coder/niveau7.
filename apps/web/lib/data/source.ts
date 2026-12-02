@@ -13,7 +13,8 @@ import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, Moderati
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
 import type { BillingState, CheckoutStart, PortalStart, TrialResult } from "@/lib/billing/types";
 import type { Feature } from "@/lib/billing/features";
-import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
+import type { CourseProgress } from "@/lib/course/engine";
+import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, ReminderPrefs, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
 
 /**
  * Every screen talks to this interface only. Today it is backed by an in-browser
@@ -145,7 +146,14 @@ export interface DataSource {
   getAccountState(): Promise<AccountState>;
   /** Staff console (Supabase only; the browser preview has no other accounts to administer). */
   admin: AdminApi;
-  setRestDay(day: string, on: boolean): Promise<StreakInfo>;
+  // French from zero (beginner course) + streak reminders
+  getCourseProgress(): Promise<CourseProgress>;
+  /** A finished lesson (or the final checkpoint): saves it, counts for the streak, returns the new state. */
+  completeLesson(id: string, r: { correct: number; total: number; seconds: number }): Promise<{ progress: CourseProgress; streak: StreakInfo; before: StreakInfo; xp: number }>;
+  getReminderPrefs(): Promise<ReminderPrefs>;
+  setReminderPrefs(p: Omit<ReminderPrefs, "push_devices">): Promise<ReminderPrefs>;
+  /** Ask for notification permission and subscribe this browser to streak reminders. */
+  enablePush(): Promise<"granted" | "denied" | "unsupported" | "error">;
   getRestWeekdays(): Promise<number[]>;
   setRestWeekdays(days: number[]): Promise<void>;
   getGenome(): Promise<GenomeEntry[]>;

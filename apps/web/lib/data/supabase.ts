@@ -11,6 +11,11 @@ import { mockSource } from "./mock";
 import { onDrawCreated } from "./mock-social";
 import { entitlement, setRemoteEntitlement } from "./mock-plan";
 import { squadSnapshot } from "./mock-community";
+import { view, type StreakState } from "@/lib/engage/duo-streak";
+import { xpFor, type CourseProgress } from "@/lib/course/engine";
+import { CHECKPOINT_ID } from "@/lib/course/content";
+import { deviceCourse, withLesson } from "./mock-basics";
+import type { ReminderPrefs, StreakInfo } from "@/lib/types";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
 import type { AccountState, PracticeRecord } from "./source";
@@ -342,6 +347,40 @@ async function aiScoreSpeaking(attemptId: string, session: { scenario_id: string
 }
 
 
+// ── daily streak (server: streak_me, updated by a trigger on every finished practice) ──
+let lastStreak: StreakInfo | null = null;
+const browserTz = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+};
+/** Keep the profile's time zone = this device's, so "today" and reminder times match the learner's clock. */
+async function syncTimezone(serverTz: string) {
+  const tz = browserTz();
+  if (!tz || tz === serverTz || read<string>("n7.tzSynced") === tz || !uid) return;
+  write("n7.tzSynced", tz);
+  await supabase().from("profiles").update({ timezone: tz }).eq("id", uid);
+}
+async function serverStreak(): Promise<StreakInfo> {
+  const { data, error } = await supabase().rpc("streak_me");
+  if (error || !data) return mockSource.getStreak();
+  const d = data as { tz: string; today: string; state: StreakState; days: string[] };
+  void syncTimezone(d.tz).catch(() => {});
+  lastStreak = view({ ...d.state, frozen_days: d.state.frozen_days ?? [] }, d.today, new Set(d.days ?? []));
+  return lastStreak;
+}
+async function serverCourse(): Promise<CourseProgress> {
+  const { data, error } = await supabase().rpc("basics_progress");
+  let p = deviceCourse();
+  if (error || !data) return p;
+  for (const [id, r] of Object.entries(data as Record<string, { correct: number | null; total: number | null; at: string }>)) {
+    p = withLesson(p, id, { correct: r.correct ?? 0, total: r.total ?? 0 }, r.at);
+  }
+  return p;
+}
+
 // ── squads: shared stats + leaderboard rows ───────────────────────────────
 let lastPublish = 0;
 async function publishStats(userId: string, force = true) {
@@ -351,7 +390,7 @@ async function publishStats(userId: string, force = true) {
   const name = (read<Profile>(KEY_PROFILE)?.display_name ?? "").trim().split(/\s+/)[0]?.slice(0, 40) || "Learner";
   await supabase()
     .from("squad_member_stats")
-    .upsert({ user_id: userId, name, level: snap.level, best_skill: snap.best_skill, minutes_today: snap.minutes_today, minutes_week: snap.minutes_week, streak: snap.streak, stat_day: localDay(), updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    .upsert({ user_id: userId, name, level: snap.level, best_skill: snap.best_skill, minutes_today: snap.minutes_today, minutes_week: snap.minutes_week, streak: lastStreak?.current ?? snap.streak, stat_day: localDay(), updated_at: new Date().toISOString() }, { onConflict: "user_id" });
 }
 function localDay(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -760,6 +799,59 @@ export const supabaseSource: DataSource = {
     if (r?.status === 402 || j.error === "translate_limit") throw new Error("translate_limit");
     if (!r || !r.ok || !Array.isArray(j.en)) throw new Error("translate_unavailable");
     return { en: j.en, status: { premium: !!j.premium, used: j.used ?? 0, limit: j.limit ?? FREE_TRANSLATIONS } };
+  },
+
+  // ── Daily streak + French from zero + reminders ─────────────────────────
+  async getStreak() {
+    return serverStreak();
+  },
+  async getCourseProgress() {
+    return serverCourse();
+  },
+  async completeLesson(id, r) {
+    const before = lastStreak ?? (await serverStreak());
+    await mockSource.completeLesson(id, r); // device copy (works offline)
+    const total = Math.max(0, Math.min(500, Math.round(r.total)));
+    await recordPracticeNow({ kind: "practice", module: "basics", correct: Math.max(0, Math.min(total, Math.round(r.correct))), total, duration_s: Math.max(1, Math.min(21600, Math.round(r.seconds))), ref: `basics:${id}:${Date.now().toString(36)}` });
+    const [progress, streak] = await Promise.all([serverCourse(), serverStreak()]);
+    return { progress, before, streak, xp: id === CHECKPOINT_ID ? 0 : xpFor(r.total ? r.correct / r.total : 0) };
+  },
+  async getReminderPrefs() {
+    const { data, error } = await supabase().rpc("reminder_prefs_get");
+    if (error || !data) return mockSource.getReminderPrefs();
+    return data as ReminderPrefs;
+  },
+  async setReminderPrefs(p) {
+    const { data, error } = await supabase().rpc("reminder_prefs_set", { p });
+    if (error) throw new Error(error.code === "22023" ? "VALIDATION" : "SAVE_FAILED");
+    return data as ReminderPrefs;
+  },
+  async enablePush() {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") return "denied";
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      await navigator.serviceWorker.ready;
+      const k = await fetch("/api/push/key").then((x) => (x.ok ? (x.json() as Promise<{ key: string }>) : null));
+      if (!k?.key) return "error";
+      const raw = Uint8Array.from(atob(k.key.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((k.key.length + 3) % 4)), (c) => c.charCodeAt(0));
+      let sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const cur = sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+        if (!cur || cur.length !== raw.length || cur.some((b, i) => b !== raw[i])) {
+          await sub.unsubscribe().catch(() => {});
+          sub = null;
+        }
+      }
+      sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      const j = sub.toJSON() as { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
+      if (!j.endpoint || !j.keys?.p256dh || !j.keys.auth) return "error";
+      const { error } = await supabase().rpc("push_subscribe", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+      return error ? "error" : "granted";
+    } catch {
+      return "error";
+    }
   },
 
   // ── Admin Control Center tracking (server clamps and validates everything) ──

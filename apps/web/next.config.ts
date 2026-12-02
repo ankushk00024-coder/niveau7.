@@ -17,7 +17,10 @@ const nextConfig: NextConfig = {
   },
   // utility pages stay reachable but out of search results (they showed up as extra, confusing links)
   async headers() {
-    return ["/status", "/accuracy", "/results", "/sign-in"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] }));
+    return [
+      ...["/status", "/accuracy", "/results", "/sign-in"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] })),
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
+    ];
   },
 };
 

@@ -6,6 +6,7 @@ import { ArrowRight, Lock, AudioLines, BookHeart, BookOpen, Dna, Ghost, Headphon
 import { useI18n, type Bi } from "@/lib/i18n";
 import { featureForPath, isFree } from "@/lib/billing/features";
 import { useBilling } from "@/lib/billing/useBilling";
+import { BasicsCard } from "@/components/course/BasicsCard";
 
 type Tile = { icon: typeof Mic; title: Bi; line: Bi; href: string; grad: string };
 
@@ -49,6 +50,9 @@ export default function TrainPage() {
   return (
     <div>
       <h1 className="text-[2rem] font-semibold tracking-[-0.03em] text-navy">{t({ en: "Practice", fr: "Pratique" })}</h1>
+      <div className="mt-4">
+        <BasicsCard />
+      </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {SKILLS.map((x, i) => (

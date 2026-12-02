@@ -1,161 +1,118 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BedDouble, Check, Flame, HeartHandshake, Info, Trophy } from "lucide-react";
+import { ArrowLeft, Snowflake, Trophy } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { SKILL_LABEL, formatDate } from "@/lib/goals";
-import { QUALIFY_EFFORT, QUALIFY_WEAKEST, REST_PER_WEEK } from "@/lib/engage/streak";
+import { MILESTONES } from "@/lib/engage/duo-streak";
 import type { StreakInfo } from "@/lib/types";
+import { Flame, Freezes, StreakCalendar, WeekRow } from "@/components/streak/bits";
+import { StreakReminders } from "@/components/streak/StreakReminders";
 import { cn } from "@/lib/cn";
 
 export default function StreakPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const reduce = useReducedMotion();
   const [s, setS] = useState<StreakInfo | null>(null);
   useEffect(() => {
-    data.getLevelEstimates().then(() => data.getStreak().then(setS));
+    data.getStreak().then(setS).catch(() => {});
   }, []);
 
   if (!s) return <div className="h-[520px] animate-pulse rounded-[28px] bg-white" />;
-  const max = Math.max(30, ...s.days.map((d) => d.effort));
-  const effortPct = Math.min(1, s.today.effort / QUALIFY_EFFORT);
-  const weakPct = Math.min(1, s.today.weakest / QUALIFY_WEAKEST);
-  const R = 70;
-  const C = 2 * Math.PI * R;
+  const n = s.current;
+  const days = (k: number) => t({ en: `${k} day${k === 1 ? "" : "s"}`, fr: `${k} jour${k > 1 ? "s" : ""}` });
+  const headline = s.practiced_today
+    ? t({ en: "You’re on fire. Today is done.", fr: "Bravo. Aujourd’hui, c’est fait." })
+    : n > 0
+      ? t({ en: "Do a lesson today to keep your streak.", fr: "Faites une leçon aujourd’hui pour garder votre série." })
+      : s.lost > 0
+        ? t({ en: `Your ${s.lost}-day streak ended. Start a new one today.`, fr: `Votre série de ${s.lost} jours s’est terminée. Recommencez aujourd’hui.` })
+        : t({ en: "Start your streak today.", fr: "Commencez votre série aujourd’hui." });
+  const nextM = s.next_milestone;
+  const prevM = [...MILESTONES].reverse().find((m) => m <= n) ?? 0;
+  const toNext = nextM ? (n - prevM) / (nextM - prevM) : 1;
 
   return (
     <div className="space-y-5">
-      <Link href="/app" className="inline-flex items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy">
+      <Link href="/app" className="hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex">
         <ArrowLeft size={15} /> {t({ en: "Home", fr: "Accueil" })}
       </Link>
 
-      <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
-        <div className="relative grid items-center gap-8 md:grid-cols-[auto_1fr]">
-          <div className="relative mx-auto h-48 w-48">
-            <svg viewBox="0 0 160 160" className="h-full w-full -rotate-90">
-              <circle cx="80" cy="80" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="9" />
-              <motion.circle cx="80" cy="80" r={R} fill="none" stroke="url(#sg)" strokeWidth="9" strokeLinecap="round" strokeDasharray={C} initial={{ strokeDashoffset: C }} animate={{ strokeDashoffset: C * (1 - effortPct) }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }} />
-              <circle cx="80" cy="80" r={R - 15} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="6" />
-              <motion.circle cx="80" cy="80" r={R - 15} fill="none" stroke="#ff4458" strokeWidth="6" strokeLinecap="round" strokeDasharray={2 * Math.PI * (R - 15)} initial={{ strokeDashoffset: 2 * Math.PI * (R - 15) }} animate={{ strokeDashoffset: 2 * Math.PI * (R - 15) * (1 - weakPct) }} transition={{ duration: 1.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }} />
-              <defs>
-                <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#f6c453" />
-                  <stop offset="1" stopColor="#ff4458" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <motion.div animate={s.current ? { scale: [1, 1.12, 1], rotate: [0, -4, 4, 0] } : {}} transition={{ duration: 2.4, repeat: Infinity }}>
-                <Flame size={30} className={s.current ? "fill-maple-400 text-gold" : "text-white/60"} />
-              </motion.div>
-              <div className="font-display text-6xl leading-none">{s.current}</div>
-              <div className="text-[11.5px] text-white/55">{t({ en: "qualified days", fr: "jours validés" })}</div>
-            </div>
-          </div>
+      <section className={cn("rounded-[30px] p-6 text-white sm:p-9", s.practiced_today ? "bg-maple" : "bg-ink-900")} data-testid="streak-hero">
+        <div className="flex items-center justify-between gap-6">
           <div>
-            <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.03em]">
-              {s.today.qualified ? t({ en: "Today counts. ", fr: "Aujourd’hui compte. " }) : t({ en: "Make today count. ", fr: "Faites compter aujourd’hui. " })}
-              <span>{t({ en: "Quality over clicks.", fr: "La qualité avant les clics." })}</span>
-            </h1>
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <Goal label={t({ en: "Effort minutes", fr: "Minutes d’effort" })} value={s.today.effort} max={QUALIFY_EFFORT} color="bg-gold" />
-              <Goal label={s.weakest_skill ? t({ en: `On ${SKILL_LABEL[s.weakest_skill].en.toLowerCase()} (weakest)`, fr: `En ${SKILL_LABEL[s.weakest_skill].fr.toLowerCase()} (point faible)` }) : t({ en: "On your weakest skill", fr: "Sur votre point faible" })} value={s.today.weakest} max={QUALIFY_WEAKEST} color="bg-maple" disabled={!s.weakest_skill} />
-            </div>
-            <div className="mt-5 flex flex-wrap gap-4 text-[13px] text-white/65">
-              <span className="inline-flex items-center gap-1.5">
-                <Trophy size={14} className="text-gold" /> {t({ en: `Best: ${s.best}`, fr: `Record : ${s.best}` })}
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <span className="text-[4.5rem] font-bold leading-none tracking-[-0.04em] sm:text-[5.5rem]" data-testid="streak-count">
+                {n}
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <BedDouble size={14} className="text-aqua" /> {t({ en: `${s.rest_left_this_week} rest day${s.rest_left_this_week === 1 ? "" : "s"} left this week`, fr: `${s.rest_left_this_week} jour(s) de repos restant(s) cette semaine` })}
-              </span>
+              <span className="text-[1.25rem] font-bold">{t({ en: "day streak", fr: n > 1 ? "jours de série" : "jour de série" })}</span>
             </div>
+            <p className="mt-2 max-w-md text-[16px] font-semibold text-white/90">{headline}</p>
           </div>
+          <motion.div className="shrink-0" animate={reduce || !s.practiced_today ? undefined : { scale: [1, 1.06, 1] }} transition={{ duration: 2.2, repeat: Infinity }}>
+            <Flame size={84} lit={s.practiced_today} />
+          </motion.div>
         </div>
+        <div className="mt-7 rounded-2xl bg-white/10 p-4">
+          <WeekRow s={s} dark />
+        </div>
+        {!s.practiced_today && (
+          <Link href="/app/basics" className="mt-5 inline-flex h-12 items-center rounded-full bg-white px-6 text-[15.5px] font-bold text-navy">
+            {t({ en: "Do a 3-minute lesson", fr: "Faire une leçon de 3 minutes" })}
+          </Link>
+        )}
       </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className="rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="flex items-center gap-2 text-[17px] font-bold text-navy">
+                <Snowflake size={18} className="text-[#1f6fd1]" /> {t({ en: "Streak freezes", fr: "Protections de série" })}
+              </h2>
+              <p className="mt-1 text-[14px] text-slate-ink">
+                {t({ en: "A freeze protects your streak on a day you miss. It’s used automatically. You earn one every 7 days in a row (you can hold 2).", fr: "Une protection garde votre série un jour où vous ne pratiquez pas. Elle s’utilise toute seule. Vous en gagnez une tous les 7 jours d’affilée (2 au maximum)." })}
+              </p>
+            </div>
+            <Freezes n={s.freezes} />
+          </div>
+        </section>
+
+        <section className="rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 text-[17px] font-bold text-navy">
+            <Trophy size={18} className="text-gold" /> {nextM ? t({ en: `Next goal: ${days(nextM)}`, fr: `Prochain objectif : ${days(nextM)}` }) : t({ en: "Every milestone reached", fr: "Tous les paliers atteints" })}
+          </h2>
+          <div className="mt-4 h-3 overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuemin={prevM} aria-valuemax={nextM ?? n} aria-valuenow={n} aria-label={t({ en: "Progress to the next goal", fr: "Progression vers le prochain objectif" })}>
+            <motion.div className="h-full rounded-full bg-gold" initial={reduce ? false : { width: 0 }} animate={{ width: `${Math.max(4, toNext * 100)}%` }} transition={{ duration: 1 }} />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {MILESTONES.slice(0, 8).map((m) => (
+              <span key={m} className={cn("rounded-full px-3 py-1 text-[13px] font-bold", s.longest >= m ? "bg-gold text-navy" : "bg-light text-slate-ink")}>
+                {m}
+              </span>
+            ))}
+          </div>
+          <p className="mt-3 text-[13.5px] text-slate-ink">{t({ en: `Longest streak: ${days(s.longest)}`, fr: `Plus longue série : ${days(s.longest)}` })}</p>
+        </section>
+      </div>
 
       <section className="rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-navy">{t({ en: "Last two weeks & this week ahead", fr: "Deux dernières semaines et semaine à venir" })}</h2>
-          <div className="flex flex-wrap gap-3 text-[11.5px] text-slate-ink">
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-gold" /> {t({ en: "effort", fr: "effort" })}
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm bg-maple" /> {t({ en: "weakest skill", fr: "point faible" })}
-            </span>
-          </div>
-        </div>
-        <div className="relative mt-6 flex h-44 items-end gap-1.5">
-          <div className="absolute inset-x-0 border-t border-dashed border-navy/20" style={{ bottom: `${(QUALIFY_EFFORT / max) * 100}%` }}>
-            <span className="absolute -top-4 right-0 text-[10px] text-slate-ink">{QUALIFY_EFFORT} min</span>
-          </div>
-          {s.days.map((d, i) => (
-            <div key={d.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-              <div className="relative flex w-full flex-1 items-end justify-center">
-                {d.rest && !d.effort ? (
-                  <span className="grid h-7 w-full place-items-center rounded-md bg-aqua/15 text-teal" title={d.auto_rest ? "auto rest day" : "rest day"}>
-                    <BedDouble size={13} />
-                  </span>
-                ) : (
-                  <motion.div className={cn("relative w-full overflow-hidden rounded-t-md", d.future || d.before || !d.effort ? "bg-navy/[0.06]" : "bg-gold/80")} initial={{ height: 0 }} animate={{ height: `${Math.max(d.future ? 6 : 3, (d.effort / max) * 100)}%` }} transition={{ delay: i * 0.02, duration: 0.7 }}>
-                    <div className="absolute inset-x-0 bottom-0 bg-maple" style={{ height: `${d.effort ? (d.weakest / d.effort) * 100 : 0}%` }} />
-                  </motion.div>
-                )}
-              </div>
-              <span className={cn("grid h-5 w-5 place-items-center rounded-full text-[9.5px] font-semibold", d.qualified ? "bg-mint text-white" : d.day === s.days[13]?.day ? "ring-2 ring-teal" : "text-slate-ink")}>
-                {d.qualified ? <Check size={11} strokeWidth={3} /> : Number(d.day.slice(8))}
-              </span>
-              {!d.future || d.rest ? null : (
-                <button
-                  onClick={async () => setS(await data.setRestDay(d.day, !d.rest))}
-                  disabled={!d.rest && s.rest_left_this_week <= 0}
-                  className="text-[9.5px] text-teal hover:underline disabled:opacity-30"
-                  title={formatDate(d.day, locale)}
-                  aria-label={`Plan rest day ${d.day}`}
-                >
-                  {t({ en: "rest", fr: "repos" })}
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
+        <h2 className="mb-4 text-[17px] font-bold text-navy">{t({ en: "Your calendar", fr: "Votre calendrier" })}</h2>
+        <StreakCalendar s={s} />
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        {[
-          { icon: Flame, title: t({ en: "What counts", fr: "Ce qui compte" }), body: t({ en: `${QUALIFY_EFFORT} effortful minutes in a day, with ${QUALIFY_WEAKEST} on your weakest skill. Opening the app doesn’t count; real practice does.`, fr: `${QUALIFY_EFFORT} minutes d’effort dans la journée, dont ${QUALIFY_WEAKEST} sur votre point faible. Ouvrir l’appli ne compte pas ; pratiquer, oui.` }) },
-          { icon: BedDouble, title: t({ en: "Rest is built in", fr: "Le repos est prévu" }), body: t({ en: `${REST_PER_WEEK} rest days a week never break your streak — plan them ahead, or we apply them automatically to days you miss.`, fr: `${REST_PER_WEEK} jours de repos par semaine ne cassent jamais votre série — planifiez-les ou nous les appliquons automatiquement aux jours manqués.` }) },
-          { icon: HeartHandshake, title: t({ en: "No pressure tactics", fr: "Aucune pression" }), body: t({ en: "We’ll never sell you a streak back or guilt you about it. If it breaks, you start again — the progress you made stays.", fr: "Nous ne vous revendrons jamais une série et ne vous culpabiliserons pas. Si elle casse, vous recommencez — vos progrès restent." }) },
-        ].map((c, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.08 }} className="rounded-[22px] border border-navy/[0.06] bg-white p-5">
-            <c.icon size={20} className="text-maple" />
-            <div className="mt-3 font-semibold text-navy">{c.title}</div>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-ink">{c.body}</p>
-          </motion.div>
-        ))}
-      </section>
-      <p className="flex items-center gap-2 text-[12px] text-slate-ink">
-        <Info size={13} /> {t({ en: "Effort minutes come from scored tasks, drills and reviews, capped per activity.", fr: "Les minutes d’effort viennent des tâches notées, exercices et révisions, plafonnées par activité." })}
-      </p>
-    </div>
-  );
-}
+      <StreakReminders />
 
-function Goal({ label, value, max, color, disabled }: { label: string; value: number; max: number; color: string; disabled?: boolean }) {
-  const pct = Math.min(100, (value / max) * 100);
-  return (
-    <div className={cn("rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10", disabled && "opacity-50")}>
-      <div className="flex items-baseline justify-between text-[12.5px] text-white/65">
-        <span>{label}</span>
-        <span className="font-mono text-white">
-          {Math.round(value)}/{max}
-        </span>
-      </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
-        <motion.div className={cn("h-full rounded-full ", pct >= 100 ? "bg-mint" : color)} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
-      </div>
+      <section className="rounded-[24px] bg-light p-5 text-[14px] text-slate-ink sm:p-6">
+        <h2 className="mb-2 text-[15px] font-bold text-navy">{t({ en: "How your streak works", fr: "Comment fonctionne votre série" })}</h2>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>{t({ en: "Finish any lesson or practice on a day and that day counts, in your own time zone.", fr: "Terminez une leçon ou une pratique dans la journée et elle compte, dans votre fuseau horaire." })}</li>
+          <li>{t({ en: "Skip a day with no freeze left and your streak starts again from zero.", fr: "Sautez un jour sans protection et votre série repart de zéro." })}</li>
+          <li>{t({ en: "Your longest streak is always kept.", fr: "Votre plus longue série est toujours conservée." })}</li>
+        </ul>
+      </section>
     </div>
   );
 }

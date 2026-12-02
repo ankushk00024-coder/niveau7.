@@ -96,6 +96,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
     `app/api/speech/pronunciation/route.ts` — multipart audio proxy (JWT + `pronunciation` quota 15/day)
   - `lib/core/level.ts` — level matching (overallLevel, orderByLevel, pickIndexForLevel ≤ +1 NCLC, pressureForLevel); `data.getLearnerLevel`
   - `components/app/ExamMonthPrompt.tsx` — exam month asked at the top of the dashboard (snooze 7 days)
+  - `lib/course/{content,engine}.ts` — "French from zero" (7 units × 4 lessons + 20-question checkpoint, exercises intro/choose/listen/
+    match/build/type/speak, forgiving checks); `components/course/*` (CoursePath, LessonPlayer, Exercises, BasicsCard, sound);
+    `app/app/basics/{page,[lesson],guide/[unit]}`; `lib/data/mock-basics.ts`
+  - `lib/engage/duo-streak.ts` — Duolingo-style daily streak (freezes, milestones, view, reminder copy); `components/streak/*`
+    (Flame, WeekRow, calendar, Freezes, StreakReminders); `lib/push/webpush.ts` (VAPID + aes128gcm with Web Crypto) + `server/vapid.ts`;
+    `app/api/push/key`, `app/api/streak/remind` (pg_cron → push + Brevo); `public/sw.js`
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
   - Billing (Stripe, see docs/billing.md): `lib/billing/{catalog,features,normalize,types,useBilling}.ts` (trusted $29 CAD plan, free vs
     Premium route map, pure Stripe → snapshot mappers, client hook); `lib/billing/server/{stripe,db,service,user,log}.ts` (pinned
@@ -381,6 +387,20 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   "Parlé 7"), `app/robots.ts` (app/admin/api… disallowed), `app/sitemap.ts` (6 public pages), X-Robots-Tag noindex on /status /accuracy
   /results /sign-in, vercel.app → parle7.com redirect now permanent (308), OG/Twitter image. Favicon set regenerated on a white rounded tile
   (logo fills the width; visible on dark tabs): favicon.ico 16/32/48, icon.svg, icon1-3.png (48/96/192 for Google), apple-icon 180, PWA icons.
+
+- 2026-12-02: **French from zero + Duolingo-style streak** (research: Duolingo blog on streaks/milestones/path, INSEAD streak study,
+  Smashing streak UX). Mechanics only — no Duolingo name, owl, art or copy. Landing has two buttons: "I’m starting from zero" (stored as
+  `n7.start`; onboarding skips the level check, places at NCLC 1.5 and opens /app/basics) and "I already know some French". The course is free,
+  lessons unlock in order, repeats allowed, wrong answers come back at the end, the checkpoint needs 80%; nothing else is locked behind it.
+  Completions are practice_results rows (module `basics`, ref `basics:<lesson>:<stamp>`), so progress follows the account.
+- 2026-12-02: **Streak v2** replaces the 15-minute quality-gated streak: any finished practice on a local day counts; 1 freeze to start, +1
+  every 7 days, max 2, used automatically; milestones 3/7/14/30/50/100/…; longest kept. Server truth = `public.streaks`, updated by a trigger
+  on practice_results in the learner's time zone (`private.tz_of`, profile tz synced from the device once per tz change). SQL and TS rules
+  must stay identical (`private.streak_touch` ↔ `touch()`; SQL test `supabase/tests/streak_test.sql`).
+- 2026-12-02: **Streak reminders**: pg_cron `streak-reminders` every 15 min POSTs /api/streak/remind with the Vault key `p7_cron_key`;
+  `streak_reminders_claim` picks learners in their own time zone — "practice" at their chosen time (06:00–22:00, default 19:00, 2-hour window)
+  and "at_risk" 21:30–23:00 when the streak would end — never after practising today, at most one of each per day, none for blocked accounts.
+  Delivery: Web Push (VAPID key pair generated server-side, kept in Vault `p7_vapid`) + Brevo e-mail. iPhone push needs the home-screen app.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

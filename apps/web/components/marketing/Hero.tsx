@@ -49,6 +49,13 @@ function DrawnUnderline({ children, delay = 1 }: { children: ReactNode; delay?: 
  * Landing hero: the logo assembles, the two promises rise in, the route card tells the story on a loop.
  * Brand colours only (French Blue, Signal Red, Ink Navy, white); every animation settles to a calm final state.
  */
+/** Remembers the landing choice so onboarding can send a complete beginner straight to "French from zero". */
+function rememberStart(v: "zero" | "some") {
+  try {
+    localStorage.setItem("n7.start", v);
+  } catch {}
+}
+
 export function Hero() {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
@@ -83,22 +90,32 @@ export function Hero() {
 
         </div>
         <div className="lg:col-start-1 lg:row-start-3 lg:mt-9">
-          <motion.div {...fade(1.45)} className="flex items-center gap-2.5 sm:gap-5">
+          <motion.div {...fade(1.45)} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <Link
               href="/sign-in?mode=signup"
               data-testid="hero-cta"
-              className="inline-flex h-14 flex-1 items-center justify-center rounded-full bg-maple-400 px-6 text-[19px] font-bold sm:flex-none sm:px-8 text-white transition hover:bg-maple active:scale-[0.98] focus-visible:outline-offset-4"
+              onClick={() => rememberStart("zero")}
+              className="inline-flex h-14 items-center justify-center rounded-full bg-maple px-7 text-[18px] font-bold text-white transition hover:bg-[#a10e15] active:scale-[0.98] focus-visible:outline-offset-4 sm:px-8"
             >
-              <span className="sm:hidden">{t({ en: "Start free", fr: "Commencer" })}</span>
-              <span className="hidden sm:inline">{t({ en: "Start free", fr: "Commencer gratuitement" })}</span>
+              {t({ en: "I’m starting from zero", fr: "Je pars de zéro" })}
             </Link>
-            <Link href="/sign-in" className="inline-flex h-14 items-center justify-center rounded-full border-2 border-ink-900/15 px-5 text-[16px] sm:h-14 sm:px-7 sm:border-2 sm:border-ink-900/15 sm:text-[17px] font-semibold text-ink-900 transition-colors hover:border-ink-900/40">
-              <span className="sm:hidden">{t({ en: "Sign in", fr: "Connexion" })}</span>
-              <span className="hidden sm:inline">{t({ en: "I already have an account", fr: "J’ai déjà un compte" })}</span>
+            <Link
+              href="/sign-in?mode=signup"
+              data-testid="hero-cta-some"
+              onClick={() => rememberStart("some")}
+              className="inline-flex h-14 items-center justify-center rounded-full border-2 border-ink-900/20 px-7 text-[17px] font-bold text-ink-900 transition-colors hover:border-ink-900/50"
+            >
+              {t({ en: "I already know some French", fr: "Je connais déjà un peu le français" })}
             </Link>
           </motion.div>
+          <motion.p {...fade(1.55)} className="mt-3 text-[15px] text-slate-ink">
+            {t({ en: "Have an account?", fr: "Vous avez un compte ?" })}{" "}
+            <Link href="/sign-in" className="font-bold text-ink-900 underline underline-offset-4">
+              {t({ en: "Sign in", fr: "Connexion" })}
+            </Link>
+          </motion.p>
           <motion.p {...fade(1.6)} className="mt-4 hidden text-[14px] text-slate-ink sm:block">
-            {t({ en: "Free level check in 2 minutes. No card needed.", fr: "Test de niveau gratuit en 2 minutes. Sans carte bancaire." })}
+            {t({ en: "Free to start. No card needed.", fr: "Gratuit pour commencer. Sans carte bancaire." })}
           </motion.p>
         </div>
         <motion.div initial={reduce ? false : { opacity: 0, y: 40, rotate: 2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.5 }} className="mx-auto w-full max-w-[520px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mr-0 lg:self-center">

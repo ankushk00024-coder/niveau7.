@@ -16,7 +16,8 @@ import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
 import { nextActivity } from "@/lib/plan/orchestrator";
 import { SKILL_LABEL } from "@/lib/goals";
-import { QUALIFY_EFFORT, QUALIFY_WEAKEST } from "@/lib/engage/streak";
+import { WeekRow } from "@/components/streak/bits";
+import { BasicsCard } from "@/components/course/BasicsCard";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { progressToTarget, startingLevel, weakestOf } from "@/lib/core/progress";
@@ -125,6 +126,10 @@ export default function HomePage() {
           <GoalSummary goal={goal} week={week} level={currentLevel} progress={progressToTarget(start ?? currentLevel, currentLevel, goalTarget)} />
         </motion.div>
       )}
+
+      <motion.div variants={item}>
+        <BasicsCard />
+      </motion.div>
 
       <DrawDayBanner />
       <WeeklyReset />
@@ -244,12 +249,15 @@ export default function HomePage() {
                 <>
                   <div className="mt-3 flex items-end gap-2">
                     <span className="font-display text-5xl leading-none text-navy">{streak.current}</span>
-                    <span className="mb-1 text-[13px] text-slate-ink">{t({ en: "days", fr: "jours" })}</span>
-                    {streak.today.qualified && <span className="mb-1 ml-auto rounded-full bg-mint/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">{t({ en: "today ✓", fr: "aujourd’hui ✓" })}</span>}
+                    <span className="mb-1 text-[13px] text-slate-ink">{t({ en: "day streak", fr: "jours de série" })}</span>
+                    {streak.practiced_today ? (
+                      <span className="mb-1 ml-auto rounded-full bg-mint/15 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-800">{t({ en: "today ✓", fr: "aujourd’hui ✓" })}</span>
+                    ) : streak.current > 0 ? (
+                      <span className="mb-1 ml-auto rounded-full bg-maple px-2.5 py-0.5 text-[12px] font-semibold text-white">{t({ en: "ends at midnight", fr: "finit à minuit" })}</span>
+                    ) : null}
                   </div>
-                  <div className="mt-4 space-y-2">
-                    <Progress label={t({ en: "Effort today", fr: "Effort aujourd’hui" })} value={streak.today.effort} max={QUALIFY_EFFORT} />
-                    {streak.weakest_skill && <Progress label={t({ en: `On ${SKILL_LABEL[streak.weakest_skill].en.toLowerCase()}`, fr: `En ${SKILL_LABEL[streak.weakest_skill].fr.toLowerCase()}` })} value={streak.today.weakest} max={QUALIFY_WEAKEST} hot />}
+                  <div className="mt-4">
+                    <WeekRow s={streak} />
                   </div>
                 </>
               ) : (

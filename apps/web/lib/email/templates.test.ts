@@ -72,3 +72,18 @@ describe("device label", () => {
     expect(deviceLabel("")).toBe("");
   });
 });
+
+describe("streak reminder e-mails", () => {
+  it("at-risk: names the streak, mentions freezes, links to the app and the settings", () => {
+    const r = render("streak_at_risk", { locale: "en", appUrl: "https://www.parle7.com", name: "Asha Rao", streak: 12, freezesLeft: 1 });
+    expect(r.subject).toBe("Your 12-day streak ends at midnight");
+    expect(r.html).toContain("https://www.parle7.com/app");
+    expect(r.text).toContain("1 streak freeze");
+    expect(r.text).toContain("Notifications");
+  });
+  it("practice reminder in French, never shaming", () => {
+    const r = render("streak_practice", { locale: "fr", appUrl: "https://www.parle7.com", streak: 0 });
+    expect(r.subject).toContain("français");
+    expect(r.text.toLowerCase()).not.toMatch(/lazy|shame|honte|paresse/);
+  });
+});

@@ -14,11 +14,11 @@ import { moderate } from "@/lib/social/moderation";
 import { ALL_BUCKETS, bucketOf, choose, params, posteriorMean, update, type BanditState } from "@/lib/ml/bandit";
 import { canNudge, NUDGE_ARMS, nudgeReward, renderNudge, type NudgeArm } from "@/lib/engage/nudges";
 import { weeklySummary } from "@/lib/engage/weekly";
-import { computeStreak, weekStart } from "@/lib/engage/streak";
+import { weekStart } from "@/lib/engage/streak";
 import { crsFrenchImpact } from "@/lib/core/crs";
 import { isFrenchDraw } from "@/lib/core/draws";
 import { assign, hashUnit } from "@/lib/experiments";
-import { addExtraMission, bonusRest, currentWeakest, grantBonusRest, todayIso } from "./mock-plan";
+import { addExtraMission, bonusRest, currentWeakest, deviceStreak, grantBonusRest, todayIso } from "./mock-plan";
 import { isoAdd } from "@/lib/plan/planner";
 
 const K = {
@@ -210,7 +210,7 @@ function bandit(): BanditState {
   return read<BanditState>(K.bandit) ?? {};
 }
 function streakNow(): StreakInfo {
-  return computeStreak(ledger(), todayIso(), currentWeakest(), 28, bonusRest());
+  return deviceStreak();
 }
 const SKILL_FR: Record<Skill, string> = { listening: "l’écoute", reading: "la lecture", writing: "l’écrit", speaking: "l’oral" };
 
@@ -235,7 +235,7 @@ function motivationContext() {
       streak: st.current,
       squadActive,
     },
-    practisedToday: st.today.effort > 0,
+    practisedToday: st.practiced_today,
     inSquad: sq.status === "matched",
   };
 }
