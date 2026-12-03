@@ -5,7 +5,7 @@
 export type UserRole = "learner" | "examiner" | "content_editor" | "admin" | "b2b_admin" | "super_admin" | "support";
 export type Skill = "listening" | "reading" | "writing" | "speaking";
 export type ExamType = "TEF_CANADA" | "TCF_CANADA" | "TCF_QUEBEC" | "TEFAQ" | "SLE" | "CITIZENSHIP";
-export type PlanTier = "free" | "sprint" | "exam_pack" | "pro_b2b" | "premium";
+export type PlanTier = "free" | "sprint" | "exam_pack" | "pro_b2b" | "premium" | "pro";
 
 export interface Profile {
   id: string;
@@ -573,7 +573,7 @@ export interface SkillState {
   n_obs: number;
   updated_at: string;
 }
-export type ProductId = "sprint_monthly" | "exam_pack_12w";
+export type ProductId = "sprint_monthly" | "exam_pack_12w" | "premium_monthly" | "pro_monthly";
 export interface Product {
   id: ProductId;
   tier: PlanTier;
@@ -764,6 +764,8 @@ export interface Mock {
   finished_at: string | null;
   result: MockResult | null;
   mission_id: string | null;
+  /** full mock (Pro): ids of the AI-written questions per section */
+  ai_items?: Partial<Record<McqSkill, string[]>>;
 }
 
 export interface GhostPair {
@@ -1312,3 +1314,24 @@ export interface ReviewState {
   /** show the pop-up now */
   show: boolean;
 }
+
+/** A PDF question pack (Pro). Files live in the private `pdf-packs` bucket. */
+export interface PdfPack {
+  id: string;
+  title_en: string;
+  title_fr: string;
+  summary_en: string;
+  summary_fr: string;
+  exam: "TEF_CANADA" | "TCF_CANADA" | "both";
+  skill: "listening" | "reading" | "writing" | "speaking" | "mixed";
+  level: "A1" | "A2" | "B1" | "B2" | "C1";
+  pages: number | null;
+  questions: number | null;
+  file_path: string;
+  size_bytes: number | null;
+  published: boolean;
+  sort: number;
+  downloads: number;
+  created_at: string;
+}
+export type PdfPackInput = Partial<Omit<PdfPack, "downloads" | "created_at">>;

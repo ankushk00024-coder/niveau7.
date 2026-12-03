@@ -106,6 +106,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/engage/duo-streak.ts` — Duolingo-style daily streak (freezes, milestones, view, reminder copy); `components/streak/*`
     (Flame, WeekRow, calendar, Freezes, StreakReminders); `lib/push/webpush.ts` (VAPID + aes128gcm with Web Crypto) + `server/vapid.ts`;
     `app/api/push/key`, `app/api/streak/remind` (pg_cron → push + Brevo); `public/sw.js`
+  - Vocabulary: `lib/vocab/{content,engine}.ts` (16 picture decks A1→B1, sessions learn/practice/review, FSRS grading, tested),
+    `components/vocab/*`, `app/app/vocab/{page,[deck],session}`, `lib/data/mock-vocab.ts`; server `vocab_cards` + `vocab_sync/vocab_get` (migration 20261204000200)
+  - Two plans: `lib/billing/plans-copy.ts`, `components/billing/{PlanCards,PlanCompare,PlanFaq}.tsx`, `app/app/plans`, `app/(marketing)/pricing`;
+    migration 20261204000100 (`plan_rank`, `billing_tier`, daily free use, Pro-only features) + `supabase/tests/plans_test.sql` (12)
+  - Pro: `lib/mock/full.ts` (TEF/TCF full lengths + timings, AI batch prompt/schema/QA `cleanBatch`, tested), `app/api/ai/mock-items` (quota `mock`, Pro only),
+    `attachMockAi` in `lib/data/mock-mcq.ts`; PDF packs `app/app/pdfs`, `app/admin/pdfs`, `lib/data/mock-pdfs.ts`, private bucket `pdf-packs`
+    (migration 20261204000300 + `supabase/tests/pdf_packs_test.sql`, 13 checks)
   - `app/globals.css` — design tokens (PRD §13 navy/red/teal/light, extended)
   - Billing (Stripe, see docs/billing.md): `lib/billing/{catalog,features,normalize,types,useBilling}.ts` (trusted $29 CAD plan, free vs
     Premium route map, pure Stripe → snapshot mappers, client hook); `lib/billing/server/{stripe,db,service,user,log}.ts` (pinned
@@ -423,6 +430,20 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   and e-mail reminders are on (`review_emails_claim`, service role). Staff see reviews with name/e-mail in /admin/ratings (perm `users.view`)
   and get an admin notification (`review` kind). `profiles.start_mode` ('zero'|'some') is saved at onboarding; /admin/beginners lists learners
   who started from zero or took any beginner lesson with lessons done, units, next lesson, accuracy, final test and last activity.
+
+- 2026-12-03: **Two plans** (team request): Premium $29 CAD/month (lookup `parle7_premium_monthly_cad`) = everything except full mock tests and
+  PDF packs; **Pro $59 CAD/month** (`parle7_pro_monthly_cad`, price auto-created by `priceFor` if missing) = everything + those two + early access.
+  Tier comes from Stripe's price; switching is an in-place subscription update (upgrade invoices the difference now, downgrade prorates).
+  The user said "$28"/"$15" in passing — read as $29/$59. No "Premium" tags anywhere: free learners get **one 60-minute use per feature per local
+  day** (`feature_trials` reset at `private.local_day_start`), then a limit screen with the time of the next free use and both plans.
+  Always free: writing, listening, score tools, vocabulary, French from zero.
+- 2026-12-03: **Vocabulary** = picture cards (emoji, article coloured by gender, audio), 6 new words per session, games (tap the picture you hear,
+  meaning, un/une, picture → word, type what you hear, pairs), each word graded once per session, FSRS schedule, synced to `vocab_cards`, counts for the streak.
+- 2026-12-03: **Full mock (Pro)**: listening/reading at the exam's length and timing (TEF 40 q/40 min + 40 q/60 min; TCF 39 q/35 min + 39 q/60 min);
+  questions written by Gemini at the learner's level (4 batches, easy → hard, top band one level above), QA'd (4 distinct options, key, evidence
+  in the text), stored on the device only, topped up from the item bank. Writing/speaking keep the exam's main task with real timing.
+- 2026-12-03: **PDF packs (Pro)**: staff upload in /admin/pdfs (editors, audited); files only readable by Pro/staff via a 5-minute signed link
+  (storage policy `pdf_access()`); learners see published packs. Seed packs are original Parlé 7 material (never real exam questions).
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

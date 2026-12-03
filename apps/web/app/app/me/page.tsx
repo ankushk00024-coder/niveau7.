@@ -86,9 +86,9 @@ export default function MePage() {
           <h1 className="font-display truncate text-[1.75rem] leading-tight text-ink">{profile.display_name || t({ en: "Your profile", fr: "Votre profil" })}</h1>
           <div className="truncate text-[14px] text-slate-ink">{profile.email}</div>
         </div>
-        <Link href="/app/billing" className={cn("inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-[14px] font-semibold sm:self-center", paid ? "bg-ink-900 text-white" : "bg-light text-navy hover:bg-mist")} data-testid="plan-chip">
+        <Link href="/app/plans" className={cn("inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-[14px] font-semibold sm:self-center", paid ? "bg-ink-900 text-white" : "bg-light text-navy hover:bg-mist")} data-testid="plan-chip">
           <Crown size={15} className={paid ? "text-gold" : "text-slate-ink"} />
-          {paid ? "Premium" : t({ en: "Free plan", fr: "Forfait gratuit" })}
+          {paid ? (entitlement?.tier === "pro" ? "Pro" : "Premium") : t({ en: "Free plan", fr: "Forfait gratuit" })}
           <ChevronRight size={15} className="opacity-60" />
         </Link>
       </section>

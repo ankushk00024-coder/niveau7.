@@ -16,7 +16,11 @@ import { xpFor, type CourseProgress } from "@/lib/course/engine";
 import { CHECKPOINT_ID } from "@/lib/course/content";
 import { deviceCourse, withLesson } from "./mock-basics";
 import { saveDeviceCourse } from "./course-store";
-import type { ReminderPrefs, ReviewState, StreakInfo } from "@/lib/types";
+import { deviceVocab, mergeVocab, saveDeviceVocab } from "./mock-vocab";
+import type { VocabCards } from "@/lib/vocab/engine";
+import { attachMockAi } from "./mock-mcq";
+import { batchLevels } from "@/lib/mock/full";
+import type { McqItem, PdfPack, Stimulus, ReminderPrefs, ReviewState, StreakInfo } from "@/lib/types";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
 import type { AccountState, PracticeRecord } from "./source";
@@ -707,7 +711,7 @@ export const supabaseSource: DataSource = {
     if (error) fail(error);
     const b = { ...EMPTY_BILLING, ...(data as Partial<BillingState>), mode: "stripe" as const };
     setRemoteEntitlement(
-      b.has_access ? { tier: "premium", source: "stripe", expires_at: b.access_until, will_renew: !!b.subscription && !b.subscription.cancel_at_period_end, product_id: null } : null,
+      b.has_access ? { tier: b.plan === "pro" ? "pro" : "premium", source: "stripe", expires_at: b.access_until, will_renew: !!b.subscription && !b.subscription.cancel_at_period_end, product_id: null } : null,
     );
     return b;
   },
@@ -815,6 +819,73 @@ export const supabaseSource: DataSource = {
   // ── Daily streak + French from zero + reminders ─────────────────────────
   async getStreak() {
     return serverStreak();
+  },
+  async getVocabCards() {
+    const device = deviceVocab();
+    const { data, error } = await supabase().rpc("vocab_get");
+    if (error || !data) return device;
+    const merged = mergeVocab(data as VocabCards, device);
+    saveDeviceVocab(merged);
+    return merged;
+  },
+  async saveVocabSession(r) {
+    const before = lastStreak ?? (await serverStreak());
+    const out = await mockSource.saveVocabSession(r); // device copy (works offline)
+    const rows = Object.entries(r.updates).map(([word_id, card]) => ({ word_id, card, due: card.due }));
+    for (let i = 0; i < rows.length; i += 100) await supabase().rpc("vocab_sync", { p: rows.slice(i, i + 100) });
+    const total = Math.max(0, Math.min(500, Math.round(r.total)));
+    await recordPracticeNow({ kind: "practice", module: "vocab", correct: Math.max(0, Math.min(total, Math.round(r.correct))), total, duration_s: Math.max(1, Math.min(21600, Math.round(r.seconds))), ref: `vocab:${r.deckId ?? "review"}:${Date.now().toString(36)}` });
+    return { xp: out.xp, before, streak: await serverStreak() };
+  },
+  async startMockSection(mockId, idx) {
+    // full mock (Pro): ask the AI for exam-length listening/reading at the learner's level before the section starts;
+    // whatever doesn't come back in time is topped up from the item bank
+    const m = await mockSource.getMock(mockId);
+    const s = m?.sections[idx];
+    if (m && s && m.kind === "full" && s.status === "todo" && (s.skill === "listening" || s.skill === "reading") && !m.ai_items?.[s.skill]?.length) {
+      const level = await supabaseSource.getLearnerLevel().catch(() => null);
+      const seed = Math.floor(Math.random() * 10_000);
+      const batches = await Promise.all(
+        batchLevels(level).map((lv, i) =>
+          callAi<{ stimuli: Stimulus[]; items: McqItem[] }>("/api/ai/mock-items", { exam: m.exam, skill: s.skill, level: lv, seed: seed + i * 7 }, 55_000),
+        ),
+      );
+      const ok = batches.filter((b): b is { stimuli: Stimulus[]; items: McqItem[] } => !!b && Array.isArray(b.items) && Array.isArray(b.stimuli));
+      if (ok.length) attachMockAi(mockId, s.skill, { stimuli: ok.flatMap((b) => b.stimuli), items: ok.flatMap((b) => b.items) });
+    }
+    return mockSource.startMockSection(mockId, idx);
+  },
+  async listPdfPacks() {
+    const { data, error } = await supabase().from("pdf_packs").select("*").order("sort").order("created_at", { ascending: false });
+    if (error) throw new Error("LOAD_FAILED");
+    return (data ?? []) as PdfPack[];
+  },
+  async openPdfPack(id) {
+    const { data: path, error } = await supabase().rpc("pdf_pack_open", { p_id: id });
+    if (error || typeof path !== "string") throw new Error(/pro_required/.test(error?.message ?? "") ? "PRO_REQUIRED" : "NOT_FOUND");
+    const { data, error: e2 } = await supabase().storage.from("pdf-packs").createSignedUrl(path, 300, { download: false });
+    if (e2 || !data?.signedUrl) throw new Error("LINK_FAILED");
+    return data.signedUrl;
+  },
+  async uploadPdfPack(file) {
+    if (file.type !== "application/pdf" || file.size > 25 * 1024 * 1024) throw new Error("NOT_PDF");
+    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode(...head) !== "%PDF-") throw new Error("NOT_PDF");
+    const slug = file.name.toLowerCase().replace(/\.pdf$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "pack";
+    const path = `packs/${slug}-${Date.now().toString(36)}.pdf`;
+    const { error } = await supabase().storage.from("pdf-packs").upload(path, file, { contentType: "application/pdf", upsert: false });
+    if (error) throw new Error("UPLOAD_FAILED");
+    return { path, size: file.size };
+  },
+  async savePdfPack(p) {
+    const { data, error } = await supabase().rpc("admin_pdf_pack_save", { p });
+    if (error || !data) throw new Error(/forbidden/.test(error?.message ?? "") ? "FORBIDDEN" : "SAVE_FAILED");
+    return data as string;
+  },
+  async deletePdfPack(id) {
+    const { data: path, error } = await supabase().rpc("admin_pdf_pack_delete", { p_id: id });
+    if (error) throw new Error("DELETE_FAILED");
+    if (typeof path === "string") await supabase().storage.from("pdf-packs").remove([path]);
   },
   async getReviewState() {
     const { data, error } = await supabase().rpc("review_state");

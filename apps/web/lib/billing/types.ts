@@ -26,6 +26,8 @@ export interface BillingState {
   /** "stripe" when payments go through Stripe; "preview" for local demos without a backend (no money moves). */
   mode: "stripe" | "preview";
   has_access: boolean;
+  /** what the learner can use: free, premium (every feature) or pro (+ full mock tests, PDF packs, early access) */
+  plan: "free" | "premium" | "pro";
   tier: string;
   access_until: string | null;
   subscription: BillingSubscription | null;
@@ -33,22 +35,30 @@ export interface BillingState {
   /** Stripe Checkout finished in the last few minutes but Stripe hasn't confirmed the payment yet. */
   pending_checkout: boolean;
   invoices: BillingInvoice[];
-  /** feature → when its one free try started */
+  /** feature → when today's (or the last) free use started */
   trials: Record<string, string>;
+  /** start of the learner's local day (free uses reset then) */
+  day_start?: string | null;
 }
 
-export type CheckoutStart = { url: string } | { already_active: true };
+export type CheckoutStart = { url: string } | { already_active: true } | { changed: true; plan: string };
 export type PortalStart = { url: string } | { no_customer: true };
 export interface TrialResult {
   allowed: boolean;
   paid: boolean;
   started_at?: string;
   ends_at?: string;
+  /** when the next free use opens (start of tomorrow, learner's time zone) */
+  next_at?: string;
+  /** Pro-only feature (full mock tests, PDF packs) */
+  pro_only?: boolean;
+  tier?: string;
 }
 
 export const EMPTY_BILLING: BillingState = {
   mode: "stripe",
   has_access: false,
+  plan: "free",
   tier: "free",
   access_until: null,
   subscription: null,

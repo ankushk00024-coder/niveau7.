@@ -5,7 +5,7 @@
  * TODO(supabase): /api/v1/plan/*, /genome/*, /streak/*, /entitlements + webhooks.
  */
 import type { BillingState, TrialResult } from "@/lib/billing/types";
-import { FREE_TRY_MINUTES, isFree, type Feature } from "@/lib/billing/features";
+import { FREE_TRY_MINUTES, isFree, isProOnly, type Feature } from "@/lib/billing/features";
 import type { ArmourResult, Attempt, Entitlement2, GenomeEntry, Goal, LevelEstimate, LevelPoint, Mission, MissionType, Plan, PracticeDay, Product, ProductId, Profile, Skill, SkillState, StreakInfo, WritingResult } from "@/lib/types";
 import type { DataSource, Session } from "./source";
 import { read, uuid, wait, write } from "./store";
@@ -116,13 +116,18 @@ const K_TRIALS = "n7.mock.trials";
 export function previewBilling(): BillingState {
   const e = entitlement();
   const paid = e.tier !== "free" && (!e.expires_at || new Date(e.expires_at).getTime() > Date.now());
+  const pro = paid && (e.tier === "pro" || e.product_id === "pro_monthly");
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
   return {
     mode: "preview",
     has_access: paid,
-    tier: paid ? "premium" : "free",
+    plan: pro ? "pro" : paid ? "premium" : "free",
+    tier: pro ? "pro" : paid ? "premium" : "free",
+    day_start: day.toISOString(),
     access_until: e.expires_at,
     subscription: paid
-      ? { status: "active", plan_id: "premium_monthly", current_period_end: e.expires_at, cancel_at_period_end: !e.will_renew, cancel_at: null, currency: "cad", interval: "month" }
+      ? { status: "active", plan_id: pro ? "pro_monthly" : "premium_monthly", current_period_end: e.expires_at, cancel_at_period_end: !e.will_renew, cancel_at: null, currency: "cad", interval: "month" }
       : null,
     last_payment_failed: false,
     pending_checkout: false,
@@ -131,12 +136,16 @@ export function previewBilling(): BillingState {
   };
 }
 export function previewTry(feature: Feature): TrialResult {
-  if (isFree(feature) || previewBilling().has_access) return { allowed: true, paid: true };
+  const b = previewBilling();
+  if (isProOnly(feature)) return { allowed: b.plan === "pro", paid: b.plan === "pro", pro_only: true, tier: b.plan };
+  if (isFree(feature) || b.has_access) return { allowed: true, paid: true, tier: b.plan };
+  // one free use a day: the first open of the day starts it
+  const day0 = new Date(b.day_start!).getTime();
   const trials = read<Record<string, string>>(K_TRIALS) ?? {};
-  if (!trials[feature]) write(K_TRIALS, { ...trials, [feature]: new Date().toISOString() });
+  if (!trials[feature] || new Date(trials[feature]).getTime() < day0) write(K_TRIALS, { ...trials, [feature]: new Date().toISOString() });
   const started = (read<Record<string, string>>(K_TRIALS) ?? {})[feature]!;
   const ends = new Date(new Date(started).getTime() + FREE_TRY_MINUTES * 60_000);
-  return { allowed: ends.getTime() > Date.now(), paid: false, started_at: started, ends_at: ends.toISOString() };
+  return { allowed: ends.getTime() > Date.now(), paid: false, started_at: started, ends_at: ends.toISOString(), next_at: new Date(day0 + 864e5).toISOString(), tier: "free" };
 }
 
 // ── learner model helpers ──
@@ -463,11 +472,14 @@ export const planMock: Pick<
   },
   async startCheckout(planId) {
     // PREVIEW (no backend): no payment is taken; a real deployment goes through Stripe Checkout.
-    if (planId !== "premium_monthly") throw new Error("unknown_plan");
-    if (previewBilling().has_access) return { already_active: true as const };
+    if (planId !== "premium_monthly" && planId !== "pro_monthly") throw new Error("unknown_plan");
+    const cur = previewBilling();
+    const want = planId === "pro_monthly" ? "pro" : "premium";
+    if (cur.plan === want) return { already_active: true as const };
     await wait(900);
-    const e: Entitlement2 = { tier: "premium", source: "stripe", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), will_renew: true, product_id: "sprint_monthly" };
+    const e: Entitlement2 = { tier: want, source: "stripe", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), will_renew: true, product_id: planId };
     write(K.ent, e);
+    if (cur.has_access) return { changed: true as const, plan: planId };
     return { url: "/app/billing?checkout=success" };
   },
   async openBillingPortal() {

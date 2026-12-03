@@ -5,6 +5,8 @@ import { writingMock } from "./mock-writing";
 import { deleteAllClips, speakingMock } from "./mock-speaking";
 import { entitlement, planMock } from "./mock-plan";
 import { basicsMock } from "./mock-basics";
+import { vocabMock } from "./mock-vocab";
+import { pdfMock } from "./mock-pdfs";
 import { mcqMock } from "./mock-mcq";
 import { onDrawCreated, socialMock } from "./mock-social";
 import { storyMock } from "./mock-story";
@@ -167,6 +169,8 @@ export const mockSource: DataSource = {
   ...speakingMock,
   ...planMock,
   ...basicsMock,
+  ...vocabMock,
+  ...pdfMock,
   ...mcqMock,
   ...socialMock,
   ...storyMock,

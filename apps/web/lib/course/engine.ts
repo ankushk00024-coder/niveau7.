@@ -7,7 +7,8 @@ import { ALL_LESSONS, UNITS, lessonById, type Item, type Lesson, type Sentence }
 
 export type Exercise =
   | { kind: "intro"; key: string; item: Item; lessonKind: Lesson["kind"] }
-  | { kind: "choose"; key: string; prompt: string; promptLang: "fr" | "en"; audio?: string; options: string[]; answer: string; emoji?: string }
+  | { kind: "choose"; key: string; prompt: string; promptLang: "fr" | "en"; audio?: string; options: string[]; answer: string; emoji?: string; question?: "gender" | "name" }
+  | { kind: "picture"; key: string; audio: string; word: string; showWord: boolean; answer: string; options: { id: string; emoji: string; label: string }[] }
   | { kind: "listen"; key: string; audio: string; options: string[]; answer: string }
   | { kind: "match"; key: string; pairs: [string, string][] }
   | { kind: "build"; key: string; en: string; answer: string; tiles: string[] }

@@ -3,11 +3,12 @@
  * checks the price's amount and currency against this table before any checkout is created.
  * Amounts are integer minor units (cents). Never floats.
  */
-export type PlanId = "premium_monthly";
+export type PlanId = "premium_monthly" | "pro_monthly";
+export type PlanTier = "premium" | "pro";
 
 export interface Plan {
   id: PlanId;
-  tier: "premium";
+  tier: PlanTier;
   amount: number; // cents
   currency: "cad";
   interval: "month";
@@ -29,7 +30,26 @@ export const PLANS: Record<PlanId, Plan> = {
     priceEnv: "STRIPE_PRICE_PREMIUM_MONTHLY",
     name: { en: "Parlé 7 Premium", fr: "Parlé 7 Premium" },
   },
+  pro_monthly: {
+    id: "pro_monthly",
+    tier: "pro",
+    amount: 5900,
+    currency: "cad",
+    interval: "month",
+    lookupKey: "parle7_pro_monthly_cad",
+    priceEnv: "STRIPE_PRICE_PRO_MONTHLY",
+    name: { en: "Parlé 7 Pro", fr: "Parlé 7 Pro" },
+  },
 };
+
+/** 2 = Pro, 1 = Premium, 0 = free — the same order the database uses (`private.plan_rank`). */
+export function planRank(x: PlanTier | PlanId | "free" | string | null | undefined): number {
+  if (!x || x === "free") return 0;
+  return String(x).startsWith("pro") ? 2 : 1;
+}
+export function planForTier(tier: PlanTier): PlanId {
+  return tier === "pro" ? "pro_monthly" : "premium_monthly";
+}
 
 export const DEFAULT_PLAN: PlanId = "premium_monthly";
 

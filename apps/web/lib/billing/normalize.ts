@@ -55,7 +55,8 @@ export function subscriptionSnapshot(s: Stripe.Subscription, syncedAtMs: number)
     user_id: (s.metadata?.user_id as string | undefined) ?? null,
     status: s.status,
     price_id: price?.id ?? null,
-    plan_id: (s.metadata?.plan_id as string | undefined) || planForPrice(price?.id, price?.lookup_key),
+    // the price decides the plan (it changes when a learner moves between Premium and Pro); metadata is the fallback
+    plan_id: planForPrice(price?.id, price?.lookup_key) || (s.metadata?.plan_id as string | undefined) || null,
     currency: s.currency,
     interval: price?.recurring?.interval ?? null,
     current_period_start: cps,

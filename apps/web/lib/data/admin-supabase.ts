@@ -57,7 +57,7 @@ export const supabaseAdmin: AdminApi = {
   audit: (q) =>
     rpc("admin_audit_list", { p_admin: q.adminId ?? null, p_user: q.userId ?? null, p_action: q.action ?? null, p_from: q.from ?? null, p_to: q.to ?? null, p_limit: q.limit ?? 50, p_offset: q.offset ?? 0 }),
   staff: () => rpc("admin_staff_list"),
-  grantPremium: (userId, days, startsAt, reason) => rpc("admin_grant_premium", { p_user: userId, p_days: days, p_starts_at: startsAt, p_reason: reason }),
+  grantPremium: (userId, days, startsAt, reason, plan = "premium") => rpc("admin_grant_premium", { p_user: userId, p_days: days, p_starts_at: startsAt, p_reason: reason, p_plan: plan }),
   revokeGrant: async (grantId, reason) => {
     await rpc("admin_revoke_grant", { p_grant: grantId, p_reason: reason });
   },

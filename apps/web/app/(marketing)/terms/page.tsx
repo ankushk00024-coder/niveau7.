@@ -4,12 +4,12 @@ import { Mail, ScrollText } from "lucide-react";
 import { LegalPage, type LegalSection } from "@/components/marketing/LegalPage";
 import { useI18n, type Bi } from "@/lib/i18n";
 
-/** Terms of use. Billing rules must match the Stripe setup in docs/billing.md ($29 CAD/month, 7-day grace, refunds). */
+/** Terms of use. Billing rules must match the Stripe setup in docs/billing.md (Premium $29 / Pro $59 CAD a month, 7-day grace, refunds). */
 const UPDATED = "2026-12-01";
 
 const SUMMARY: Bi[] = [
   { en: "Parlé 7 helps you practise for TEF Canada and TCF Canada. Our scores are practice estimates, not official results.", fr: "Parlé 7 vous aide à vous entraîner au TEF Canada et au TCF Canada. Nos scores sont des estimations d’entraînement, pas des résultats officiels." },
-  { en: "Writing, listening and the score tools are free. Premium is $29 CAD a month, renews automatically and can be cancelled at any time.", fr: "L’écrit, l’écoute et les outils de score sont gratuits. Premium coûte 29 $ CA par mois, se renouvelle automatiquement et s’annule à tout moment." },
+  { en: "Writing, listening, vocabulary and the score tools are free, and every other feature works once a day. Premium is $29 CAD a month and Pro $59 CAD a month; both renew automatically and can be cancelled at any time.", fr: "L’écrit, l’écoute, le vocabulaire et les outils de score sont gratuits, et les autres fonctions marchent une fois par jour. Premium coûte 29 $ CA par mois et Pro 59 $ CA par mois ; les deux se renouvellent automatiquement et s’annulent à tout moment." },
   { en: "You own what you write and say. Be respectful and never share real exam questions.", fr: "Vous restez propriétaire de ce que vous écrivez et dites. Soyez respectueux et ne partagez jamais de vraies questions d’examen." },
   { en: "We are not immigration advisers. For your immigration case, talk to a licensed consultant or a lawyer.", fr: "Nous ne sommes pas conseillers en immigration. Pour votre dossier, parlez à un consultant réglementé ou à un avocat." },
 ];
@@ -59,11 +59,11 @@ const S: LegalSection[] = [
     p: [{ en: "You can sign in with Google or with a code sent to your email. Keep access to your email and Google account secure, and tell us at hello@parle7.com if you think someone else has used your account. You are responsible for what happens in your account, unless it was caused by our mistake.", fr: "Vous pouvez vous connecter avec Google ou avec un code envoyé par courriel. Protégez l’accès à votre courriel et à votre compte Google, et prévenez-nous à hello@parle7.com si vous pensez que quelqu’un a utilisé votre compte. Vous êtes responsable de ce qui se passe dans votre compte, sauf si cela résulte de notre erreur." }],
   },
   {
-    h: { en: "Free features, Premium and free tries", fr: "Fonctions gratuites, Premium et essais gratuits" },
+    h: { en: "Free features, Premium, Pro and daily free use", fr: "Fonctions gratuites, Premium, Pro et utilisation gratuite quotidienne" },
     p: [
       {
-        en: "Writing practice, listening practice and the score tools are free. Every other feature — including speaking with the AI examiner, pronunciation, reading practice, practice exams, the level test, unlimited English translations and squads — is part of Premium. You can try each Premium feature once for free (up to 60 minutes) before you subscribe. Free users get 5 English translations in total.",
-        fr: "L’écrit, l’écoute et les outils de score sont gratuits. Toutes les autres fonctions — dont l’oral avec l’examinateur IA, la prononciation, la lecture, les examens blancs, le test de niveau, les traductions illimitées en anglais et les escouades — font partie de Premium. Vous pouvez essayer chaque fonction Premium une fois gratuitement (jusqu’à 60 minutes) avant de vous abonner. Les utilisateurs gratuits disposent de 5 traductions en anglais au total.",
+        en: "Writing practice, listening practice, vocabulary, French from zero and the score tools are free. Every other feature — including speaking with the AI examiner, pronunciation, reading practice, the level test and squads — can be used once a day for free (a use of up to 60 minutes that starts when you open the feature; it resets at midnight in your time zone). Premium opens all of these without limits, with unlimited English translations. Pro includes everything in Premium plus full mock tests generated for your level, PDF question packs and early access to new features; these Pro features are not part of the free plan or Premium. Free users get 5 English translations in total.",
+        fr: "L’écrit, l’écoute, le vocabulaire, le français depuis zéro et les outils de score sont gratuits. Toutes les autres fonctions — dont l’oral avec l’examinateur IA, la prononciation, la lecture, le test de niveau et les escouades — s’utilisent gratuitement une fois par jour (jusqu’à 60 minutes à partir de l’ouverture ; remise à zéro à minuit dans votre fuseau horaire). Premium les ouvre sans limite, avec des traductions illimitées en anglais. Pro comprend tout Premium, plus les examens blancs complets générés pour votre niveau, les recueils de questions PDF et l’accès en avant-première aux nouveautés ; ces fonctions Pro ne font partie ni du forfait gratuit ni de Premium. Les utilisateurs gratuits disposent de 5 traductions en anglais au total.",
       },
     ],
   },
@@ -71,8 +71,8 @@ const S: LegalSection[] = [
     h: { en: "Price, renewal and cancellation", fr: "Prix, renouvellement et annulation" },
     p: [
       {
-        en: "Premium costs $29 CAD a month. No sales tax is added today; if that changes, we will tell you at least 30 days before. Premium is a subscription that renews automatically each month and is charged to the card or wallet you chose at checkout, until you cancel.",
-        fr: "Premium coûte 29 $ CA par mois. Aucune taxe de vente n’est ajoutée aujourd’hui ; si cela change, nous vous préviendrons au moins 30 jours avant. Premium est un abonnement renouvelé automatiquement chaque mois et prélevé sur la carte ou le portefeuille choisi au paiement, jusqu’à l’annulation.",
+        en: "Premium costs $29 CAD a month and Pro $59 CAD a month. No sales tax is added today; if that changes, we will tell you at least 30 days before. Each plan is a subscription that renews automatically each month and is charged to the card or wallet you chose at checkout, until you cancel. You can move between Premium and Pro at any time: moving up to Pro charges the difference for the rest of the current month straight away; moving down to Premium credits the unused part of Pro to your next invoice.",
+        fr: "Premium coûte 29 $ CA par mois et Pro 59 $ CA par mois. Aucune taxe de vente n’est ajoutée aujourd’hui ; si cela change, nous vous préviendrons au moins 30 jours avant. Chaque forfait est un abonnement renouvelé automatiquement chaque mois et prélevé sur la carte ou le portefeuille choisi au paiement, jusqu’à l’annulation. Vous pouvez passer de Premium à Pro et inversement à tout moment : passer à Pro facture tout de suite la différence pour le reste du mois en cours ; revenir à Premium crédite la partie inutilisée de Pro sur votre prochaine facture.",
       },
       {
         en: "You can cancel at any time from Plan and billing in your profile. You keep Premium until the end of the month you already paid for and you won’t be charged again. We email you a confirmation.",

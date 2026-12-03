@@ -4,17 +4,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, ExternalLink, Loader2 } from "lucide-react";
-import { PREMIUM_FEATURES } from "@/components/billing/Paywall";
+import { PlanCards } from "@/components/billing/PlanCards";
 import { data } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/goals";
 import { cn } from "@/lib/cn";
-import { DEFAULT_PLAN, formatPrice, PLANS } from "@/lib/billing/catalog";
-import { billingErrorText, goToCheckout, goToPortal, loadBilling, useBilling } from "@/lib/billing/useBilling";
+import { formatPrice, PLANS } from "@/lib/billing/catalog";
+import { billingErrorText, goToPortal, loadBilling, useBilling } from "@/lib/billing/useBilling";
 import type { BillingState } from "@/lib/billing/types";
-
-const PLAN = PLANS[DEFAULT_PLAN];
 
 export default function BillingPage() {
   return (
@@ -62,7 +60,8 @@ function Billing() {
     };
   }, [confirm, refreshMe]);
 
-  const price = formatPrice(PLAN.amount, PLAN.currency, locale);
+  const plan = billing?.plan === "pro" ? PLANS.pro_monthly : PLANS.premium_monthly;
+  const price = formatPrice(plan.amount, plan.currency, locale);
   const d = (iso: string | null | undefined) => (iso ? formatDate(iso.slice(0, 10), locale) : "");
 
   return (
@@ -97,7 +96,8 @@ function Billing() {
         </Banner>
       )}
 
-      <PlanCard billing={billing} loading={!billing && !error} price={price} d={d} busy={busy} onBuy={buy} onPortal={portal} />
+      <PlanCard billing={billing} loading={!billing && !error} price={price} d={d} busy={busy} onPortal={portal} />
+      {billing && <PlanCards current={billing.plan} highlight={billing.plan === "premium" ? "pro" : "premium"} />}
 
       {(err || (error && !billing)) && (
         <p role="alert" className="rounded-2xl bg-maple/[0.07] px-5 py-4 text-[15px] text-maple">
@@ -139,11 +139,6 @@ function Billing() {
     </div>
   );
 
-  async function buy() {
-    setBusy("buy");
-    setErr(await goToCheckout());
-    setBusy(null);
-  }
   async function portal() {
     setBusy("portal");
     setErr(await goToPortal());
@@ -157,7 +152,6 @@ function PlanCard({
   price,
   d,
   busy,
-  onBuy,
   onPortal,
 }: {
   billing: BillingState | null;
@@ -165,7 +159,6 @@ function PlanCard({
   price: string;
   d: (iso: string | null | undefined) => string;
   busy: "buy" | "portal" | null;
-  onBuy: () => void;
   onPortal: () => void;
 }) {
   const { t } = useI18n();
@@ -177,54 +170,34 @@ function PlanCard({
     );
   const sub = billing?.subscription;
   const paid = !!billing?.has_access;
+  const name = billing?.plan === "pro" ? "Pro" : "Premium";
   const pastDue = sub?.status === "past_due" || !!billing?.last_payment_failed;
   const canManage = billing?.mode === "stripe" && !!sub;
 
   return (
-    <section className="rounded-[28px] bg-ink-900 p-7 text-white sm:p-9" data-testid="plan-card" data-plan={paid ? "premium" : "free"}>
+    <section className="rounded-[28px] bg-ink-900 p-7 text-white sm:p-9" data-testid="plan-card" data-plan={billing?.plan ?? "free"}>
       <p className="text-[15px] font-semibold text-white/70">{t({ en: "Your plan", fr: "Votre forfait" })}</p>
-      <h1 className="font-display mt-2 text-[2.5rem] leading-none">{paid ? "Premium" : t({ en: "Free", fr: "Gratuit" })}</h1>
+      <h1 className="font-display mt-2 text-[2.5rem] leading-none">{paid ? name : t({ en: "Free", fr: "Gratuit" })}</h1>
       <p className="mt-3 text-[16px] text-white/80">
         {paid && sub?.cancel_at_period_end
-          ? t({ en: `Cancelled. Premium stays open until ${d(sub.current_period_end)}.`, fr: `Annulé. Premium reste ouvert jusqu’au ${d(sub.current_period_end)}.` })
+          ? t({ en: `Cancelled. ${name} stays open until ${d(sub.current_period_end)}.`, fr: `Annulé. ${name} reste ouvert jusqu’au ${d(sub.current_period_end)}.` })
           : paid && sub?.current_period_end
             ? t({ en: `${price} a month. Renews ${d(sub.current_period_end)}.`, fr: `${price} par mois. Renouvellement le ${d(sub.current_period_end)}.` })
             : paid
               ? t({ en: `Access until ${d(billing?.access_until)}.`, fr: `Accès jusqu’au ${d(billing?.access_until)}.` })
-              : t({ en: "Writing practice, listening practice and the score tools are free, always.", fr: "L’écrit, l’écoute et les outils de score sont gratuits, toujours." })}
+              : t({ en: "Writing, listening, vocabulary and the score tools are free, always. Every other feature works once a day.", fr: "L’écrit, l’écoute, le vocabulaire et les outils de score sont gratuits, toujours. Les autres fonctions marchent une fois par jour." })}
       </p>
 
       {pastDue && (
         <p className="mt-5 rounded-2xl bg-maple-400 px-5 py-4 text-[16px] font-semibold text-white" role="alert" data-testid="payment-failed">
           {t({
-            en: "Your last payment didn’t go through. Update your card to keep Premium; Stripe will retry automatically.",
-            fr: "Votre dernier paiement n’a pas abouti. Mettez votre carte à jour pour garder Premium ; Stripe réessaiera automatiquement.",
+            en: `Your last payment didn’t go through. Update your card to keep ${name}; Stripe will retry automatically.`,
+            fr: `Votre dernier paiement n’a pas abouti. Mettez votre carte à jour pour garder ${name} ; Stripe réessaiera automatiquement.`,
           })}
         </p>
       )}
 
-      {!paid && (
-        <ul className="mt-7 grid gap-3 sm:grid-cols-2">
-          {PREMIUM_FEATURES.map((f) => (
-            <li key={f.en} className="flex gap-2.5 text-[15px] leading-snug text-white/90">
-              <Check size={18} className="mt-0.5 shrink-0 text-maple-300" aria-hidden /> {t(f)}
-            </li>
-          ))}
-        </ul>
-      )}
-
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        {!paid && (
-          <button
-            type="button"
-            onClick={onBuy}
-            disabled={!!busy || billing?.pending_checkout}
-            data-testid="billing-buy"
-            className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-maple-400 px-8 text-[19px] font-bold text-white transition-colors hover:bg-maple disabled:opacity-60"
-          >
-            {busy === "buy" ? <Loader2 size={18} className="animate-spin" /> : t({ en: `Get Premium for ${price}/month`, fr: `Passer à Premium, ${price}/mois` })}
-          </button>
-        )}
         {canManage && (
           <button
             type="button"
@@ -246,11 +219,6 @@ function PlanCard({
           </button>
         )}
       </div>
-      {!paid && (
-        <p className="mt-4 text-[14px] text-white/65">
-          {t({ en: "Card, Apple Pay or Google Pay, through Stripe. Renews monthly. Cancel any time.", fr: "Carte, Apple Pay ou Google Pay, via Stripe. Renouvelé chaque mois. Annulable à tout moment." })}
-        </p>
-      )}
       {canManage && !pastDue && (
         <p className="mt-4 text-[14px] text-white/65">
           {t({ en: "Change your card, download invoices or cancel on Stripe’s secure page.", fr: "Changez de carte, téléchargez vos factures ou annulez sur la page sécurisée de Stripe." })}

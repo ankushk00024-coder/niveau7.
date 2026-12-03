@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import Stripe from "stripe";
-import { DEFAULT_PLAN, formatPrice, isPlanId, PLANS } from "./catalog";
-import { featureForPath, featureForSetSkill, FREE_FEATURES, isFree } from "./features";
+import { DEFAULT_PLAN, formatPrice, isPlanId, planForTier, planRank, PLANS } from "./catalog";
+import { dailyUse, featureForPath, featureForSetSkill, FREE_FEATURES, FREE_TRY_MINUTES, isFree, isProOnly, PRO_FEATURES } from "./features";
 import { checkoutSnapshot, HANDLED_EVENTS, invoicePaymentRefs, invoicePaymentStatus, invoiceSnapshot, invoiceSubscriptionId, isHandled, refundSnapshot, subscriptionSnapshot } from "./normalize";
 import { redact } from "./server/log";
 
@@ -81,8 +81,9 @@ describe("catalogue", () => {
 });
 
 describe("free vs Premium", () => {
-  it("keeps writing, listening and the score tools free", () => {
-    expect([...FREE_FEATURES].sort()).toEqual(["listening", "tools", "writing"]);
+  it("keeps writing, listening, the score tools and vocabulary free", () => {
+    expect([...FREE_FEATURES].sort()).toEqual(["listening", "tools", "vocab", "writing"]);
+    expect(featureForPath("/app/vocab/food")).toBe("vocab");
     expect(featureForPath("/app/write")).toBe("writing");
     expect(featureForPath("/app/attempts/abc")).toBe("writing");
     expect(featureForPath("/app/listen")).toBe("listening");
@@ -227,3 +228,43 @@ describe("logs", () => {
     expect(redact("event evt_1 for sub_1 / cus_1")).toBe("event evt_1 for sub_1 / cus_1"); // ids stay readable
   });
 });
+
+describe("two plans (Premium $29, Pro $59)", () => {
+  it("catalogue: Premium 29 CAD, Pro 59 CAD a month, ranked", () => {
+    expect(PLANS.premium_monthly.amount).toBe(2900);
+    expect(PLANS.pro_monthly.amount).toBe(5900);
+    expect(PLANS.pro_monthly.currency).toBe("cad");
+    expect(PLANS.pro_monthly.lookupKey).not.toBe(PLANS.premium_monthly.lookupKey);
+    expect(isPlanId("pro_monthly")).toBe(true);
+    expect(planRank("pro_monthly")).toBe(2);
+    expect(planRank("pro_complimentary")).toBe(2);
+    expect(planRank("premium_monthly")).toBe(1);
+    expect(planRank("free")).toBe(0);
+    expect(planForTier("pro")).toBe("pro_monthly");
+  });
+  it("full mock tests and PDF packs are Pro only", () => {
+    expect([...PRO_FEATURES].sort()).toEqual(["mock", "pdfs"]);
+    expect(isProOnly("speaking")).toBe(false);
+    expect(featureForPath("/app/pdfs")).toBe("pdfs");
+    expect(featureForPath("/app/mock/abc")).toBe("mock");
+  });
+  it("the plan follows the subscription's price, not stale metadata (after a switch to Pro)", () => {
+    const sub = { id: "sub_1", customer: "cus_1", status: "active", metadata: { plan_id: "premium_monthly", user_id: "u" }, currency: "cad",
+      items: { data: [{ current_period_start: 1, current_period_end: 2, price: { id: "price_x", lookup_key: "parle7_pro_monthly_cad", recurring: { interval: "month" } } }] },
+      cancel_at_period_end: false, livemode: false } as unknown as Stripe.Subscription;
+    expect(subscriptionSnapshot(sub, 0).plan_id).toBe("pro_monthly");
+  });
+});
+
+describe("one free use a day", () => {
+  const day0 = "2026-12-04T05:00:00.000Z"; // local midnight (Toronto)
+  const at = (iso: string) => new Date(iso).getTime();
+  it("not opened today → none; opened → minutes left; after the hour → used until tomorrow", () => {
+    expect(dailyUse(undefined, day0, at("2026-12-04T15:00:00Z")).state).toBe("none");
+    expect(dailyUse("2026-12-03T20:00:00Z", day0, at("2026-12-04T15:00:00Z")).state).toBe("none"); // yesterday's use
+    const open = dailyUse("2026-12-04T15:00:00Z", day0, at("2026-12-04T15:20:00Z"));
+    expect(open).toEqual({ state: "open", minutesLeft: FREE_TRY_MINUTES - 20 });
+    expect(dailyUse("2026-12-04T15:00:00Z", day0, at("2026-12-04T16:01:00Z")).state).toBe("used");
+  });
+});
+

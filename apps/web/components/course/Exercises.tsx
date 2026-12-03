@@ -97,6 +97,40 @@ export function IntroCard({ ex }: { ex: Extract<Exercise, { kind: "intro" }> }) 
 
 export function ChooseEx({ ex, pick, setPick, locked }: { ex: Extract<Exercise, { kind: "choose" }>; pick: Pick; setPick: (p: Pick) => void; locked: boolean }) {
   const { t } = useI18n();
+  if (ex.question === "name")
+    return (
+      <div>
+        <Prompt>{t({ en: "What is this in French?", fr: "Comment ça s’appelle en français ?" })}</Prompt>
+        <div className="my-6 flex justify-center">
+          <span className="grid h-36 w-36 place-items-center rounded-[32px] border-2 border-b-4 border-mist bg-white text-[84px] leading-none" role="img" aria-label={t({ en: "Picture", fr: "Image" })}>
+            {ex.prompt}
+          </span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {ex.options.map((o, i) => (
+            <Option key={o} n={i + 1} label={o} sel={pick === o} disabled={locked} onClick={() => setPick(o)} audio />
+          ))}
+        </div>
+      </div>
+    );
+  if (ex.question === "gender")
+    return (
+      <div>
+        <Prompt>{t({ en: "Un or une?", fr: "Un ou une ?" })}</Prompt>
+        <p className="mt-1 text-[15px] text-slate-ink">{t({ en: "In French every noun is masculine (un) or feminine (une).", fr: "En français, chaque nom est masculin (un) ou féminin (une)." })}</p>
+        <div className="my-6 flex items-center gap-4">
+          {ex.emoji && <span className="text-[56px] leading-none">{ex.emoji}</span>}
+          <div className="rounded-2xl border-2 border-mist px-4 py-3 text-[1.7rem] font-bold text-navy" lang="fr">
+            {ex.prompt}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {ex.options.map((o, i) => (
+            <Option key={o} n={i + 1} label={o} sel={pick === o} disabled={locked} onClick={() => setPick(o)} />
+          ))}
+        </div>
+      </div>
+    );
   return (
     <div>
       <Prompt>{ex.promptLang === "fr" ? t({ en: "What does this mean?", fr: "Que veut dire ce mot ?" }) : t({ en: "How do you say this in French?", fr: "Comment le dire en français ?" })}</Prompt>
@@ -112,6 +146,46 @@ export function ChooseEx({ ex, pick, setPick, locked }: { ex: Extract<Exercise, 
       <div className="grid gap-3">
         {ex.options.map((o, i) => (
           <Option key={o} n={i + 1} label={o} sel={pick === o} disabled={locked} onClick={() => setPick(o)} audio={ex.promptLang === "en"} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Tap the picture: hear the word (or read it) and pick its picture among four. */
+export function PictureEx({ ex, pick, setPick, locked }: { ex: Extract<Exercise, { kind: "picture" }>; pick: Pick; setPick: (p: Pick) => void; locked: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div>
+      <Prompt>{ex.showWord ? t({ en: "Tap the right picture", fr: "Touchez la bonne image" }) : t({ en: "Tap what you hear", fr: "Touchez ce que vous entendez" })}</Prompt>
+      <div className="my-6 flex items-center justify-center gap-4">
+        {ex.showWord && (
+          <span className="rounded-2xl border-2 border-mist px-4 py-3 text-[1.6rem] font-bold text-navy" lang="fr">
+            {ex.word}
+          </span>
+        )}
+        <SpeakButtons text={ex.audio} big={!ex.showWord} auto />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {ex.options.map((o, i) => (
+          <button
+            key={o.id}
+            type="button"
+            disabled={locked}
+            onClick={() => setPick(o.id)}
+            aria-pressed={pick === o.id}
+            aria-label={`${i + 1}. ${o.label}`}
+            data-testid="picture-option"
+            className={cn(
+              "relative grid aspect-[4/3] place-items-center rounded-3xl border-2 border-b-4 text-[64px] leading-none transition active:translate-y-[1px] sm:text-[72px]",
+              pick === o.id ? "border-[#1f6fd1] bg-[#DDEBFF]" : "border-mist bg-white hover:bg-light",
+            )}
+          >
+            <span aria-hidden>{o.emoji}</span>
+            <span className={cn("absolute left-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-md border-2 text-[12px] font-bold", pick === o.id ? "border-[#1f6fd1] text-[#1f6fd1]" : "border-mist text-slate-ink")} aria-hidden>
+              {i + 1}
+            </span>
+          </button>
         ))}
       </div>
     </div>

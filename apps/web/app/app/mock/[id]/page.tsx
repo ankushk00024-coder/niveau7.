@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Ear, GraduationCap, Loader2, Mic, PenLine, Play, Sparkles, Target, Trophy, Wrench } from "lucide-react";
 import { data } from "@/lib/data";
+import { FULL_MCQ } from "@/lib/mock/full";
+import { MOCK_MCQ_SIZE } from "@/lib/mcq/engine";
 import { useI18n } from "@/lib/i18n";
 import { PERSONAS } from "@/lib/speaking/content";
 import { ExaminerAvatar } from "@/components/speaking/Avatar";
@@ -96,6 +98,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
   const boss = PERSONAS.find((p) => p.id === mock.persona_id) ?? PERSONAS[0];
   const cur = mock.sections[mock.current];
   const examName = mock.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada";
+  const mcqCount = cur && (cur.skill === "listening" || cur.skill === "reading") ? (mock.kind === "full" ? FULL_MCQ[mock.exam][cur.skill].questions : MOCK_MCQ_SIZE) : 0;
 
   return (
     <div className="space-y-5">
@@ -169,7 +172,12 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
                     {busy ? <Loader2 size={18} className="animate-spin" /> : <Play size={17} className="fill-current" />}
                     {cur.status === "active" ? t({ en: "Resume section", fr: "Reprendre la section" }) : t({ en: `Start · ${Math.round(cur.time_limit_sec / 60)} min`, fr: `Commencer · ${Math.round(cur.time_limit_sec / 60)} min` })}
                   </button>
-                  <span className="text-[12.5px] text-white/60">{cur.skill === "listening" || cur.skill === "reading" ? t({ en: "12 questions", fr: "12 questions" }) : cur.blueprint_id?.replace(/_/g, " ")}</span>
+                  {busy && mock.kind === "full" && cur.status === "todo" && (cur.skill === "listening" || cur.skill === "reading") && (
+                    <p className="order-last w-full text-[13.5px] text-white/85" role="status" data-testid="mock-writing-questions">
+                      {t({ en: "Writing new questions at your level… this takes up to a minute.", fr: "Rédaction de nouvelles questions à votre niveau… jusqu’à une minute." })}
+                    </p>
+                  )}
+                  <span className="text-[12.5px] text-white/60">{cur.skill === "listening" || cur.skill === "reading" ? t({ en: `${mcqCount} questions`, fr: `${mcqCount} questions` }) : cur.blueprint_id?.replace(/_/g, " ")}</span>
                 </div>
               </div>
               <ExaminerAvatar persona={boss} state="idle" size={140} className="mx-auto" />

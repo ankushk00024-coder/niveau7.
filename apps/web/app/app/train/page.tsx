@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, Lock, AudioLines, BookHeart, BookOpen, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
+import { ArrowRight, AudioLines, FileText, Shapes, BookHeart, BookOpen, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
 import { useI18n, type Bi } from "@/lib/i18n";
-import { featureForPath, isFree } from "@/lib/billing/features";
-import { useBilling } from "@/lib/billing/useBilling";
 import { BasicsCard } from "@/components/course/BasicsCard";
 
 type Tile = { icon: typeof Mic; title: Bi; line: Bi; href: string; grad: string };
@@ -18,7 +16,9 @@ const SKILLS: Tile[] = [
 ];
 
 const MORE: Tile[] = [
-  { icon: Trophy, title: { en: "Practice exam", fr: "Examen blanc" }, line: { en: "Full timed test", fr: "Test complet chronométré" }, href: "/app/mock", grad: "bg-ink-800" },
+  { icon: Trophy, title: { en: "Full mock test", fr: "Examen blanc complet" }, line: { en: "Whole TEF / TCF, built for your level", fr: "Tout le TEF / TCF, à votre niveau" }, href: "/app/mock", grad: "bg-ink-800" },
+  { icon: FileText, title: { en: "PDF question packs", fr: "Recueils PDF" }, line: { en: "Print and practise", fr: "À imprimer et pratiquer" }, href: "/app/pdfs", grad: "bg-navy" },
+  { icon: Shapes, title: { en: "Vocabulary", fr: "Vocabulaire" }, line: { en: "Words with pictures", fr: "Des mots en images" }, href: "/app/vocab", grad: "bg-[#1d6b47]" },
   { icon: Radar, title: { en: "Level test", fr: "Test de niveau" }, line: { en: "All 4 skills · 25 min", fr: "4 compétences · 25 min" }, href: "/app/diagnostic", grad: "bg-navy" },
   { icon: Dna, title: { en: "Repeat mistakes", fr: "Erreurs fréquentes" }, line: { en: "2-minute reviews", fr: "Révisions de 2 min" }, href: "/app/genome", grad: "bg-teal-400" },
   { icon: AudioLines, title: { en: "Pronunciation", fr: "Prononciation" }, line: { en: "Repeat after me", fr: "Répétez après moi" }, href: "/app/shadow", grad: "bg-teal-400" },
@@ -29,24 +29,13 @@ const MORE: Tile[] = [
 ];
 
 const GROUPS: { title: Bi; hrefs: string[] }[] = [
-  { title: { en: "Exam preparation", fr: "Préparation à l’examen" }, hrefs: ["/app/mock", "/app/diagnostic", "/app/ghost"] },
-  { title: { en: "Skill drills", fr: "Exercices ciblés" }, hrefs: ["/app/shadow", "/app/genome", "/app/armour"] },
+  { title: { en: "Exam preparation", fr: "Préparation à l’examen" }, hrefs: ["/app/mock", "/app/pdfs", "/app/diagnostic", "/app/ghost"] },
+  { title: { en: "Skill drills", fr: "Exercices ciblés" }, hrefs: ["/app/vocab", "/app/shadow", "/app/genome", "/app/armour"] },
   { title: { en: "Play and compete", fr: "Jouer et se mesurer" }, hrefs: ["/app/story", "/app/duels"] },
 ];
 
 export default function TrainPage() {
   const { t } = useI18n();
-  const { billing } = useBilling();
-  // free learners see which tiles are Premium before they tap
-  const premium = (href: string) => {
-    const f = featureForPath(href);
-    return !!billing && !billing.has_access && !!f && !isFree(f);
-  };
-  const Badge = () => (
-    <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-ink-900 px-2 py-0.5 text-[11.5px] font-bold text-white" data-testid="premium-badge">
-      <Lock size={11} aria-hidden /> Premium
-    </span>
-  );
   return (
     <div>
       <h1 className="text-[2rem] font-semibold tracking-[-0.03em] text-navy">{t({ en: "Practice", fr: "Pratique" })}</h1>
@@ -65,11 +54,6 @@ export default function TrainPage() {
                 <span className="block text-[16px] font-semibold text-navy">{t(x.title)}</span>
                 <span className="block text-[12.5px] leading-snug text-slate-ink sm:truncate">{t(x.line)}</span>
               </span>
-              {premium(x.href) && (
-                <span className="absolute right-3 top-3 sm:static">
-                  <Badge />
-                </span>
-              )}
             </Link>
           </motion.div>
         ))}
@@ -91,7 +75,7 @@ export default function TrainPage() {
                       <span className="block text-[14.5px] font-semibold text-navy">{t(x.title)}</span>
                       <span className="block truncate text-[12.5px] text-slate-ink">{t(x.line)}</span>
                     </span>
-                    {premium(x.href) ? <Badge /> : <ArrowRight size={15} className="shrink-0 text-slate-ink transition-transform group-hover:translate-x-0.5" />}
+                    <ArrowRight size={15} className="shrink-0 text-slate-ink transition-transform group-hover:translate-x-0.5" />
                   </Link>
                 </motion.div>
               );

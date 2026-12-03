@@ -1,0 +1,134 @@
+"use client";
+
+import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
+import { Check, Loader2, Sparkles, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { formatPrice, planRank, PLANS, type PlanId } from "@/lib/billing/catalog";
+import { PREMIUM_LIST, PRO_LIST, PRO_SHORT } from "@/lib/billing/plans-copy";
+import { billingErrorText, goToCheckout } from "@/lib/billing/useBilling";
+import { cn } from "@/lib/cn";
+
+type Current = "free" | "premium" | "pro" | null;
+
+/**
+ * Premium and Pro side by side (two columns on laptops, stacked on phones). Pro-only lines are crossed out on Premium.
+ * `signedOut` = the public pricing page: buttons go to sign-up and come back to the plans page.
+ */
+export function PlanCards({ current = null, signedOut = false, highlight = "pro", compact = false }: { current?: Current; signedOut?: boolean; highlight?: "premium" | "pro"; compact?: boolean }) {
+  const { t, locale } = useI18n();
+  const reduce = useReducedMotion();
+  const [busy, setBusy] = useState<PlanId | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const have = planRank(current ?? "free");
+
+  async function buy(id: PlanId) {
+    setBusy(id);
+    setErr(null);
+    setErr(await goToCheckout(id));
+    setBusy(null);
+  }
+
+  const card = (id: PlanId) => {
+    const plan = PLANS[id];
+    const pro = id === "pro_monthly";
+    const mine = have === planRank(id);
+    const price = formatPrice(plan.amount, plan.currency, locale);
+    const label = mine
+      ? t({ en: "Your plan", fr: "Votre forfait" })
+      : signedOut
+        ? pro
+          ? t({ en: "Get Pro", fr: "Choisir Pro" })
+          : t({ en: "Get Premium", fr: "Choisir Premium" })
+        : have > planRank(id)
+          ? t({ en: "Switch to Premium", fr: "Passer à Premium" })
+          : have === 1 && pro
+            ? t({ en: "Upgrade to Pro", fr: "Passer à Pro" })
+            : pro
+              ? t({ en: `Get Pro for ${price}/month`, fr: `Choisir Pro, ${price}/mois` })
+              : t({ en: `Get Premium for ${price}/month`, fr: `Choisir Premium, ${price}/mois` });
+    const btn = cn(
+      "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold transition-colors disabled:opacity-60",
+      mine ? "border-2 border-navy/15 bg-white text-slate-ink" : pro ? "bg-maple text-white hover:bg-[#b00f17]" : "bg-ink-900 text-white hover:bg-navy",
+    );
+    const top = highlight === (pro ? "pro" : "premium");
+    return (
+      <motion.article
+        key={id}
+        initial={reduce ? false : { y: 16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.45, delay: pro ? 0.08 : 0 }}
+        className={cn("relative flex flex-col rounded-[26px] border-2 bg-white p-6 sm:p-7", top ? "border-maple shadow-[0_18px_50px_-24px_rgba(211,18,28,0.45)]" : "border-navy/[0.08]")}
+        data-testid={`plan-${pro ? "pro" : "premium"}`}
+        aria-labelledby={`plan-${id}-title`}
+      >
+        {pro && (
+          <span className="absolute -top-3.5 left-6 inline-flex items-center gap-1.5 rounded-full bg-maple px-3 py-1 text-[12.5px] font-bold text-white">
+            <Sparkles size={13} aria-hidden /> {t({ en: "For exam month", fr: "Pour le mois de l’examen" })}
+          </span>
+        )}
+        <h3 id={`plan-${id}-title`} className="text-[1.35rem] font-bold text-navy">
+          {pro ? "Pro" : "Premium"}
+        </h3>
+        <p className="mt-1 min-h-[2.75rem] text-[14.5px] leading-snug text-slate-ink">
+          {pro
+            ? t({ en: "Everything in Premium, plus full mock tests and PDF question packs.", fr: "Tout Premium, plus les examens blancs complets et les recueils PDF." })
+            : t({ en: "Every feature to reach NCLC 7, unlimited.", fr: "Toutes les fonctions pour atteindre le NCLC 7, sans limite." })}
+        </p>
+        <div className="mt-4 flex items-baseline gap-1.5">
+          <span className="text-[2.6rem] font-bold leading-none tracking-[-0.03em] text-navy">{price}</span>
+          <span className="text-[14.5px] text-slate-ink">{t({ en: "CAD / month", fr: "CAD / mois" })}</span>
+        </div>
+        <p className="mt-1 text-[13px] text-slate-ink">{t({ en: "Renews monthly. Cancel any time.", fr: "Renouvelé chaque mois. Annulable à tout moment." })}</p>
+
+        <div className="mt-5">
+          {signedOut ? (
+            <Link href={`/sign-in?mode=signup&next=${encodeURIComponent(`/app/plans?plan=${id}`)}`} className={btn} data-testid={`plan-cta-${pro ? "pro" : "premium"}`}>
+              {label}
+            </Link>
+          ) : (
+            <button type="button" disabled={mine || !!busy} onClick={() => buy(id)} className={btn} data-testid={`plan-cta-${pro ? "pro" : "premium"}`}>
+              {busy === id && <Loader2 size={17} className="animate-spin" />}
+              {label}
+            </button>
+          )}
+        </div>
+
+        <div className="mt-6 border-t border-navy/[0.07] pt-5">
+          <p className="text-[14px] font-bold text-navy">{pro ? t({ en: "Everything in Premium, plus:", fr: "Tout Premium, plus :" }) : t({ en: "What you get:", fr: "Ce que vous obtenez :" })}</p>
+          <ul className="mt-3 space-y-2.5 text-[14.5px] leading-snug">
+            {(pro ? PRO_LIST : compact ? PREMIUM_LIST.slice(0, 5) : PREMIUM_LIST).map((x) => (
+              <li key={x.en} className="flex gap-2.5 text-navy">
+                <Check size={17} className={cn("mt-0.5 shrink-0", pro ? "text-maple" : "text-[#2b7a0b]")} aria-hidden />
+                {t(x)}
+              </li>
+            ))}
+            {!pro &&
+              PRO_SHORT.map((x) => (
+                <li key={x.en} className="flex gap-2.5 text-slate-ink" data-testid="plan-not-included">
+                  <X size={17} className="mt-0.5 shrink-0 text-[#9aa6bb]" aria-hidden />
+                  <span className="line-through decoration-[#9aa6bb]">{t(x)}</span>
+                  <span className="sr-only">{t({ en: "(not included)", fr: "(non inclus)" })}</span>
+                </li>
+              ))}
+          </ul>
+        </div>
+      </motion.article>
+    );
+  };
+
+  return (
+    <div>
+      <div className="grid gap-5 pt-3 md:grid-cols-2">
+        {card("premium_monthly")}
+        {card("pro_monthly")}
+      </div>
+      {err && (
+        <p role="alert" className="mt-4 text-center text-[15px] font-semibold text-maple">
+          {billingErrorText(err, t)}
+        </p>
+      )}
+    </div>
+  );
+}

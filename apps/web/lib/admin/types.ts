@@ -346,7 +346,7 @@ export interface AdminApi {
   subscriptions(status: "all" | "paid" | "complimentary" | "cancelled" | "failed", limit: number, offset: number): Promise<AdminSubscriptions>;
   audit(q: { adminId?: string | null; userId?: string | null; action?: string | null; from?: string | null; to?: string | null; limit?: number; offset?: number }): Promise<{ total: number; rows: AuditRow[]; admins: { id: string | null; email: string | null }[] }>;
   staff(): Promise<StaffRow[]>;
-  grantPremium(userId: string, days: number | null, startsAt: string | null, reason: string): Promise<{ id: string; starts_at: string; expires_at: string | null }>;
+  grantPremium(userId: string, days: number | null, startsAt: string | null, reason: string, plan?: "premium" | "pro"): Promise<{ id: string; starts_at: string; expires_at: string | null }>;
   revokeGrant(grantId: string, reason: string): Promise<void>;
   suspend(userId: string, kind: "suspension" | "deactivation", reason: string, notes: string | null, startsAt: string | null, endsAt: string | null): Promise<{ id: string; ban_synced: boolean }>;
   lift(userId: string, reason: string): Promise<{ ban_synced: boolean }>;

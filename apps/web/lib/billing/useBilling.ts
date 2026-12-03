@@ -3,7 +3,7 @@
 import { useEffect, useReducer } from "react";
 import { data } from "@/lib/data";
 import type { Feature } from "./features";
-import { DEFAULT_PLAN } from "./catalog";
+import { DEFAULT_PLAN, type PlanId } from "./catalog";
 import type { BillingState } from "./types";
 
 /**
@@ -60,11 +60,14 @@ export function billingErrorText(code: string | null, t: (b: { en: string; fr: s
   return t({ en: "We couldn’t reach the payment service. Nothing was charged. Please try again.", fr: "Le service de paiement est injoignable. Rien n’a été prélevé. Réessayez." });
 }
 
-/** Sends the learner to Stripe Checkout (or refreshes if they already have Premium). Returns an error code or null. */
-export async function goToCheckout(): Promise<string | null> {
+/**
+ * Sends the learner to Stripe Checkout for a plan. If they already pay, the server switches their subscription to that
+ * plan instead (no second subscription) and this just refreshes. Returns an error code or null.
+ */
+export async function goToCheckout(planId: PlanId = DEFAULT_PLAN): Promise<string | null> {
   try {
-    const r = await data.startCheckout(DEFAULT_PLAN);
-    if ("already_active" in r) {
+    const r = await data.startCheckout(planId);
+    if ("already_active" in r || "changed" in r) {
       await loadBilling(true);
       return null;
     }

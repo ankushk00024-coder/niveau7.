@@ -9,7 +9,7 @@
  * Access is granted only by the database functions, from Stripe's own state — never from a browser redirect.
  */
 import type Stripe from "stripe";
-import { PLANS, type PlanId } from "../catalog";
+import { PLANS, planRank, type PlanId } from "../catalog";
 import {
   checkoutSnapshot,
   disputeSnapshot,
@@ -39,7 +39,8 @@ export async function priceFor(planId: PlanId): Promise<string> {
   const plan = PLANS[planId];
   const s = stripe();
   const envId = process.env[plan.priceEnv];
-  const price = envId ? await s.prices.retrieve(envId) : (await s.prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 })).data[0];
+  let price = envId ? await s.prices.retrieve(envId) : (await s.prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 })).data[0];
+  if (!price && !envId) price = await createPlanPrice(planId); // first use of a new plan (e.g. Pro): set it up in Stripe once
   if (!price) throw new Error(`price_missing:${planId}`);
   if (!price.active || price.unit_amount !== plan.amount || price.currency !== plan.currency || price.recurring?.interval !== plan.interval) {
     blog("error", "price_mismatch", { plan: planId, price: price.id, amount: price.unit_amount ?? -1, currency: price.currency });
@@ -47,6 +48,40 @@ export async function priceFor(planId: PlanId): Promise<string> {
   }
   priceCache.set(planId, { id: price.id, at: Date.now() });
   return price.id;
+}
+
+/** Creates the Stripe Product + monthly Price for a catalogue plan (idempotent: same keys → same objects). */
+async function createPlanPrice(planId: PlanId) {
+  const plan = PLANS[planId];
+  const s = stripe();
+  const mode = livemode() ? "live" : "test";
+  const product = await s.products.create(
+    {
+      name: plan.name.en,
+      description:
+        planId === "pro_monthly"
+          ? "Everything in Parlé 7 Premium, plus full mock tests at your level, PDF question packs and early access to new features."
+          : "Full access to Parlé 7: speaking with an AI examiner, reading, pronunciation, study with friends and more.",
+      statement_descriptor: "PARLE 7",
+      metadata: { plan_id: planId },
+    },
+    { idempotencyKey: `parle7:product:${planId}:${mode}:v1` },
+  );
+  const price = await s.prices.create(
+    {
+      product: product.id,
+      unit_amount: plan.amount,
+      currency: plan.currency,
+      recurring: { interval: plan.interval },
+      lookup_key: plan.lookupKey,
+      nickname: `${plan.name.en} monthly`,
+      tax_behavior: "exclusive",
+      metadata: { plan_id: planId },
+    },
+    { idempotencyKey: `parle7:price:${plan.lookupKey}:${mode}:v1` },
+  );
+  blog("info", "plan_price_created", { plan: planId, product: product.id, price: price.id });
+  return price;
 }
 
 // ── customers ───────────────────────────────────────────────────────────────────────────────────
@@ -68,10 +103,13 @@ async function customerFor(userId: string, email: string | null): Promise<string
 
 // ── checkout ────────────────────────────────────────────────────────────────────────────────────
 
-export type CheckoutResult = { url: string } | { already_active: true };
+export type CheckoutResult = { url: string } | { already_active: true } | { changed: true; plan: PlanId };
 
 type Begin = {
   already_active: boolean;
+  /** the learner already pays through Stripe: switch that subscription's plan instead of a second checkout */
+  subscription_id?: string;
+  current_plan?: string | null;
   attempt_id?: string;
   status?: "creating" | "open";
   url?: string | null;
@@ -104,6 +142,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
     blog("info", "checkout_skipped_already_active", { user: userId });
     return { already_active: true };
   }
+  if (b.subscription_id) return changePlan({ userId, subscriptionId: b.subscription_id, planId });
   const attemptId = b.attempt_id!;
   if (b.status === "open" && b.session_id) {
     const s = await stripe().checkout.sessions.retrieve(b.session_id).catch(() => null);
@@ -162,6 +201,42 @@ export async function createCheckout(opts: { userId: string; email: string | nul
     await billingRpc("billing_checkout_failed", { p_attempt: attemptId }).catch(() => {});
     throw e;
   }
+}
+
+// ── plan change (Premium ↔ Pro) ──
+
+/**
+ * Moves the learner's Stripe subscription to another plan. Upgrades are charged now for the rest of the period
+ * (prorated, one invoice); downgrades credit the unused part to the next invoice. The plan is applied from Stripe's
+ * answer, the same way a webhook would.
+ */
+export async function changePlan(opts: { userId: string; subscriptionId: string; planId: PlanId }): Promise<CheckoutResult> {
+  const s = stripe();
+  const sub = await s.subscriptions.retrieve(opts.subscriptionId);
+  const owner = await billingRpc<string | null>("billing_customer_get", { p_user: opts.userId, p_livemode: livemode() });
+  if (!owner || String(sub.customer) !== owner) throw new Error("subscription_not_yours");
+  if (!["active", "trialing", "past_due"].includes(sub.status)) throw new Error("subscription_not_active");
+  const item = sub.items.data[0];
+  const price = await priceFor(opts.planId);
+  if (item.price.id === price) return { already_active: true };
+  const up = planRank(opts.planId) > planRank(item.price.lookup_key ?? String(sub.metadata?.plan_id ?? ""));
+  await s.subscriptions.update(
+    sub.id,
+    {
+      items: [{ id: item.id, price }],
+      proration_behavior: up ? "always_invoice" : "create_prorations",
+      payment_behavior: up ? "error_if_incomplete" : "allow_incomplete",
+      cancel_at_period_end: false,
+      metadata: { ...sub.metadata, user_id: opts.userId, plan_id: opts.planId },
+    },
+    { idempotencyKey: `parle7:plan:${sub.id}:${opts.planId}:${item.current_period_start}` },
+  );
+  blog("info", "plan_changed", { user: opts.userId, subscription: sub.id, plan: opts.planId, upgrade: up });
+  const fresh = await s.subscriptions.retrieve(sub.id);
+  const latest = typeof fresh.latest_invoice === "string" ? fresh.latest_invoice : fresh.latest_invoice?.id;
+  if (latest) await syncInvoice(latest, "invoice.updated");
+  else await syncSubscription(sub.id);
+  return { changed: true, plan: opts.planId };
 }
 
 // ── portal ──────────────────────────────────────────────────────────────────────────────────────

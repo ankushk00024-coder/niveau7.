@@ -18,7 +18,7 @@ const LETTERS = ["A", "B", "C", "D"];
 export function useMcqBank() {
   const [maps, setMaps] = useState<{ items: Map<string, McqItem>; stim: Map<string, Stimulus> } | null>(null);
   useEffect(() => {
-    Promise.all([data.listMcqItems({ status: "all" }), data.listStimuli()]).then(([items, stim]) => setMaps({ items: new Map(items.map((i) => [i.id, i])), stim: new Map(stim.map((s) => [s.id, s])) }));
+    Promise.all([data.listMcqItems({ status: "all", withMock: true }), data.listStimuli({ withMock: true })]).then(([items, stim]) => setMaps({ items: new Map(items.map((i) => [i.id, i])), stim: new Map(stim.map((s) => [s.id, s])) }));
   }, []);
   return maps;
 }

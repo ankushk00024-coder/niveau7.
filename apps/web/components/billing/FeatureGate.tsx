@@ -1,187 +1,183 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, Loader2, Lock } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Clock, Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { FEATURE_LABEL, FREE_TRY_MINUTES, isFree, type Feature } from "@/lib/billing/features";
-import { formatPrice, PLANS, DEFAULT_PLAN } from "@/lib/billing/catalog";
-import { billingErrorText, goToCheckout, startTrial, useBilling } from "@/lib/billing/useBilling";
+import { dailyUse, FEATURE_LABEL, FREE_TRY_MINUTES, isFree, isProOnly, type Feature } from "@/lib/billing/features";
+import { billingErrorText, loadBilling, startTrial, useBilling } from "@/lib/billing/useBilling";
+import { PlanCards } from "./PlanCards";
 
-const PLAN = PLANS[DEFAULT_PLAN];
-
-function minutesLeft(startedIso: string | undefined) {
-  if (!startedIso) return null;
-  const end = new Date(startedIso).getTime() + FREE_TRY_MINUTES * 60_000;
-  const left = Math.ceil((end - Date.now()) / 60_000);
-  return left > 0 ? left : 0;
+/** "6 h 12 min" until the next free use (start of tomorrow, learner's time zone). */
+function untilText(nextIso: string | null) {
+  if (!nextIso) return null;
+  const mins = Math.max(1, Math.ceil((new Date(nextIso).getTime() - Date.now()) / 60_000));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h ? `${h} h ${m} min` : `${m} min`;
 }
 
 /**
- * Shows a Premium feature to subscribers (and during its one free try); everyone else sees what the feature is,
- * what Premium costs, and a one-tap way to try it once or buy. Free features always pass straight through.
+ * Every feature opens without a lock or a "Premium" tag:
+ * - free features (writing, listening, score tools, vocabulary) and paid learners go straight in;
+ * - everyone else gets one use a day (FREE_TRY_MINUTES, started the moment they open the feature);
+ *   after that, a clear "today's limit" screen: subscribe, or come back tomorrow;
+ * - full mock tests and PDF packs are Pro only.
+ * The database enforces the same rules (`feature_trial_take` / `feature_access`); this is what the learner sees.
  */
 export function FeatureGate({ feature, children }: { feature: Feature | null; children: ReactNode }) {
   const { billing, error } = useBilling();
   const [, setTick] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setTick((x) => x + 1), 30_000); // re-check the free-try clock
+    const id = setInterval(() => setTick((x) => x + 1), 30_000); // re-check the daily-use clock
     return () => clearInterval(id);
   }, []);
 
   if (!feature || isFree(feature)) return <>{children}</>;
   if (!billing) {
-    if (error) return <PremiumOffer feature={feature} used={false} />;
-    return (
-      <div className="grid min-h-[40vh] place-items-center text-slate-ink" aria-busy="true">
-        <Loader2 className="animate-spin" size={22} aria-label="Loading" />
-      </div>
-    );
+    if (error) return <LimitScreen feature={feature} kind="error" />;
+    return <Spinner />;
   }
+  if (isProOnly(feature)) return billing.plan === "pro" ? <>{children}</> : <LimitScreen feature={feature} kind="pro" />;
   if (billing.has_access) return <>{children}</>;
-  const left = minutesLeft(billing.trials[feature]);
-  if (left !== null && left > 0)
+  const use = dailyUse(billing.trials[feature], billing.day_start);
+  if (use.state === "open")
     return (
       <>
-        <TrialBar feature={feature} minutes={left} />
+        <FreeUseBar minutes={use.minutesLeft} />
         {children}
       </>
     );
-  return <PremiumOffer feature={feature} used={left !== null} />;
+  if (use.state === "none") return <OpenToday feature={feature} />;
+  return <LimitScreen feature={feature} kind="limit" />;
 }
 
-function TrialBar({ feature, minutes }: { feature: Feature; minutes: number }) {
-  const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
-  const name = t(FEATURE_LABEL[feature]).toLowerCase();
+function Spinner() {
   return (
-    <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-ink-900 px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between" data-testid="trial-bar">
-      <p className="text-[15px] leading-snug">
-        {t({ en: `This is your free try of ${name}. ${minutes} min left.`, fr: `Essai gratuit : ${name}. Encore ${minutes} min.` })}
+    <div className="grid min-h-[40vh] place-items-center text-slate-ink" aria-busy="true">
+      <Loader2 className="animate-spin" size={22} aria-label="Loading" />
+    </div>
+  );
+}
+
+/** First open of the day: start today's free use right away (no extra tap), then show the feature. */
+function OpenToday({ feature }: { feature: Feature }) {
+  const { t } = useI18n();
+  const [err, setErr] = useState<string | null>(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    startTrial(feature).catch((e: Error) => setErr(e.message));
+  }, [feature]);
+  if (err)
+    return (
+      <p role="alert" className="mx-auto mt-10 max-w-md rounded-2xl bg-white p-5 text-center text-[15px] text-navy">
+        {billingErrorText(err, t)}
       </p>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          await goToCheckout();
-          setBusy(false);
-        }}
-        className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-maple px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#b00f17] disabled:opacity-60"
-      >
-        {busy ? <Loader2 size={17} className="animate-spin" /> : t({ en: "Keep it with Premium", fr: "Le garder avec Premium" })}
-      </button>
+    );
+  return <Spinner />;
+}
+
+/** A calm line above a feature during today's free use (no lock, no badge). */
+function FreeUseBar({ minutes }: { minutes: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-navy/[0.08] bg-white px-4 py-3 text-[14px] text-slate-ink" data-testid="free-use-bar">
+      <span className="flex items-center gap-2">
+        <Clock size={16} className="text-navy" aria-hidden />
+        {t({ en: `Today’s free use: ${minutes} min left.`, fr: `Utilisation gratuite du jour : encore ${minutes} min.` })}
+      </span>
+      <Link href="/app/plans" className="font-bold text-navy underline underline-offset-4">
+        {t({ en: "Unlimited with a plan", fr: "Illimité avec un forfait" })}
+      </Link>
     </div>
   );
 }
 
 /**
- * The one Premium offer, worded for why the learner is here: a Premium feature they haven't tried, a free hour that
- * has ended, or their 5 free translations used up. Same price and button everywhere ($29 CAD/month).
+ * Why the learner can't use this right now, and both ways forward:
+ *  - "limit": today's free use is over → subscribe, or come back tomorrow (with a countdown);
+ *  - "pro":   full mock tests / PDF packs are part of Pro;
+ *  - "translate": the 5 free translations are used.
  */
-export function PremiumOffer({ feature, used, reason }: { feature?: Feature; used: boolean; reason?: "translate" }) {
-  const { t, locale } = useI18n();
-  const { error: loadError } = useBilling();
-  const [busy, setBusy] = useState<"buy" | "try" | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const price = formatPrice(PLAN.amount, PLAN.currency, locale);
+export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit" | "pro" | "translate" | "error" }) {
+  const { t } = useI18n();
+  const { billing, error: loadError } = useBilling();
   const name = feature ? t(FEATURE_LABEL[feature]) : "";
-  const canTry = !!feature && !used && reason !== "translate";
+  const next = billing?.day_start ? new Date(new Date(billing.day_start).getTime() + 86_400_000).toISOString() : null;
+  const until = untilText(next);
+  const current = billing?.plan ?? "free";
+
   const heading =
-    reason === "translate"
-      ? t({ en: "You’ve used your 5 free translations.", fr: "Vous avez utilisé vos 5 traductions gratuites." })
-      : used
-        ? t({ en: `Your free hour of ${name.toLowerCase()} is over.`, fr: `Votre heure gratuite (${name.toLowerCase()}) est terminée.` })
-        : t({ en: `${name} is part of Premium.`, fr: `${name} : réservé à Premium.` });
+    kind === "pro"
+      ? t({ en: `${name} are part of Pro.`, fr: `${name} : inclus dans Pro.` })
+      : kind === "translate"
+        ? t({ en: "You’ve used your 5 free translations.", fr: "Vous avez utilisé vos 5 traductions gratuites." })
+        : kind === "error"
+          ? t({ en: "We couldn’t check your plan.", fr: "Impossible de vérifier votre forfait." })
+          : t({ en: `You’ve reached today’s limit for ${name.toLowerCase()}.`, fr: `Limite du jour atteinte : ${name.toLowerCase()}.` });
   const body =
-    reason === "translate"
-      ? t({ en: `To keep translating questions into English, and to use every feature, get Premium. It’s just ${price} CAD a month. Cancel any time.`, fr: `Pour continuer à traduire les questions en anglais et utiliser toutes les fonctions, passez à Premium. Seulement ${price} CAD par mois. Annulable à tout moment.` })
-      : used
-        ? t({ en: `To keep using ${name.toLowerCase()} and every other feature, get Premium. It’s just ${price} CAD a month. Cancel any time.`, fr: `Pour continuer (${name.toLowerCase()}) et utiliser toutes les autres fonctions, passez à Premium. Seulement ${price} CAD par mois. Annulable à tout moment.` })
-        : t({ en: `Unlock every feature on your way to NCLC 7 for ${price} CAD a month. Cancel any time.`, fr: `Débloquez toutes les fonctions jusqu’au NCLC 7 pour ${price} CAD par mois. Annulable à tout moment.` });
+    kind === "pro"
+      ? current === "premium"
+        ? t({ en: "You’re on Premium. Move up to Pro for full mock tests built for your level and the PDF question packs. You only pay the difference for the rest of this month.", fr: "Vous êtes Premium. Passez à Pro pour les examens blancs complets à votre niveau et les recueils PDF. Vous ne payez que la différence pour le reste du mois." })
+        : t({ en: "Pro adds full mock tests built by AI for your level, timed like the real exam, plus PDF question packs on the themes that come up most.", fr: "Pro ajoute des examens blancs complets créés par l’IA pour votre niveau, chronométrés comme le vrai, et des recueils PDF sur les thèmes les plus fréquents." })
+      : kind === "translate"
+        ? t({ en: "Subscribe to translate every question into English, as often as you like.", fr: "Abonnez-vous pour traduire chaque question en anglais, autant que vous voulez." })
+        : kind === "error"
+          ? (billingErrorText(loadError, t) ?? "")
+          : t({
+              en: `On the free plan you can use ${name.toLowerCase()} once a day. Subscribe to use it as much as you like, or come back tomorrow for one more free use.`,
+              fr: `Avec le forfait gratuit, ${name.toLowerCase()} s’utilise une fois par jour. Abonnez-vous pour l’utiliser autant que vous voulez, ou revenez demain pour une nouvelle utilisation gratuite.`,
+            });
 
   return (
-    <section className="mx-auto max-w-2xl py-6 sm:py-12" data-testid="premium-gate" data-feature={feature ?? reason}>
-      <div className="rounded-[28px] bg-ink-900 p-7 text-white sm:p-10">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold">
-          <Lock size={14} aria-hidden /> Premium
-        </span>
-        <h1 className="font-display mt-5 text-[clamp(1.9rem,5vw,2.75rem)] leading-[1.05]">{heading}</h1>
-        <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-white/85">{body}</p>
-        <ul className="mt-6 grid gap-2.5 text-[15.5px] text-white/90 sm:grid-cols-2" data-testid="premium-includes">
-          {[
-            { en: "Every practice question, every level", fr: "Toutes les questions, tous les niveaux" },
-            { en: "Unlimited English translations", fr: "Traductions en anglais illimitées" },
-            { en: "Speaking with the examiner and pronunciation", fr: "Oral avec l’examinateur et prononciation" },
-            { en: "Practice exams and your squad", fr: "Examens blancs et votre escouade" },
-          ].map((x) => (
-            <li key={x.en} className="flex items-start gap-2.5">
-              <Check size={17} className="mt-0.5 shrink-0 text-maple-400" aria-hidden />
-              {t(x)}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <button
-            type="button"
-            disabled={!!busy}
-            data-testid="gate-buy"
-            onClick={async () => {
-              setBusy("buy");
-              setErr(await goToCheckout());
-              setBusy(null);
-            }}
-            className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-maple-400 px-8 text-[19px] font-bold text-white transition-colors hover:bg-maple disabled:opacity-60"
-          >
-            {busy === "buy" ? <Loader2 size={18} className="animate-spin" /> : t({ en: `Get Premium for ${price}/month`, fr: `Passer à Premium, ${price}/mois` })}
-          </button>
-          {canTry && (
-            <button
-              type="button"
-              disabled={!!busy}
-              data-testid="gate-try"
-              onClick={async () => {
-                setBusy("try");
-                try {
-                  const r = await startTrial(feature!);
-                  if (!r.allowed) setErr("trial_used");
-                } catch (e) {
-                  setErr((e as Error).message);
-                }
-                setBusy(null);
-              }}
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/30 px-7 text-[17px] font-semibold text-white transition-colors hover:border-white/60 disabled:opacity-60"
-            >
-              {busy === "try" ? <Loader2 size={18} className="animate-spin" /> : t({ en: "Try it once for free", fr: "Essayer une fois gratuitement" })}
-            </button>
-          )}
-        </div>
-        {canTry && (
-          <p className="mt-5 text-[14px] text-white/75">
-            {t({ en: `One free try lasts ${FREE_TRY_MINUTES} minutes.`, fr: `Un essai gratuit dure ${FREE_TRY_MINUTES} minutes.` })}
-          </p>
-        )}
-        {(err || loadError) && (
-          <p role="alert" className="mt-5 rounded-xl bg-white/10 px-4 py-3 text-[15px]">
-            {err === "trial_used" ? t({ en: "Your free try of this feature has ended.", fr: "Votre essai gratuit de cette fonction est terminé." }) : billingErrorText(err ?? loadError, t)}
+    <section className="mx-auto max-w-4xl py-4 sm:py-8" data-testid="limit-screen" data-kind={kind} data-feature={feature ?? kind}>
+      <div className="rounded-[28px] bg-ink-900 p-6 text-white sm:p-9">
+        <h1 className="text-[clamp(1.6rem,4.5vw,2.3rem)] font-bold leading-[1.1] tracking-[-0.02em]">{heading}</h1>
+        <p className="mt-3 max-w-2xl text-[16.5px] leading-relaxed text-white/85">{body}</p>
+        {kind === "limit" && until && (
+          <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-[14.5px] font-semibold" data-testid="next-free-use">
+            <Clock size={16} aria-hidden /> {t({ en: `Your next free use opens in ${until}.`, fr: `Prochaine utilisation gratuite dans ${until}.` })}
           </p>
         )}
       </div>
-      <p className="mt-6 px-2 text-[15px] leading-relaxed text-slate-ink">
-        {t({ en: "Free for everyone, always: ", fr: "Toujours gratuit pour tous : " })}
+      {kind !== "error" && (
+        <div className="mt-6">
+          <PlanCards current={current} highlight={kind === "pro" ? "pro" : "premium"} compact />
+        </div>
+      )}
+      {kind === "error" && (
+        <button type="button" onClick={() => loadBilling(true)} className="mt-5 inline-flex h-11 items-center rounded-full bg-ink-900 px-6 font-semibold text-white">
+          {t({ en: "Try again", fr: "Réessayer" })}
+        </button>
+      )}
+      <p className="mt-6 px-1 text-[14.5px] leading-relaxed text-slate-ink">
+        {t({ en: "Always free: ", fr: "Toujours gratuit : " })}
         <Link href="/app/write" className="font-semibold text-navy underline underline-offset-4">
-          {t({ en: "writing practice", fr: "l’écrit" })}
+          {t({ en: "writing", fr: "l’écrit" })}
         </Link>
         {", "}
         <Link href="/app/listen" className="font-semibold text-navy underline underline-offset-4">
-          {t({ en: "listening practice", fr: "l’écoute" })}
+          {t({ en: "listening", fr: "l’écoute" })}
         </Link>
-        {t({ en: " and the ", fr: " et les " })}
-        <Link href="/app/tools/crs" className="font-semibold text-navy underline underline-offset-4">
-          {t({ en: "score tools", fr: "outils de score" })}
+        {", "}
+        <Link href="/app/vocab" className="font-semibold text-navy underline underline-offset-4">
+          {t({ en: "vocabulary", fr: "le vocabulaire" })}
         </Link>
-        .
+        {t({ en: " and ", fr: " et " })}
+        <Link href="/app/basics" className="font-semibold text-navy underline underline-offset-4">
+          {t({ en: "French from zero", fr: "le français depuis zéro" })}
+        </Link>
+        . {t({ en: `Every other feature: ${FREE_TRY_MINUTES} minutes once a day.`, fr: `Toutes les autres fonctions : ${FREE_TRY_MINUTES} minutes une fois par jour.` })}
       </p>
     </section>
   );
+}
+
+/** Kept for old call sites: the same screen, worded by reason. */
+export function PremiumOffer({ feature, reason }: { feature?: Feature; used?: boolean; reason?: "translate" }) {
+  if (reason === "translate") return <LimitScreen kind="translate" />;
+  if (feature && isProOnly(feature)) return <LimitScreen feature={feature} kind="pro" />;
+  return <LimitScreen feature={feature} kind="limit" />;
 }

@@ -47,6 +47,8 @@ export type Currency = "CAD" | "INR";
 export const REGIONAL_PRICES: Record<ProductId, Record<Currency, number>> = {
   sprint_monthly: { CAD: 2900, INR: 250000 }, // ₹2,500 a month (team decision, 25 Nov 2026)
   exam_pack_12w: { CAD: 11900, INR: 649900 }, // ₹6,499 — less than 3 months of monthly
+  premium_monthly: { CAD: 2900, INR: 250000 },
+  pro_monthly: { CAD: 5900, INR: 500000 }, // placeholder (₹5,000) until an INR Stripe price exists
 };
 export const REVIEW_PRICE_INR_FACTOR = 25; // CAD cents → INR paise display factor for human reviews (placeholder)
 

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, ArrowLeft, Award, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
+  Activity, ArrowLeft, Award, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileStack, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
   Languages, Layers, Library, LineChart, ListChecks, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -40,6 +40,7 @@ const CONTENT: Nav[] = [
   { href: "/admin/draws", label: "Draws", icon: Vote },
   { href: "/admin/content", label: "Content", icon: FileText },
   { href: "/admin/items", label: "Item bank", icon: Library },
+  { href: "/admin/pdfs", label: "PDF packs", icon: FileStack },
   { href: "/admin/gold", label: "Gold set", icon: Award },
   { href: "/admin/rubrics", label: "Rubrics", icon: ListChecks },
   { href: "/admin/evals", label: "Evals", icon: FlaskConical },

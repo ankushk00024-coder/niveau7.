@@ -12,7 +12,7 @@ import { PERSONAS } from "@/lib/speaking/content";
 import { ExaminerAvatar } from "@/components/speaking/Avatar";
 import { Paywall } from "@/components/billing/Paywall";
 import { SKILL_LABEL } from "@/lib/goals";
-import { MOCK_MCQ_SIZE } from "@/lib/mcq/engine";
+import { FULL_MCQ } from "@/lib/mock/full";
 import type { Mock, MockKind } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -54,8 +54,8 @@ function Lobby() {
   const sections = [
     ...(kind === "full"
       ? [
-          { icon: Ear, skill: "listening" as const, min: 15, what: t({ en: `${MOCK_MCQ_SIZE} questions · one listen`, fr: `${MOCK_MCQ_SIZE} questions · une écoute` }) },
-          { icon: BookOpen, skill: "reading" as const, min: 18, what: t({ en: `${MOCK_MCQ_SIZE} questions, easy → hard`, fr: `${MOCK_MCQ_SIZE} questions, du facile au difficile` }) },
+          { icon: Ear, skill: "listening" as const, min: FULL_MCQ[exam].listening.minutes, what: t({ en: `${FULL_MCQ[exam].listening.questions} questions · one listen`, fr: `${FULL_MCQ[exam].listening.questions} questions · une écoute` }) },
+          { icon: BookOpen, skill: "reading" as const, min: FULL_MCQ[exam].reading.minutes, what: t({ en: `${FULL_MCQ[exam].reading.questions} questions, easy → hard`, fr: `${FULL_MCQ[exam].reading.questions} questions, du facile au difficile` }) },
         ]
       : []),
     { icon: PenLine, skill: "writing" as const, min: times.writing, what: exam === "TEF_CANADA" ? t({ en: "Section B · argued letter", fr: "Section B · lettre argumentée" }) : t({ en: "Task 3 · opinion text", fr: "Tâche 3 · texte d’opinion" }) },
@@ -150,7 +150,7 @@ function Lobby() {
         </ol>
         <p className="mt-4 text-[12px] leading-relaxed text-slate-ink">
           {kind === "full"
-            ? t({ en: "Preview: listening and reading use 12 questions for now. Writing and speaking use real exam timing.", fr: "Aperçu : l’écoute et la lecture comptent 12 questions pour l’instant. L’écrit et l’oral suivent le vrai minutage." })
+            ? t({ en: "Listening and reading are the exam’s full length and timing, with new questions written for your level each time (if a few can’t be written in time, we use questions from our bank). Writing and speaking use the exam’s main task with real timing.", fr: "L’écoute et la lecture ont la longueur et le minutage de l’examen, avec de nouvelles questions écrites à votre niveau à chaque fois (s’il en manque, nous complétons avec notre banque). L’écrit et l’oral reprennent la tâche principale de l’examen, avec le vrai minutage." })
             : t({ en: "The mini mock covers the two scored production tasks with real timing.", fr: "Le mini examen couvre les deux tâches de production notées, avec le minutage réel." })}
         </p>
       </section>

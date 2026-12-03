@@ -147,6 +147,17 @@ export interface DataSource {
   /** Staff console (Supabase only; the browser preview has no other accounts to administer). */
   admin: AdminApi;
   // French from zero (beginner course) + streak reminders
+  /** Vocabulary: spaced-repetition cards of the words the learner has met (word id → card). */
+  getVocabCards(): Promise<import("@/lib/vocab/engine").VocabCards>;
+  /** Save a finished vocabulary session (cards + a practice record for the streak). */
+  saveVocabSession(r: { deckId: string | null; updates: import("@/lib/vocab/engine").VocabCards; correct: number; total: number; seconds: number }): Promise<{ xp: number; before: import("@/lib/types").StreakInfo; streak: import("@/lib/types").StreakInfo }>;
+  // PDF question packs (Pro) — learners see published packs; staff see all and manage them
+  listPdfPacks(): Promise<import("@/lib/types").PdfPack[]>;
+  /** A short-lived download link (Pro or staff only; counts the download). */
+  openPdfPack(id: string): Promise<string>;
+  uploadPdfPack(file: File): Promise<{ path: string; size: number }>;
+  savePdfPack(p: import("@/lib/types").PdfPackInput): Promise<string>;
+  deletePdfPack(id: string): Promise<void>;
   /** Rating pop-up (out of 5 + suggestion), asked after 3 days of use. */
   getReviewState(): Promise<import("@/lib/types").ReviewState>;
   submitReview(r: { rating: number; comment: string | null; source: "popup" | "email" | "profile" }): Promise<void>;
@@ -191,8 +202,9 @@ export interface DataSource {
   getScoringAllowance(context: AttemptContext): Promise<{ allowed: boolean; used: number; limit: number | null; tier: string }>;
 
   // Reading & Listening (PRD M6) — POST /mcq/sets · POST /mcq/answer
-  listStimuli(): Promise<Stimulus[]>;
-  listMcqItems(filter?: { skill?: McqSkill; status?: McqStatus | "all" }): Promise<McqItem[]>;
+  /** `withMock` adds this learner's AI-written full-mock questions (the set runner needs them; the staff bank doesn't) */
+  listStimuli(opts?: { withMock?: boolean }): Promise<Stimulus[]>;
+  listMcqItems(filter?: { skill?: McqSkill; status?: McqStatus | "all"; withMock?: boolean }): Promise<McqItem[]>;
   startMcqSet(input: { skill: McqSkill; mode: McqMode; accent?: ListenAccent | "mix" | null; speed?: number; noise?: boolean; context: AttemptContext; size?: number; fixedItems?: string[]; timeLimitSec?: number | null; missionId?: string | null; mockId?: string | null; ghostOf?: string | null }): Promise<McqSet>;
   answerMcq(setId: string, input: { itemId: string; selected: number | null; ms: number; plays: number }): Promise<{ set: McqSet; correct: boolean; item: McqItem }>;
   finishMcqSet(setId: string): Promise<McqSet>;

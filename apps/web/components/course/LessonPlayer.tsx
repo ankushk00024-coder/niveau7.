@@ -34,6 +34,7 @@ import {
   IntroCard,
   ListenEx,
   MatchEx,
+  PictureEx,
   SpeakEx,
   TypeEx,
   type Pick,
@@ -62,7 +63,9 @@ type Finished = {
 };
 
 const answerOf = (ex: Exercise) =>
-  ex.kind === "choose" ||
+  ex.kind === "picture"
+    ? `${ex.options.find((o) => o.id === ex.answer)?.emoji ?? ""} ${ex.word}`.trim()
+    : ex.kind === "choose" ||
   ex.kind === "listen" ||
   ex.kind === "build" ||
   ex.kind === "type"
@@ -71,18 +74,27 @@ const answerOf = (ex: Exercise) =>
       ? ex.fr
       : "";
 
+/** What a non-course session (vocabulary) saves when it ends; returns the same shape as a lesson. */
+export type SessionFinish = (r: { correct: number; total: number; seconds: number; outcomes: Record<string, Outcome> }) => Promise<{ xp: number; before: StreakInfo; streak: StreakInfo }>;
+
 export function LessonPlayer({
   id,
   title,
   exercises,
   checkpoint = false,
   onExit,
+  onFinish,
+  doneTitle,
 }: {
   id: string;
   title: string;
   exercises: Exercise[];
   checkpoint?: boolean;
   onExit: () => void;
+  /** save something other than a course lesson (vocabulary sessions) */
+  onFinish?: SessionFinish;
+  /** headline on the result screen instead of "Lesson complete!" */
+  doneTitle?: string;
 }) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
@@ -122,6 +134,11 @@ export function LessonPlayer({
       return;
     }
     try {
+      if (onFinish) {
+        const r = await onFinish({ correct, total, seconds, outcomes: Object.fromEntries(results.current) });
+        setDone({ ...counts, xp: r.xp, before: r.before, after: r.streak });
+        return;
+      }
       const r = await data.completeLesson(id, { correct, total, seconds });
       setDone({ ...counts, xp: r.xp, before: r.before, after: r.streak });
       try {
@@ -145,7 +162,7 @@ export function LessonPlayer({
     } finally {
       setSaving(false);
     }
-  }, [id, title]);
+  }, [id, title, onFinish]);
 
   const next = useCallback(() => {
     stopSound();
@@ -173,7 +190,7 @@ export function LessonPlayer({
 
   const check = useCallback(() => {
     if (!ex || fb) return;
-    if (ex.kind === "choose" || ex.kind === "listen")
+    if (ex.kind === "choose" || ex.kind === "listen" || ex.kind === "picture")
       return grade(pick === ex.answer);
     if (ex.kind === "build")
       return grade(Array.isArray(pick) && checkBuilt(pick, ex.answer));
@@ -220,17 +237,19 @@ export function LessonPlayer({
         !fb &&
         !typing &&
         ex &&
-        (ex.kind === "choose" || ex.kind === "listen") &&
+        (ex.kind === "choose" || ex.kind === "listen" || ex.kind === "picture") &&
         /^[1-4]$/.test(e.key)
-      )
-        setPick(ex.options[Number(e.key) - 1] ?? null);
+      ) {
+        const o = ex.options[Number(e.key) - 1];
+        setPick(o == null ? null : typeof o === "string" ? o : o.id);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [fb, ex, pick, next, check, done, confirmExit]);
 
   if (done)
-    return <LessonDone r={done} checkpoint={checkpoint} onExit={onExit} />;
+    return <LessonDone r={done} checkpoint={checkpoint} onExit={onExit} doneTitle={doneTitle} />;
   if (!ex || saving)
     return (
       <div className="grid min-h-[60vh] place-items-center">
@@ -303,6 +322,9 @@ export function LessonPlayer({
           )}
           {ex.kind === "listen" && (
             <ListenEx ex={ex} pick={pick} setPick={setPick} locked={!!fb} />
+          )}
+          {ex.kind === "picture" && (
+            <PictureEx ex={ex} pick={pick} setPick={setPick} locked={!!fb} />
           )}
           {ex.kind === "match" && (
             <MatchEx
@@ -611,10 +633,12 @@ function LessonDone({
   r,
   checkpoint,
   onExit,
+  doneTitle,
 }: {
   r: Finished;
   checkpoint: boolean;
   onExit: () => void;
+  doneTitle?: string;
 }) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
@@ -708,8 +732,8 @@ function LessonDone({
               })
             : t({ en: "Almost there", fr: "Presque" })
           : acc === 100
-            ? t({ en: "Perfect lesson!", fr: "Leçon parfaite !" })
-            : t({ en: "Lesson complete!", fr: "Leçon terminée !" })}
+            ? doneTitle ? `${doneTitle} 💯` : t({ en: "Perfect lesson!", fr: "Leçon parfaite !" })
+            : doneTitle ?? t({ en: "Lesson complete!", fr: "Leçon terminée !" })}
       </h1>
       {r.unsaved && (
         <p className="mt-2 text-[15.5px] text-slate-ink" data-testid="lesson-unsaved">

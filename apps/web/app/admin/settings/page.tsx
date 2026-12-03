@@ -82,6 +82,8 @@ function Settings() {
         <dl className="divide-y divide-navy/[0.06] text-[13.5px]">
           {[
             ["Premium price", "$29 CAD / month (Stripe)"],
+            ["Pro price", "$59 CAD / month (Stripe): + full mock tests, PDF packs, early access"],
+            ["Free plan", "Writing, listening, vocabulary, score tools; every other feature once a day (60 min)"],
             ["Free try per Premium feature", "60 minutes"],
             ["Free English translations", "5 per account, unlimited with Premium"],
             ["Complimentary durations", "7, 15 days · 1, 3, 6, 12 months · lifetime (super admin)"],

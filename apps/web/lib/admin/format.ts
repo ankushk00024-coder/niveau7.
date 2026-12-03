@@ -80,6 +80,10 @@ export const PLAN_LABEL: Record<string, string> = {
   premium_paid: "Premium (paid)",
   premium_comp: "Premium (complimentary)",
   premium_other: "Premium (B2B / guarantee)",
+  premium_monthly: "Premium $29",
+  pro_monthly: "Pro $59",
+  premium_complimentary: "Premium (complimentary)",
+  pro_complimentary: "Pro (complimentary)",
   expired: "Expired",
   free: "Free",
 };

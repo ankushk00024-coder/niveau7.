@@ -19,6 +19,7 @@ import { deviceProfile } from "./course-store";
 import { band, pAtTarget, readinessDetail, weeksToReadiness } from "@/lib/core/readiness";
 import { logEffort, recordObservations, scoringAllowance, todayIso } from "./mock-plan";
 import { isoAdd } from "@/lib/plan/planner";
+import { FULL_MCQ, orderSection, sectionSeconds } from "@/lib/mock/full";
 
 const K = {
   session: "n7.mock.session",
@@ -35,6 +36,8 @@ const K = {
   mocks: "n7.mock.mocks",
   diagStart: "n7.mock.diagStart",
   irtReport: "n7.mock.irtReport",
+  /** AI-written questions of full mock tests (kept apart from the shared bank, pruned) */
+  mockAi: "n7.mock.mockAiItems",
 };
 
 // ── bank ──
@@ -50,7 +53,24 @@ function patchItem(id: string, patch: Partial<McqItem>) {
   over[id] = { ...over[id], ...patch };
   write(K.itemOver, over);
 }
-const maps = () => ({ items: new Map(bank().map((i) => [i.id, i])), stim: new Map(stimuli().map((s) => [s.id, s])) });
+type MockAiStore = { stimuli: Stimulus[]; items: McqItem[] };
+const mockAi = (): MockAiStore => read<MockAiStore>(K.mockAi) ?? { stimuli: [], items: [] };
+const maps = () => {
+  const ai = mockAi();
+  return { items: new Map([...bank(), ...ai.items].map((i) => [i.id, i])), stim: new Map([...stimuli(), ...ai.stimuli].map((s) => [s.id, s])) };
+};
+
+/** Store AI-written questions for one section of a mock (the newest 400 are kept on the device). */
+export function attachMockAi(mockId: string, skill: McqSkill, out: MockAiStore) {
+  const m = mocks().find((x) => x.id === mockId);
+  if (!m || !out.items.length) return;
+  const cur = mockAi();
+  const items = [...cur.items, ...out.items].slice(-400);
+  const keep = new Set(items.map((i) => i.stimulus_id));
+  write(K.mockAi, { stimuli: [...cur.stimuli, ...out.stimuli].filter((x) => keep.has(x.id)), items });
+  m.ai_items = { ...(m.ai_items ?? {}), [skill]: orderSection(out.items).map((i) => i.id) };
+  saveMock(m);
+}
 
 function me() {
   return read<Session>(K.session);
@@ -172,16 +192,16 @@ const MOCK_SPEC = {
   TCF_CANADA: { writing: "TCF_EE_T3", speaking: "TCF_EO_T3", writingSec: 30 * 60, speakingSec: 4 * 60 + 30 },
 } as const;
 
-function pickFixedItems(skill: McqSkill): string[] {
+function pickFixedItems(skill: McqSkill, target = MOCK_MCQ_SIZE, exclude: string[] = []): string[] {
   // exam-like: a spread of difficulties, easiest first; least-seen items preferred
   const seen = seenCounts();
-  const pool = bank().filter((i) => i.skill === skill && i.status === "live");
+  const pool = bank().filter((i) => i.skill === skill && i.status === "live" && !exclude.includes(i.id));
   const sorted = [...pool].sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0) || itemB(a) - itemB(b));
   const bins: McqItem[][] = [[], [], [], []];
   for (const it of sorted) bins[Math.min(3, Math.max(0, Math.floor((it.level_target - 4) / 1.75)))].push(it);
   const out: McqItem[] = [];
   let k = 0;
-  while (out.length < MOCK_MCQ_SIZE && bins.some((b) => b.length)) {
+  while (out.length < target && bins.some((b) => b.length)) {
     const b = bins[k++ % 4];
     if (b.length) out.push(b.shift()!);
   }
@@ -344,13 +364,13 @@ export const mcqMock: Pick<
   | "getDiagnosticStatus"
   | "startDiagnostic"
 > = {
-  async listStimuli() {
+  async listStimuli(opts) {
     await wait(60);
-    return stimuli();
+    return opts?.withMock ? [...stimuli(), ...mockAi().stimuli] : stimuli();
   },
   async listMcqItems(filter) {
     await wait(80);
-    return bank().filter((i) => (!filter?.skill || i.skill === filter.skill) && (!filter?.status || filter.status === "all" || i.status === filter.status));
+    return [...bank(), ...(filter?.withMock ? mockAi().items : [])].filter((i) => (!filter?.skill || i.skill === filter.skill) && (!filter?.status || filter.status === "all" || i.status === filter.status));
   },
   async startMcqSet(input) {
     await wait(250);
@@ -514,7 +534,7 @@ export const mcqMock: Pick<
     const sec = (skill: Skill, limit: number, bp: string | null): MockSection => ({ skill, status: "todo", time_limit_sec: limit, started_at: null, ref_id: null, blueprint_id: bp, nclc: null });
     const sections: MockSection[] =
       kind === "full"
-        ? [sec("listening", 15 * 60, null), sec("reading", 18 * 60, null), sec("writing", spec.writingSec, spec.writing), sec("speaking", spec.speakingSec, spec.speaking)]
+        ? [sec("listening", FULL_MCQ[exam].listening.minutes * 60, null), sec("reading", FULL_MCQ[exam].reading.minutes * 60, null), sec("writing", spec.writingSec, spec.writing), sec("speaking", spec.speakingSec, spec.speaking)]
         : [sec("writing", spec.writingSec, spec.writing), sec("speaking", spec.speakingSec, spec.speaking)];
     const m: Mock = { id: uuid(), user_id: u.userId, exam, kind, persona_id: exam === "TEF_CANADA" ? "marc" : "nadia", sections, current: 0, started_at: new Date().toISOString(), finished_at: null, result: null, mission_id: missionId ?? null };
     saveMock(m);
@@ -541,7 +561,11 @@ export const mcqMock: Pick<
       s.status = "active";
       s.started_at = new Date().toISOString();
       if (s.skill === "listening" || s.skill === "reading") {
-        const fixed = pickFixedItems(s.skill);
+        // full mock: the exam's length — AI-written questions first (Pro), topped up from the bank; time follows the count
+        const target = m.kind === "full" ? FULL_MCQ[m.exam][s.skill].questions : MOCK_MCQ_SIZE;
+        const ai = (m.ai_items?.[s.skill] ?? []).slice(0, target);
+        const fixed = [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai) : [])];
+        s.time_limit_sec = m.kind === "full" ? sectionSeconds(m.exam, s.skill, fixed.length) : s.time_limit_sec;
         const set = await mcqMock.startMcqSet({ skill: s.skill, mode: "exam", accent: "mix", speed: 1, noise: false, context: "mock", fixedItems: fixed, timeLimitSec: s.time_limit_sec, mockId });
         s.ref_id = set.id;
       }

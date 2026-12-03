@@ -2,7 +2,7 @@
  * One navigation map for the learner app: the desktop sidebar and the phone menu sheet render the same groups in the
  * same order, so a feature is always in the same place on every device.
  */
-import { AudioLines, Bell, Sprout, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
+import { AudioLines, Bell, FileText, Gem, Shapes, Sprout, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 
 export type NavItem = { href: string; label: Bi; icon: typeof Home };
@@ -18,7 +18,10 @@ export const MAIN_TABS: NavItem[] = [
 export const NAV_GROUPS: NavGroup[] = [
   {
     title: { en: "Start here", fr: "Commencer ici" },
-    items: [{ href: "/app/basics", label: { en: "French from zero", fr: "Français depuis zéro" }, icon: Sprout }],
+    items: [
+      { href: "/app/basics", label: { en: "French from zero", fr: "Français depuis zéro" }, icon: Sprout },
+      { href: "/app/vocab", label: { en: "Vocabulary", fr: "Vocabulaire" }, icon: Shapes },
+    ],
   },
   {
     title: { en: "The four skills", fr: "Les quatre compétences" },
@@ -32,7 +35,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: { en: "Exam preparation", fr: "Préparation à l’examen" },
     items: [
-      { href: "/app/mock", label: { en: "Practice exam", fr: "Examen blanc" }, icon: Trophy },
+      { href: "/app/mock", label: { en: "Full mock test", fr: "Examen blanc complet" }, icon: Trophy },
+      { href: "/app/pdfs", label: { en: "PDF question packs", fr: "Recueils PDF" }, icon: FileText },
       { href: "/app/diagnostic", label: { en: "Level test", fr: "Test de niveau" }, icon: Radar },
       { href: "/app/ghost", label: { en: "Beat your score", fr: "Battre votre score" }, icon: Ghost },
     ],
@@ -58,6 +62,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/app/streak", label: { en: "Streak", fr: "Série" }, icon: Flame },
       { href: "/app/results", label: { en: "Exam results", fr: "Résultats d’examen" }, icon: Medal },
       { href: "/app/notifications", label: { en: "Notifications", fr: "Notifications" }, icon: Bell },
+    ],
+  },
+  {
+    title: { en: "Plans", fr: "Forfaits" },
+    items: [
+      { href: "/app/plans", label: { en: "Plans and pricing", fr: "Forfaits et prix" }, icon: Gem },
       { href: "/app/billing", label: { en: "Billing", fr: "Facturation" }, icon: CreditCard },
     ],
   },
@@ -68,7 +78,7 @@ export function tabFor(path: string): string | null {
   if (path === "/app") return "/app";
   if (path.startsWith("/app/plan") || path.startsWith("/app/tools")) return "/app/plan";
   if (path.startsWith("/app/squad")) return "/app/squad";
-  if (/^\/app\/(train|basics|write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) return "/app/train";
+  if (/^\/app\/(train|basics|vocab|pdfs|write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) return "/app/train";
   return null;
 }
 
@@ -82,12 +92,13 @@ export function itemActive(href: string, path: string) {
  * question and its Back / Check / Next buttons own the screen.
  */
 export function isFocusRoute(path: string) {
-  return /^\/app\/(basics\/(?!guide)[^/]+|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare)$/.test(path);
+  return /^\/app\/(basics\/(?!guide)[^/]+|vocab\/session|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare)$/.test(path);
 }
 
 /** Where "Back" goes from a task screen when there is no history (opened from a link). */
 export function parentOf(path: string) {
   if (path.startsWith("/app/basics/")) return "/app/basics";
+  if (path.startsWith("/app/vocab/")) return "/app/vocab";
   if (path.startsWith("/app/sets/")) return "/app/train";
   if (path.startsWith("/app/mock/")) return "/app/mock";
   if (path.startsWith("/app/speak/")) return "/app/speak";

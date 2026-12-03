@@ -84,11 +84,11 @@ export default function AttemptPage({ params }: { params: Promise<{ id: string }
                   </span>
                   <div>
                     <div className="font-semibold text-navy">{t({ en: "Want the full path to 7?", fr: "Le chemin complet vers le 7 ?" })}</div>
-                    <p className="text-[13.5px] text-slate-ink">{t({ en: "Writing practice stays free. Premium opens speaking, practice exams and every other feature for $29 a month.", fr: "L’écrit reste gratuit. Premium ouvre l’oral, les examens blancs et toutes les autres fonctions pour 29 $ par mois." })}</p>
+                    <p className="text-[13.5px] text-slate-ink">{t({ en: "Writing practice stays free. Premium ($29 a month) opens speaking and every other feature without limits; Pro ($59) adds full mock tests and PDF packs.", fr: "L’écrit reste gratuit. Premium (29 $ par mois) ouvre l’oral et toutes les autres fonctions sans limite ; Pro (59 $) ajoute les examens blancs complets et les recueils PDF." })}</p>
                   </div>
                 </div>
                 <button onClick={() => setPaywall(true)} className="shrink-0 rounded-xl bg-navy px-4 py-2.5 text-[13.5px] font-semibold text-white">
-                  {t({ en: "See Premium", fr: "Voir Premium" })}
+                  {t({ en: "See plans", fr: "Voir les forfaits" })}
                 </button>
               </motion.div>
             )}

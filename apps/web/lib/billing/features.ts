@@ -1,10 +1,11 @@
 import type { Bi } from "@/lib/i18n";
 
 /**
- * Free vs Premium. Free learners keep writing practice, listening practice and the score tools (CRS calculator,
- * score translator) for good. Every other feature is Premium, with one free try each (FREE_TRY_MINUTES long, enforced
- * by the database — `feature_trial_take` / `feature_access`). Keep these lists in step with
- * `private.feature_known` / `private.feature_free` in supabase/migrations/20261129000200_billing.sql.
+ * Free, Premium ($29) and Pro ($59). Free learners keep writing, listening, the score tools and vocabulary for good,
+ * and can use every other feature once a day (a FREE_TRY_MINUTES use that starts when they open it, one per local day).
+ * Premium unlocks everything except PRO_FEATURES (full mock tests, PDF question packs), which only Pro has.
+ * Enforced by the database (`feature_trial_take` / `feature_access`). Keep these lists in step with
+ * `private.feature_known` / `feature_free` / `feature_pro` in supabase/migrations/20261204000100_plans.sql.
  */
 export type Feature =
   | "writing"
@@ -26,13 +27,31 @@ export type Feature =
   | "results"
   | "reviews"
   | "draw"
-  | "strategy";
+  | "strategy"
+  | "pdfs"
+  | "vocab";
 
-export const FREE_FEATURES: readonly Feature[] = ["writing", "listening", "tools"];
+export const FREE_FEATURES: readonly Feature[] = ["writing", "listening", "tools", "vocab"];
+/** Only in Pro. */
+export const PRO_FEATURES: readonly Feature[] = ["mock", "pdfs"];
+/** Length of the one free use a day. */
 export const FREE_TRY_MINUTES = 60;
 
 export function isFree(f: Feature) {
   return FREE_FEATURES.includes(f);
+}
+export function isProOnly(f: Feature) {
+  return PRO_FEATURES.includes(f);
+}
+
+/** Today's free use of a feature: "open" (minutes left), "used" (come back tomorrow) or "none" (not opened today). */
+export function dailyUse(startedIso: string | undefined | null, dayStartIso: string | undefined | null, now = Date.now()): { state: "none" | "open" | "used"; minutesLeft: number } {
+  if (!startedIso) return { state: "none", minutesLeft: 0 };
+  const started = new Date(startedIso).getTime();
+  const day0 = dayStartIso ? new Date(dayStartIso).getTime() : new Date(new Date(now).toDateString()).getTime();
+  if (started < day0) return { state: "none", minutesLeft: 0 };
+  const left = Math.ceil((started + FREE_TRY_MINUTES * 60_000 - now) / 60_000);
+  return left > 0 ? { state: "open", minutesLeft: left } : { state: "used", minutesLeft: 0 };
 }
 
 export const FEATURE_LABEL: Record<Feature, Bi> = {
@@ -41,7 +60,7 @@ export const FEATURE_LABEL: Record<Feature, Bi> = {
   tools: { en: "Score tools", fr: "Outils de score" },
   speaking: { en: "Speaking with an AI examiner", fr: "L’oral avec un examinateur IA" },
   reading: { en: "Reading practice", fr: "Pratique de la lecture" },
-  mock: { en: "Practice exams", fr: "Examens blancs" },
+  mock: { en: "Full mock tests", fr: "Examens blancs complets" },
   diagnostic: { en: "The full level test", fr: "Le test de niveau complet" },
   genome: { en: "Repeat mistakes", fr: "Erreurs fréquentes" },
   pronunciation: { en: "Pronunciation", fr: "Prononciation" },
@@ -56,6 +75,8 @@ export const FEATURE_LABEL: Record<Feature, Bi> = {
   reviews: { en: "Examiner reviews", fr: "Corrections par un examinateur" },
   draw: { en: "Draw-day challenges", fr: "Défis des jours de tirage" },
   strategy: { en: "Exam strategy tools", fr: "Outils de stratégie" },
+  pdfs: { en: "PDF question packs", fr: "Recueils de questions PDF" },
+  vocab: { en: "Vocabulary", fr: "Vocabulaire" },
 };
 
 /** Route → feature. Longest prefix wins; routes not listed (home, plan, practice list, profile, billing…) stay open. */
@@ -83,6 +104,8 @@ const ROUTES: [string, Feature][] = [
   ["/app/results", "results"],
   ["/app/reviews", "reviews"],
   ["/app/draw", "draw"],
+  ["/app/pdfs", "pdfs"],
+  ["/app/vocab", "vocab"],
 ];
 
 export function featureForPath(path: string): Feature | null {
