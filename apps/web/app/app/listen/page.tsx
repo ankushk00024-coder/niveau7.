@@ -1,5 +1,6 @@
 "use client";
 
+import { BeginnerNote, usePracticeProfile } from "@/components/course/BeginnerNote";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
@@ -35,6 +36,8 @@ function Listen() {
   const [speed, setSpeed] = useState(1);
   const [noise, setNoise] = useState(false);
   const [starting, setStarting] = useState(false);
+  const prof = usePracticeProfile();
+  const n = prof?.setSize ?? 10;
 
   useEffect(() => {
     Promise.all([data.getListeningLadder(), data.listMcqSets({ skill: "listening" })]).then(([l, s]) => {
@@ -154,6 +157,7 @@ function Listen() {
         </Card>
       </section>
 
+      <BeginnerNote profile={prof} what="questions" />
       <motion.button
         onClick={start}
         disabled={starting || !ladder}
@@ -162,7 +166,7 @@ function Listen() {
         className="ring-conic flex h-16 w-full items-center justify-center gap-3 rounded-[22px] bg-ink-900 text-[17px] font-semibold text-white disabled:opacity-60"
       >
         {starting ? <Loader2 className="animate-spin" /> : <Play size={18} className="fill-current" />}
-        {t({ en: `Start a 10-question set · ${t(ACCENT_LABEL[accent])}`, fr: `Lancer une série de 10 questions · ${t(ACCENT_LABEL[accent])}` })}
+        {t({ en: `Start a ${n}-question set · ${t(ACCENT_LABEL[accent])}`, fr: `Lancer une série de ${n} questions · ${t(ACCENT_LABEL[accent])}` })}
       </motion.button>
 
       <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">

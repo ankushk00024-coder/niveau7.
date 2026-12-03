@@ -3,7 +3,7 @@ import { AiUnavailable, generate } from "@/lib/ai/gemini";
 import { guard, json, readJson } from "@/lib/ai/auth";
 import { WRITING_SCHEMA, writingPrompt } from "@/lib/ai/writing-prompt";
 import type { AiWriting } from "@/lib/ai/writing";
-import { DIAGNOSTIC_ITEM, SEED_ITEMS, WRITING_BLUEPRINTS } from "@/lib/writing/content";
+import { DIAGNOSTIC_ITEM, SEED_ITEMS, WRITING_BLUEPRINTS, withItemLimits } from "@/lib/writing/content";
 import { STORY_WRITING_ITEMS } from "@/lib/story/season1";
 
 type Body = { blueprint_id?: string; item_id?: string; prompt_fr?: string; required_elements?: string[]; text?: string; l1?: string | null; target?: number };
@@ -27,8 +27,8 @@ export async function POST(req: Request) {
     prompt_fr,
     lead_fr: item?.content.lead_fr,
     required_elements: required,
-    min_words: bp.min_words,
-    max_words: bp.max_words,
+    min_words: withItemLimits(bp, item).min_words,
+    max_words: withItemLimits(bp, item).max_words,
     text,
     l1,
     target,

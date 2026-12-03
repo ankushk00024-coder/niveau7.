@@ -9,13 +9,11 @@ import type { DataSource } from "./source";
 import { read, wait, write } from "./store";
 import { deviceStreak, logEffort } from "./mock-plan";
 
-const K = { course: "n7.mock.basics", reminders: "n7.mock.reminders" };
-export const EMPTY_COURSE: CourseProgress = { done: {}, checkpoint: null };
+import { deviceCourse, deviceProfile, saveDeviceCourse } from "./course-store";
+import { writingMock } from "./mock-writing";
+export { deviceCourse, EMPTY_COURSE } from "./course-store";
 
-export function deviceCourse(): CourseProgress {
-  const p = read<CourseProgress>(K.course);
-  return p && p.done ? p : EMPTY_COURSE;
-}
+const K = { reminders: "n7.mock.reminders" };
 
 /** Merge one finished lesson into a progress object (pure; shared with the Supabase source). */
 export function withLesson(p: CourseProgress, id: string, r: { correct: number; total: number }, at = new Date().toISOString()): CourseProgress {
@@ -30,15 +28,18 @@ export function withLesson(p: CourseProgress, id: string, r: { correct: number; 
 
 export const DEFAULT_REMINDERS: ReminderPrefs = { enabled: true, remind_at: "19:00", email: true, push: true, push_devices: 0 };
 
-export const basicsMock: Pick<DataSource, "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush"> = {
+export const basicsMock: Pick<DataSource, "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush"> = {
   async getCourseProgress() {
     return deviceCourse();
+  },
+  async getPracticeProfile() {
+    return deviceProfile(await writingMock.getLearnerLevel());
   },
   async completeLesson(id, r) {
     await wait(120);
     const before = deviceStreak();
     const progress = withLesson(deviceCourse(), id, r);
-    write(K.course, progress);
+    saveDeviceCourse(progress);
     logEffort(null, Math.max(1, Math.round(r.seconds / 60)));
     const accuracy = r.total ? r.correct / r.total : 0;
     return { progress, before, streak: deviceStreak(), xp: id === CHECKPOINT_ID ? 0 : xpFor(accuracy) };

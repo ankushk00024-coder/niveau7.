@@ -136,6 +136,18 @@ export const VOICES: VoiceConfig[] = PERSONAS.flatMap((p, i) =>
 );
 
 export const SPEAKING_SCENARIOS: SpeakingScenario[] = [
+  // ── first steps (A1): very short answers about yourself — served while a beginner finishes "French from zero" ──
+  {
+    id: "s-tcf1-a1",
+    blueprint_id: "TCF_EO_T1",
+    level_target: 2,
+    theme: "daily_life",
+    persona_id: "elise",
+    title_fr: "Bonjour ! Présentez-vous",
+    task_fr: "L’examinatrice vous pose des questions très simples. Répondez avec une petite phrase : « Je m’appelle… », « J’habite à… ».",
+    opening_fr: "Bonjour ! Comment vous appelez-vous ?",
+    questions: ["Vous habitez où ?", "Vous parlez quelles langues ?", "Vous aimez le café ?"],
+  },
   // ── easier scenarios (A2 → B1): short, everyday, slow-paced; picked for beginners ──
   {
     id: "s-tcf1-e1",

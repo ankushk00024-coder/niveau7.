@@ -10,6 +10,7 @@ import { Paywall } from "@/components/billing/Paywall";
 import { Waveform } from "./Waveform";
 import { data } from "@/lib/data";
 import { pickIndexForLevel, pressureForLevel } from "@/lib/core/level";
+import { capForBeginner } from "@/lib/core/beginner";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
@@ -47,7 +48,9 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
 
   useEffect(() => {
     warmUpVoices();
-    Promise.all([data.listSpeakingScenarios(blueprintId, fixedScenarioId), data.getLearnerLevel()]).then(([list, level]) => {
+    Promise.all([data.listSpeakingScenarios(blueprintId, fixedScenarioId), data.getLearnerLevel(), data.getPracticeProfile().catch(() => null)]).then(([list, level, prof]) => {
+      // beginner mode: the easiest scenarios only (fixed scenarios, mocks and story tasks keep theirs)
+      if (prof?.beginner && !fixedScenarioId && !mockId && defaultMode !== "story") list = capForBeginner(list, (s) => s.level_target, prof.maxLevel);
       setScenarios(list);
       const fixed = fixedScenarioId ? list.findIndex((s) => s.id === fixedScenarioId) : -1;
       // a scenario at the learner's level, and a gentler examiner for beginners (exam/story keep their own setting)

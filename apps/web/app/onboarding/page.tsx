@@ -221,6 +221,9 @@ export default function OnboardingPage() {
       try {
         localStorage.removeItem(DRAFT_KEY);
         localStorage.removeItem(START_KEY);
+        // remembered for beginner practice (very basic content until "French from zero" is done)
+        if (startZero) localStorage.setItem("n7.zeroStart", "1");
+        else localStorage.removeItem("n7.zeroStart");
       } catch {}
       setDone(true);
       router.replace(startZero ? "/app/basics" : "/app");

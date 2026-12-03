@@ -99,6 +99,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   - `lib/course/{content,engine}.ts` — "French from zero" (7 units × 4 lessons + 20-question checkpoint, exercises intro/choose/listen/
     match/build/type/speak, forgiving checks); `components/course/*` (CoursePath, LessonPlayer, Exercises, BasicsCard, sound);
     `app/app/basics/{page,[lesson],guide/[unit]}`; `lib/data/mock-basics.ts`
+  - `lib/course/road.ts` — path "road" maths (curved segments, filled count, draw-in plan); `lib/core/beginner.ts` — beginner practice
+    profile + A1 cap; `lib/data/course-store.ts` — device course copy, `n7.zeroStart`, `deviceProfile`; `components/course/BeginnerNote.tsx`
   - `lib/engage/duo-streak.ts` — Duolingo-style daily streak (freezes, milestones, view, reminder copy); `components/streak/*`
     (Flame, WeekRow, calendar, Freezes, StreakReminders); `lib/push/webpush.ts` (VAPID + aes128gcm with Web Crypto) + `server/vapid.ts`;
     `app/api/push/key`, `app/api/streak/remind` (pg_cron → push + Brevo); `public/sw.js`
@@ -401,6 +403,17 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `streak_reminders_claim` picks learners in their own time zone — "practice" at their chosen time (06:00–22:00, default 19:00, 2-hour window)
   and "at_risk" 21:30–23:00 when the streak would end — never after practising today, at most one of each per day, none for blocked accounts.
   Delivery: Web Push (VAPID key pair generated server-side, kept in Vault `p7_vapid`) + Brevo e-mail. iPhone push needs the home-screen app.
+
+- 2026-12-03: **Path road + skip + beginner practice** (team request). The course path draws one curved road through every circle to the
+  trophy (behind the circles and unit banners), gold up to the current lesson; the part filled since the last visit draws in
+  (`n7.basics.road`). Circles bob/tilt on hover (reduced motion: none); after a lesson a "Congratulations" pop-up names the next lesson
+  and the new circle pops in. Every graded question has **Skip** (shows the answer, never comes back, counts as skipped); the result shows
+  correct / wrong / skipped on the first try. A lesson where everything was skipped is not saved (doesn't unlock or count for the streak).
+- 2026-12-03: **Beginner mode** for practice = course not finished AND (level < NCLC 3.5, or no level yet and "starting from zero").
+  Listening/reading: 5-question sets, items ≤ NCLC 3 only, starting from the easiest; writing: short A1 prompts with their own word limits
+  (`content.min_words/max_words`, 20–50 words, `withItemLimits` used by editor, scorer and AI route); speaking: easiest scenario only.
+  Practice pages show a "Beginner mode" note. Finishing the course (or measuring above A1) returns to normal level matching, where
+  strong learners get hard content.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

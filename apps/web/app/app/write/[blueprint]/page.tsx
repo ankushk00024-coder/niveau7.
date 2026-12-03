@@ -7,6 +7,7 @@ import { ArrowLeft, Shuffle } from "lucide-react";
 import { WritingEditor } from "@/components/writing/Editor";
 import { data } from "@/lib/data";
 import { pickIndexForLevel } from "@/lib/core/level";
+import { capForBeginner } from "@/lib/core/beginner";
 import { THEME_LABEL } from "@/lib/writing/content";
 import { useI18n } from "@/lib/i18n";
 import type { ContentItem, TaskBlueprint } from "@/lib/types";
@@ -32,7 +33,9 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
-    Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" }), data.getLearnerLevel()]).then(async ([bps, its, level]) => {
+    Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" }), data.getLearnerLevel(), data.getPracticeProfile().catch(() => null)]).then(async ([bps, its, level, prof]) => {
+      // beginner mode: only the short A1 prompts until "French from zero" is done
+      if (prof?.beginner) its = capForBeginner(its, (i) => i.level_target, prof.maxLevel);
       setBp(bps.find((b) => b.id === blueprintId) ?? null);
       // Beat your score on an item that is no longer in the live list (e.g. the diagnostic prompt)
       if (fixedItem && !its.some((i) => i.id === fixedItem)) {

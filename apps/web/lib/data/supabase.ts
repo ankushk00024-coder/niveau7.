@@ -15,6 +15,7 @@ import { view, type StreakState } from "@/lib/engage/duo-streak";
 import { xpFor, type CourseProgress } from "@/lib/course/engine";
 import { CHECKPOINT_ID } from "@/lib/course/content";
 import { deviceCourse, withLesson } from "./mock-basics";
+import { saveDeviceCourse } from "./course-store";
 import type { ReminderPrefs, StreakInfo } from "@/lib/types";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
@@ -378,6 +379,7 @@ async function serverCourse(): Promise<CourseProgress> {
   for (const [id, r] of Object.entries(data as Record<string, { correct: number | null; total: number | null; at: string }>)) {
     p = withLesson(p, id, { correct: r.correct ?? 0, total: r.total ?? 0 }, r.at);
   }
+  saveDeviceCourse(p); // practice features read the device copy (beginner mode)
   return p;
 }
 
@@ -804,6 +806,10 @@ export const supabaseSource: DataSource = {
   // ── Daily streak + French from zero + reminders ─────────────────────────
   async getStreak() {
     return serverStreak();
+  },
+  async getPracticeProfile() {
+    await serverCourse().catch(() => null);
+    return mockSource.getPracticeProfile();
   },
   async getCourseProgress() {
     return serverCourse();

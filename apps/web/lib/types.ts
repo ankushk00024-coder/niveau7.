@@ -215,6 +215,9 @@ export interface WritingItemContent {
   /** e.g. "Rédigez la suite de cet article" lead paragraph for TEF A */
   lead_fr?: string;
   required_elements: string[];
+  /** a shorter task than the exam format (beginner prompts); falls back to the blueprint's limits */
+  min_words?: number;
+  max_words?: number | null;
 }
 export interface ContentItem {
   id: string;
@@ -725,6 +728,8 @@ export interface McqSet {
   mission_id: string | null;
   mock_id: string | null;
   ghost_of: string | null;
+  /** beginner mode: highest item level served (A1), null = normal adaptive selection */
+  level_cap?: number | null;
 }
 
 export type MockKind = "full" | "output";

@@ -9,6 +9,7 @@ import { Paywall } from "@/components/billing/Paywall";
 import { useI18n } from "@/lib/i18n";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { countWords } from "@/lib/writing/scorer";
+import { withItemLimits } from "@/lib/writing/content";
 import type { Attempt, AttemptContext, ContentItem, TaskBlueprint } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -62,13 +63,16 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
   const elapsed = Math.floor((now - timerStart.current) / 1000);
   const remaining = Math.max(0, limit - elapsed);
   const timeUp = examTiming && remaining === 0;
-  const min = blueprint.min_words;
-  const max = blueprint.max_words;
+  const limits = withItemLimits(blueprint, item);
+  const min = limits.min_words;
+  const max = limits.max_words;
+  // short beginner prompts can be sent with fewer words
+  const minToSubmit = Math.min(MIN_TO_SUBMIT, Math.max(8, Math.ceil(min / 2)));
   const progress = Math.min(1, wc / (max ?? min * 1.4));
   const wcState = wc < min ? "under" : max && wc > max ? "over" : "ok";
 
   async function submit() {
-    if (wc < MIN_TO_SUBMIT || submitting) return;
+    if (wc < minToSubmit || submitting) return;
     if (wc < min && !confirmShort) {
       setConfirmShort(true);
       return;
@@ -222,8 +226,8 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={submit}
-              disabled={wc < MIN_TO_SUBMIT || submitting}
-              title={wc < MIN_TO_SUBMIT ? t({ en: `Write at least ${MIN_TO_SUBMIT} words`, fr: `Écrivez au moins ${MIN_TO_SUBMIT} mots` }) : undefined}
+              disabled={wc < minToSubmit || submitting}
+              title={wc < minToSubmit ? t({ en: `Write at least ${minToSubmit} words`, fr: `Écrivez au moins ${minToSubmit} mots` }) : undefined}
               className="group inline-flex h-12 items-center gap-2 rounded-xl bg-maple px-5 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgba(200,16,46,0.7)] transition hover:bg-maple disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
             >
               {submitting ? <Loader2 size={17} className="animate-spin" /> : <Send size={16} className="transition-transform group-hover:translate-x-0.5" />}

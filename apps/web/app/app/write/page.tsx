@@ -11,10 +11,12 @@ import { useActiveGoal } from "@/lib/useGoal";
 import { formatDate } from "@/lib/goals";
 import type { Attempt, TaskBlueprint } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { BeginnerNote, usePracticeProfile } from "@/components/course/BeginnerNote";
 
 export default function WriteHub() {
   const { t, locale } = useI18n();
   const { goal } = useActiveGoal();
+  const prof = usePracticeProfile();
   const [blueprints, setBlueprints] = useState<TaskBlueprint[] | null>(null);
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
 
@@ -52,6 +54,7 @@ export default function WriteHub() {
           </p>
         </div>
       </header>
+      <BeginnerNote profile={prof} what="writing" />
 
       {groups.map((g, gi) => (
         <section key={g.key}>
@@ -75,7 +78,7 @@ export default function WriteHub() {
                       <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-slate-ink">{t({ en: b.instructions_en, fr: b.instructions_fr })}</p>
                       <div className="mt-auto flex gap-2 pt-4 text-[12px] text-slate-ink">
                         <span className="inline-flex items-center gap-1 rounded-full bg-light px-2.5 py-1">
-                          <FileText size={12} /> {b.max_words ? `${b.min_words}–${b.max_words}` : `${b.min_words}+`}
+                          <FileText size={12} /> {prof?.beginner ? "20–50" : b.max_words ? `${b.min_words}–${b.max_words}` : `${b.min_words}+`}
                         </span>
                         <span className="inline-flex items-center gap-1 rounded-full bg-light px-2.5 py-1">
                           <Clock size={12} /> {Math.round(b.time_limit_sec / 60)} min

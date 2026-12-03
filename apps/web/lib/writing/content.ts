@@ -114,8 +114,47 @@ function item(id: string, blueprint_id: string, theme: string, level: number, co
   return { id, blueprint_id, skill: "writing", level_target: level, theme, content, status: "live", source: "human_written", reviewed_by: "seed", reviewed_at: T, qa_notes: [], created_at: T };
 }
 
+/** Word limits for this prompt: a beginner prompt can ask for less than the exam format. */
+export function withItemLimits<B extends { min_words: number; max_words: number | null }>(bp: B, item?: Pick<ContentItem, "content"> | null): B {
+  const c = item?.content;
+  if (!c || c.min_words == null) return bp;
+  return { ...bp, min_words: c.min_words, max_words: c.max_words !== undefined ? c.max_words : bp.max_words };
+}
+
 /** Original practice prompts (4 per blueprint). TODO(M3 content): Content Studio tops each up to 20. */
 export const SEED_ITEMS: ContentItem[] = [
+  // ── first steps (A1): a few short sentences, served while a beginner finishes "French from zero" ──
+  item("w-tcf1-a1", "TCF_EE_T1", "daily_life", 2, {
+    prompt_fr: "Écrivez un petit message à un ami : dites bonjour, donnez votre prénom et dites ce que vous faites aujourd’hui (20 à 40 mots).",
+    required_elements: ["Bonjour + votre prénom", "Ce que vous faites aujourd’hui", "Au revoir"],
+    min_words: 20,
+    max_words: 40,
+  }),
+  item("w-tcf2-a1", "TCF_EE_T2", "daily_life", 2, {
+    prompt_fr: "Présentez-vous : votre prénom, votre âge, votre ville et une chose que vous aimez (25 à 50 mots).",
+    required_elements: ["Prénom et âge", "Votre ville", "Une chose que vous aimez"],
+    min_words: 25,
+    max_words: 50,
+  }),
+  item("w-tcf3-a1", "TCF_EE_T3", "daily_life", 2.5, {
+    prompt_fr: "Vous préférez le café ou le thé ? Dites ce que vous aimez et pourquoi, en 2 ou 3 phrases (20 à 50 mots).",
+    required_elements: ["Votre choix", "Pourquoi (parce que…)"],
+    min_words: 20,
+    max_words: 50,
+  }),
+  item("w-tefa-a1", "TEF_EE_A", "community", 2.5, {
+    lead_fr: "Lundi matin, Ana arrive à Montréal. Il fait froid…",
+    prompt_fr: "Continuez l’histoire en 3 ou 4 phrases simples : où va Ana ? Qu’est-ce qu’elle fait ? (25 à 50 mots)",
+    required_elements: ["Où va Ana", "Ce qu’elle fait"],
+    min_words: 25,
+    max_words: 50,
+  }),
+  item("w-tefb-a1", "TEF_EE_B", "leisure", 2.5, {
+    prompt_fr: "« Le week-end, c’est pour se reposer. » Vous êtes d’accord ? Écrivez 3 phrases simples avec votre avis (20 à 50 mots).",
+    required_elements: ["Oui ou non", "Une raison", "Ce que vous faites le week-end"],
+    min_words: 20,
+    max_words: 50,
+  }),
   // ── easier prompts (A2 → B1) so beginners write at their own level; the planner picks by level ──
   item("w-tcf1-e1", "TCF_EE_T1", "daily_life", 3.5, {
     prompt_fr: "Écrivez un message à un ami pour l’inviter à manger chez vous samedi. Dites l’heure et ce que vous allez manger (60 à 120 mots).",

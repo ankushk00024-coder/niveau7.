@@ -157,9 +157,22 @@ const LA4 = S("LA4", "listening", "dialogue", "Le week-end de Sami", "leisure", 
   ["Léa", "f", "À sept heures et demie."],
 ], [["tu veux venir ?", "do you want to come?", "invitation"], ["ma sœur", "my sister", "la fille de mes parents"], ["et demie", "half past", "trente minutes après l’heure"]]);
 
-export const LISTENING_STIMULI: Stimulus[] = [LA1, LA2, LA3, LA4, L01, L02, L03, L04, L05, L06, L07, L08, L09, L10, L11, L12, L13, L14, L15, L16];
+// ── very first steps (A1, NCLC 1.5–2): greetings, names, numbers — served in beginner mode ──
+const LA0 = S("LA0", "listening", "dialogue", "Bonjour, je m’appelle…", "daily_life", "qc", 1.5, [
+  ["Homme", "m", "Bonjour ! Je m’appelle Paul. Et vous ?"],
+  ["Femme", "f", "Bonjour Paul. Moi, c’est Nadia. J’habite à Montréal."],
+], [["je m’appelle", "my name is", "mon nom est"], ["j’habite", "I live", "ma maison est"], ["et vous ?", "and you?", "et toi ?"]]);
+const LA00 = S("LA00", "listening", "voicemail", "Le numéro de téléphone", "daily_life", "fr_eu", 1.5, [
+  ["Sophie", "f", "Salut, c’est Sophie. Mon numéro, c’est le cinq, un, quatre… Rappelle-moi ce soir. Merci !"],
+], [["mon numéro", "my number", "mon téléphone"], ["rappelle-moi", "call me back", "téléphone-moi"], ["ce soir", "tonight", "aujourd’hui le soir"]]);
+
+export const LISTENING_STIMULI: Stimulus[] = [LA0, LA00, LA1, LA2, LA3, LA4, L01, L02, L03, L04, L05, L06, L07, L08, L09, L10, L11, L12, L13, L14, L15, L16];
 
 const LISTENING_ITEMS: McqItem[] = [
+  Q("LA0a", LA0, 1.5, "detail", ["LIS_DETAIL"], "Comment s’appelle la femme ?", ["Paul.", "Nadia.", "Sophie.", "Marie."], 1, "Moi, c’est Nadia."),
+  Q("LA0b", LA0, 2, "detail", ["LIS_DETAIL"], "Où habite Nadia ?", ["À Paris.", "À Toronto.", "À Montréal.", "À Québec."], 2, "J’habite à Montréal."),
+  Q("LA00a", LA00, 1.5, "gist", ["LIS_GIST"], "Qui téléphone ?", ["Sophie.", "Paul.", "Le dentiste.", "Nadia."], 0, "Salut, c’est Sophie."),
+  Q("LA00b", LA00, 2, "detail", ["LIS_DETAIL"], "Quand faut-il rappeler Sophie ?", ["Ce matin.", "Demain.", "Ce soir.", "Lundi."], 2, "Rappelle-moi ce soir."),
   Q("LA1a", LA1, 2, "detail", ["LIS_DETAIL"], "Qu’est-ce que la cliente achète ?", ["Du fromage et du lait.", "Deux croissants et une baguette.", "Un gâteau.", "Trois baguettes."], 1, "Je voudrais deux croissants et une baguette"),
   Q("LA1b", LA1, 2.5, "numbers", ["LIS_NUMBERS_DATES"], "Combien ça coûte ?", ["Deux dollars.", "Cinq dollars.", "Dix dollars.", "Quinze dollars."], 1, "Ça fait cinq dollars."),
   Q("LA2a", LA2, 2.5, "numbers", ["LIS_NUMBERS_DATES"], "Quand est le rendez-vous ?", ["Lundi à neuf heures.", "Mardi à neuf heures.", "Mardi à dix heures.", "Jeudi à neuf heures."], 1, "Votre rendez-vous est mardi à neuf heures."),
@@ -284,9 +297,28 @@ La bibliothèque sera fermée le lundi 2 septembre (fête du Travail).
 Vous pouvez rendre vos livres dans la boîte à l’entrée.
 Nous serons ouverts mardi à 10 h.`, [["rendre", "to return", "redonner ce qu’on a emprunté"], ["la fête du Travail", "Labour Day", "jour férié en septembre"], ["fermée", "closed", "qui n’est pas ouverte"]]);
 
-export const READING_STIMULI: Stimulus[] = [RA1, RA2, RA3, RA4, R01, R02, R03, R04, R05, R06, R07, R08, R09, R10, R11, R12];
+const RA0 = S("RA0", "reading", "notice", "Café Soleil", "shopping", null, 1.5, `CAFÉ SOLEIL
+
+Ouvert tous les jours
+Café : 2 $
+Thé : 2 $
+Croissant : 3 $`, [["ouvert", "open", "pas fermé"], ["tous les jours", "every day", "chaque jour"], ["un thé", "a tea", "une boisson chaude"]]);
+const RA00 = S("RA00", "reading", "email", "Bonjour !", "daily_life", null, 2, `Bonjour Amir,
+
+Je m’appelle Julie. J’ai 30 ans. J’habite à Ottawa avec mon chat.
+J’aime le café et le cinéma.
+
+À bientôt,
+Julie`, [["j’ai 30 ans", "I am 30", "mon âge est 30 ans"], ["un chat", "a cat", "un animal"], ["à bientôt", "see you soon", "au revoir"]]);
+
+export const READING_STIMULI: Stimulus[] = [RA0, RA00, RA1, RA2, RA3, RA4, R01, R02, R03, R04, R05, R06, R07, R08, R09, R10, R11, R12];
 
 const READING_ITEMS: McqItem[] = [
+  Q("RA0a", RA0, 1.5, "numbers", ["REA_SCAN"], "Combien coûte un croissant ?", ["2 $.", "3 $.", "5 $.", "1 $."], 1, "Croissant : 3 $"),
+  Q("RA0b", RA0, 1.5, "detail", ["REA_DETAIL"], "Quand le café est-il ouvert ?", ["Le lundi.", "Le week-end.", "Tous les jours.", "Le soir."], 2, "Ouvert tous les jours"),
+  Q("RA00a", RA00, 2, "detail", ["REA_DETAIL"], "Où habite Julie ?", ["À Ottawa.", "À Montréal.", "À Paris.", "À Toronto."], 0, "J’habite à Ottawa avec mon chat."),
+  Q("RA00b", RA00, 2, "numbers", ["REA_SCAN"], "Quel âge a Julie ?", ["20 ans.", "13 ans.", "30 ans.", "40 ans."], 2, "J’ai 30 ans."),
+  Q("RA00c", RA00, 2, "detail", ["REA_DETAIL"], "Qu’est-ce que Julie aime ?", ["Le sport et la musique.", "Le café et le cinéma.", "Le thé et les livres.", "Les chiens."], 1, "J’aime le café et le cinéma."),
   Q("RA1a", RA1, 2, "numbers", ["REA_SCAN"], "À quelle heure ferme la piscine le samedi ?", ["À 17 h.", "À 20 h.", "À 9 h.", "À 7 h."], 0, "Samedi et dimanche : de 9 h à 17 h."),
   Q("RA1b", RA1, 2.5, "instructions", ["REA_DOCUMENTS", "REA_DETAIL"], "Qu’est-ce qui est obligatoire ?", ["Un maillot rouge.", "Le bonnet de bain.", "Une carte de membre.", "Des lunettes."], 1, "Le bonnet de bain est obligatoire."),
   Q("RA2a", RA2, 2.5, "gist", ["REA_SKIM"], "Pourquoi Camille écrit-elle ?", ["Pour inviter Priya à sa fête.", "Pour annuler un rendez-vous.", "Pour demander de l’argent.", "Pour parler du travail."], 0, "Je fais une petite fête chez moi"),

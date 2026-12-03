@@ -13,6 +13,9 @@ import { candidatesFor, diagnosticShouldExtend, DIAGNOSTIC_SIZE, MOCK_MCQ_SIZE, 
 import { generateMcqDrafts } from "@/lib/mcq/generator";
 import { bFromLevel, fitRasch, MIN_N_FOR_REFIT, mulberry32, normal, pCorrect, pearson, thetaFromNclc, type PilotResponse } from "@/lib/ml/irt";
 import { updateLevel } from "@/lib/ml/level";
+import { overallLevel } from "@/lib/core/level";
+import { capForBeginner } from "@/lib/core/beginner";
+import { deviceProfile } from "./course-store";
 import { band, pAtTarget, readinessDetail, weeksToReadiness } from "@/lib/core/readiness";
 import { logEffort, recordObservations, scoringAllowance, todayIso } from "./mock-plan";
 import { isoAdd } from "@/lib/plan/planner";
@@ -99,7 +102,12 @@ function priorThetaFor(skill: McqSkill) {
 function nextItemFor(set: McqSet): string | null {
   const { items, stim } = maps();
   if (set.fixed_items) return set.fixed_items.find((id) => !set.item_ids.includes(id)) ?? null;
-  const pool = candidatesFor([...items.values()], stim, set.skill, set.accent);
+  let pool = candidatesFor([...items.values()], stim, set.skill, set.accent);
+  if (set.level_cap != null) {
+    // beginner mode: A1 items only; if the chosen accent has none left, any accent
+    const capped = capForBeginner(pool, (i) => i.level_target, set.level_cap).filter((i) => !set.item_ids.includes(i.id));
+    pool = capped.length ? capped : capForBeginner(candidatesFor([...items.values()], stim, set.skill, "mix"), (i) => i.level_target, set.level_cap).filter((i) => !set.item_ids.includes(i.id));
+  }
   const last = set.item_ids.length ? items.get(set.item_ids[set.item_ids.length - 1])?.stimulus_id ?? null : null;
   return pickNext({ theta: set.theta, pool, answered: set.item_ids, seenBefore: seenCounts(set.id), lastStimulus: last })?.id ?? null;
 }
@@ -348,8 +356,14 @@ export const mcqMock: Pick<
     await wait(250);
     const u = me();
     if (!u) throw new Error("UNAUTHENTICATED");
-    const size = input.fixedItems?.length ?? input.size ?? (input.context === "diagnostic" ? DIAGNOSTIC_SIZE : PRACTICE_SIZE);
-    const prior = priorThetaFor(input.skill);
+    // beginner mode (not started from zero course yet done): short sets of A1 questions in everyday practice
+    const adaptive = !input.fixedItems && !input.mockId && (input.context === "practice" || input.context === "mission");
+    const prof = adaptive ? deviceProfile(overallLevel(Object.values(levels()) as LevelEstimate[], goal()?.french_estimate ?? null), input.size ?? PRACTICE_SIZE) : null;
+    const cap = prof?.maxLevel ?? null;
+    const a1Pool = cap != null ? capForBeginner(candidatesFor(bank(), new Map(stimuli().map((x) => [x.id, x])), input.skill, "mix"), (i) => i.level_target, cap).length : Infinity;
+    const size = input.fixedItems?.length ?? (prof?.beginner ? Math.min(prof.setSize, a1Pool) : (input.size ?? (input.context === "diagnostic" ? DIAGNOSTIC_SIZE : PRACTICE_SIZE)));
+    // beginners start from the easiest questions (an unknown level would otherwise default to the middle)
+    const prior = cap != null ? thetaFromNclc(Math.min(prof?.level ?? 1.5, cap)) : priorThetaFor(input.skill);
     const set: McqSet = {
       id: uuid(),
       user_id: u.userId,
@@ -374,6 +388,7 @@ export const mcqMock: Pick<
       mission_id: input.missionId ?? null,
       mock_id: input.mockId ?? null,
       ghost_of: input.ghostOf ?? null,
+      level_cap: cap,
     };
     set.current_item_id = nextItemFor(set);
     if (!set.current_item_id) throw new Error("NO_ITEMS");

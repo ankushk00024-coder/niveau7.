@@ -13,10 +13,12 @@ import { formatDate } from "@/lib/goals";
 import { PERSONAS, SPEAKING_BLUEPRINTS, SPEAKING_SCENARIOS } from "@/lib/speaking/content";
 import type { Attempt } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { BeginnerNote, usePracticeProfile } from "@/components/course/BeginnerNote";
 
 export default function SpeakHub() {
   const { t, locale } = useI18n();
   const { goal } = useActiveGoal();
+  const prof = usePracticeProfile();
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   const [streak, setStreak] = useState(0);
 
@@ -60,6 +62,7 @@ export default function SpeakHub() {
           </div>
         </div>
       </header>
+      <BeginnerNote profile={prof} what="speaking" />
 
       <AnimatePresence>
         {streak >= 2 && (

@@ -147,6 +147,8 @@ export interface DataSource {
   /** Staff console (Supabase only; the browser preview has no other accounts to administer). */
   admin: AdminApi;
   // French from zero (beginner course) + streak reminders
+  /** Beginner mode for practice: very basic content and short sets until "French from zero" is done. */
+  getPracticeProfile(): Promise<import("@/lib/core/beginner").PracticeProfile>;
   getCourseProgress(): Promise<CourseProgress>;
   /** A finished lesson (or the final checkpoint): saves it, counts for the streak, returns the new state. */
   completeLesson(id: string, r: { correct: number; total: number; seconds: number }): Promise<{ progress: CourseProgress; streak: StreakInfo; before: StreakInfo; xp: number }>;

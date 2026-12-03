@@ -7,7 +7,7 @@ import type { Attempt, ContentItem, EvalReport, Examiner, Goal, GoldSample, Leve
 import type { DataSource, Session } from "./source";
 import { applyCalibration } from "./calib-runtime";
 import { read, uuid, wait, write } from "./store";
-import { DIAGNOSTIC_ITEM, SEED_ITEMS, SEED_RUBRICS as WRITING_RUBRICS, WRITING_BLUEPRINTS } from "@/lib/writing/content";
+import { DIAGNOSTIC_ITEM, SEED_ITEMS, SEED_RUBRICS as WRITING_RUBRICS, WRITING_BLUEPRINTS, withItemLimits } from "@/lib/writing/content";
 import { SPEAKING_RUBRICS } from "@/lib/speaking/content";
 
 const SEED_RUBRICS = [...WRITING_RUBRICS, ...SPEAKING_RUBRICS];
@@ -368,7 +368,7 @@ export const writingMock: Pick<
     const item = itemId === DIAGNOSTIC_ITEM.id ? DIAGNOSTIC_ITEM : (items().find((i) => i.id === itemId) ?? STORY_WRITING_ITEMS.find((i) => i.id === itemId));
     const profile = read<Profile>(K.profile);
     const id = uuid();
-    const result = applyCalibration("writing", scoreWriting({ text, blueprint: bp, requiredElements: item?.content.required_elements ?? [], l1: profile?.l1 ?? null }), profile?.l1 ?? null, id);
+    const result = applyCalibration("writing", scoreWriting({ text, blueprint: withItemLimits(bp, item), requiredElements: item?.content.required_elements ?? [], l1: profile?.l1 ?? null }), profile?.l1 ?? null, id);
     const a: StoredAttempt = {
       id,
       user_id: s.userId,
