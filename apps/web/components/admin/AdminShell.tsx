@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, ArrowLeft, Award, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
-  Languages, Layers, Library, LineChart, ListChecks, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Swords, ToggleRight, Users, Vote,
+  Languages, Layers, Library, LineChart, ListChecks, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
@@ -24,6 +24,8 @@ const CONTROL: Nav[] = [
   { href: "/admin/users", label: "Users", icon: Users, perm: "users.view" },
   { href: "/admin/learning", label: "Learning analytics", icon: LineChart, perm: "analytics.view" },
   { href: "/admin/exams", label: "Examinations", icon: GraduationCap, perm: "analytics.view" },
+  { href: "/admin/beginners", label: "French from zero", icon: Sprout, perm: "users.view" },
+  { href: "/admin/ratings", label: "Reviews & suggestions", icon: Star, perm: "users.view" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, perm: "subs.view" },
   { href: "/admin/premium", label: "Premium access", icon: Sparkles, perm: "premium.grant" },
   { href: "/admin/notifications", label: "Notifications", icon: Bell, perm: "notifications.view" },

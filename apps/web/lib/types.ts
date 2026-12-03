@@ -1300,3 +1300,15 @@ export interface SquadInvitePreview {
   full: boolean;
   already_member: boolean;
 }
+
+/** Rating pop-up state: asked once the learner has used the app on 3 different days. */
+export interface ReviewState {
+  eligible: boolean;
+  active_days: number;
+  reviewed: boolean;
+  rating: number | null;
+  comment: string | null;
+  dismissed: number;
+  /** show the pop-up now */
+  show: boolean;
+}

@@ -101,6 +101,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
     `app/app/basics/{page,[lesson],guide/[unit]}`; `lib/data/mock-basics.ts`
   - `lib/course/road.ts` — path "road" maths (curved segments, filled count, draw-in plan); `lib/core/beginner.ts` — beginner practice
     profile + A1 cap; `lib/data/course-store.ts` — device course copy, `n7.zeroStart`, `deviceProfile`; `components/course/BeginnerNote.tsx`
+  - `components/review/ReviewPrompt.tsx` — rating pop-up (stars + suggestion; `openReview()` from the profile, `/app?review=1` from the e-mail);
+    `app/admin/{ratings,beginners}` — Reviews & suggestions, French-from-zero progress; migration 20261203000100_reviews + `supabase/tests/reviews_test.sql`
   - `lib/engage/duo-streak.ts` — Duolingo-style daily streak (freezes, milestones, view, reminder copy); `components/streak/*`
     (Flame, WeekRow, calendar, Freezes, StreakReminders); `lib/push/webpush.ts` (VAPID + aes128gcm with Web Crypto) + `server/vapid.ts`;
     `app/api/push/key`, `app/api/streak/remind` (pg_cron → push + Brevo); `public/sw.js`
@@ -414,6 +416,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (`content.min_words/max_words`, 20–50 words, `withItemLimits` used by editor, scorer and AI route); speaking: easiest scenario only.
   Practice pages show a "Beginner mode" note. Finishing the course (or measuring above A1) returns to normal level matching, where
   strong learners get hard content.
+- 2026-12-03: **Reviews**: a learner is asked to rate Parlé 7 (1–5 stars + optional suggestion, ≤ 2000 chars) once they used the app on
+  3 different local days (`private.active_days`: app opens, learning time, finished practice) or have a 3-day streak. Pop-up once per
+  session on calm pages (never in lessons/question sets); closing waits 7 days, never after 2 closes; one review per learner (they can
+  change it from the profile). One e-mail (`review_request`, Brevo) via the 15-min cron route, 10:00–19:59 their time, only if not reviewed
+  and e-mail reminders are on (`review_emails_claim`, service role). Staff see reviews with name/e-mail in /admin/ratings (perm `users.view`)
+  and get an admin notification (`review` kind). `profiles.start_mode` ('zero'|'some') is saved at onboarding; /admin/beginners lists learners
+  who started from zero or took any beginner lesson with lessons done, units, next lesson, accuracy, final test and last activity.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

@@ -16,7 +16,7 @@ import { xpFor, type CourseProgress } from "@/lib/course/engine";
 import { CHECKPOINT_ID } from "@/lib/course/content";
 import { deviceCourse, withLesson } from "./mock-basics";
 import { saveDeviceCourse } from "./course-store";
-import type { ReminderPrefs, StreakInfo } from "@/lib/types";
+import type { ReminderPrefs, ReviewState, StreakInfo } from "@/lib/types";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
 import type { AccountState, PracticeRecord } from "./source";
@@ -372,6 +372,15 @@ async function serverStreak(): Promise<StreakInfo> {
   lastStreak = view({ ...d.state, frozen_days: d.state.frozen_days ?? [] }, d.today, new Set(d.days ?? []));
   return lastStreak;
 }
+/** Rough device family for reviews (no user agent is stored). */
+function devicePlatform() {
+  if (typeof navigator === "undefined") return null;
+  const ua = navigator.userAgent;
+  const home = typeof window !== "undefined" && (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone);
+  const base = /iPhone|iPad|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : "desktop";
+  return home ? `${base}_app` : base;
+}
+
 async function serverCourse(): Promise<CourseProgress> {
   const { data, error } = await supabase().rpc("basics_progress");
   let p = deviceCourse();
@@ -806,6 +815,23 @@ export const supabaseSource: DataSource = {
   // ── Daily streak + French from zero + reminders ─────────────────────────
   async getStreak() {
     return serverStreak();
+  },
+  async getReviewState() {
+    const { data, error } = await supabase().rpc("review_state");
+    if (error || !data) return mockSource.getReviewState();
+    const d = data as Partial<ReviewState>;
+    return { eligible: !!d.eligible, active_days: d.active_days ?? 0, reviewed: !!d.reviewed, rating: d.rating ?? null, comment: d.comment ?? null, dismissed: d.dismissed ?? 0, show: !!d.show };
+  },
+  async submitReview({ rating, comment, source }) {
+    const { error } = await supabase().rpc("review_submit", { p_rating: rating, p_comment: comment, p_source: source, p_platform: devicePlatform(), p_locale: read<Profile>(KEY_PROFILE)?.ui_locale ?? null });
+    if (error) throw new Error(/rate_limited/.test(error.message) ? "RATE_LIMITED" : /validation/.test(error.message) ? "VALIDATION" : "SAVE_FAILED");
+  },
+  async dismissReview() {
+    await supabase().rpc("review_dismiss");
+  },
+  async setStartMode(mode) {
+    await mockSource.setStartMode(mode);
+    await supabase().rpc("learner_start_mode_set", { p_mode: mode });
   },
   async getPracticeProfile() {
     await serverCourse().catch(() => null);

@@ -17,7 +17,8 @@ export type EmailKind =
   | "refund"
   | "sign_in"
   | "streak_practice"
-  | "streak_at_risk";
+  | "streak_at_risk"
+  | "review_request";
 
 export interface EmailVars {
   locale: Locale;
@@ -246,6 +247,27 @@ function content(kind: EmailKind, v: EmailVars): Block {
         rows: n > 0 ? [[tr(l, { en: "Current streak", fr: "Série actuelle" }), tr(l, { en: `${n} day${n > 1 ? "s" : ""}`, fr: `${n} jour${n > 1 ? "s" : ""}` })]] : undefined,
         cta: { label: tr(l, { en: "Do a lesson", fr: "Faire une leçon" }), url: `${v.appUrl}/app` },
         note: settings,
+      };
+    }
+    case "review_request": {
+      const hi = v.name ? tr(l, { en: `Hi ${v.name},`, fr: `Bonjour ${v.name},` }) : tr(l, { en: "Hi,", fr: "Bonjour," });
+      return {
+        subject: tr(l, { en: "How is Parlé 7 going for you?", fr: "Comment ça se passe avec Parlé 7 ?" }),
+        preheader: tr(l, { en: "Rate us out of 5 and tell us what to improve. It takes 30 seconds.", fr: "Donnez-nous une note sur 5 et dites-nous quoi améliorer. 30 secondes suffisent." }),
+        heading: tr(l, { en: "How would you rate Parlé 7?", fr: "Quelle note donneriez-vous à Parlé 7 ?" }),
+        paras: [
+          hi,
+          tr(l, {
+            en: "You’ve been practising with Parlé 7 for a few days now. Thank you! We’d love to know how it’s going.",
+            fr: "Vous pratiquez avec Parlé 7 depuis quelques jours. Merci ! Nous aimerions savoir comment ça se passe.",
+          }),
+          tr(l, {
+            en: "Give us a rating out of 5 and, if you like, a suggestion: what’s hard, what’s missing, what you’d change. Our team reads every message.",
+            fr: "Donnez-nous une note sur 5 et, si vous voulez, une suggestion : ce qui est difficile, ce qui manque, ce que vous changeriez. Notre équipe lit chaque message.",
+          }),
+        ],
+        cta: { label: tr(l, { en: "Rate Parlé 7", fr: "Noter Parlé 7" }), url: `${v.appUrl}/app?review=1` },
+        note: tr(l, { en: "We ask only once. You can also just reply to this e-mail.", fr: "Nous ne le demandons qu’une fois. Vous pouvez aussi répondre à ce courriel." }),
       };
     }
     case "sign_in": {

@@ -87,3 +87,19 @@ describe("streak reminder e-mails", () => {
     expect(r.text.toLowerCase()).not.toMatch(/lazy|shame|honte|paresse/);
   });
 });
+
+describe("review request e-mail", () => {
+  it("asks for a rating out of 5 and links to the in-app pop-up", () => {
+    const r = render("review_request", { locale: "en", appUrl: "https://www.parle7.com", name: "Asha" });
+    expect(r.subject).toBe("How is Parlé 7 going for you?");
+    expect(r.html).toContain("https://www.parle7.com/app?review=1");
+    expect(r.text).toContain("out of 5");
+    expect(r.text).toContain("Hi Asha,");
+  });
+  it("French, with no name", () => {
+    const r = render("review_request", { locale: "fr", appUrl: "https://www.parle7.com" });
+    expect(r.subject).toContain("Parlé 7");
+    expect(r.text).toContain("Bonjour,");
+    expect(r.text).toContain("sur 5");
+  });
+});

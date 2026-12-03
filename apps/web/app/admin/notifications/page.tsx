@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Ban, CreditCard, Gift, Settings, UserPlus, XCircle } from "lucide-react";
+import { AlertTriangle, Ban, CreditCard, Gift, Settings, Star, UserPlus, XCircle } from "lucide-react";
 import { data } from "@/lib/data";
 import { RequirePerm } from "@/components/admin/control/context";
 import { btnGhost, Card, Empty, ErrorBox, Skeleton } from "@/components/admin/control/ui";
@@ -18,6 +18,7 @@ const ICON: Record<AdminNotificationKind, typeof UserPlus> = {
   suspension: Ban,
   premium_grant: Gift,
   unusual_activity: AlertTriangle,
+  review: Star,
 };
 
 export default function AdminNotificationsPage() {

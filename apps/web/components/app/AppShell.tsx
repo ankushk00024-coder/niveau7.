@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import { ChevronLeft, Flame, LayoutGrid, LogOut, Shield, X } from "lucide-react";
 import { MAIN_TABS, NAV_GROUPS, isFocusRoute, itemActive, parentOf, tabFor } from "@/lib/nav";
@@ -21,6 +21,7 @@ import { FeatureGate } from "@/components/billing/FeatureGate";
 import { featureForPath } from "@/lib/billing/features";
 import { useActiveTime } from "@/lib/engage/useActiveTime";
 import { AccountBlocked } from "@/components/app/AccountBlocked";
+import { ReviewPrompt } from "@/components/review/ReviewPrompt";
 import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
 
@@ -169,6 +170,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <MotivationRunner />
+      <Suspense fallback={null}>
+        <ReviewPrompt />
+      </Suspense>
       <main className={cn("lg:pb-10 lg:pl-64", focus ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-[calc(7.5rem+env(safe-area-inset-bottom))]")}>
         <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-10">
           <FeatureGate feature={featureForPath(path)}>{children}</FeatureGate>

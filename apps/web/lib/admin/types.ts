@@ -267,7 +267,54 @@ export interface StaffRow {
   status: AccountStatus;
   last_action: string | null;
 }
-export type AdminNotificationKind = "registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity";
+export type AdminNotificationKind = "registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity" | "review";
+
+/** Learner reviews (rating out of 5 + suggestion), with who wrote them. */
+export interface AdminReviewRow {
+  id: string;
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  rating: number;
+  comment: string | null;
+  source: "popup" | "email" | "profile";
+  platform: string | null;
+  locale: string | null;
+  active_days: number | null;
+  streak: number | null;
+  start_mode: "zero" | "some" | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface AdminReviews {
+  stats: { count: number; avg: number | null; with_comment: number; last_7d: number; dist: number[]; asked: number; emailed: number };
+  total: number;
+  rows: AdminReviewRow[];
+}
+
+/** "French from zero" progress per learner. */
+export type BeginnerFilter = "all" | "zero" | "in_progress" | "completed" | "not_started" | "inactive";
+export interface AdminBeginnerRow {
+  user_id: string;
+  display_name: string | null;
+  email: string | null;
+  start_mode: "zero" | "some" | null;
+  joined: string;
+  done: number;
+  lessons: string[] | null;
+  passed: boolean;
+  final_score: number | null;
+  accuracy: number | null;
+  attempts: number;
+  first_at: string | null;
+  last_at: string | null;
+  streak: number | null;
+}
+export interface AdminBeginners {
+  stats: { learners: number; from_zero: number; in_progress: number; completed: number; not_started: number; avg_done: number | null; active_7d: number; by_unit: number[] | null };
+  total: number;
+  rows: AdminBeginnerRow[];
+}
 export interface AdminNotification {
   id: number;
   kind: AdminNotificationKind;
@@ -308,4 +355,6 @@ export interface AdminApi {
   notifications(limit: number): Promise<{ unread: number; kinds: AdminNotificationKind[]; rows: AdminNotification[] }>;
   markNotificationsRead(ids: number[] | null): Promise<void>;
   setNotificationPrefs(kinds: AdminNotificationKind[]): Promise<void>;
+  reviews(rating: number | null, limit: number, offset: number): Promise<AdminReviews>;
+  beginners(filter: BeginnerFilter, search: string | null, limit: number, offset: number): Promise<AdminBeginners>;
 }

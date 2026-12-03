@@ -3,6 +3,8 @@
  * `x-p7-cron`. The database decides who is due in their own time zone (`streak_reminders_claim`: at their reminder time,
  * or 21:30 when the streak is at risk; never after they practised today; once per kind per day) and this route delivers:
  * web push to each of their devices + one e-mail. Every claimed row is marked done with what happened (no addresses).
+ * The same run sends the one-time review e-mail to learners who reached 3 active days (`review_emails_claim`, 10:00–19:59
+ * their time, never if they already reviewed or turned e-mail reminders off).
  */
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
@@ -48,7 +50,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0 };
 
   await Promise.all(
     due.map(async (d) => {
@@ -78,6 +80,19 @@ export async function POST(req: Request) {
       await serviceRpc("streak_reminder_done", { p_id: d.id, p_result: result }).catch(() => {});
     }),
   );
-  if (due.length) blog("info", "streak_reminders_sent", rep);
+  // review requests (only claimed when e-mail can actually be sent: claiming marks them as asked)
+  if (emailConfigured()) {
+    try {
+      const asks = (await serviceRpc<{ user_id: string; email: string; name: string | null; locale: string | null }[]>("review_emails_claim", { p_limit: 100 })) ?? [];
+      for (const a of asks) {
+        const locale = a.locale === "fr" ? "fr" : "en";
+        const r = await sendEmail({ email: a.email, name: a.name }, render("review_request", { locale, name: a.name, appUrl: base }), "review_request");
+        if (r.ok) rep.review_emails++;
+      }
+    } catch (e) {
+      blog("error", "review_emails_failed", { error: errText(e) });
+    }
+  }
+  if (due.length || rep.review_emails) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

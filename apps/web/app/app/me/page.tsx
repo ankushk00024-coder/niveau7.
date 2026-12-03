@@ -1,5 +1,6 @@
 "use client";
 
+import { openReview } from "@/components/review/ReviewPrompt";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, Crown, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone } from "lucide-react";
@@ -196,6 +197,9 @@ export default function MePage() {
             {x.label} <ChevronRight size={17} className="text-slate-ink" />
           </Link>
         ))}
+        <button type="button" onClick={openReview} data-testid="profile-rate" className="flex w-full items-center justify-between px-6 py-4 text-left text-[15px] font-medium text-navy hover:bg-light/60">
+          {t({ en: "Rate Parlé 7 and send a suggestion", fr: "Noter Parlé 7 et envoyer une suggestion" })} <ChevronRight size={17} className="text-slate-ink" />
+        </button>
       </nav>
 
       <nav className="overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white" aria-label={t({ en: "Legal", fr: "Mentions légales" })} data-testid="profile-legal">

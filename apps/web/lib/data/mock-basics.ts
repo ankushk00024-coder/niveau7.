@@ -7,13 +7,13 @@ import { CHECKPOINT_ID } from "@/lib/course/content";
 import type { ReminderPrefs } from "@/lib/types";
 import type { DataSource } from "./source";
 import { read, wait, write } from "./store";
-import { deviceStreak, logEffort } from "./mock-plan";
+import { deviceStreak, logEffort, practicedDays } from "./mock-plan";
 
-import { deviceCourse, deviceProfile, saveDeviceCourse } from "./course-store";
+import { deviceCourse, deviceProfile, saveDeviceCourse, ZERO_START_KEY } from "./course-store";
 import { writingMock } from "./mock-writing";
 export { deviceCourse, EMPTY_COURSE } from "./course-store";
 
-const K = { reminders: "n7.mock.reminders" };
+const K = { reminders: "n7.mock.reminders", review: "n7.mock.review", reviewPrompt: "n7.mock.reviewPrompt" };
 
 /** Merge one finished lesson into a progress object (pure; shared with the Supabase source). */
 export function withLesson(p: CourseProgress, id: string, r: { correct: number; total: number }, at = new Date().toISOString()): CourseProgress {
@@ -28,9 +28,43 @@ export function withLesson(p: CourseProgress, id: string, r: { correct: number; 
 
 export const DEFAULT_REMINDERS: ReminderPrefs = { enabled: true, remind_at: "19:00", email: true, push: true, push_devices: 0 };
 
-export const basicsMock: Pick<DataSource, "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush"> = {
+export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "dismissReview" | "setStartMode" | "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush"> = {
   async getCourseProgress() {
     return deviceCourse();
+  },
+  async getReviewState() {
+    const r = read<{ rating: number; comment: string | null } | null>(K.review);
+    const p = read<{ dismissed: number; at: number }>(K.reviewPrompt) ?? { dismissed: 0, at: 0 };
+    const days = Math.max(practicedDays().length, deviceStreak().current);
+    const eligible = days >= 3;
+    return {
+      eligible,
+      active_days: days,
+      reviewed: !!r,
+      rating: r?.rating ?? null,
+      comment: r?.comment ?? null,
+      dismissed: p.dismissed,
+      show: eligible && !r && p.dismissed < 2 && Date.now() - p.at > 7 * 86_400_000,
+    };
+  },
+  async submitReview({ rating, comment }) {
+    await wait(200);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("VALIDATION");
+    const c = comment?.trim() || null;
+    if (c && c.length > 2000) throw new Error("VALIDATION");
+    write(K.review, { rating, comment: c });
+  },
+  async dismissReview() {
+    const p = read<{ dismissed: number; at: number }>(K.reviewPrompt) ?? { dismissed: 0, at: 0 };
+    write(K.reviewPrompt, { dismissed: p.dismissed + 1, at: Date.now() });
+  },
+  async setStartMode(mode) {
+    try {
+      if (mode === "zero") localStorage.setItem(ZERO_START_KEY, "1");
+      else localStorage.removeItem(ZERO_START_KEY);
+    } catch {
+      /* device only */
+    }
   },
   async getPracticeProfile() {
     return deviceProfile(await writingMock.getLearnerLevel());

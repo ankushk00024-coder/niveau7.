@@ -147,6 +147,12 @@ export interface DataSource {
   /** Staff console (Supabase only; the browser preview has no other accounts to administer). */
   admin: AdminApi;
   // French from zero (beginner course) + streak reminders
+  /** Rating pop-up (out of 5 + suggestion), asked after 3 days of use. */
+  getReviewState(): Promise<import("@/lib/types").ReviewState>;
+  submitReview(r: { rating: number; comment: string | null; source: "popup" | "email" | "profile" }): Promise<void>;
+  dismissReview(): Promise<void>;
+  /** "I'm starting from zero" vs "I already know some French" (onboarding) */
+  setStartMode(mode: "zero" | "some"): Promise<void>;
   /** Beginner mode for practice: very basic content and short sets until "French from zero" is done. */
   getPracticeProfile(): Promise<import("@/lib/core/beginner").PracticeProfile>;
   getCourseProgress(): Promise<CourseProgress>;

@@ -218,12 +218,11 @@ export default function OnboardingPage() {
       const p = await data.updateMe({ l1: d.l1 || null, ui_locale: d.uiLocale, consent_voice: d.consentVoice, consent_research: d.consentResearch });
       setProfile(p);
       setLocale(d.uiLocale);
+      // remembered for beginner practice and the admin "French from zero" list
+      await data.setStartMode(startZero ? "zero" : "some").catch(() => {});
       try {
         localStorage.removeItem(DRAFT_KEY);
         localStorage.removeItem(START_KEY);
-        // remembered for beginner practice (very basic content until "French from zero" is done)
-        if (startZero) localStorage.setItem("n7.zeroStart", "1");
-        else localStorage.removeItem("n7.zeroStart");
       } catch {}
       setDone(true);
       router.replace(startZero ? "/app/basics" : "/app");

@@ -80,4 +80,6 @@ export const supabaseAdmin: AdminApi = {
   setNotificationPrefs: async (kinds) => {
     await rpc("admin_notification_prefs_set", { p_kinds: kinds });
   },
+  reviews: (rating, limit, offset) => rpc("admin_reviews", { p_rating: rating, p_limit: limit, p_offset: offset }),
+  beginners: (filter, search, limit, offset) => rpc("admin_beginners", { p_filter: filter, p_search: search, p_limit: limit, p_offset: offset }),
 };
