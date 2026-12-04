@@ -27,9 +27,9 @@ export function LegalPage({ title, kicker, updated, sections, aside, icon, summa
             {icon}
           </motion.div>
           <div className="mt-5 text-[14px] font-semibold text-white/70">{t(kicker)}</div>
-          <motion.h1 initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="mt-2 text-[clamp(2.2rem,6vw,3.6rem)] font-semibold leading-[1] tracking-[-0.035em]">
+          <h1 className="hero-in mt-2 text-[clamp(2.2rem,6vw,3.6rem)] font-semibold leading-[1] tracking-[-0.035em]">
             {t(title)}
-          </motion.h1>
+          </h1>
           <p className="mt-4 text-[13px] text-white/60">
             {t({ en: "Last updated", fr: "Dernière mise à jour" })} {updated}
           </p>

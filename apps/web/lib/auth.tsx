@@ -1,7 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { data, type Session } from "@/lib/data";
+import type { Session } from "@/lib/data/source";
+import { loadData } from "@/lib/data/lazy";
+import { hasAuthReturn, hasStoredSession } from "@/lib/auth-hint";
+import { routeForPath } from "@/lib/routes";
 import type { Entitlement, Profile } from "@/lib/types";
 
 type AuthState = {
@@ -31,8 +34,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (retry.current) clearTimeout(retry.current);
     let s: Session | null;
+    // public pages (landing, pricing, guides, /fr…) with no saved sign-in on this device: signed out, and the ~450 KB data
+    // layer never loads. The app itself always asks the data layer (it may restore a sign-in from the backup cookie).
+    if (typeof window !== "undefined" && routeForPath(window.location.pathname) && !hasStoredSession() && !hasAuthReturn()) {
+      setSession(null);
+      setProfile(null);
+      setEntitlement(null);
+      setStatus("signed_out");
+      return;
+    }
     try {
-      s = await data.getSession();
+      s = await (await loadData()).getSession();
     } catch (e) {
       if (e instanceof Error && e.message === "AUTH_NETWORK") {
         // a saved sign-in exists but the network is down: keep it, show "Reconnecting…", try again
@@ -56,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Network hiccups are retried (0.6 s, 1.5 s, 3 s) instead of asking for Google again.
     for (let attempt = 0; ; attempt++) {
       try {
-        const me = await data.getMe();
+        const me = await (await loadData()).getMe();
         setProfile(me.profile);
         setEntitlement(me.entitlement);
         setStatus("signed_in");
@@ -101,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reconnecting]);
 
   const signOut = useCallback(async () => {
-    await data.signOut();
+    await (await loadData()).signOut();
     setSession(null);
     setProfile(null);
     setStatus("signed_out");

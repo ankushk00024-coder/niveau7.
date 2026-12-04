@@ -1,10 +1,47 @@
 import type { NextConfig } from "next";
+import bundleAnalyzer from "@next/bundle-analyzer";
 
 /** One home for the app: the Vercel address forwards to parle7.com so a sign-in is kept on one site (APIs/webhooks stay put). */
 const CANONICAL = "https://www.parle7.com";
 
+// `ANALYZE=true pnpm build` writes bundle reports to .next/analyze (audit F: find the large shared chunks).
+const withAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === "true" });
+
+// Content-Security-Policy starts in report-only (audit G): browsers report what would be blocked without blocking anything.
+// Switch the key to "Content-Security-Policy" once a week of reports is clean.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "media-src 'self' blob: data:",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com",
+  "worker-src 'self' blob:",
+  "frame-src https://js.stripe.com https://hooks.stripe.com",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join("; ");
+
+const SECURITY = [
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }, // keeps Stripe / Google sign-in pop-ups working
+  // the mic stays allowed for speaking practice on our own pages
+  { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=()" },
+  { key: "Content-Security-Policy-Report-Only", value: CSP },
+];
+
+// Private areas: never in search results (a second layer next to robots.txt and page metadata).
+const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+const PRIVATE = ["/app", "/app/:path*", "/admin/:path*", "/b2b", "/b2b/:path*", "/examiner/:path*", "/auth/:path*", "/onboarding", "/join/:path*", "/squad/:path*"];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: { globalNotFound: true },
   async redirects() {
     return [
       {
@@ -15,24 +52,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // utility pages stay reachable but out of search results (they showed up as extra, confusing links)
   async headers() {
     return [
-      // baseline security headers on every response (QA BUG-03); the mic stays allowed for speaking practice on our own pages
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Strict-Transport-Security", value: "max-age=31536000" },
-          { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=()" },
-        ],
-      },
-      ...["/status", "/accuracy", "/results", "/sign-in"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] })),
+      { source: "/:path*", headers: SECURITY },
+      ...PRIVATE.map((source) => ({ source, headers: NOINDEX })),
+      // utility pages: reachable, never in results
+      ...["/status", "/sign-in"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] })),
+      // for AI assistants, not for search results
+      ...["/llms.txt", "/llms-full.txt"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex" }] })),
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },
 };
 
-export default nextConfig;
+export default withAnalyzer(nextConfig);

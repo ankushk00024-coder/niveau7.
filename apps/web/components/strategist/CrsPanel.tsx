@@ -7,7 +7,7 @@ import { AnimatedNumber } from "@/components/fx/AnimatedNumber";
 import { Disclaimer } from "@/components/ui/Disclaimer";
 import { Chip, Field, Segmented, Switch, inputCls } from "@/components/ui/form";
 import { crsFrenchImpact, uniform, type CrsNote, type CrsOutput } from "@/lib/core/crs";
-import { data } from "@/lib/data";
+import { loadData } from "@/lib/data/lazy";
 import { formatDate } from "@/lib/goals";
 import { useI18n, type Bi } from "@/lib/i18n";
 import type { DrawEvent } from "@/lib/types";
@@ -57,7 +57,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
   const { t, locale } = useI18n();
   const [draws, setDraws] = useState<DrawEvent[] | null>(null);
   useEffect(() => {
-    data.listDraws().then((d) => setDraws(d.filter((x) => /french/i.test(x.category)).slice(0, 3)));
+    loadData().then((data) => data.listDraws()).then((d) => setDraws(d.filter((x) => /french/i.test(x.category)).slice(0, 3)));
   }, []);
   const out = useMemo(() => computeCrs(value), [value]);
   const set = <K extends keyof CrsForm>(k: K, v: CrsForm[K]) => onChange({ ...value, [k]: v });

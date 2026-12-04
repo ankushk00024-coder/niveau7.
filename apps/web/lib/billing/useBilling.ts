@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useReducer } from "react";
-import { data } from "@/lib/data";
+import { loadData } from "@/lib/data/lazy";
 import type { Feature } from "./features";
 import { DEFAULT_PLAN, type PlanId } from "./catalog";
 import type { BillingState } from "./types";
@@ -18,8 +18,8 @@ const emit = () => listeners.forEach((l) => l());
 
 export function loadBilling(force = false): Promise<BillingState | null> {
   if (inflight && !force) return inflight;
-  inflight = data
-    .getBilling()
+  inflight = loadData()
+    .then((data) => data.getBilling())
     .then((b) => {
       state = b;
       error = null;
@@ -66,7 +66,7 @@ export function billingErrorText(code: string | null, t: (b: { en: string; fr: s
  */
 export async function goToCheckout(planId: PlanId = DEFAULT_PLAN): Promise<string | null> {
   try {
-    const r = await data.startCheckout(planId);
+    const r = await (await loadData()).startCheckout(planId);
     if ("already_active" in r || "changed" in r) {
       await loadBilling(true);
       return null;
@@ -80,7 +80,7 @@ export async function goToCheckout(planId: PlanId = DEFAULT_PLAN): Promise<strin
 
 export async function goToPortal(): Promise<string | null> {
   try {
-    const r = await data.openBillingPortal();
+    const r = await (await loadData()).openBillingPortal();
     if ("no_customer" in r) return "no_customer";
     window.location.assign(r.url);
     return null;
@@ -90,7 +90,7 @@ export async function goToPortal(): Promise<string | null> {
 }
 
 export async function startTrial(feature: Feature) {
-  const r = await data.tryFeature(feature);
+  const r = await (await loadData()).tryFeature(feature);
   await loadBilling(true);
   return r;
 }

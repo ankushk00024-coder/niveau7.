@@ -12,23 +12,31 @@ import { MapleLeaf } from "./landing/MapleLeaf";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Words rise out of a mask one after another (once, on load). */
+/** Words rise out of a mask one after another (once, on first paint; pure CSS so the server HTML already shows them). */
 function Rise({ text, delay = 0, className }: { text: string; delay?: number; className?: string }) {
-  const reduce = useReducedMotion();
   const words = text.split(" ");
   return (
     <span className={className}>
       {words.map((w, i) => (
         <span key={i}>
           <span className="inline-block overflow-hidden pb-[0.1em] align-bottom">
-            <motion.span className="inline-block" initial={reduce ? false : { y: "105%" }} animate={{ y: 0 }} transition={{ duration: 0.7, ease: EASE, delay: delay + i * 0.06 }}>
+            <span className="hero-word" style={{ ["--d" as string]: Math.round((delay + i * 0.06) * 1000) }}>
               {w}
-            </motion.span>
+            </span>
           </span>
           {i < words.length - 1 ? " " : null}
         </span>
       ))}
     </span>
+  );
+}
+
+/** Fades a block up into place with CSS only (visible in the server HTML, no hydration needed). */
+function FadeIn({ delay, className, children, as: Tag = "div" }: { delay: number; className?: string; children: ReactNode; as?: "div" | "p" }) {
+  return (
+    <Tag className={cn("hero-in", className)} style={{ ["--d" as string]: Math.round(delay * 1000) }}>
+      {children}
+    </Tag>
   );
 }
 
@@ -57,18 +65,17 @@ function rememberStart(v: "zero" | "some") {
 }
 
 export function Hero() {
-  const { t, locale } = useI18n();
+  const { t, locale, lp } = useI18n();
   const reduce = useReducedMotion();
-  const fade = (d: number) => ({ initial: reduce ? false : { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE, delay: d } });
   return (
     <section className="relative overflow-hidden bg-white text-ink" data-testid="hero">
       <div className="mx-auto grid max-w-6xl gap-7 px-4 pb-14 pt-24 sm:gap-9 sm:px-6 sm:pb-24 sm:pt-32 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-14 lg:gap-y-0">
         {/* phones: brand + promise, buttons, the live card, then the detail; laptops: text left, card right */}
         <div className="lg:col-start-1 lg:row-start-1">
-          <motion.div {...fade(0)} className="flex items-center gap-3">
+          <FadeIn delay={0} className="flex items-center gap-3">
             <LogoAssemble className="h-11" />
             <span className="text-[15px] font-semibold text-ink-900/80">{t({ en: "French for TEF and TCF Canada", fr: "Le français pour le TEF et le TCF Canada" })}</span>
-          </motion.div>
+          </FadeIn>
 
           <h1 className="font-display mt-5 sm:mt-6 text-[clamp(2.1rem,5.2vw,4.1rem)] leading-[1.05] tracking-[-0.035em] text-ink-900" key={locale}>
             <span className="block" data-testid="hero-pr">
@@ -79,7 +86,7 @@ export function Hero() {
                   <MapleLeaf className="h-[0.6em] w-[0.6em]" color={BRAND.signalRed} />
                 </motion.span>
               </span>
-            </span>
+            </span>{" "}
             <span className="mt-[0.22em] block" data-testid="hero-nclc">
               <Rise text={t({ en: "The shortest path to", fr: "Le chemin le plus court vers" })} delay={0.75} />{" "}
               <DrawnUnderline delay={1.35}>
@@ -90,7 +97,7 @@ export function Hero() {
 
         </div>
         <div className="lg:col-start-1 lg:row-start-3 lg:mt-9">
-          <motion.div {...fade(1.45)} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <FadeIn delay={1.45} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <Link
               href="/sign-in?mode=signup"
               data-testid="hero-cta"
@@ -107,26 +114,26 @@ export function Hero() {
             >
               {t({ en: "I already know some French", fr: "Je connais déjà un peu le français" })}
             </Link>
-          </motion.div>
-          <motion.p {...fade(1.55)} className="mt-3 text-[15px] text-slate-ink">
+          </FadeIn>
+          <FadeIn as="p" delay={1.55} className="mt-3 text-[15px] text-slate-ink">
             {t({ en: "Have an account?", fr: "Vous avez un compte ?" })}{" "}
             <Link href="/sign-in" className="font-bold text-ink-900 underline underline-offset-4">
               {t({ en: "Sign in", fr: "Connexion" })}
             </Link>
-          </motion.p>
-          <motion.p {...fade(1.6)} className="mt-4 hidden text-[14px] text-slate-ink sm:block">
+          </FadeIn>
+          <FadeIn as="p" delay={1.6} className="mt-4 hidden text-[14px] text-slate-ink sm:block">
             {t({ en: "Free to start. No card needed.", fr: "Gratuit pour commencer. Sans carte bancaire." })}
-          </motion.p>
+          </FadeIn>
         </div>
-        <motion.div initial={reduce ? false : { opacity: 0, y: 40, rotate: 2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.5 }} className="mx-auto w-full max-w-[520px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mr-0 lg:self-center">
+        <FadeIn delay={0.5} className="mx-auto w-full max-w-[520px] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mr-0 lg:self-center">
           <JourneyCard />
-        </motion.div>
-          <motion.p {...fade(1.25)} className="max-w-xl text-[17px] lg:col-start-1 lg:row-start-2 lg:mt-7 lg:self-start leading-relaxed text-slate-ink sm:text-[19px]">
+        </FadeIn>
+          <FadeIn as="p" delay={1.25} className="max-w-xl text-[17px] lg:col-start-1 lg:row-start-2 lg:mt-7 lg:self-start leading-relaxed text-slate-ink sm:text-[19px]">
             {t({
               en: "Practise speaking with an AI examiner, writing, listening and reading at your level. Your plan always starts with the skill that holds your score back.",
               fr: "Pratiquez l’oral avec un examinateur IA, l’écrit, l’écoute et la lecture à votre niveau. Votre plan commence toujours par la compétence qui freine votre score.",
             })}
-          </motion.p>
+          </FadeIn>
       </div>
 
       <CanadaMarquee />
@@ -161,7 +168,7 @@ export function CanadaMarquee() {
 
 /** Real rule, not a stat: Express Entry adds up to 50 CRS points for NCLC 7 in all four French skills. */
 export function FrenchPoints() {
-  const { t } = useI18n();
+  const { t, lp } = useI18n();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.45 });
@@ -186,7 +193,7 @@ export function FrenchPoints() {
                 fr: "Entrée express accorde des points supplémentaires quand les quatre compétences en français atteignent NCLC 7. Les tirages en français peuvent aussi inviter des candidats avec un score plus bas.",
               })}
             </p>
-            <Link href="/crs-calculator" className="mt-8 inline-flex h-14 items-center justify-center rounded-full bg-white px-7 text-[17px] font-bold text-ink-900 transition-transform active:scale-[0.98]">
+            <Link href={lp("/crs-calculator")} className="mt-8 inline-flex h-14 items-center justify-center rounded-full bg-white px-7 text-[17px] font-bold text-ink-900 transition-transform active:scale-[0.98]">
               {t({ en: "Check my CRS points", fr: "Calculer mes points SCG" })}
             </Link>
           </div>
@@ -233,7 +240,7 @@ export function FrenchPoints() {
 
 /** A real sequence: three steps, revealed in order along a drawn red line. */
 export function Steps() {
-  const { t } = useI18n();
+  const { t, lp } = useI18n();
   const reduce = useReducedMotion();
   const ref = useRef<HTMLOListElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.3 });
@@ -290,7 +297,7 @@ export function Steps() {
 
 /** Phones: a "Start free" bar slides up once the hero's own button has scrolled away (hidden again at the footer). */
 export function MobileCta() {
-  const { t } = useI18n();
+  const { t, lp } = useI18n();
   const [show, setShow] = useState(false);
   useEffect(() => {
     const on = () => {

@@ -6,13 +6,14 @@ import { useI18n } from "@/lib/i18n";
 
 /** Site footer: logo, plain links, the not-advice disclaimer with the RCIC registry. */
 export function Footer() {
-  const { t } = useI18n();
+  const { t, lp } = useI18n();
   const links = [
     { href: "/crs-calculator", label: t({ en: "CRS calculator", fr: "Calculateur SCG" }) },
     { href: "/pricing", label: t({ en: "Pricing", fr: "Tarifs" }) },
     { href: "/accuracy", label: t({ en: "Accuracy report", fr: "Rapport de précision" }) },
     { href: "/results", label: t({ en: "Results", fr: "Résultats" }) },
-    { href: "/b2b", label: t({ en: "For consultants", fr: "Pour consultants" }) },
+    { href: "/consultants", label: t({ en: "For consultants", fr: "Pour les consultants" }) },
+    { href: "/guides", label: t({ en: "Guides", fr: "Guides" }) },
     { href: "/privacy", label: t({ en: "Privacy", fr: "Confidentialité" }) },
     { href: "/terms", label: t({ en: "Terms", fr: "Conditions" }) },
     { href: "/ai-disclosure", label: t({ en: "AI disclosure", fr: "Divulgation IA" }) },
@@ -26,7 +27,7 @@ export function Footer() {
           <ul className="flex max-w-xl flex-wrap gap-x-6 gap-y-3 text-[15px] font-semibold md:justify-end">
             {links.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="transition-colors hover:text-white">
+                <Link href={lp(l.href)} className="transition-colors hover:text-white">
                   {l.label}
                 </Link>
               </li>

@@ -23,7 +23,9 @@ describe("architecture rules", () => {
   });
   it("page files only export their default component (Next.js page contract)", () => {
     const pages = screens.filter((f) => /[/\\]page\.tsx$/.test(f));
-    const bad = pages.filter((f) => /^export (?!default)/m.test(readFileSync(f, "utf8")));
+    // besides the default component, Next.js only accepts its own page exports (metadata + route segment config)
+    const allowed = /^export (?:default|const (?:metadata|dynamic|dynamicParams|revalidate|generateStaticParams)\b|(?:async )?function generate(?:Metadata|StaticParams)\b)/;
+    const bad = pages.filter((f) => readFileSync(f, "utf8").split("\n").some((l) => /^export /.test(l) && !allowed.test(l)));
     expect(bad).toEqual([]);
   });
   it("the server code uses Web-standard APIs only (Cloudflare-compatible)", () => {

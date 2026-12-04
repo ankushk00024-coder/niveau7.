@@ -189,3 +189,42 @@ html {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Landing hero (audit B4): the words are in the server HTML in their final place and visible without JavaScript. The rise-in is
+ * a pure CSS animation that starts with the first paint, only when the visitor has not asked for reduced motion.
+ */
+.hero-word {
+  display: inline-block;
+}
+.hero-in {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-word {
+    animation: hero-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+  .hero-in {
+    animation: hero-fade 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--d, 0) * 1ms);
+  }
+}
+@keyframes hero-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
-import { data } from "@/lib/data";
+import { loadData } from "@/lib/data/lazy";
 import { hasAuthReturn, hasStoredSession } from "@/lib/auth-hint";
 import { useI18n } from "@/lib/i18n";
 
@@ -25,8 +25,8 @@ export function SignedInRedirect() {
 
   useEffect(() => {
     if (status === "signed_in") {
-      data
-        .getActiveGoal()
+      loadData()
+        .then((data) => data.getActiveGoal())
         .then((g) => router.replace(g ? "/app" : "/onboarding"))
         .catch(() => router.replace("/app"));
     } else if (status === "signed_out") {

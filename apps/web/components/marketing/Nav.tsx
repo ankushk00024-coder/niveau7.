@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 /** Marketing header: logo, two links, language, sign in, one red action. Solid French Blue once scrolled. */
 export function Nav({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const light = tone === "light";
-  const { t } = useI18n();
+  const { t, lp } = useI18n();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -30,13 +30,13 @@ export function Nav({ tone = "dark" }: { tone?: "dark" | "light" }) {
   return (
     <header className={cn("fixed inset-x-0 top-0 z-50 transition-colors duration-300", light ? (scrolled || open ? "border-b border-ink-900/10 bg-white/95 backdrop-blur" : "bg-white/0") : scrolled || open ? "bg-ink-900" : "bg-transparent")}>
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:h-[72px] sm:px-6">
-        <Link href="/" aria-label="Parlé 7 home" className="rounded-lg">
+        <Link href={lp("/")} aria-label={t({ en: "Parlé 7 home", fr: "Accueil Parlé 7" })} className="rounded-lg">
           <Logo dark={!light} />
         </Link>
         <div className="flex items-center gap-1 sm:gap-2">
           <div className="hidden items-center md:flex">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} className={cn("rounded-full px-3.5 py-2 text-[15px] font-semibold transition-colors", light ? "text-ink-900/75 hover:text-ink-900" : "text-white/75 hover:text-white")}>
+              <Link key={l.href} href={lp(l.href)} className={cn("rounded-full px-3.5 py-2 text-[15px] font-semibold transition-colors", light ? "text-ink-900/75 hover:text-ink-900" : "text-white/75 hover:text-white")}>
                 {l.label}
               </Link>
             ))}
@@ -56,7 +56,7 @@ export function Nav({ tone = "dark" }: { tone?: "dark" | "light" }) {
       {open && (
         <div className={cn("px-4 pb-5 pt-2 md:hidden", light ? "border-t border-ink-900/10" : "border-t border-white/10")}>
           {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className={cn("block py-3 text-[17px] font-semibold", light ? "text-ink-900" : "text-white")}>
+            <Link key={l.href} href={lp(l.href)} onClick={() => setOpen(false)} className={cn("block py-3 text-[17px] font-semibold", light ? "text-ink-900" : "text-white")}>
               {l.label}
             </Link>
           ))}

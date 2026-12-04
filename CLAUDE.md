@@ -8,6 +8,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 
 ## Layout
 - `apps/web` — Next.js 15 (App Router), Tailwind v4, `motion` for animation, lucide icons.
+  - **Two root layouts** (docs/SEO.md): `app/(site)/…` = English public pages + the whole app (`lang="en-CA"`); `app/(fr)/fr/…` = French
+    public pages (`lang="fr-CA"`); `app/global-not-found.tsx` for unmatched URLs. Paths below under `app/` live in `app/(site)/`.
+  - Public pages: bodies in `components/marketing/pages/*`, thin EN + FR route files wrapped in `components/seo/PublicPage`; registry
+    `lib/routes.ts`, metadata `lib/seo.ts` + `lib/seo-pages.ts`, JSON-LD `lib/schema.ts`, guides `lib/content/guides.ts`, llms.txt `lib/content/llms.ts`
   - `app/(marketing)/page.tsx` — landing page
   - `app/sign-in` — email OTP / magic link + Google + Apple
   - `app/app/*` — learner shell: Home, Train, Plan, Squad, Me
@@ -472,6 +476,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   security headers in next.config (nosniff, referrer, SAMEORIGIN, HSTS, Permissions-Policy with microphone=self); `/api/email/sign-in`
   authenticates before revealing config; `private.tz_of` validates with `private.tz_valid` instead of `pg_timezone_names`
   (migration 20261204000500; 24 profiles 1,067 ms → 9 ms).
+- 2026-12-04: **SEO/AEO/GEO audit implemented** (docs/SEO.md maps every finding A1–G to code + verification). French is real URLs
+  (`/fr`, `/fr/tarifs`, `/fr/calculateur-crs`, `/fr/precision`, `/fr/resultats`, `/fr/consultants`, `/fr/guides/…`, `/fr/utilisation-ia`,
+  `/fr/confidentialite`, `/fr/conditions`), server-rendered in French; the URL decides a public page's language (`LocaleScope`), the
+  EN/FR switch is links, internal links go through `lp()`. hreflang + x-default everywhere and in the sitemap; one home URL form
+  `https://www.parle7.com` (no slash). Public consultant page `/consultants` (console stays at private `/b2b`). Guides with answer blocks
+  and official sources. llms.txt / llms-full.txt, AI bot group in robots, IndexNow (key file + GitHub Action), route OG images `/og/*`,
+  HSTS preload/COOP/CSP report-only, security.txt, lower-case middleware, Speed Insights, modern browserslist. Public pages load the
+  data layer lazily (`lib/data/lazy.ts`; AuthProvider skips it on public pages without a saved sign-in): ~430 KB → ~185–205 KB JS.
+  Public H1s animate with CSS only (`.hero-word`, `.hero-in`) so the server HTML is visible without JavaScript.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
