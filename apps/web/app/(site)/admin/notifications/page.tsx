@@ -33,12 +33,22 @@ function Notifications() {
   const [n, setN] = useState<{ unread: number; rows: AdminNotification[] } | null>(null);
   const [exp, setExp] = useState<AdminSubscriptions["expiring"]>([]);
   const [err, setErr] = useState<string | null>(null);
-  const load = useCallback(() => {
+  const load = useCallback((markSeen = false) => {
     setErr(null);
-    data.admin.notifications(100).then(setN).catch((e: Error) => setErr(e.message));
+    data.admin
+      .notifications(100)
+      .then(async (r) => {
+        setN(r); // new items stay highlighted for this visit
+        if (markSeen && r.unread > 0) {
+          // opening the page counts as reading it: clear the bell dot and the sidebar count right away
+          await data.admin.markNotificationsRead(null).catch(() => {});
+          window.dispatchEvent(new Event("n7:admin-notifications"));
+        }
+      })
+      .catch((e: Error) => setErr(e.message));
     data.admin.subscriptions("all", 1, 0).then((s) => setExp(s.expiring)).catch(() => {});
   }, []);
-  useEffect(() => load(), [load]);
+  useEffect(() => load(true), [load]);
   async function readAll() {
     await data.admin.markNotificationsRead(null);
     window.dispatchEvent(new Event("n7:admin-notifications"));
