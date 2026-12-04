@@ -1,0 +1,1334 @@
+{
+  "suite": "streak",
+  "ran_at": "2026-12-04T05:41:20.021Z",
+  "seconds": 11.778,
+  "summary": {
+    "pass": 25,
+    "info": 1
+  },
+  "results": [
+    {
+      "id": "STK-01",
+      "label": "a new learner starts at 0 (server + dashboard)",
+      "result": "pass",
+      "evidence": {
+        "current": 0,
+        "freezes": 1,
+        "longest": 0,
+        "last_day": null,
+        "frozen_days": []
+      }
+    },
+    {
+      "id": "STK-02",
+      "label": "day 1: first activity → streak 1",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "STK-03",
+      "label": "day 1: two more activities the same day → still 1",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "STK-04",
+      "label": "dashboard day 1: 1, done today, not at risk",
+      "result": "pass",
+      "evidence": {
+        "today": "2027-01-04",
+        "current": 1,
+        "longest": 1,
+        "practiced_today": true,
+        "freezes": 1,
+        "at_risk": false,
+        "lost": 0,
+        "frozen_days": [],
+        "next_milestone": 3,
+        "calendar": [
+          {
+            "day": "2026-11-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-04",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-05",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-06",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-07",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-08",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-09",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-10",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-11",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-12",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-13",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-14",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-15",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-16",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-17",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-18",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-19",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-20",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-21",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-22",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-23",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-24",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-25",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-26",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-27",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-28",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-29",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-31",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-04",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-05",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-06",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-07",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-08",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-09",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-10",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "STK-05",
+      "label": "days 2–4 consecutive → 4",
+      "result": "pass",
+      "evidence": {
+        "current": 4,
+        "longest": 4,
+        "last_day": "2027-01-07",
+        "freezes": 1,
+        "frozen_days": []
+      }
+    },
+    {
+      "id": "STK-06",
+      "label": "day 5 before practising: shows 4 and 'at risk'",
+      "result": "pass",
+      "evidence": {
+        "today": "2027-01-08",
+        "current": 4,
+        "longest": 4,
+        "practiced_today": false,
+        "freezes": 1,
+        "at_risk": true,
+        "lost": 0,
+        "frozen_days": [],
+        "next_milestone": 7,
+        "calendar": [
+          {
+            "day": "2026-11-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-04",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-05",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-06",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-07",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-08",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-09",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-10",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-11",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-12",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-13",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-14",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-15",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-16",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-17",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-18",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-19",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-20",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-21",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-22",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-23",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-24",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-25",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-26",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-27",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-28",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-29",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-31",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-04",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-05",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-06",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-07",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-08",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-09",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-10",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "STK-07",
+      "label": "day 6 after missing day 5: the freeze covers it, still 4",
+      "result": "pass",
+      "evidence": {
+        "today": "2027-01-09",
+        "current": 4,
+        "longest": 4,
+        "practiced_today": false,
+        "freezes": 0,
+        "at_risk": true,
+        "lost": 0,
+        "frozen_days": [
+          "2027-01-08"
+        ],
+        "next_milestone": 7,
+        "calendar": [
+          {
+            "day": "2026-11-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-04",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-05",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-06",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-07",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-08",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-09",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-10",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-11",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-12",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-13",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-14",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-15",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-16",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-17",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-18",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-19",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-20",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-21",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-22",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-23",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-24",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-25",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-26",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-27",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-28",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-29",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-31",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-04",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-05",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-06",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-07",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-08",
+            "practiced": false,
+            "frozen": true,
+            "future": false
+          },
+          {
+            "day": "2027-01-09",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-10",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "STK-08",
+      "label": "day 6 practice: 5, freeze spent on day 5 (server)",
+      "result": "pass",
+      "evidence": {
+        "current": 5,
+        "longest": 5,
+        "last_day": "2027-01-09",
+        "freezes": 0,
+        "frozen_days": [
+          "2027-01-08"
+        ]
+      }
+    },
+    {
+      "id": "STK-09",
+      "label": "reaching 7 days earns a new freeze",
+      "result": "pass",
+      "evidence": {
+        "current": 7,
+        "longest": 7,
+        "last_day": "2027-01-11",
+        "freezes": 1,
+        "frozen_days": [
+          "2027-01-08"
+        ]
+      }
+    },
+    {
+      "id": "STK-10",
+      "label": "missing days 10–11 with one freeze: the 8-day streak is lost",
+      "result": "pass",
+      "evidence": {
+        "today": "2027-01-15",
+        "current": 0,
+        "longest": 8,
+        "practiced_today": false,
+        "freezes": 1,
+        "at_risk": false,
+        "lost": 8,
+        "frozen_days": [
+          "2027-01-08"
+        ],
+        "next_milestone": 3,
+        "calendar": [
+          {
+            "day": "2026-12-07",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-08",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-09",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-10",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-11",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-12",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-13",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-14",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-15",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-16",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-17",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-18",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-19",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-20",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-21",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-22",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-23",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-24",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-25",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-26",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-27",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-28",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-29",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-30",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2026-12-31",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-01",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-02",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-03",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-04",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-05",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-06",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-07",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-08",
+            "practiced": false,
+            "frozen": true,
+            "future": false
+          },
+          {
+            "day": "2027-01-09",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-10",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-11",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-12",
+            "practiced": true,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-13",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-14",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-15",
+            "practiced": false,
+            "frozen": false,
+            "future": false
+          },
+          {
+            "day": "2027-01-16",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          },
+          {
+            "day": "2027-01-17",
+            "practiced": false,
+            "frozen": false,
+            "future": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "STK-11",
+      "label": "next practice restarts at 1, longest stays 8",
+      "result": "pass",
+      "evidence": {
+        "current": 1,
+        "longest": 8,
+        "last_day": "2027-01-15",
+        "freezes": 1,
+        "frozen_days": [
+          "2027-01-08"
+        ]
+      }
+    },
+    {
+      "id": "STK-12",
+      "label": "23:59:30 and 00:00:30 local count as two consecutive days",
+      "result": "pass",
+      "evidence": {
+        "current": 3,
+        "longest": 8,
+        "last_day": "2027-01-17",
+        "freezes": 1,
+        "frozen_days": [
+          "2027-01-08"
+        ]
+      }
+    },
+    {
+      "id": "STK-13",
+      "label": "a late record for an earlier day doesn't change the streak",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "STK-14",
+      "label": "30 simultaneous activities on one day → +1 only (row lock)",
+      "result": "pass",
+      "evidence": {
+        "current": 4,
+        "longest": 8,
+        "last_day": "2027-01-18",
+        "freezes": 1,
+        "frozen_days": [
+          "2027-01-08"
+        ]
+      }
+    },
+    {
+      "id": "STK-15",
+      "label": "server streak equals the app's TS rules for the same 15-day history",
+      "result": "pass",
+      "evidence": {
+        "sql": {
+          "current": 4,
+          "longest": 8,
+          "last_day": "2027-01-18",
+          "freezes": 1,
+          "frozen_days": [
+            "2027-01-08"
+          ]
+        },
+        "ts": {
+          "current": 4,
+          "longest": 8,
+          "last_day": "2027-01-18",
+          "freezes": 1,
+          "frozen_days": [
+            "2027-01-08"
+          ]
+        }
+      }
+    },
+    {
+      "id": "STK-16",
+      "label": "across the spring-forward night: 13th, 14th (twice), 15th → 3",
+      "result": "pass",
+      "evidence": {
+        "current": 3,
+        "longest": 3,
+        "last_day": "2027-03-15",
+        "freezes": 1,
+        "frozen_days": []
+      }
+    },
+    {
+      "id": "STK-17",
+      "label": "fall-back night: long gap since March restarts at 1 on the 6th, the 7th (01:30 happens twice) → 2",
+      "result": "pass",
+      "evidence": {
+        "current": 2,
+        "longest": 3,
+        "last_day": "2027-11-07",
+        "freezes": 1,
+        "frozen_days": []
+      }
+    },
+    {
+      "id": "STK-18",
+      "label": "18:00Z and 19:00Z on the same UTC day are 23:30 and 00:30 in Kolkata → 2 local days",
+      "result": "pass",
+      "evidence": {
+        "current": 2,
+        "longest": 2,
+        "last_day": "2027-01-05",
+        "freezes": 1,
+        "frozen_days": []
+      }
+    },
+    {
+      "id": "STK-19",
+      "label": "streak_me answers in the learner's own time zone",
+      "result": "pass",
+      "evidence": {
+        "tz": "Asia/Kolkata"
+      }
+    },
+    {
+      "id": "STK-20",
+      "label": "server and app agree on all random calendars (40/40)",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "id": "RMD-01",
+      "label": "QA11 (Kolkata, 11:11) is picked for a 'practice' reminder at their chosen time",
+      "result": "pass",
+      "evidence": [
+        {
+          "id": "07fedad3-a3a2-4d14-933d-19f06b99efb0",
+          "kind": "practice",
+          "name": "QA User 11",
+          "push": [],
+          "email": "qa11.parle7@test.n7",
+          "locale": "en",
+          "current": 1,
+          "freezes_left": 1
+        }
+      ]
+    },
+    {
+      "id": "RMD-02",
+      "label": "QA07 (Toronto, past midnight → before 06:00 local) is not reminded now",
+      "result": "pass",
+      "evidence": [
+        "qa11.parle7@test.n7"
+      ]
+    },
+    {
+      "id": "RMD-03",
+      "label": "running the job again doesn't remind QA11 twice the same day",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "id": "RMD-04",
+      "label": "after practising today, QA11 is not reminded",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "id": "RMD-05",
+      "label": "a reminder time outside 06:00–22:00 is refused",
+      "result": "pass",
+      "evidence": {
+        "message": "validation",
+        "code": "22023"
+      }
+    },
+    {
+      "id": "RMD-06",
+      "label": "reminder delivery (Web Push + Brevo e-mail) needs the production keys and a real inbox — checked separately in production logs",
+      "result": "info",
+      "evidence": null
+    }
+  ]
+}

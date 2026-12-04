@@ -1,0 +1,81 @@
+<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />
+
+# checkout
+ok   no sign-in → 401
+ok   unknown user token → 401
+ok   malformed body → 400
+ok   a raw Stripe price id is refused (server catalogue only)
+ok   6 simultaneous Pay clicks → one Stripe Checkout session
+ok   session: $29.00 CAD subscription (the extra 'amount' field was ignored)
+ok   session carries the right learner + attempt
+ok   price from the catalogue; billing address collected for invoices/tax
+ok   one Stripe customer created and linked to the learner
+     checkout payment methods: card,klarna,link · payment_method_collection: always
+
+# 10 learners open checkout at the same moment
+ok   10 concurrent checkouts all succeed
+ok   10 separate sessions, each tied to its own learner
+ok   10 separate Stripe customers
+
+# new monthly subscriber + renewal (test clock)
+ok   before Stripe tells us anything: no access
+ok   paid first invoice → Premium on
+ok   subscription stored for the right learner and plan
+ok   one $29.00 payment recorded (cents)
+ok   invoice recorded with number + hosted link
+ok   summary row → premium
+ok   subscriber asking to pay again → already_active, no second checkout
+ok   renewal → period extended
+ok   renewal → second payment kept in history
+ok   renewal → still one subscription
+ok   renewal → still one grant
+
+# failed renewal and recovery
+ok   card declined on renewal → past_due (not cancelled)
+ok   failed payment recorded with Stripe's decline code
+ok   past_due inside the 7-day grace → access kept
+ok   failure queued for a future email
+ok   learner updates card, invoice paid → active again
+ok   the failed payment row becomes succeeded (no duplicate row)
+
+# authentication required (3-D Secure)
+ok   payment needing 3DS → subscription incomplete, no access granted
+
+# refunds
+ok   payment intent linked to the payment row
+SKIP partial refund (Stripe sandbox requires human approval for this action)
+
+# dispute
+ok   dispute recorded, access kept while it is open
+ok   lost dispute → access revoked
+
+# cancellation
+ok   cancel at period end → access kept, won't renew
+ok   G subscribed
+SKIP cancel now (Stripe sandbox requires human approval for this action)
+ok   history kept after cancellation
+
+# webhook security, duplicates, out-of-order
+ok   forged signature → 400
+ok   body edited after signing → 400
+ok   no signature → 400
+ok   every event delivered a second time → duplicate, nothing re-applied
+ok   events replayed newest-first → same final subscription state
+ok   …same payments and access
+ok   unknown event type → 200 ignored
+ok   live-mode event on the test endpoint → ignored
+
+# portal, sync, reconcile, AI guard
+ok   subscriber opens the Stripe customer portal
+ok   learner with a customer (no sub) can open the portal
+ok   learner with no billing account → no_customer
+ok   portal without sign-in → 401
+ok   sync re-reads the learner's own subscription from Stripe
+ok   reconcile with a wrong secret → 401
+ok   reconcile retries the failed event and re-syncs subscriptions
+ok   no failed events left
+ok   free learner calling a Premium AI route → 402 premium_required
+ok   during the free try the route is open
+ok   subscriber passes the premium check
+
+── 55 passed, 0 failed, skipped (needs Stripe approval): partial refund, cancel now

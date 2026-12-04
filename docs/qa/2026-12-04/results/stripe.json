@@ -1,0 +1,574 @@
+{
+  "suite": "stripe",
+  "ran_at": "2026-12-04T05:44:15.430Z",
+  "seconds": 106.316,
+  "summary": {
+    "pass": 33,
+    "info": 3,
+    "blocked": 1
+  },
+  "results": [
+    {
+      "id": "PAY-00",
+      "label": "Stripe key is TEST mode (no real money can move)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-00b",
+      "label": "Pro price exists in the sandbox (lookup parle7_pro_monthly_cad)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-F1",
+      "label": "an unknown plan / raw price id is refused",
+      "result": "pass",
+      "evidence": {
+        "error": "unknown_plan"
+      }
+    },
+    {
+      "id": "PAY-F2",
+      "label": "a tampered amount in the request is ignored ($29.00 CAD from the server catalogue)",
+      "result": "pass",
+      "evidence": {
+        "total": 2900,
+        "cur": "cad"
+      }
+    },
+    {
+      "id": "PAY-F3",
+      "label": "6 rapid Pay clicks \u2192 one Checkout session",
+      "result": "pass",
+      "evidence": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "id": "PAY-F4",
+      "label": "visiting the success page / sync without paying grants nothing",
+      "result": "pass",
+      "evidence": {
+        "synced": 0
+      }
+    },
+    {
+      "id": "PAY-F5",
+      "label": "QA User 05: insufficient funds \u2192 subscription card_declined, NO access",
+      "result": "pass",
+      "evidence": {
+        "customer": "cus_VkJuV1sJBanHKE",
+        "err": "card_declined"
+      }
+    },
+    {
+      "id": "PAY-F5",
+      "label": "QA User 06: generic decline \u2192 subscription card_declined, NO access",
+      "result": "pass",
+      "evidence": {
+        "customer": "cus_VkJunYwm83utKg",
+        "err": "card_declined"
+      }
+    },
+    {
+      "id": "PAY-F5",
+      "label": "QA User 07: 3-D Secure required \u2192 subscription incomplete, NO access",
+      "result": "pass",
+      "evidence": {
+        "customer": "cus_VkJu9m9PKG77iP",
+        "sub": "sub_1UipGSRfFgSZSybXlfc4NnYy",
+        "status": "incomplete",
+        "err": null
+      }
+    },
+    {
+      "id": "PAY-F6",
+      "label": "QA05 failed payment recorded for the learner (billing_payments not succeeded)",
+      "result": "info",
+      "evidence": {
+        "n": 0
+      }
+    },
+    {
+      "id": "PAY-F7",
+      "label": "QA08 abandoned (expired) checkout: attempt closed, no access",
+      "result": "pass",
+      "evidence": {
+        "status": "expired"
+      }
+    },
+    {
+      "id": "PAY-W0",
+      "label": "webhook outcomes for the 12 payments (delivered concurrently)",
+      "result": "info",
+      "evidence": {
+        "processed": 36
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 01: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 01",
+        "user_id": "00000000-0000-4000-9a00-000000000001",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0sXLuVPQdm42tBLZGJObiDImCLeWxjwkM57e4b8wQ5zuzKRqPGe4GIQ8x",
+        "customer": "cus_VkJuCspMIq9Dcc",
+        "subscription": "sub_1UipGkRfFgSZSybXOdqIFHHu",
+        "stripe_status": "active",
+        "ms_to_paid": 4499,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 02: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 02",
+        "user_id": "00000000-0000-4000-9a00-000000000002",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0KIWbrdNxXSiaO0e7MO281djMvymZMVnmFVTg86G3U6kqYeIgFez3iDZY",
+        "customer": "cus_VkJuKGeWBvYf6R",
+        "subscription": "sub_1UipGpRfFgSZSybXfLL3JiI8",
+        "stripe_status": "active",
+        "ms_to_paid": 4091,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 03: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 03",
+        "user_id": "00000000-0000-4000-9a00-000000000003",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0JtpGfNbcD5HD5VM3H2uxVVIXHtuilO0OAFvWDRYLf6vusjFDAmWc8gnw",
+        "customer": "cus_VkJuWAL8ONx6gB",
+        "subscription": "sub_1UipGuRfFgSZSybXe44vN9cH",
+        "stripe_status": "active",
+        "ms_to_paid": 4194,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 04: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 04",
+        "user_id": "00000000-0000-4000-9a00-000000000004",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0suEw9WlcK4cRFt3TeopSj2v3L1aZQO29cr1leM0MYzyraPyMXjYh2uq3",
+        "customer": "cus_VkJuVJtw1mS7uM",
+        "subscription": "sub_1UipGyRfFgSZSybXOLP9yBBd",
+        "stripe_status": "active",
+        "ms_to_paid": 4154,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 05: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 05",
+        "user_id": "00000000-0000-4000-9a00-000000000005",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a07IhAW3yqXplCFlq8bB9JbTVmuV8N21pD2gRX0Wm10ErDVimvWDE56aWJ",
+        "customer": "cus_VkJuV1sJBanHKE",
+        "subscription": "sub_1UipH3RfFgSZSybXMrsE2M4F",
+        "stripe_status": "active",
+        "ms_to_paid": 4229,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 06: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 06",
+        "user_id": "00000000-0000-4000-9a00-000000000006",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0FRE1UQ0eUouJhJBD2Q9A8l1lk7c4Drp6zWHfeN31tSmdbkjneUPbN3OC",
+        "customer": "cus_VkJunYwm83utKg",
+        "subscription": "sub_1UipH7RfFgSZSybX4njULJau",
+        "stripe_status": "active",
+        "ms_to_paid": 3582,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 07: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 07",
+        "user_id": "00000000-0000-4000-9a00-000000000007",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0MVJct7c8ZLqANqUrnz02VONTMMZA2Lpfk7ZszSNu9J1cdhBrMCW8ul5n",
+        "customer": "cus_VkJu9m9PKG77iP",
+        "subscription": "sub_1UipGSRfFgSZSybXlfc4NnYy",
+        "stripe_status": "active",
+        "ms_to_paid": 3671,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "payment_action_required:pending",
+          "subscription_incomplete:pending",
+          "payment_failed:pending",
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 08: paid premium \u2192 active subscription on the right learner, entitlement premium, invoice 29 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 08",
+        "user_id": "00000000-0000-4000-9a00-000000000008",
+        "plan": "premium_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0oPz2PC0Z4fm3szg0pGNO8V6Wvkeyt9gJ6g54fi0FQc6o03S9QqSSVf8K",
+        "customer": "cus_VkJu4PTkDez3zv",
+        "subscription": "sub_1UipHGRfFgSZSybXLRnuzpuq",
+        "stripe_status": "active",
+        "ms_to_paid": 4175,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "premium",
+        "app_plan": "premium",
+        "invoices_paid": 1,
+        "amount_paid": "2900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 09: paid pro \u2192 active subscription on the right learner, entitlement pro, invoice 59 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 09",
+        "user_id": "00000000-0000-4000-9a00-000000000009",
+        "plan": "pro_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0CLB0BmLxaqICHuSR7VgkCeXzZuUVwq1RtxWKgpIJEvh4La6Zxqs5TxIP",
+        "customer": "cus_VkJvZEDZlJhj0P",
+        "subscription": "sub_1UipHLRfFgSZSybXExdwDDw3",
+        "stripe_status": "active",
+        "ms_to_paid": 4423,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "pro",
+        "app_plan": "pro",
+        "invoices_paid": 1,
+        "amount_paid": "5900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 10: paid pro \u2192 active subscription on the right learner, entitlement pro, invoice 59 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 10",
+        "user_id": "00000000-0000-4000-9a00-000000000010",
+        "plan": "pro_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0vKbObZjKZcmGh9aGIeiPohcMBUQpRgnS4k2UwbQNad2OC1UkpJm5NMne",
+        "customer": "cus_VkJvX2LWZSCotE",
+        "subscription": "sub_1UipHMRfFgSZSybXC4jo76p9",
+        "stripe_status": "active",
+        "ms_to_paid": 4706,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "pro",
+        "app_plan": "pro",
+        "invoices_paid": 1,
+        "amount_paid": "5900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 11: paid pro \u2192 active subscription on the right learner, entitlement pro, invoice 59 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 11",
+        "user_id": "00000000-0000-4000-9a00-000000000011",
+        "plan": "pro_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0HTmhCu1YvGdeQ4r83o54vpbwl0JKzbipYGYfjriW0INRC8Zcand3ISH1",
+        "customer": "cus_VkJv2CYTawj8fg",
+        "subscription": "sub_1UipHMRfFgSZSybXNRnIVd7H",
+        "stripe_status": "active",
+        "ms_to_paid": 4822,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "pro",
+        "app_plan": "pro",
+        "invoices_paid": 1,
+        "amount_paid": "5900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-S",
+      "label": "QA User 12: paid pro \u2192 active subscription on the right learner, entitlement pro, invoice 59 cad, receipt e-mail queued: true [re-scored: amount compared numerically \u2014 test harness bug, data unchanged]",
+      "result": "pass",
+      "evidence": {
+        "qa": "QA User 12",
+        "user_id": "00000000-0000-4000-9a00-000000000012",
+        "plan": "pro_monthly",
+        "checkout_status": 200,
+        "checkout_session": "cs_test_a0UBwFQI05oqQj271UfBkJvsFzVaewG6GibJFJ7VzJDfsaSYN0Qj3VAYH9",
+        "customer": "cus_VkJvSE8JbQUezv",
+        "subscription": "sub_1UipHMRfFgSZSybX9oy9N1oG",
+        "stripe_status": "active",
+        "ms_to_paid": 4649,
+        "db_subscription": "active",
+        "db_user_matches": true,
+        "tier": "pro",
+        "app_plan": "pro",
+        "invoices_paid": 1,
+        "amount_paid": "5900",
+        "currency": "cad",
+        "payments": 1,
+        "emails_queued": [
+          "subscription_active:pending",
+          "invoice_paid:pending"
+        ]
+      }
+    },
+    {
+      "id": "PAY-C1",
+      "label": "12 distinct Stripe customers, one per learner",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-C2",
+      "label": "no payment or subscription attached to the wrong learner (4 simultaneous included)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-C3",
+      "label": "4 simultaneous payments: checkout \u2192 paid \u2192 webhooks applied (wall clock)",
+      "result": "info",
+      "evidence": {
+        "ms": 11928
+      }
+    },
+    {
+      "id": "PAY-W1",
+      "label": "every event delivered again (in parallel) and again newest-first \u2192 no duplicate rows",
+      "result": "pass",
+      "evidence": {
+        "before": {
+          "p": 12,
+          "i": 12,
+          "s": 12,
+          "e": 12
+        },
+        "after": {
+          "p": 12,
+          "i": 12,
+          "s": 12,
+          "e": 12
+        },
+        "dupe": {
+          "duplicate": 40
+        },
+        "rev": {
+          "duplicate": 40
+        }
+      }
+    },
+    {
+      "id": "PAY-W2",
+      "label": "all 12 still have the right access after replays",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-W3",
+      "label": "a webhook signed with the wrong secret is rejected (400)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-W4",
+      "label": "a body changed after signing is rejected",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "PAY-W5",
+      "label": "a webhook without a signature is rejected",
+      "result": "pass",
+      "evidence": 400
+    },
+    {
+      "id": "PAY-L1",
+      "label": "QA01 upgrades Premium \u2192 Pro in place: Pro access, difference invoiced now",
+      "result": "pass",
+      "evidence": {
+        "resp": {
+          "changed": true,
+          "plan": "pro_monthly"
+        },
+        "invoices": [
+          [
+            "subscription_update",
+            3000
+          ],
+          [
+            "subscription_create",
+            2900
+          ]
+        ]
+      }
+    },
+    {
+      "id": "PAY-L2",
+      "label": "QA09 downgrades Pro \u2192 Premium: Premium access",
+      "result": "pass",
+      "evidence": {
+        "changed": true,
+        "plan": "premium_monthly"
+      }
+    },
+    {
+      "id": "PAY-L3",
+      "label": "QA03 cancels: keeps access until the period ends, marked not renewing",
+      "result": "pass",
+      "evidence": {
+        "cancel_at_period_end": true,
+        "status": "active"
+      }
+    },
+    {
+      "id": "PAY-L4",
+      "label": "QA03 can open the Stripe billing portal (invoices, card, cancel)",
+      "result": "pass",
+      "evidence": 200
+    },
+    {
+      "id": "PAY-L5",
+      "label": "renewal / failed renewal / expiry with a Stripe test clock",
+      "result": "blocked",
+      "evidence": "covered by the existing billing regression (e2e.mjs, run next) \u2014 not repeated for 12 accounts"
+    }
+  ]
+}

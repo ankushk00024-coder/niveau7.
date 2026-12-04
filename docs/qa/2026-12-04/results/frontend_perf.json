@@ -1,0 +1,110 @@
+[
+  {
+    "profile": "desktop",
+    "path": "/",
+    "ttfb": 78,
+    "dcl": 122,
+    "load": 183,
+    "lcp": 0,
+    "js_kb": 4
+  },
+  {
+    "profile": "desktop",
+    "path": "/pricing",
+    "ttfb": 6,
+    "dcl": 51,
+    "load": 116,
+    "lcp": 0,
+    "js_kb": 4
+  },
+  {
+    "profile": "desktop",
+    "path": "/sign-in",
+    "ttfb": 17,
+    "dcl": 37,
+    "load": 73,
+    "lcp": 0,
+    "js_kb": 4
+  },
+  {
+    "profile": "desktop",
+    "path": "/app",
+    "ttfb": 4,
+    "dcl": 23,
+    "load": 71,
+    "lcp": 0,
+    "js_kb": 6
+  },
+  {
+    "profile": "desktop",
+    "path": "/app/vocab",
+    "ttfb": 6,
+    "dcl": 26,
+    "load": 80,
+    "lcp": 0,
+    "js_kb": 6
+  },
+  {
+    "profile": "desktop",
+    "path": "/app/read",
+    "ttfb": 5,
+    "dcl": 30,
+    "load": 71,
+    "lcp": 0,
+    "js_kb": 5
+  },
+  {
+    "profile": "phone-slow4g",
+    "path": "/",
+    "ttfb": 151,
+    "dcl": 383,
+    "load": 890,
+    "lcp": 516,
+    "js_kb": 4
+  },
+  {
+    "profile": "phone-slow4g",
+    "path": "/pricing",
+    "ttfb": 151,
+    "dcl": 371,
+    "load": 860,
+    "lcp": 512,
+    "js_kb": 4
+  },
+  {
+    "profile": "phone-slow4g",
+    "path": "/sign-in",
+    "ttfb": 151,
+    "dcl": 365,
+    "load": 860,
+    "lcp": 0,
+    "js_kb": 4
+  },
+  {
+    "profile": "phone-slow4g",
+    "path": "/app",
+    "ttfb": 151,
+    "dcl": 360,
+    "load": 1025,
+    "lcp": 0,
+    "js_kb": 6
+  },
+  {
+    "profile": "phone-slow4g",
+    "path": "/app/vocab",
+    "ttfb": 152,
+    "dcl": 378,
+    "load": 1049,
+    "lcp": 0,
+    "js_kb": 6
+  },
+  {
+    "profile": "phone-slow4g",
+    "path": "/app/read",
+    "ttfb": 152,
+    "dcl": 376,
+    "load": 996,
+    "lcp": 0,
+    "js_kb": 5
+  }
+]

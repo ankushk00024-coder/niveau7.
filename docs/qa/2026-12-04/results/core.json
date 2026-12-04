@@ -1,0 +1,530 @@
+{
+  "suite": "core",
+  "ran_at": "2026-12-04T05:39:31.203Z",
+  "seconds": 0.712,
+  "summary": {
+    "pass": 49,
+    "info": 3,
+    "fail": 1
+  },
+  "results": [
+    {
+      "id": "ACC-01",
+      "label": "sign-up trigger creates a profile for each of the 12 accounts",
+      "result": "pass",
+      "evidence": 12
+    },
+    {
+      "id": "ACC-02",
+      "label": "every new account is a learner (no privilege on sign-up)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "ACC-03",
+      "label": "unique e-mail and user id per account",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "ACC-04",
+      "label": "new accounts start on the free plan",
+      "result": "pass",
+      "evidence": [
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free",
+        "free"
+      ]
+    },
+    {
+      "id": "ACC-05",
+      "label": "billing_me reports free / no paid access for all 12 (checked individually)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "ACC-06",
+      "label": "duplicate e-mail at the database level (Supabase Auth enforces unique e-mail itself; the stand-in table does not)",
+      "result": "info",
+      "evidence": "inserted"
+    },
+    {
+      "id": "AUTH-01b",
+      "label": "/api/email/sign-in checks 'e-mail configured' before sign-in (only answers without auth where e-mail is off)",
+      "result": "info",
+      "evidence": {
+        "status": 200,
+        "body": {
+          "sent": false,
+          "reason": "email_not_configured"
+        }
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/billing/checkout without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/billing/portal without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/billing/sync without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/ai/writing without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/ai/speaking without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/ai/examiner without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/ai/translate without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-01",
+      "label": "/api/ai/mock-items without a sign-in is refused (401)",
+      "result": "pass",
+      "evidence": {
+        "error": "unauthenticated"
+      }
+    },
+    {
+      "id": "AUTH-02",
+      "label": "a token for a user that doesn't exist is refused",
+      "result": "pass",
+      "evidence": {
+        "status": 401,
+        "body": {
+          "error": "unauthenticated"
+        },
+        "ms": 5.793978999999979
+      }
+    },
+    {
+      "id": "AUTH-03",
+      "label": "/api/streak/remind without the cron key is refused (403)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "AUTH-04",
+      "label": "/api/streak/remind with a wrong cron key is refused (403)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "AUTH-05",
+      "label": "/api/billing/reconcile with a wrong secret is refused (401)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "AUTH-06",
+      "label": "/api/auth/keep rejects a cross-site / invalid token request (403)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "AUTH-07",
+      "label": "a learner cannot call /api/admin/account (403)",
+      "result": "pass",
+      "evidence": {
+        "error": "forbidden"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_users is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_user_detail is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_product is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_grant_premium is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_suspend is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_pdf_pack_save is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-08",
+      "label": "learner calling admin_reviews is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "forbidden",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-09",
+      "label": "anonymous billing_me is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "permission denied for function billing_me",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-09",
+      "label": "anonymous streak_me is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "permission denied for function streak_me",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-09",
+      "label": "anonymous vocab_get is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "permission denied for function vocab_get",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "AUTH-09",
+      "label": "anonymous practice_record is refused (403)",
+      "result": "pass",
+      "evidence": {
+        "message": "permission denied for function practice_record",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "LRN-01",
+      "label": "beginner course: 5 lessons recorded (4 unit-1 + u2l1)",
+      "result": "pass",
+      "evidence": {
+        "u1l1": {
+          "at": "2026-12-04T05:39:30.925786+00:00",
+          "score": null,
+          "times": 2,
+          "total": 10,
+          "correct": 10
+        },
+        "u1l2": {
+          "at": "2026-12-04T05:39:30.941307+00:00",
+          "score": null,
+          "times": 1,
+          "total": 10,
+          "correct": 8
+        },
+        "u1l3": {
+          "at": "2026-12-04T05:39:30.953835+00:00",
+          "score": null,
+          "times": 1,
+          "total": 10,
+          "correct": 8
+        },
+        "u1l4": {
+          "at": "2026-12-04T05:39:30.966197+00:00",
+          "score": null,
+          "times": 1,
+          "total": 10,
+          "correct": 8
+        },
+        "u2l1": {
+          "at": "2026-12-04T05:39:30.991245+00:00",
+          "score": null,
+          "times": 1,
+          "total": 10,
+          "correct": 9
+        }
+      }
+    },
+    {
+      "id": "LRN-02",
+      "label": "a repeated lesson counts twice and keeps the best result",
+      "result": "pass",
+      "evidence": {
+        "at": "2026-12-04T05:39:30.925786+00:00",
+        "score": null,
+        "times": 2,
+        "total": 10,
+        "correct": 10
+      }
+    },
+    {
+      "id": "LRN-03",
+      "label": "5 simultaneous submissions of the same lesson are stored once",
+      "result": "pass",
+      "evidence": {
+        "at": "2026-12-04T05:39:30.991245+00:00",
+        "score": null,
+        "times": 1,
+        "total": 10,
+        "correct": 9
+      }
+    },
+    {
+      "id": "LRN-04",
+      "label": "another learner sees none of QA03's lessons",
+      "result": "pass",
+      "evidence": {}
+    },
+    {
+      "id": "LRN-05",
+      "label": "level estimates saved per learner (QA04 5.5, QA05 9)",
+      "result": "pass",
+      "evidence": [
+        {
+          "user_id": "00000000-0000-4000-9a00-000000000004",
+          "nclc_mean": "5.50"
+        },
+        {
+          "user_id": "00000000-0000-4000-9a00-000000000005",
+          "nclc_mean": "9.00"
+        }
+      ]
+    },
+    {
+      "id": "LRN-06",
+      "label": "impossible scores/counts/durations are dropped by the server",
+      "result": "pass",
+      "evidence": {
+        "score": null,
+        "correct": null,
+        "total": null,
+        "duration_s": null
+      }
+    },
+    {
+      "id": "LRN-07",
+      "label": "an unknown activity kind is rejected",
+      "result": "pass",
+      "evidence": {
+        "message": "validation",
+        "code": "22023"
+      }
+    },
+    {
+      "id": "LRN-08",
+      "label": "client can't record for another user or back-date an activity",
+      "result": "pass",
+      "evidence": {
+        "user_id": "00000000-0000-4000-9a00-000000000006",
+        "created_at": "2026-12-04T05:39:31.062Z"
+      }
+    },
+    {
+      "id": "SEC-01",
+      "label": "SQL-looking module name is stored safely as 'other' (parameterised)",
+      "result": "pass",
+      "evidence": ""
+    },
+    {
+      "id": "ADM-01",
+      "label": "admin 'mocks finished' counts one full mock as one",
+      "result": "fail",
+      "evidence": {
+        "rows_for_one_mock": 4,
+        "admin_shows": 4
+      }
+    },
+    {
+      "id": "LRN-09",
+      "label": "vocabulary: an older device copy never overwrites a newer review",
+      "result": "pass",
+      "evidence": {
+        "due": "2026-12-07T05:39:31.143Z",
+        "reps": 1,
+        "state": 2,
+        "lapses": 0,
+        "stability": 1,
+        "difficulty": 5,
+        "last_review": "2026-12-04T05:39:31.143Z",
+        "elapsed_days": 0,
+        "scheduled_days": 3
+      }
+    },
+    {
+      "id": "LRN-10",
+      "label": "vocabulary sync refuses batches over 100",
+      "result": "pass",
+      "evidence": {
+        "message": "validation",
+        "code": "22023"
+      }
+    },
+    {
+      "id": "LRN-11",
+      "label": "QA07 sees none of QA08's words",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "LRN-12",
+      "label": "a forged 99,999-second heartbeat is clamped by the server",
+      "result": "pass",
+      "evidence": {
+        "s": 60
+      }
+    },
+    {
+      "id": "DSH-01",
+      "label": "admin profile of QA03 loads",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "DSH-02",
+      "label": "admin profile vs raw practice rows for QA03",
+      "result": "info",
+      "evidence": {
+        "raw_rows": 6,
+        "admin_keys": [
+          "plan",
+          "audit",
+          "block",
+          "goals",
+          "opens",
+          "squad",
+          "grants",
+          "levels",
+          "status",
+          "profile",
+          "refunds",
+          "payments",
+          "customer_id",
+          "entitlement",
+          "last_active",
+          "suspensions",
+          "translations",
+          "level_history",
+          "subscriptions"
+        ]
+      }
+    },
+    {
+      "id": "DSH-03",
+      "label": "QA03's streak = 1 after many activities today (one local day)",
+      "result": "pass",
+      "evidence": {
+        "current": 1,
+        "freezes": 1,
+        "longest": 1,
+        "last_day": "2026-12-04",
+        "frozen_days": []
+      }
+    },
+    {
+      "id": "SEC-02",
+      "label": "8 accounts checked: none can read another learner's practice, vocabulary, streak, profile or free-use rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "SEC-03",
+      "label": "a learner cannot upgrade their own plan in the database",
+      "result": "pass",
+      "evidence": {
+        "error": "permission denied for table entitlements",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "SEC-04",
+      "label": "a learner cannot edit their own streak",
+      "result": "pass",
+      "evidence": {
+        "error": "permission denied for table streaks",
+        "code": "42501"
+      }
+    },
+    {
+      "id": "SEC-05",
+      "label": "a learner cannot make themselves an admin",
+      "result": "pass",
+      "evidence": {
+        "error": "permission denied for table profiles",
+        "code": "42501"
+      }
+    }
+  ]
+}

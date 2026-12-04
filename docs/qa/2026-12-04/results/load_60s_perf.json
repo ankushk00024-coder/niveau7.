@@ -1,0 +1,374 @@
+{
+  "suite": "load",
+  "ran_at": "2026-12-04T05:48:42.981Z",
+  "seconds": 60.164,
+  "summary": {
+    "fail": 12,
+    "pass": 5,
+    "info": 2
+  },
+  "results": [
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 01: 507 activities sent, 400 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 02: 506 activities sent, 400 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 03: 475 activities sent, 394 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 04: 510 activities sent, 399 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 05: 506 activities sent, 399 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 06: 508 activities sent, 394 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 07: 484 activities sent, 356 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 08: 513 activities sent, 400 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 09: 517 activities sent, 400 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 10: 519 activities sent, 360 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 11: 471 activities sent, 399 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "QA User 12: 517 activities sent, 400 stored",
+      "result": "fail",
+      "evidence": null
+    },
+    {
+      "id": "LOAD-I1",
+      "label": "every activity sent by the 12 learners was stored exactly once (no loss, no duplicates)",
+      "result": "pass",
+      "evidence": {
+        "00000000-0000-4000-9a00-000000000001": 507,
+        "00000000-0000-4000-9a00-000000000002": 506,
+        "00000000-0000-4000-9a00-000000000003": 475,
+        "00000000-0000-4000-9a00-000000000004": 510,
+        "00000000-0000-4000-9a00-000000000005": 506,
+        "00000000-0000-4000-9a00-000000000006": 508,
+        "00000000-0000-4000-9a00-000000000007": 484,
+        "00000000-0000-4000-9a00-000000000008": 513,
+        "00000000-0000-4000-9a00-000000000009": 517,
+        "00000000-0000-4000-9a00-000000000010": 519,
+        "00000000-0000-4000-9a00-000000000011": 471,
+        "00000000-0000-4000-9a00-000000000012": 517
+      }
+    },
+    {
+      "id": "LOAD-I2",
+      "label": "no activity was stored on another learner's account",
+      "result": "pass",
+      "evidence": {
+        "n": 0
+      }
+    },
+    {
+      "id": "LOAD-I3",
+      "label": "each learner has exactly one streak row after the run",
+      "result": "pass",
+      "evidence": 12
+    },
+    {
+      "id": "LOAD-P1",
+      "label": "12 concurrent learners — latency per operation (ms, staging)",
+      "result": "info",
+      "evidence": [
+        {
+          "op": "dashboard:billing_me",
+          "n": 6033,
+          "avg": 43.2,
+          "p50": 40.7,
+          "p95": 72.3,
+          "p99": 88.2,
+          "max": 157.4,
+          "errors": 0
+        },
+        {
+          "op": "page:/pricing",
+          "n": 1430,
+          "avg": 32.8,
+          "p50": 29.9,
+          "p95": 65.7,
+          "p99": 83.8,
+          "max": 131.1,
+          "errors": 0
+        },
+        {
+          "op": "baseline:billing_me",
+          "n": 1,
+          "avg": 60.6,
+          "p50": 60.6,
+          "p95": 60.6,
+          "p99": 60.6,
+          "max": 60.6,
+          "errors": 0
+        },
+        {
+          "op": "page:/app/read",
+          "n": 1540,
+          "avg": 25.6,
+          "p50": 23.5,
+          "p95": 54.7,
+          "p99": 69.7,
+          "max": 107.3,
+          "errors": 0
+        },
+        {
+          "op": "page:/app",
+          "n": 1530,
+          "avg": 25.2,
+          "p50": 23.1,
+          "p95": 53.8,
+          "p99": 72.4,
+          "max": 112.9,
+          "errors": 0
+        },
+        {
+          "op": "page:/app/vocab",
+          "n": 1533,
+          "avg": 25.5,
+          "p50": 23.1,
+          "p95": 53.1,
+          "p99": 71.4,
+          "max": 115.2,
+          "errors": 0
+        },
+        {
+          "op": "dashboard:streak_me",
+          "n": 6033,
+          "avg": 30.1,
+          "p50": 28.2,
+          "p95": 52.6,
+          "p99": 66.8,
+          "max": 154.9,
+          "errors": 0
+        },
+        {
+          "op": "write:practice_record",
+          "n": 6033,
+          "avg": 25.2,
+          "p50": 24.6,
+          "p95": 49.2,
+          "p99": 61.9,
+          "max": 112.1,
+          "errors": 0
+        },
+        {
+          "op": "write:vocab_sync",
+          "n": 2008,
+          "avg": 15.5,
+          "p50": 13.4,
+          "p95": 32.8,
+          "p99": 44.5,
+          "max": 105,
+          "errors": 0
+        },
+        {
+          "op": "dashboard:basics_progress",
+          "n": 6033,
+          "avg": 15.3,
+          "p50": 13.7,
+          "p95": 31.1,
+          "p99": 42.1,
+          "max": 139.5,
+          "errors": 0
+        },
+        {
+          "op": "dashboard:reminder_prefs",
+          "n": 6033,
+          "avg": 15.1,
+          "p50": 13.5,
+          "p95": 31.1,
+          "p99": 42.8,
+          "max": 142.8,
+          "errors": 0
+        },
+        {
+          "op": "write:activity_beat",
+          "n": 6033,
+          "avg": 13.8,
+          "p50": 12.2,
+          "p95": 30,
+          "p99": 41.7,
+          "max": 110.3,
+          "errors": 0
+        },
+        {
+          "op": "write:feature_trial_take",
+          "n": 1202,
+          "avg": 11.3,
+          "p50": 9.4,
+          "p95": 28.1,
+          "p99": 36.4,
+          "max": 49.7,
+          "errors": 0
+        },
+        {
+          "op": "read:translate_status",
+          "n": 856,
+          "avg": 10.8,
+          "p50": 9.7,
+          "p95": 24.8,
+          "p99": 35.6,
+          "max": 51.7,
+          "errors": 0
+        },
+        {
+          "op": "baseline:streak_me",
+          "n": 1,
+          "avg": 12.8,
+          "p50": 12.8,
+          "p95": 12.8,
+          "p99": 12.8,
+          "max": 12.8,
+          "errors": 0
+        },
+        {
+          "op": "baseline:vocab_get",
+          "n": 1,
+          "avg": 4.2,
+          "p50": 4.2,
+          "p95": 4.2,
+          "p99": 4.2,
+          "max": 4.2,
+          "errors": 0
+        }
+      ]
+    },
+    {
+      "id": "LOAD-P2",
+      "label": "throughput + error rate",
+      "result": "info",
+      "evidence": {
+        "seconds": 60.029,
+        "requests": 46300,
+        "per_second": 771.3,
+        "errors": 0,
+        "error_rate": "0%",
+        "error_detail": {}
+      }
+    },
+    {
+      "id": "LOAD-P3",
+      "label": "no failed requests under 12 concurrent users",
+      "result": "pass",
+      "evidence": {}
+    },
+    {
+      "id": "LOAD-P4",
+      "label": "p95 under 1.5 s for every operation (staging hardware)",
+      "result": "pass",
+      "evidence": [
+        [
+          "dashboard:billing_me",
+          72.3
+        ],
+        [
+          "page:/pricing",
+          65.7
+        ],
+        [
+          "baseline:billing_me",
+          60.6
+        ],
+        [
+          "page:/app/read",
+          54.7
+        ],
+        [
+          "page:/app",
+          53.8
+        ],
+        [
+          "page:/app/vocab",
+          53.1
+        ],
+        [
+          "dashboard:streak_me",
+          52.6
+        ],
+        [
+          "write:practice_record",
+          49.2
+        ],
+        [
+          "write:vocab_sync",
+          32.8
+        ],
+        [
+          "dashboard:basics_progress",
+          31.1
+        ],
+        [
+          "dashboard:reminder_prefs",
+          31.1
+        ],
+        [
+          "write:activity_beat",
+          30
+        ],
+        [
+          "write:feature_trial_take",
+          28.1
+        ],
+        [
+          "read:translate_status",
+          24.8
+        ],
+        [
+          "baseline:streak_me",
+          12.8
+        ],
+        [
+          "baseline:vocab_get",
+          4.2
+        ]
+      ]
+    }
+  ]
+}

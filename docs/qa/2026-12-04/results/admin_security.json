@@ -1,0 +1,211 @@
+{
+  "suite": "admin_security",
+  "ran_at": "2026-12-04T05:55:23.054Z",
+  "seconds": 0.261,
+  "summary": {
+    "pass": 9,
+    "info": 5
+  },
+  "results": [
+    {
+      "id": "ADM-02",
+      "label": "admin Users → Pro filter lists the Pro QA learners",
+      "result": "pass",
+      "evidence": [
+        "QA User 01",
+        "QA User 10",
+        "QA User 11",
+        "QA User 12"
+      ]
+    },
+    {
+      "id": "ADM-03",
+      "label": "Premium filter shows only $29 learners",
+      "result": "pass",
+      "evidence": [
+        [
+          "QA User 09",
+          "premium_paid"
+        ],
+        [
+          "QA User 08",
+          "premium_paid"
+        ],
+        [
+          "QA User 07",
+          "premium_paid"
+        ],
+        [
+          "QA User 06",
+          "premium_paid"
+        ],
+        [
+          "QA User 05",
+          "premium_paid"
+        ],
+        [
+          "QA User 04",
+          "premium_paid"
+        ],
+        [
+          "QA User 03",
+          "premium_paid"
+        ],
+        [
+          "QA User 02",
+          "premium_paid"
+        ]
+      ]
+    },
+    {
+      "id": "ADM-04",
+      "label": "admin Product & plans after the 12 payments",
+      "result": "info",
+      "evidence": {
+        "plans": {
+          "free": 16,
+          "pro_comp": 0,
+          "pro_paid": 4,
+          "premium_comp": 0,
+          "premium_paid": 12
+        },
+        "subs": {
+          "pro_test": {
+            "mrr": 20700,
+            "count": 4
+          },
+          "premium_test": {
+            "mrr": 40700,
+            "count": 13
+          }
+        },
+        "vocab": {
+          "learners": 12,
+          "words": 170
+        }
+      }
+    },
+    {
+      "id": "ADM-05",
+      "label": "admin counts every paying QA learner",
+      "result": "pass",
+      "evidence": {
+        "free": 16,
+        "pro_comp": 0,
+        "pro_paid": 4,
+        "premium_comp": 0,
+        "premium_paid": 12
+      }
+    },
+    {
+      "id": "ADM-06",
+      "label": "admin grants 7 days of complimentary Pro (audited)",
+      "result": "pass",
+      "evidence": {
+        "id": "654cfb40-4c13-4677-933b-1a4c29ff3932",
+        "plan": "pro",
+        "starts_at": "2026-12-04T05:55:22.877646+00:00",
+        "expires_at": "2026-12-11T05:55:22.877646+00:00"
+      }
+    },
+    {
+      "id": "ADM-07",
+      "label": "the grant is in the audit log",
+      "result": "pass",
+      "evidence": {
+        "n": 1
+      }
+    },
+    {
+      "id": "ADM-08",
+      "label": "admin suspends QA05",
+      "result": "pass",
+      "evidence": {
+        "id": "fcd4a3c5-9397-42e9-8ce5-e7431c357c55",
+        "ends_at": null,
+        "starts_at": "2026-12-04T05:55:22.900619+00:00"
+      }
+    },
+    {
+      "id": "ADM-09",
+      "label": "a suspended learner can't record practice or use AI",
+      "result": "pass",
+      "evidence": {
+        "before": 160,
+        "after": 160,
+        "quota": false,
+        "state": {
+          "kind": "suspension",
+          "reason": "QA test",
+          "blocked": true,
+          "ends_at": null
+        }
+      }
+    },
+    {
+      "id": "ADM-10",
+      "label": "lifting the suspension restores access",
+      "result": "pass",
+      "evidence": 1
+    },
+    {
+      "id": "SEC-06",
+      "label": "review stored verbatim (React renders it as text)",
+      "result": "info",
+      "evidence": [
+        {
+          "id": "15ac29d7-02df-4f89-8501-01c787d2cbdc",
+          "name": "QA User 04",
+          "email": "qa04.parle7@test.n7",
+          "locale": "en",
+          "rating": 1,
+          "source": "profile",
+          "streak": 1,
+          "comment": "<img src=x onerror=alert(1)><script>alert(2)</script>",
+          "user_id": "00000000-0000-4000-9a00-000000000004",
+          "platform": "desktop",
+          "created_at": "2026-12-04T05:55:22.926699+00:00",
+          "start_mode": null,
+          "updated_at": "2026-12-04T05:55:22.926699+00:00",
+          "active_days": 1
+        }
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "label": "files using dangerouslySetInnerHTML (review each for user input)",
+      "result": "info",
+      "evidence": [
+        "app/(marketing)/(home)/layout.tsx"
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "label": "no secret keys in the browser bundle (Stripe, webhook, Supabase secret, Gemini, Brevo)",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "id": "SEC-09",
+      "label": "security headers on /app (local build; Vercel adds HSTS on its domains)",
+      "result": "info",
+      "evidence": {
+        "x-frame-options": null,
+        "x-content-type-options": null,
+        "referrer-policy": null,
+        "strict-transport-security": null,
+        "content-security-policy": null,
+        "permissions-policy": null
+      }
+    },
+    {
+      "id": "SEC-10",
+      "label": "/admin/* HTML shell loads for anyone (data needs an admin RPC → 403); robots/noindex",
+      "result": "info",
+      "evidence": {
+        "status": 200,
+        "robots": null
+      }
+    }
+  ]
+}
