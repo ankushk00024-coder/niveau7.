@@ -59,7 +59,7 @@ export function Transcript({ stimulus, evidence = [], dark = false, className, s
       <div className="space-y-3">
         {blocks.map((b, i) => (
           <p key={i} className={cn("whitespace-pre-line text-[15px] leading-[1.75]", dark ? "text-white/85" : "text-navy/90")}>
-            {b.speaker && <span className={cn("mr-2 text-[11.5px] font-semibold uppercase tracking-wider", dark ? "text-aqua" : "text-teal")}>{b.speaker}</span>}
+            {b.speaker && <span className={cn("mr-2 text-[11.5px] font-semibold", dark ? "text-aqua" : "text-teal")}>{b.speaker}</span>}
             {b.pieces.map((p, j) =>
               p.gloss ? (
                 <button

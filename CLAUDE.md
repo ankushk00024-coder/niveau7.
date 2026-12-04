@@ -461,6 +461,18 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   filter "Pro" (`?filter=pro` deep link), Pro-aware badges, and **/admin/product** (Product & plans: plan counts + MRR by plan, free daily uses,
   vocabulary, full mocks + AI batches, PDF opens, AI use today; perm `analytics.view`).
 
+- 2026-12-04: **Slim desktop sidebar** (user: "a lot of volume on my left hand side"): 4 main tabs (+ Admin), "Jump back in" = the last
+  4 features used (`n7.nav.recent`, `featureOf`/`pushRecent` in `lib/nav.ts`; default Speaking/Writing/Listening/Reading), "All practice"
+  link, streak + notification bell row, "Plans and pricing", and the account card with a "…" menu (profile, billing, help, language,
+  sign out). Fits 1280×720 without scrolling. The phone Menu sheet still lists every group (`NAV_GROUPS`).
+- 2026-12-04: **Real-auth QA + polish**: 12 production test accounts (qa01–qa12.parle7@niveau7.test) sign in through Supabase Auth; scripts
+  in docs/qa/2026-12-04/scripts (`real_auth.mjs`, `real_journey.js`). Fixes: greetings use `firstName()` (`lib/names.ts`) so an e-mail
+  handle like "qa01.parle7" is never shown as a name; branded `app/not-found.tsx`; `/app/tools` → `/app/tools/crs`; no ALL-CAPS labels
+  left in the learner UI (EN/FR codes stay caps); a finished vocabulary theme offers "Practise these words" / "Next theme"; baseline
+  security headers in next.config (nosniff, referrer, SAMEORIGIN, HSTS, Permissions-Policy with microphone=self); `/api/email/sign-in`
+  authenticates before revealing config; `private.tz_of` validates with `private.tz_valid` instead of `pg_timezone_names`
+  (migration 20261204000500; 24 profiles 1,067 ms → 9 ms).
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

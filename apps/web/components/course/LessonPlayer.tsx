@@ -451,7 +451,7 @@ export function LessonPlayer({
               type="button"
               data-testid="lesson-skip"
               onClick={ex.kind === "speak" ? skipSpeak : skip}
-              className="h-14 shrink-0 rounded-2xl border-2 border-b-4 border-mist bg-white px-5 text-[16px] font-bold uppercase tracking-[0.04em] text-slate-ink transition hover:bg-light active:translate-y-[2px] active:border-b-2 sm:px-7"
+              className="h-14 shrink-0 rounded-2xl border-2 border-b-4 border-mist bg-white px-5 text-[16px] font-bold text-slate-ink transition hover:bg-light active:translate-y-[2px] active:border-b-2 sm:px-7"
             >
               {t({ en: "Skip", fr: "Passer" })}
             </button>
@@ -464,7 +464,7 @@ export function LessonPlayer({
             disabled={!fb && !canCheck}
             onClick={() => (fb || ex.kind === "intro" ? next() : check())}
             className={cn(
-              "h-14 w-full min-w-0 flex-1 rounded-2xl border-b-4 px-8 text-[17px] font-bold uppercase tracking-[0.04em] transition active:translate-y-[2px] active:border-b-2 sm:w-auto sm:flex-none sm:min-w-[180px]",
+              "h-14 w-full min-w-0 flex-1 rounded-2xl border-b-4 px-8 text-[17px] font-bold transition active:translate-y-[2px] active:border-b-2 sm:w-auto sm:flex-none sm:min-w-[180px]",
               fb
                 ? fb.skipped
                   ? "border-[#001634] bg-ink-900 text-white"
@@ -503,14 +503,14 @@ export function LessonPlayer({
             <button
               type="button"
               onClick={() => setConfirmExit(false)}
-              className="mt-5 w-full rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] py-3.5 text-[16px] font-bold uppercase text-white"
+              className="mt-5 w-full rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] py-3.5 text-[16px] font-bold text-white"
             >
               {t({ en: "Keep learning", fr: "Continuer d’apprendre" })}
             </button>
             <button
               type="button"
               onClick={onExit}
-              className="mt-3 h-12 w-full rounded-2xl text-[15px] font-bold uppercase text-maple"
+              className="mt-3 h-12 w-full rounded-2xl text-[15px] font-bold text-maple"
             >
               {t({ en: "End lesson", fr: "Terminer la leçon" })}
             </button>
@@ -534,7 +534,7 @@ function Stat({
 }) {
   return (
     <div className={cn("overflow-hidden rounded-2xl border-2", color)}>
-      <div className="px-2 py-1 text-center text-[12px] font-bold uppercase">
+      <div className="px-2 py-1 text-center text-[12px] font-bold">
         {label}
       </div>
       <div className="flex items-center justify-center gap-1.5 bg-white py-3 text-[20px] font-bold text-navy">
@@ -700,7 +700,7 @@ function LessonDone({
         <button
           type="button"
           onClick={onExit}
-          className="mt-8 h-14 w-full rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] text-[17px] font-bold uppercase text-white"
+          className="mt-8 h-14 w-full rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] text-[17px] font-bold text-white"
         >
           {t({ en: "Continue", fr: "Continuer" })}
         </button>
@@ -784,7 +784,7 @@ function LessonDone({
         type="button"
         data-testid="lesson-done-continue"
         onClick={() => (extended ? setStep("streak") : onExit())}
-        className="mt-8 h-14 w-full rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] text-[17px] font-bold uppercase text-white"
+        className="mt-8 h-14 w-full rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] text-[17px] font-bold text-white"
       >
         {t({ en: "Continue", fr: "Continuer" })}
       </button>

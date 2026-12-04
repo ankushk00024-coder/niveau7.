@@ -159,7 +159,7 @@ function Node({
         <motion.span
           animate={reduce ? undefined : { y: [0, -6, 0] }}
           transition={{ duration: 1.6, repeat: Infinity }}
-          className="mb-2 rounded-xl border-2 border-mist bg-white px-3 py-1.5 text-[14px] font-bold uppercase text-maple"
+          className="mb-2 rounded-xl border-2 border-mist bg-white px-3 py-1.5 text-[14px] font-bold text-maple"
         >
           {t({ en: "Start", fr: "Commencer" })}
         </motion.span>

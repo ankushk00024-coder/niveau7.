@@ -83,7 +83,7 @@ export default function ResultsPage() {
           <motion.section key={c.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.06 }} className="rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6" data-testid="certificate-card">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{EXAM_NAME[c.exam]}</div>
+                <div className="text-[11.5px] font-semibold text-slate-ink">{EXAM_NAME[c.exam]}</div>
                 <h2 className="text-lg font-semibold text-navy">{formatDate(c.test_date, locale)}</h2>
               </div>
               <VerificationPill v={c.verification} />

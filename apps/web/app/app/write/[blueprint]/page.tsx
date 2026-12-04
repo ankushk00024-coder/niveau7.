@@ -67,8 +67,8 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
         <Link href={mockId ? `/app/mock/${mockId}` : ghostOf ? "/app/ghost" : "/app/write"} className="hidden items-center gap-1.5 text-[13.5px] text-slate-ink hover:text-navy lg:inline-flex">
           <ArrowLeft size={15} /> {mockId ? "Practice exam" : ghostOf ? "Beat your score" : "Writing feedback"}
         </Link>
-        {mockId && <span className="rounded-full bg-ink-900 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-gold">{t({ en: "Mock · writing section", fr: "Examen blanc · écrit" })}</span>}
-        {ghostOf && <span className="rounded-full bg-teal-400/15 px-3 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#6d5dfc]">{t({ en: "Beat your last score", fr: "Battez votre score" })}</span>}
+        {mockId && <span className="rounded-full bg-ink-900 px-3 py-1 text-[11.5px] font-semibold text-gold">{t({ en: "Mock · writing section", fr: "Examen blanc · écrit" })}</span>}
+        {ghostOf && <span className="rounded-full bg-teal-400/15 px-3 py-1 text-[11.5px] font-semibold text-[#6d5dfc]">{t({ en: "Beat your last score", fr: "Battez votre score" })}</span>}
         {items.length > 1 && !mockId && !ghostOf && (
           <button onClick={() => setIdx(idx + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/10 bg-white px-3 py-1.5 text-[12.5px] font-medium text-navy transition hover:border-navy/30">
             <Shuffle size={13} /> {t({ en: "Another prompt", fr: "Autre sujet" })}

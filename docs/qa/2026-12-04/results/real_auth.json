@@ -1,0 +1,290 @@
+{
+  "suite": "real_auth",
+  "ran_at": "2026-12-04T06:19:51.854Z",
+  "summary": {
+    "pass": 42,
+    "info": 3
+  },
+  "results": [
+    {
+      "id": "RA-01",
+      "label": "QA01 signs in with Supabase Auth (776 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA02 signs in with Supabase Auth (771 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA03 signs in with Supabase Auth (764 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA04 signs in with Supabase Auth (766 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA05 signs in with Supabase Auth (777 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA06 signs in with Supabase Auth (762 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA07 signs in with Supabase Auth (767 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA08 signs in with Supabase Auth (764 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA09 signs in with Supabase Auth (764 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA10 signs in with Supabase Auth (763 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA11 signs in with Supabase Auth (758 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01",
+      "label": "QA12 signs in with Supabase Auth (761 ms)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-01b",
+      "label": "12 simultaneous real sign-ins (wall clock ms)",
+      "result": "info",
+      "evidence": {
+        "ms": 805,
+        "slowest": 777
+      }
+    },
+    {
+      "id": "RA-02",
+      "label": "token is a real Supabase JWT for the right user (aud/role/sub)",
+      "result": "pass",
+      "evidence": {
+        "aud": "authenticated",
+        "role": "authenticated",
+        "exp_min": 60
+      }
+    },
+    {
+      "id": "RA-03",
+      "label": "wrong password and unknown e-mail give the same message",
+      "result": "pass",
+      "evidence": [
+        "Invalid login credentials",
+        "Invalid login credentials"
+      ]
+    },
+    {
+      "id": "RA-04",
+      "label": "empty credentials are refused",
+      "result": "pass",
+      "evidence": "missing email or phone"
+    },
+    {
+      "id": "RA-05",
+      "label": "getUser with the token returns the same account",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-06",
+      "label": "refresh token issues a new access token",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-07",
+      "label": "re-using an already-rotated refresh token (Supabase allows a short reuse window)",
+      "result": "info",
+      "evidence": "accepted within reuse interval"
+    },
+    {
+      "id": "RA-08",
+      "label": "QA03 signed in on a second device: two independent sessions",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's profiles: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's practice_results: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's streaks: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's vocab_cards: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's billing_subscriptions: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's billing_payments: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's feature_trials: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's learning_sessions: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's app_reviews: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's notifications: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-09",
+      "label": "QA02 reading QA03's level_estimates: 0 rows",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-10",
+      "label": "QA02 can read its own profile",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-11",
+      "label": "QA02 cannot insert a practice record for QA03 (direct table write)",
+      "result": "pass",
+      "evidence": "permission denied for table practice_results"
+    },
+    {
+      "id": "RA-12",
+      "label": "QA02 cannot give itself Pro",
+      "result": "pass",
+      "evidence": "permission denied for table entitlements"
+    },
+    {
+      "id": "RA-13",
+      "label": "QA02 cannot make itself an admin",
+      "result": "pass",
+      "evidence": "permission denied for table profiles"
+    },
+    {
+      "id": "RA-14",
+      "label": "QA02 cannot edit its streak",
+      "result": "pass",
+      "evidence": "permission denied for table streaks"
+    },
+    {
+      "id": "RA-15",
+      "label": "QA02 calling an admin function is refused",
+      "result": "pass",
+      "evidence": "forbidden"
+    },
+    {
+      "id": "RA-16",
+      "label": "anonymous visitor reads no profiles",
+      "result": "pass",
+      "evidence": []
+    },
+    {
+      "id": "RA-17",
+      "label": "anonymous visitor cannot sign a PDF-pack link",
+      "result": "pass",
+      "evidence": "Object not found"
+    },
+    {
+      "id": "RA-18",
+      "label": "a free learner cannot list or open Pro PDF files",
+      "result": "pass",
+      "evidence": 0
+    },
+    {
+      "id": "RA-19",
+      "label": "all 12: an activity saved through the real API, streak ≥ 1, rows only their own",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-20",
+      "label": "QA05 signs out (all devices)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RA-21",
+      "label": "after sign-out the refresh token no longer works",
+      "result": "pass",
+      "evidence": "Invalid Refresh Token: Refresh Token Not Found"
+    },
+    {
+      "id": "RA-22",
+      "label": "after global sign-out, the old access token on the auth server",
+      "result": "info",
+      "evidence": "rejected: Auth session missing!"
+    },
+    {
+      "id": "RA-23",
+      "label": "signing out on one device (local) keeps the other device signed in",
+      "result": "pass",
+      "evidence": null
+    }
+  ]
+}

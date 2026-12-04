@@ -38,7 +38,7 @@ export default function GenomePage() {
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">
               <Dna size={13} className="text-aqua" /> Repeat mistakes
             </span>
             <h1 className="mt-4 text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em]">
@@ -93,7 +93,7 @@ export default function GenomePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[14.5px] font-medium text-navy">{t(ERROR_LABEL[e.error_type] ?? { en: e.error_type, fr: e.error_type })}</span>
-                        {e.due && <span className="rounded-full bg-teal-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{t({ en: "due", fr: "à revoir" })}</span>}
+                        {e.due && <span className="rounded-full bg-teal-400 px-2 py-0.5 text-[10px] font-bold text-white">{t({ en: "Due", fr: "À revoir" })}</span>}
                       </div>
                       <div className="text-[12px] text-slate-ink">
                         {t({ en: "next review", fr: "prochaine révision" })}: {e.due ? t({ en: "now", fr: "maintenant" }) : new Date(e.card.due).toLocaleDateString()}
@@ -214,7 +214,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
             e && (
               <motion.div key={e.error_type + i} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="space-y-4 p-5 sm:p-6">
                 <div>
-                  <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#7c6ce0]">{t(ERROR_LABEL[e.error_type] ?? { en: e.error_type, fr: e.error_type })}</div>
+                  <div className="text-[12px] font-semibold text-[#7c6ce0]">{t(ERROR_LABEL[e.error_type] ?? { en: e.error_type, fr: e.error_type })}</div>
                   {meta && <p className="mt-1 text-[13.5px] leading-relaxed text-slate-ink">{t({ en: meta.why_en, fr: meta.why_fr })}</p>}
                 </div>
                 {item ? (
@@ -243,7 +243,7 @@ function ReviewSession({ entries, onClose }: { entries: GenomeEntry[]; onClose: 
                     )}
                     {(checked !== null || revealed) && (
                       <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cn("rounded-xl px-4 py-3", checked ? "bg-mint/[0.12]" : "bg-light")}>
-                        <div className={cn("flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider", checked ? "text-emerald-800" : "text-slate-ink")}>
+                        <div className={cn("flex items-center gap-1.5 text-[12px] font-semibold", checked ? "text-emerald-800" : "text-slate-ink")}>
                           {checked ? <Check size={13} /> : <Lightbulb size={13} />} {checked ? t({ en: "Correct", fr: "Correct" }) : t({ en: "Answer", fr: "Réponse" })}
                         </div>
                         <p className="mt-1 font-display text-[1.15rem] text-navy">{item.answers[0]}</p>

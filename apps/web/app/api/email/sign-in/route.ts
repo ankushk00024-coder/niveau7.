@@ -28,9 +28,9 @@ function place(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!emailConfigured()) return json({ sent: false, reason: "email_not_configured" });
-  const user = await requireUser(req);
+  const user = await requireUser(req); // authenticate first: anonymous callers learn nothing about the set-up (QA BUG-09)
   if (user instanceof Response) return user;
+  if (!emailConfigured()) return json({ sent: false, reason: "email_not_configured" });
   const device = deviceLabel(req.headers.get("user-agent"));
   let claim: { id: string; email: string; name: string | null; locale: string | null; timezone: string | null } | null;
   try {

@@ -41,7 +41,7 @@ export function ScoringPipeline({ createdAt, text, kind = "writing" }: { created
       <div className="relative">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{t({ en: "Scoring", fr: "Évaluation" })}</div>
+            <div className="text-[11px] font-semibold text-white/60">{t({ en: "Scoring", fr: "Évaluation" })}</div>
             <h2 className="mt-1 text-[1.7rem] font-semibold tracking-[-0.02em]">{kind === "speaking" ? t({ en: "Listening back to your session…", fr: "Réécoute de votre séance…" }) : t({ en: "X-raying your text…", fr: "Radiographie de votre texte…" })}</h2>
           </div>
           <div className="font-mono text-[13px] tabular-nums text-white/60">{Math.round(pct * 100)}%</div>

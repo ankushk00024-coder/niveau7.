@@ -52,7 +52,7 @@ export function MissionCard({ m, weakest, i = 0, compact = false }: { m: Mission
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className={cn("text-[14.5px] font-semibold", done ? "text-navy/55 line-through decoration-mint" : "text-navy")}>{t(MISSION_LABEL[m.type])}</span>
-          {isWeak && !done && <span className="rounded-full bg-maple/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-maple">{t({ en: "weakest link", fr: "maillon faible" })}</span>}
+          {isWeak && !done && <span className="rounded-full bg-maple/10 px-2 py-0.5 text-[10px] font-bold text-maple">{t({ en: "Weakest link", fr: "Maillon faible" })}</span>}
         </div>
         {!compact && (
           <div className="mt-0.5 truncate text-[12.5px] text-slate-ink">

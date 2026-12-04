@@ -42,6 +42,12 @@ function Session() {
   }, [cards, deck, mode, seed]);
   const exercises = useMemo(() => (words.length ? buildSession({ mode, words, seed }) : []), [mode, words, seed]);
   const back = deck ? `/app/vocab/${deck.id}` : "/app/vocab";
+  // the first theme after this one that still has words to meet (so "learn" never ends on a dead end)
+  const nextDeck = useMemo(() => {
+    if (!cards) return null;
+    const i = deck ? DECKS.findIndex((d) => d.id === deck.id) : -1;
+    return [...DECKS.slice(i + 1), ...DECKS.slice(0, Math.max(0, i))].find((d) => nextNew(d, cards).length > 0) ?? null;
+  }, [cards, deck]);
 
   const onFinish: SessionFinish = useCallback(
     async (r) => {
@@ -62,10 +68,24 @@ function Session() {
         <h1 className="mt-4 text-[1.4rem] font-bold text-navy">
           {mode === "learn" ? t({ en: "You’ve met every word in this theme", fr: "Vous avez vu tous les mots de ce thème" }) : t({ en: "Nothing to review right now", fr: "Rien à revoir pour l’instant" })}
         </h1>
-        <p className="mt-2 text-[15px] text-slate-ink">{t({ en: "Practise them, or pick another theme.", fr: "Pratiquez-les ou choisissez un autre thème." })}</p>
-        <Link href={back} className="mt-5 inline-flex h-12 items-center rounded-full bg-ink-900 px-6 font-bold text-white">
-          {t({ en: "Back", fr: "Retour" })}
-        </Link>
+        <p className="mt-2 text-[15px] text-slate-ink">
+          {mode === "learn" ? t({ en: "Practise them, or start the next theme.", fr: "Pratiquez-les ou commencez le thème suivant." }) : t({ en: "Come back later, or practise a theme now.", fr: "Revenez plus tard ou pratiquez un thème maintenant." })}
+        </p>
+        <div className="mt-6 flex flex-col gap-2.5">
+          {deck && (
+            <Link href={`/app/vocab/session?deck=${deck.id}&mode=practice`} replace data-testid="vocab-empty-practice" className="inline-flex h-12 items-center justify-center rounded-full bg-ink-900 px-6 font-bold text-white">
+              {t({ en: "Practise these words", fr: "Pratiquer ces mots" })}
+            </Link>
+          )}
+          {nextDeck && (
+            <Link href={`/app/vocab/session?deck=${nextDeck.id}&mode=learn`} replace data-testid="vocab-empty-next" className="inline-flex h-12 items-center justify-center rounded-full border border-navy/15 px-6 font-bold text-navy">
+              {t({ en: `Next theme: ${t(nextDeck.title)}`, fr: `Thème suivant : ${t(nextDeck.title)}` })}
+            </Link>
+          )}
+          <Link href={back} className="mt-1 text-[14px] font-semibold text-slate-ink hover:text-navy">
+            {t({ en: "Back", fr: "Retour" })}
+          </Link>
+        </div>
       </div>,
     );
 

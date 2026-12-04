@@ -54,7 +54,7 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
   return (
     <div className="relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-5 text-white sm:p-6">
       <div className="relative flex flex-wrap items-center gap-2 text-[11.5px]">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold uppercase tracking-wider text-aqua">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-aqua">
           <Ear size={12} /> {t(ACCENT_LABEL[stimulus.accent ?? "qc"])}
         </span>
         <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-white/70">

@@ -246,7 +246,7 @@ export function ReviewPrompt() {
                   disabled={!rating || sending}
                   data-testid="review-send"
                   className={cn(
-                    "mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-b-4 text-[17px] font-bold uppercase tracking-[0.04em] transition active:translate-y-[2px] active:border-b-2",
+                    "mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-b-4 text-[17px] font-bold transition active:translate-y-[2px] active:border-b-2",
                     rating ? "border-[#245c06] bg-[#3a7d0a] text-white" : "border-mist bg-mist text-slate-ink",
                   )}
                 >

@@ -157,7 +157,7 @@ export function ScoreTranslator() {
       <div className="space-y-4">
         <div className="relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white sm:p-7">
           <div className="relative">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{t({ en: "Your NCLC levels", fr: "Vos niveaux NCLC" })}</div>
+            <div className="text-[11px] font-semibold text-white/60">{t({ en: "Your NCLC levels", fr: "Vos niveaux NCLC" })}</div>
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {SKILLS.map((s, i) => {
                 const r = results[s];
@@ -167,7 +167,7 @@ export function ScoreTranslator() {
                   <motion.div key={s} layout className={cn("relative rounded-2xl p-4 text-center ring-1 transition-colors", isWeak ? "bg-maple/15 ring-maple-400/50" : "bg-white/[0.04] ring-white/10")}>
                     <div className="text-[11px] text-white/55">{t(SKILL_LABEL[s])}</div>
                     <Gauge value={n} delay={i * 0.05} />
-                    {isWeak && <div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-maple-300">{t({ en: "weakest link", fr: "maillon faible" })}</div>}
+                    {isWeak && <div className="mt-1 text-[10px] font-semibold text-maple-300">{t({ en: "Weakest link", fr: "Maillon faible" })}</div>}
                   </motion.div>
                 );
               })}
@@ -262,7 +262,7 @@ function TefHelper() {
   ];
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-navy/10 bg-paper">
-      <div className="grid grid-cols-[1.4fr_0.8fr_1fr] border-b border-navy/10 bg-navy/[0.04] text-[11px] font-semibold uppercase tracking-wide text-slate-ink">
+      <div className="grid grid-cols-[1.4fr_0.8fr_1fr] border-b border-navy/10 bg-navy/[0.04] text-[11px] font-semibold tracking-wide text-slate-ink">
         <div className="px-3 py-2">Épreuve</div>
         <div className="px-3 py-2">Score /699</div>
         <div className="bg-maple/10 px-3 py-2 text-maple">Équivalence ancien score</div>

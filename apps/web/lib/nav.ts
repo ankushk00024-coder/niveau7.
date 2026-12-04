@@ -110,3 +110,17 @@ export function parentOf(path: string) {
   if (path.startsWith("/app/ghost/")) return "/app/ghost";
   return "/app";
 }
+
+/** Every feature in the menu, flat (for the desktop sidebar's "Jump back in"). */
+export const ALL_ITEMS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+/** Shown until the learner has opened some features: the four skills. */
+export const DEFAULT_RECENT = ["/app/speak", "/app/write", "/app/listen", "/app/read"];
+const NOT_RECENT = new Set(["/app/plans", "/app/billing", "/app/notifications", "/app/streak"]);
+/** The feature a route belongs to (null for main tabs, profile, plans and the like). */
+export function featureOf(path: string): NavItem | null {
+  return ALL_ITEMS.find((it) => !NOT_RECENT.has(it.href) && itemActive(it.href, path)) ?? null;
+}
+/** Most recent first, no duplicates, at most `max`. */
+export function pushRecent(list: string[], href: string, max = 4): string[] {
+  return [href, ...list.filter((h) => h !== href)].slice(0, max);
+}

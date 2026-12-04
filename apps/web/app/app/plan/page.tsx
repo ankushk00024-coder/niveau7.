@@ -196,7 +196,7 @@ export default function PlanPage() {
           </h2>
           <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
             {WEEKDAYS.map((d) => (
-              <div key={d} className="pb-1 text-[11px] font-medium uppercase text-slate-ink">
+              <div key={d} className="pb-1 text-[11px] font-medium text-slate-ink">
                 {new Date(Date.UTC(2026, 10, 22 + d)).toLocaleDateString(locale === "fr" ? "fr-CA" : "en-CA", { weekday: "narrow", timeZone: "UTC" })}
               </div>
             ))}

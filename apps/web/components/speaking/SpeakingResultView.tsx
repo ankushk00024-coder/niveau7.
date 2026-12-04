@@ -88,8 +88,8 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
       <motion.section variants={rise} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{bp?.name}</span>
-            <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">{bp?.name}</span>
+            <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
             {r.model_version.startsWith("gemini") ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" title={`${r.model_version} from the transcript + speech signals · pronunciation not scored yet`} data-testid="ai-scored">
                 <Sparkles size={11} /> {t({ en: "AI scoring · not yet examiner-checked", fr: "Notation IA · pas encore vérifiée par examinateur" })}
@@ -104,7 +104,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
             <div className="flex items-end gap-5">
               <ExaminerAvatar persona={persona} state="idle" size={78} className="mb-2 hidden sm:block" />
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated speaking NCLC", fr: "NCLC oral estimé" })}</div>
+                <div className="text-[11px] font-semibold text-white/60">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated speaking NCLC", fr: "NCLC oral estimé" })}</div>
                 {r.uncertain ? (
                   <div className="mt-2 font-display text-[4.4rem] leading-[0.9]">
                     {r.ci_low.toFixed(1)}
@@ -153,7 +153,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
       {r.moments.length > 0 && (
         <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-5 sm:p-6">
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-navy">
+            <h3 className="flex items-center gap-2 text-[12px] font-semibold text-navy">
               <AudioLines size={15} className="text-maple" /> {t({ en: "Replay the moments", fr: "Réécoutez les moments" })}
             </h3>
             <span className="text-[11.5px] text-slate-ink">{t({ en: "jumps to ½ s before", fr: "démarre ½ s avant" })}</span>
@@ -168,13 +168,13 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
 
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
         <motion.section variants={rise} className="rounded-[24px] border border-mint/30 bg-mint/[0.12] p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-emerald-800">
             <Sparkles size={15} /> {t({ en: "Best moment", fr: "Meilleur moment" })}
           </div>
           <p className="mt-3 text-[1.2rem] font-semibold leading-snug text-navy first-letter:uppercase">{t(r.feedback.strength)}.</p>
         </motion.section>
         <motion.section variants={rise} className="ring-conic relative overflow-hidden rounded-[24px] bg-white p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-maple">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-maple">
             <Target size={15} /> {t({ en: "Your one Top Fix", fr: "Votre correction clé" })}
           </div>
           <h3 className="mt-3 text-[1.3rem] font-semibold leading-snug text-navy">{t({ en: r.feedback.top_fix.title_en, fr: r.feedback.top_fix.title_fr })}</h3>
@@ -198,19 +198,19 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
       {r.say_it_better && (
         <motion.section variants={rise} className="relative isolate overflow-hidden rounded-[24px] bg-navy p-6 text-white sm:p-7">
           <div className="relative">
-            <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-gold">
+            <h3 className="flex items-center gap-2 text-[12px] font-semibold text-gold">
               <Mic size={15} /> {t({ en: "Say it better", fr: "Dites-le mieux" })}
             </h3>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <div className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10">
-                <div className="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-white/60">
+                <div className="flex items-center justify-between text-[11.5px] text-white/60">
                   {t({ en: "You said", fr: "Vous avez dit" })}
                   {turn(r.say_it_better.turn_idx)?.audio_key && <PlayBtn dark on={player.playing === "mine"} onClick={() => (player.playing === "mine" ? player.stop() : player.clip("mine", turn(r.say_it_better!.turn_idx)!.audio_key))} label={t({ en: "Mine", fr: "Moi" })} />}
                 </div>
                 <p className="mt-2 font-display text-[1.15rem] leading-snug text-white/80">{r.say_it_better.original}</p>
               </div>
               <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-gold/40">
-                <div className="flex items-center justify-between text-[11.5px] uppercase tracking-wider text-gold">
+                <div className="flex items-center justify-between text-[11.5px] text-gold">
                   {t({ en: "A stronger version", fr: "Une version plus forte" })}
                   <PlayBtn dark on={player.playing === "model"} onClick={() => (player.playing === "model" ? player.stop() : player.say("model", r.say_it_better!.better))} label={t({ en: "Model", fr: "Modèle" })} />
                 </div>
@@ -224,7 +224,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
       {/* fluency */}
       <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[12px] font-semibold uppercase tracking-[0.16em] text-navy">{t({ en: "Fluency signals", fr: "Signaux d’aisance" })}</h3>
+          <h3 className="text-[12px] font-semibold text-navy">{t({ en: "Fluency signals", fr: "Signaux d’aisance" })}</h3>
           {sig.estimated && <span className="rounded-full bg-gold/15 px-2.5 py-0.5 text-[11px] text-amber-700">{t({ en: "some timings estimated (typed or no word timestamps)", fr: "certains temps estimés (réponses tapées ou sans horodatage)" })}</span>}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -243,7 +243,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
       {/* transcript */}
       {session && (
         <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-5 sm:p-6">
-          <h3 className="text-[12px] font-semibold uppercase tracking-[0.16em] text-navy">{t({ en: "Transcript", fr: "Transcription" })}</h3>
+          <h3 className="text-[12px] font-semibold text-navy">{t({ en: "Transcript", fr: "Transcription" })}</h3>
           <div className="mt-4 flex flex-col gap-2.5">
             {session.turns.map((x) => (
               <div key={x.idx} className={cn("flex max-w-[86%] items-start gap-2 rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed", x.speaker === "examiner" ? "self-start bg-light text-navy" : "self-end bg-navy text-white")}>
@@ -261,12 +261,12 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
 
       <div className="grid gap-5 lg:grid-cols-2">
         <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-6">
-          <h3 className="text-[12px] font-semibold uppercase tracking-[0.16em] text-teal">{t({ en: "Coach summary", fr: "Résumé du coach" })}</h3>
+          <h3 className="text-[12px] font-semibold text-teal">{t({ en: "Coach summary", fr: "Résumé du coach" })}</h3>
           <p className="mt-3 text-[15px] leading-relaxed text-navy">{t({ en: r.feedback.summary_en, fr: r.feedback.summary_fr })}</p>
           {r.feedback.l1 && r.feedback.l1 !== "en" && <p className="mt-3 rounded-xl bg-light p-3 text-[12.5px] text-slate-ink">{t({ en: "Explanations in your first language appear once AI scoring is connected.", fr: "Les explications dans votre langue maternelle apparaîtront avec la notation IA." })}</p>}
         </motion.section>
         <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-6">
-          <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-navy">
+          <h3 className="flex items-center gap-2 text-[12px] font-semibold text-navy">
             <BookOpenCheck size={15} /> {t({ en: "Drills for you", fr: "Exercices pour vous" })}
           </h3>
           <ol className="mt-4 space-y-2.5">
@@ -352,7 +352,7 @@ function Moment({ m, i, hasAudio, audioKey, player }: { m: SpeakingMoment; i: nu
   const err = m.type === "error";
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.1 }} className={cn("flex flex-col rounded-2xl p-4", err ? "bg-maple/[0.06]" : "bg-mint/[0.1]")}>
-      <div className={cn("text-[11.5px] font-semibold uppercase tracking-wider", err ? "text-maple" : "text-emerald-800")}>{t({ en: m.note_en, fr: m.note_fr })}</div>
+      <div className={cn("text-[11.5px] font-semibold", err ? "text-maple" : "text-emerald-800")}>{t({ en: m.note_en, fr: m.note_fr })}</div>
       <p className="mt-2 font-display text-[1.15rem] leading-snug text-navy">
         <span className={err ? "text-maple line-through decoration-maple/50" : ""}>« {m.excerpt} »</span>
         {m.correction && (

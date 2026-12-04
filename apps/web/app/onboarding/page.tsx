@@ -1,4 +1,5 @@
 "use client";
+import { firstName } from "@/lib/names";
 
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -298,7 +299,7 @@ export default function OnboardingPage() {
                     <LogoMark className="h-14 w-14" />
                   </motion.div>
                   <h1 className="mt-7 text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-[2.8rem]">
-                    {t({ en: "Bienvenue,", fr: "Bienvenue," })} <span>{profile.display_name?.split(" ")[0]}</span>.
+                    {firstName(profile.display_name) ? <>Bienvenue, <span>{firstName(profile.display_name)}</span>.</> : "Bienvenue !"}
                   </h1>
                   <p className="mt-4 max-w-md text-[16px] leading-relaxed text-white/70">
                     {t({ en: "A few quick questions. Then you’ll know:", fr: "Quelques questions rapides. Ensuite, vous saurez :" })}
@@ -458,7 +459,7 @@ export default function OnboardingPage() {
                 </div>
                 {d.anchor.trim() && (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-5 rounded-2xl bg-navy p-5 text-white">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">{t({ en: "Your plan", fr: "Votre plan" })}</div>
+                    <div className="text-[11px] font-semibold text-white/60">{t({ en: "Your plan", fr: "Votre plan" })}</div>
                     <p className="mt-1.5 font-display text-[1.5rem] italic leading-snug">
                       “{t({ en: "I’ll practise", fr: "Je pratiquerai" })} {d.anchor.trim().charAt(0).toLowerCase() + d.anchor.trim().slice(1)}.”
                     </p>
@@ -610,7 +611,7 @@ export default function OnboardingPage() {
 function StepFrame({ eyebrow, title, sub, children }: { eyebrow: string; title: string; sub?: string; children: React.ReactNode }) {
   return (
     <div>
-      <span className="text-[12px] font-semibold uppercase tracking-[0.2em] text-maple">{eyebrow}</span>
+      <span className="text-[12px] font-semibold text-maple">{eyebrow}</span>
       <h1 className="mt-3 text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.03em] text-navy sm:text-[2.3rem]">{title}</h1>
       {sub && <p className="mt-2.5 text-[15px] leading-relaxed text-slate-ink">{sub}</p>}
       <div className="mt-7">{children}</div>

@@ -5,8 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
-import { ChevronLeft, Flame, LayoutGrid, LogOut, Shield, X } from "lucide-react";
-import { MAIN_TABS, NAV_GROUPS, isFocusRoute, itemActive, parentOf, tabFor } from "@/lib/nav";
+import { ArrowRight, ChevronLeft, CreditCard, Flame, Gem, LayoutGrid, LogOut, MoreHorizontal, Shield, UserRound, X } from "lucide-react";
+import { ALL_ITEMS, DEFAULT_RECENT, MAIN_TABS, NAV_GROUPS, featureOf, isFocusRoute, itemActive, parentOf, pushRecent, tabFor } from "@/lib/nav";
+import { read, write } from "@/lib/data/store";
 import type { StreakInfo } from "@/lib/types";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { MotivationRunner, NotificationBell } from "@/components/engage/Notifications";
@@ -73,6 +74,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (status === "signed_in") data.getStreak().then(setStreak).catch(() => {});
   }, [status, path]);
 
+  // desktop sidebar: the features this learner opened last ("Jump back in"), kept on this device
+  const [recent, setRecent] = useState<string[]>(DEFAULT_RECENT);
+  useEffect(() => {
+    const saved = read<string[]>("n7.nav.recent");
+    const f = featureOf(path);
+    const next = f ? pushRecent(saved ?? [], f.href) : saved;
+    if (f) write("n7.nav.recent", next);
+    if (next?.length) setRecent([...next, ...DEFAULT_RECENT.filter((h) => !next.includes(h))].slice(0, 4));
+  }, [path]);
+  const [acct, setAcct] = useState(false);
+  useEffect(() => setAcct(false), [path]);
+
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   useEffect(() => setMenu(false), [path]);
@@ -108,40 +121,60 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Shield size={18} /> Admin
             </Link>
           )}
-          {NAV_GROUPS.map((g) => (
-            <div key={g.title?.en} className="pt-4">
-              <div className="px-3 pb-1 text-[12px] font-semibold text-slate-ink">{g.title ? t(g.title) : null}</div>
-              {g.items.map((it) => {
-                const on = itemActive(it.href, path);
-                return (
-                  <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13.5px] transition", on ? "bg-navy/[0.07] font-semibold text-navy" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}>
-                    <it.icon size={16} className="shrink-0" />
-                    {t(it.label)}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+          <div className="pt-5">
+            <div className="px-3 pb-1 text-[12px] font-semibold text-slate-ink">{t({ en: "Jump back in", fr: "Reprendre" })}</div>
+            {recent.map((href) => {
+              const it = ALL_ITEMS.find((x) => x.href === href);
+              if (!it) return null;
+              const on = itemActive(it.href, path);
+              return (
+                <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-1.5 text-[14px] transition", on ? "bg-navy/[0.07] font-semibold text-navy" : "text-navy/75 hover:bg-navy/[0.04] hover:text-navy")}>
+                  <it.icon size={16} className="shrink-0" />
+                  {t(it.label)}
+                </Link>
+              );
+            })}
+            <Link href="/app/train" className="mt-1 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-semibold text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy" data-testid="sidebar-all-practice">
+              {t({ en: "All practice", fr: "Toute la pratique" })} <ArrowRight size={14} />
+            </Link>
+          </div>
         </nav>
-        <div className="space-y-3 border-t border-navy/[0.06] pt-3">
-          {streak && (
-            <Link href="/app/streak" className="flex items-center gap-2 rounded-xl px-3 py-1.5 text-[13.5px] font-semibold text-navy hover:bg-navy/[0.04]" data-testid="sidebar-streak">
-              <Flame size={16} className={streak.current ? "text-maple-400" : "text-slate-ink"} /> {t({ en: `${streak.current}-day streak`, fr: `Série de ${streak.current} j` })}
-            </Link>
-          )}
-          <FeedbackButton className="w-full rounded-xl px-3 py-2 text-[13.5px] font-medium text-navy/80 transition hover:bg-navy/[0.04] hover:text-navy" />
-          <LocaleToggle className="w-fit" />
-          <div className="flex items-center gap-1 rounded-2xl bg-navy/[0.04] p-1.5">
-            <Link href="/app/me" className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white", path.startsWith("/app/me") && "bg-white shadow-sm")} aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="sidebar-profile">
-              <Avatar name={profile.display_name ?? profile.email} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-navy">{profile.display_name}</span>
-                <span className="block truncate text-[12px] text-slate-ink">{profile.email}</span>
-              </span>
-            </Link>
-            <button onClick={signOut} className="rounded-lg p-2 text-slate-ink transition hover:bg-white hover:text-maple" aria-label={t({ en: "Sign out", fr: "Se déconnecter" })}>
-              <LogOut size={16} />
-            </button>
+        <div className="space-y-2 border-t border-navy/[0.06] pt-3">
+          <div className="flex items-center gap-1">
+            {streak && (
+              <Link href="/app/streak" className="flex flex-1 items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] font-semibold text-navy hover:bg-navy/[0.04]" data-testid="sidebar-streak">
+                <Flame size={16} className={streak.current ? "text-maple-400" : "text-slate-ink"} /> {t({ en: `${streak.current}-day streak`, fr: `Série de ${streak.current} j` })}
+              </Link>
+            )}
+            <NotificationBell className="ml-auto grid h-10 w-10 place-items-center rounded-xl text-navy hover:bg-navy/[0.04]" />
+          </div>
+          <Link href="/app/plans" className={cn("flex items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] font-semibold transition", path.startsWith("/app/plans") ? "bg-navy/[0.07] text-navy" : "text-navy/75 hover:bg-navy/[0.04] hover:text-navy")} data-testid="sidebar-plans">
+            <Gem size={16} /> {t({ en: "Plans and pricing", fr: "Forfaits et prix" })}
+          </Link>
+          <div className="relative">
+            <AnimatePresence>
+              {acct && (
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.15 }} className="absolute inset-x-0 bottom-full z-10 mb-2 space-y-0.5 rounded-2xl border border-navy/[0.08] bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(20,33,61,0.35)]" data-testid="account-menu">
+                  <Link href="/app/me" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] text-navy hover:bg-navy/[0.04]"><UserRound size={16} /> {t({ en: "Your profile", fr: "Votre profil" })}</Link>
+                  <Link href="/app/billing" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] text-navy hover:bg-navy/[0.04]"><CreditCard size={16} /> {t({ en: "Billing", fr: "Facturation" })}</Link>
+                  <FeedbackButton className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[14px] text-navy hover:bg-navy/[0.04]" />
+                  <div className="px-3 py-1.5"><LocaleToggle className="w-fit" /></div>
+                  <button onClick={signOut} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] text-maple hover:bg-maple/[0.06]"><LogOut size={16} /> {t({ en: "Sign out", fr: "Se déconnecter" })}</button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <div className="flex items-center gap-1 rounded-2xl bg-navy/[0.04] p-1.5">
+              <Link href="/app/me" className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white", path.startsWith("/app/me") && "bg-white shadow-sm")} aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="sidebar-profile">
+                <Avatar name={profile.display_name ?? profile.email} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-navy">{profile.display_name}</span>
+                  <span className="block truncate text-[12px] text-slate-ink">{profile.email}</span>
+                </span>
+              </Link>
+              <button onClick={() => setAcct((x) => !x)} aria-expanded={acct} aria-haspopup="menu" className="rounded-lg p-2 text-slate-ink transition hover:bg-white hover:text-navy" aria-label={t({ en: "Account menu", fr: "Menu du compte" })} data-testid="account-menu-button">
+                <MoreHorizontal size={18} />
+              </button>
+            </div>
           </div>
         </div>
       </aside>

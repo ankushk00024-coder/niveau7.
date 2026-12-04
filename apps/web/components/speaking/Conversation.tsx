@@ -226,7 +226,7 @@ export function Conversation({
       {/* top bar */}
       <header className="relative flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:px-6 sm:py-3">
         <div className="flex items-center gap-2">
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{blueprint.name}</span>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/75">{blueprint.name}</span>
           {session.mode === "confidence" ? (
             <span className="rounded-full bg-mint/20 px-3 py-1 text-[11px] font-semibold text-mint">{t({ en: "Calm practice", fr: "Pratique sans stress" })}</span>
           ) : (

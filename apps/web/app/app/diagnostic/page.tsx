@@ -66,7 +66,7 @@ export default function GapRadarPage() {
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-white/55">
               <Radar size={13} className="text-aqua" /> Level test
             </div>
             <h1 className="mt-3 text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.03em]">

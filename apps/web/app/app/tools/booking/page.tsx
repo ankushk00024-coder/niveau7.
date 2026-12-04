@@ -80,7 +80,7 @@ export default function BookingPage() {
       </Link>
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-mint">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-mint">
             <Compass size={14} /> Booking Strategist
           </div>
           <h1 className="mt-2 text-[2.1rem] font-semibold leading-tight tracking-[-0.03em]">
@@ -132,7 +132,7 @@ export default function BookingPage() {
           )}
 
           <div className="rounded-[24px] border border-navy/[0.06] bg-white p-5">
-            <div className="mb-5 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+            <div className="mb-5 flex items-center gap-2 text-[12px] font-semibold text-slate-ink">
               <CalendarClock size={14} /> {t({ en: "Timeline", fr: "Chronologie" })}
             </div>
             <div className="relative mx-3 mb-6 h-1.5 rounded-full bg-navy/[0.07]">

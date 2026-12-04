@@ -67,7 +67,7 @@ export default function ExamFitPage() {
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative flex flex-wrap items-center justify-between gap-5">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-gold">
               <Scale size={14} /> Exam Fit Test
             </div>
             <h1 className="mt-2 text-[2.1rem] font-semibold leading-tight tracking-[-0.03em]">
@@ -119,7 +119,7 @@ export default function ExamFitPage() {
 
         {step === 1 && (
           <motion.section key="tef" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="rounded-[26px] border border-navy/[0.06] bg-white p-5 sm:p-7">
-            <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-maple">{t({ en: "TEF-style · Section B (persuade)", fr: "Type TEF · Section B (convaincre)" })}</div>
+            <div className="text-[11.5px] font-semibold text-maple">{t({ en: "TEF-style · Section B (persuade)", fr: "Type TEF · Section B (convaincre)" })}</div>
             <h2 className="mt-2 text-xl font-semibold text-navy">{t({ en: "Your friend hesitates to join a free French conversation group. Pick the three arguments that would convince them best.", fr: "Votre ami hésite à rejoindre un groupe de conversation gratuit. Choisissez les trois arguments les plus convaincants." })}</h2>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {ARGS.map((a, i) => {
@@ -144,7 +144,7 @@ export default function ExamFitPage() {
         {step === 2 && q && stim && (
           <motion.section key="tcf" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="rounded-[26px] border border-navy/[0.06] bg-white p-5 sm:p-7">
             <div className="flex items-center justify-between">
-              <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-teal">{t({ en: "TCF-style · questions that get harder", fr: "Type TCF · questions de plus en plus difficiles" })}</div>
+              <div className="text-[11.5px] font-semibold text-teal">{t({ en: "TCF-style · questions that get harder", fr: "Type TCF · questions de plus en plus difficiles" })}</div>
               <span className="font-mono text-[12px] text-slate-ink">{Math.min(qi + 1, 4)}/4</span>
             </div>
             {answers.length < 4 ? (
@@ -173,7 +173,7 @@ export default function ExamFitPage() {
           <motion.section key="r" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4">
             <div className="relative isolate overflow-hidden rounded-[28px] bg-navy p-7 text-white">
               <div className="relative">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55">
+                <div className="text-[11px] font-semibold text-white/55">
                   {result.confidence === "clear" ? t({ en: "Clear fit", fr: "Choix net" }) : result.confidence === "slight" ? t({ en: "Slight edge", fr: "Léger avantage" }) : t({ en: "Toss-up", fr: "À égalité" })}
                 </div>
                 <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2, type: "spring" }} className="mt-2 font-display text-6xl text-gold" data-testid="fit-exam">

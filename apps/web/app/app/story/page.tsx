@@ -49,7 +49,7 @@ function Hub() {
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-6 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-gold">
               <BookHeart size={14} /> Canada Life · {t({ en: "Season 1", fr: "Saison 1" })}
             </div>
             <h1 className="mt-3 text-[2.4rem] font-semibold leading-[1.02] tracking-[-0.03em]">
@@ -114,7 +114,7 @@ function Hub() {
                   <div className="relative flex items-start gap-4">
                     <span className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-2xl text-white", r.status === "completed" ? "bg-mint" : playable ? "bg-ink-900" : "bg-navy/15")}>{r.status === "completed" ? <Check size={24} strokeWidth={3} /> : !playable ? <Lock size={20} /> : e.number}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.12em] text-slate-ink">
+                      <div className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold text-slate-ink">
                         <span className="inline-flex items-center gap-1">
                           <MapPin size={11} /> {t(CITY_LABEL[e.city])}
                         </span>

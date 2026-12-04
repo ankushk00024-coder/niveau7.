@@ -86,7 +86,7 @@ function Player({ id }: { id: string }) {
       <header className="flex flex-wrap items-center gap-3 rounded-[22px] bg-ink-900 px-5 py-3.5 text-white">
         <BookHeart size={18} className="text-gold" />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">
+          <div className="text-[11px] font-semibold text-white/55">
             {t({ en: `Season 1 · Episode ${e.number}`, fr: `Saison 1 · Épisode ${e.number}` })} · {t(CITY_LABEL[e.city])}
           </div>
           <div className="truncate font-semibold">{t({ en: e.title_en, fr: e.title_fr })}</div>
@@ -165,7 +165,7 @@ function Line({ who, text, chars, i }: { who: string; text: string; chars: Story
     <motion.div initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.35 }} className="flex items-start gap-3">
       <Portrait c={c} size={42} />
       <div className="min-w-0">
-        <div className="text-[11.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: `hsl(${c.hue} 80% 72%)` }}>
+        <div className="text-[11.5px] font-semibold" style={{ color: `hsl(${c.hue} 80% 72%)` }}>
           {c.name}
         </div>
         <div className="mt-1 rounded-2xl rounded-tl-md bg-white/[0.08] px-4 py-2.5 text-[16px] leading-relaxed text-white ring-1 ring-white/10">{text}</div>
@@ -239,7 +239,7 @@ function NodeView({ node, s, busy, onNext, onTask }: { node: StoryNode; s: State
           {say(node.cliffhanger_fr, node.cliffhanger_en)}
         </motion.p>
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }} className="mt-8 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">{t({ en: "Next time", fr: "La prochaine fois" })}</div>
+          <div className="text-[11px] font-semibold text-gold">{t({ en: "Next time", fr: "La prochaine fois" })}</div>
           <p className="mt-1 text-[14.5px] text-white/80">{t({ en: node.teaser_en, fr: node.teaser_fr })}</p>
         </motion.div>
         <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2 }} onClick={() => onNext()} disabled={busy} className="mt-6 inline-flex h-12 items-center gap-2 rounded-2xl bg-white px-6 text-[15px] font-semibold text-ink-900 disabled:opacity-60">
@@ -273,7 +273,7 @@ function TaskView({ node, s, onTask, busy, onNext }: { node: Extract<StoryNode, 
           <Icon size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9a6b00]">{t({ en: "Story task · counts as real practice", fr: "Tâche de l’histoire · compte comme pratique" })}</div>
+          <div className="text-[11px] font-semibold text-[#9a6b00]">{t({ en: "Story task · counts as real practice", fr: "Tâche de l’histoire · compte comme pratique" })}</div>
           <div className="mt-0.5 font-semibold text-navy">{t({ en: node.intro_en, fr: node.intro_fr })}</div>
         </div>
         {!done && (
@@ -294,7 +294,7 @@ function TaskView({ node, s, onTask, busy, onNext }: { node: Extract<StoryNode, 
         <StoryListening task={task.listening} onDone={(score) => report({ status: "done", ref: null, score })} />
       ) : task.type === "writing" ? (
         bp ? (
-          <WritingEditor blueprint={bp} item={STORY_WRITING_ITEMS.find((i) => i.id === task.item_id)!} context="story" onSubmitted={(a) => report({ status: "done", ref: a.id, score: null })} headerExtra={<span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase text-gold">Canada Life</span>} />
+          <WritingEditor blueprint={bp} item={STORY_WRITING_ITEMS.find((i) => i.id === task.item_id)!} context="story" onSubmitted={(a) => report({ status: "done", ref: a.id, score: null })} headerExtra={<span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[10.5px] font-semibold text-gold">Canada Life</span>} />
         ) : (
           <div className="h-80 animate-pulse rounded-[24px] bg-white" />
         )
@@ -311,7 +311,7 @@ function MemoryPanel({ s }: { s: State }) {
   const bonds = Object.entries(s.memory.bonds).filter(([, v]) => v > 0);
   return (
     <aside className="h-fit space-y-3 rounded-[22px] border border-navy/[0.06] bg-white p-4 lg:sticky lg:top-24" aria-label={t({ en: "What the characters remember", fr: "Ce que les personnages retiennent" })}>
-      <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+      <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-ink">
         <Brain size={14} className="text-teal-400" /> {t({ en: "They remember", fr: "Ils se souviennent" })}
       </div>
       {!facts.length && !bonds.length && <p className="text-[12.5px] text-slate-ink">{t({ en: "Your choices will show up here — and come back later in the season.", fr: "Vos choix apparaîtront ici — et reviendront plus tard." })}</p>}
@@ -353,7 +353,7 @@ function Finished({ e, next }: { e: StoryEpisode; next: { episode: StoryEpisode;
         <h2 className="mt-3 text-[2rem] font-semibold">{t({ en: `Episode ${e.number} complete`, fr: `Épisode ${e.number} terminé` })}</h2>
         {next && (
           <div className="mx-auto mt-6 max-w-md rounded-2xl bg-white/[0.07] p-5 text-left ring-1 ring-white/10" data-testid="next-teaser">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">{t({ en: `Next: episode ${next.episode.number}`, fr: `Suite : épisode ${next.episode.number}` })}</div>
+            <div className="text-[11px] font-semibold text-gold">{t({ en: `Next: episode ${next.episode.number}`, fr: `Suite : épisode ${next.episode.number}` })}</div>
             <div className="mt-1 text-[17px] font-semibold">{t({ en: next.episode.title_en, fr: next.episode.title_fr })}</div>
             <p className="mt-1 text-[13.5px] text-white/65">{t({ en: next.episode.synopsis_en, fr: next.episode.synopsis_fr })}</p>
             <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-aqua">

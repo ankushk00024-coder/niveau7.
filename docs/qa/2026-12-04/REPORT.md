@@ -238,3 +238,45 @@ Then fix the P3 items (BUG-04…08) in the normal flow.
 * Staging only: 12 QA accounts, their records and 1,000 temporary scale-test users (deleted). Nothing was written to production by this audit except the
   usual page-view heartbeats of the existing test learner.
 * Stripe **sandbox**: ~25 test customers and subscriptions from this audit (test mode, no money).
+
+---
+
+## Addendum — real sign-in on production + UI polish (4 Dec, second pass)
+
+**Accounts:** 12 production test accounts `qa01–qa12.parle7@niveau7.test` (free learners, reminders off). Real Supabase Auth
+(GoTrue) and PostgREST with real JWTs; browser journeys on a production build of the current code pointed at the production backend.
+
+| Suite | Checks | Pass | Fail | Result file |
+|---|---|---|---|---|
+| Real auth + RLS (API) | 42 | 42 | 0 | `results/real_auth.json` |
+| Browser journeys × 12 accounts (6 desktop, 6 iPhone 13) | 96 | 96 | 0 | `results/real_journey.json` |
+| UI sweep after polish (desktop 1440, laptop 1280×720, phone; axe WCAG A/AA) | 100 | 97 | 3 expected* | `results/ui_after_polish.json` |
+
+\* The 3 are the deliberate unknown-address check: it now answers 404 with the branded page (axe clean).
+
+**Real auth:** 12 parallel sign-ins in ~0.8 s; correct JWT claims; same message for wrong password and unknown e-mail; refresh rotation;
+second device independent; RLS blocks cross-account reads/writes on 11 tables; no self-upgrade to Pro, no role change, no streak edit;
+admin RPCs refused; anonymous blocked; Pro PDF storage blocked; activity saved through the real API; global sign-out revokes the refresh
+token; local sign-out keeps the other device signed in.
+
+**Journeys (each account):** signed-in visitor skips the sign-in page → 9-step onboarding (every 3rd account takes the real level check,
+one starts from zero) → dashboard → a full vocabulary lesson → progress kept after reload → sign out from the UI → protected page sends
+to sign-in → no JS errors or 5xx. 12 journeys, 4 at a time: 125 s.
+
+**Fixed in this pass**
+
+| Ref | Fix |
+|---|---|
+| BUG-01 (P1) | `private.tz_of` no longer scans `pg_timezone_names`; validates with `private.tz_valid` (migration `20261204000500_tz_fast`, applied). Production: all 24 profiles 1,067 ms → 9 ms, identical results; streak SQL tests pass. |
+| BUG-03 (P2) | Security headers on every response: nosniff, Referrer-Policy, X-Frame-Options SAMEORIGIN, HSTS, Permissions-Policy (microphone=self). |
+| BUG-06 | Branded `not-found` page; `/app/tools` → `/app/tools/crs`. |
+| BUG-07 | CRS "eligible" line contrast raised (light mint on the dark card). |
+| BUG-09 | `/api/email/sign-in` authenticates before revealing whether e-mail is configured. |
+| BUG-11 | No ALL-CAPS labels left in learner screens (language codes EN/FR stay caps). |
+| UI-01 (new) | Desktop sidebar was ~25 links in 7 groups and scrolled at 1440×900. Now: 4 main tabs, "Jump back in" (last 4 features used), "All practice", streak + notifications bell, Plans, account menu (profile, billing, help, language, sign out). 14 links; fits 1280×720 without scrolling. Screenshots: `sidebar-before-1440.png`, `side-new-1440.png`, `side-menu-1440.png`. |
+| UI-02 (new) | Greeting showed the e-mail handle as a name ("Bienvenue, qa01.parle7."). Now only a first word that reads like a name is used; otherwise "Bienvenue !" / "Good morning." |
+| UI-03 (new) | A finished vocabulary theme was a dead end (only "Back"). Now offers "Practise these words" and "Next theme: …". |
+| UI-04 (new) | Desktop had no notifications bell; added beside the streak. |
+
+**Still open:** BUG-02 (payment e-mails in production; needs Brevo key on Vercel), OPS-01 (Vercel Hobby), BUG-04, BUG-05, BUG-08, BUG-10,
+OPS-02, DB-01. The QA scripts read the test-account password salt from `QA_SALT` (not stored in the repo).

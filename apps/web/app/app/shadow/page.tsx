@@ -127,7 +127,7 @@ function Studio() {
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">{t({ en: "Shadow short sentences and see which sounds landed: nasal vowels, the French R, liaison, u vs ou and the closed é.", fr: "Répétez de courtes phrases et voyez quels sons passent : voyelles nasales, R français, liaison, u ou ou, et le é fermé." })}</p>
           </div>
           <div className="rounded-[22px] bg-white/[0.05] p-5 ring-1 ring-white/10">
-            <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/55">{t({ en: "Your sound profile", fr: "Votre profil sonore" })}</div>
+            <div className="mb-3 text-[11px] font-semibold text-white/55">{t({ en: "Your sound profile", fr: "Votre profil sonore" })}</div>
             {profileSounds.length ? (
               <div className="space-y-2.5">
                 {profileSounds.map((p, i) => (
@@ -186,7 +186,7 @@ function Studio() {
         {cur && (
           <div className="space-y-4">
             <section className="rounded-[24px] border border-navy/[0.06] bg-white p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-semibold text-slate-ink">
                 <span>{t({ en: "Shadow this", fr: "Répétez" })}</span>
                 <span className="flex items-center gap-1 normal-case tracking-normal">
                   <Gauge size={12} />
@@ -353,7 +353,7 @@ function SyllableView({ a }: { a: NonNullable<ShadowResult["acoustic"]> }) {
   return (
     <div className="rounded-2xl bg-light/60 p-4" data-testid="syllables">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "How it sounded, syllable by syllable", fr: "Comment ça sonnait, syllabe par syllabe" })}</span>
+        <span className="text-[12px] font-semibold text-slate-ink">{t({ en: "How it sounded, syllable by syllable", fr: "Comment ça sonnait, syllabe par syllabe" })}</span>
         <span className="text-[11.5px] text-slate-ink">{t({ en: "Scored from your audio", fr: "Noté à partir de votre audio" })}</span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-2">

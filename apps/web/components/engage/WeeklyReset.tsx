@@ -32,7 +32,7 @@ export function WeeklyReset() {
         <motion.section initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="relative overflow-hidden rounded-[26px] border border-teal/20 bg-white p-5 sm:p-6" data-testid="weekly-reset">
           <div className="relative flex items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-teal">
+              <div className="flex items-center gap-2 text-[11px] font-semibold text-teal">
                 <CalendarCheck size={13} /> {t({ en: "Weekly reset", fr: "Bilan de la semaine" })}
               </div>
               <h3 className="mt-1 text-[1.35rem] font-semibold tracking-[-0.02em] text-navy">

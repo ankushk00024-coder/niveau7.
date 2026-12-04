@@ -49,7 +49,7 @@ export default function ReviewDetailPage() {
       <section className="rounded-[26px] border border-navy/[0.06] bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{EXAM_NAME[r.exam]} · Practice exam</div>
+            <div className="text-[11.5px] font-semibold text-slate-ink">{EXAM_NAME[r.exam]} · Practice exam</div>
             <h1 className="mt-1 text-[1.6rem] font-semibold tracking-tight text-navy">{t({ en: "Human examiner review", fr: "Correction par un examinateur" })}</h1>
           </div>
           <span className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", REVIEW_STATUS_STYLE[r.status])} data-testid="review-status">

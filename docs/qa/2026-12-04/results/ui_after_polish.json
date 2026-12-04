@@ -1,0 +1,984 @@
+{
+  "suite": "ui",
+  "ran_at": "2026-12-04T10:06:57.343Z",
+  "seconds": 297.884,
+  "summary": {
+    "pass": 97,
+    "fail": 3,
+    "info": 1
+  },
+  "results": [
+    {
+      "id": "UI",
+      "label": "desktop /pricing (20663 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /privacy (1916 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /terms (1546 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /crs-calculator (1924 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /ai-disclosure (1703 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /status (1497 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app (5624 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/train (3911 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/plan (2006 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/squad (1972 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/basics (1691 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/vocab (1741 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/vocab/food (1785 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/speak (2506 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/write (1689 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/listen (1790 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/read (2010 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/mock (1607 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/pdfs (1698 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/diagnostic (2343 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/ghost (1811 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/shadow (1837 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/genome (2114 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/armour (1811 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/story (1899 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/duels (1802 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/streak (2311 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/results (2183 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/notifications (1587 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/plans (1623 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/billing (1620 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/me (1857 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/tools (2000 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "desktop /app/does-not-exist (1493 ms)",
+      "result": "fail",
+      "evidence": {
+        "issues": [
+          "status 404",
+          "requests: 404 /app/does-not-exist"
+        ],
+        "console": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app (20673 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/train (1680 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/plan (1683 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/squad (2051 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/basics (1827 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/vocab (1731 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/vocab/food (1619 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/speak (1786 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/write (1608 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/listen (1642 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/read (1694 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/mock (1594 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/pdfs (1635 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/diagnostic (1801 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/ghost (1589 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/shadow (1682 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/genome (1783 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/armour (1656 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/story (1678 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/duels (1639 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/streak (2043 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/results (1862 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/notifications (1779 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/plans (1563 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/billing (1626 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/me (1895 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/tools (2131 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "laptop /app/does-not-exist (1361 ms)",
+      "result": "fail",
+      "evidence": {
+        "issues": [
+          "status 404",
+          "requests: 404 /app/does-not-exist"
+        ],
+        "console": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /pricing (20662 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /privacy (1450 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /terms (1332 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /crs-calculator (1856 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /ai-disclosure (1368 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /status (1395 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app (2245 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/train (1682 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/plan (1658 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/squad (2057 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/basics (1639 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/vocab (1733 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/vocab/food (1596 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/speak (1777 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/write (1620 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/listen (1672 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/read (1750 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/mock (1634 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/pdfs (1617 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/diagnostic (1893 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/ghost (1651 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/shadow (1597 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/genome (1818 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/armour (1667 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/story (1695 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/duels (1659 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/streak (2061 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/results (1660 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/notifications (1696 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/plans (1631 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/billing (1665 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/me (2028 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/tools (1900 ms)",
+      "result": "pass",
+      "evidence": {
+        "issues": [],
+        "console": []
+      }
+    },
+    {
+      "id": "UI",
+      "label": "phone /app/does-not-exist (1336 ms)",
+      "result": "fail",
+      "evidence": {
+        "issues": [
+          "status 404",
+          "requests: 404 /app/does-not-exist"
+        ],
+        "console": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        ]
+      }
+    },
+    {
+      "id": "UX-01",
+      "label": "browser Back from Vocabulary returns to Home",
+      "result": "pass",
+      "evidence": "http://localhost:3300/app"
+    },
+    {
+      "id": "UX-02",
+      "label": "reload while offline (browser shows its own offline page; no app service-worker cache for /app)",
+      "result": "info",
+      "evidence": ""
+    },
+    {
+      "id": "UX-03",
+      "label": "after the connection comes back the app loads normally (session kept)",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "UX-04",
+      "label": "pricing page: Tab moves through controls with a visible focus ring",
+      "result": "pass",
+      "evidence": [
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Parlé 7 home"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "CRS calculator"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Pricing"
+        },
+        {
+          "tag": "BUTTON",
+          "ring": true,
+          "label": "EN"
+        },
+        {
+          "tag": "BUTTON",
+          "ring": true,
+          "label": "FR"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Sign in"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Start free"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Get Premium"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Get Pro"
+        },
+        {
+          "tag": "A",
+          "ring": true,
+          "label": "Start free"
+        },
+        {
+          "tag": "DIV",
+          "ring": true,
+          "label": "What each plan includes\nFeatur"
+        },
+        {
+          "tag": "SUMMARY",
+          "ring": true,
+          "label": "What can I do for free?\n+"
+        }
+      ]
+    },
+    {
+      "id": "AUTH-10",
+      "label": "sign-in refuses an invalid e-mail before sending anything",
+      "result": "pass",
+      "evidence": {
+        "valid": false
+      }
+    }
+  ]
+}

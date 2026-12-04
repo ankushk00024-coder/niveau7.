@@ -221,7 +221,7 @@ export default function NewCertificatePage() {
         </div>
         {settings && (
           <div className="mt-5">
-            <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "Our thank-you, after verification", fr: "Notre merci, après vérification" })}</div>
+            <div className="mb-2 text-[12px] font-semibold text-slate-ink">{t({ en: "Our thank-you, after verification", fr: "Notre merci, après vérification" })}</div>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {(rewardMode === "choice" ? (["free_month", "donation"] as RewardChoice[]) : [rewardMode as RewardChoice]).map((r) => {
                 const on = rewardMode !== "choice" || reward === r;
@@ -305,7 +305,7 @@ function Done({ c, seconds, onSee }: { c: Certificate; seconds: number; onSee: (
         </p>
         {pairs.some((p) => p.predicted != null) && (
           <div className="relative mx-auto mt-6 max-w-md space-y-2 text-left" data-testid="results-loop">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">{t({ en: "How close were we?", fr: "Étions-nous proches ?" })}</div>
+            <div className="text-[11px] font-semibold text-gold">{t({ en: "How close were we?", fr: "Étions-nous proches ?" })}</div>
             {pairs.map((p) => (
               <div key={p.id} className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3.5 py-2.5 text-[13.5px]">
                 <span>{t(SKILL_NAME[p.skill])}</span>

@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 export function Card({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="rounded-[22px] border border-navy/[0.06] bg-white p-4">
-      <div className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+      <div className="mb-3 flex items-center gap-2 text-[12px] font-semibold text-slate-ink">
         <span className="text-teal">{icon}</span> {title}
       </div>
       {children}

@@ -60,7 +60,7 @@ function Armour() {
           <motion.div key="lib" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-6">
             <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-8">
               <div className="relative max-w-xl">
-                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">
                   <Swords size={13} className="text-mint" /> Opinion practice
                 </span>
                 <h1 className="mt-4 text-[2.1rem] font-semibold leading-[1.05] tracking-[-0.03em]">
@@ -97,7 +97,7 @@ function Armour() {
                       className="flex h-full flex-col rounded-2xl border border-navy/[0.07] bg-white p-4 text-left transition hover:border-navy/25 hover:shadow-[0_12px_30px_-20px_rgba(20,33,61,0.6)]"
                     >
                       <div className="flex items-center justify-between">
-                        <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider", d.format === "spoken" ? "bg-maple/10 text-maple" : "bg-teal/10 text-teal")}>
+                        <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold", d.format === "spoken" ? "bg-maple/10 text-maple" : "bg-teal/10 text-teal")}>
                           {d.format === "spoken" ? <Mic size={10} /> : <PenLine size={10} />} {d.format === "spoken" ? `${d.seconds}s` : t({ en: "written", fr: "écrit" })}
                         </span>
                         <span className="font-mono text-[11px] text-slate-ink">NCLC {d.level}</span>
@@ -270,7 +270,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
                   <span className={cn("font-display text-[2.2rem] leading-none", result.nclc >= 7 ? "text-emerald-800" : "text-navy")}>{result.nclc.toFixed(1)}</span>
                 </div>
                 <div>
-                  <div className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "Drill level · quick check", fr: "Niveau de l’exercice · vérification rapide" })}</div>
+                  <div className="text-[11.5px] font-semibold text-slate-ink">{t({ en: "Drill level · quick check", fr: "Niveau de l’exercice · vérification rapide" })}</div>
                   <p className="mt-1 text-[15px] font-medium leading-snug text-navy">{t({ en: result.feedback_en, fr: result.feedback_fr })}</p>
                 </div>
               </div>

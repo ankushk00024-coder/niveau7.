@@ -74,7 +74,7 @@ export default function WritingDiagnosticPage() {
           item &&
           bp && (
             <motion.div key="ed" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-              <WritingEditor blueprint={bp} item={item} context="diagnostic" headerExtra={<span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase text-gold">Level test</span>} />
+              <WritingEditor blueprint={bp} item={item} context="diagnostic" headerExtra={<span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-[10.5px] font-semibold text-gold">Level test</span>} />
             </motion.div>
           )
         )}

@@ -152,7 +152,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
                     <Check size={14} strokeWidth={3} /> {t({ en: `${SKILL_LABEL[justDone].en} section complete`, fr: `Section ${SKILL_LABEL[justDone].fr.toLowerCase()} terminée` })}
                   </motion.div>
                 )}
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                <div className="text-[11px] font-semibold text-gold">
                   {t({ en: `Section ${mock.current + 1} of ${mock.sections.length}`, fr: `Section ${mock.current + 1} sur ${mock.sections.length}` })}
                 </div>
                 <h1 className="mt-2 text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.03em]">{t(SKILL_LABEL[cur.skill])}</h1>
@@ -214,7 +214,7 @@ function Debrief({ mock }: { mock: Mock }) {
           ))}
         </div>
         <div className="relative">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-gold">
             <Trophy size={14} /> {t({ en: "Mock complete", fr: "Examen blanc terminé" })}
           </div>
           <h1 className="mt-2 text-[2.3rem] font-semibold leading-[1.04] tracking-[-0.03em]">
@@ -242,7 +242,7 @@ function Debrief({ mock }: { mock: Mock }) {
             <span className={cn("grid h-10 w-10 place-items-center rounded-xl", s.iconCls)}>
               <s.icon size={18} />
             </span>
-            <div className="mt-3 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+            <div className="mt-3 text-[11.5px] font-semibold text-slate-ink">
               {i + 1}. {s.label}
             </div>
             <p className="mt-1.5 text-[14.5px] leading-relaxed text-navy">{s.body}</p>

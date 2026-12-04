@@ -40,7 +40,7 @@ export default function DuelsPage() {
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-xl">
-            <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-white/55">
+            <div className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-white/55">
               <Swords size={14} /> Examiner Duels · {t({ en: `Season ${season.number} · week ${season.week}/4`, fr: `Saison ${season.number} · semaine ${season.week}/4` })}
             </div>
             <h1 className="mt-3 text-[2.2rem] font-semibold leading-[1.04] tracking-[-0.03em]">
@@ -60,7 +60,7 @@ export default function DuelsPage() {
         <div className="space-y-5">
           <section className="rounded-[24px] border border-navy/[0.06] bg-white p-6" data-testid="duel-prompt">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "This week’s prompt", fr: "Sujet de la semaine" })}</span>
+              <span className="text-[11.5px] font-semibold text-slate-ink">{t({ en: "This week’s prompt", fr: "Sujet de la semaine" })}</span>
               <button onClick={() => setShowEn(!showEn)} className="text-[12px] text-slate-ink hover:text-navy">
                 EN · {showEn ? t({ en: "hide", fr: "masquer" }) : t({ en: "show translation", fr: "voir la traduction" })}
               </button>
@@ -83,7 +83,7 @@ export default function DuelsPage() {
               <motion.li key={r.id} layout initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={cn("flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px]", r.mine ? "bg-navy text-white" : "hover:bg-light")}>
                 <span className="w-5 font-mono text-[12px] opacity-60">{r.rank}</span>
                 <span className="flex-1 truncate font-medium">
-                  {r.mine ? t({ en: "You", fr: "Vous" }) : r.alias} {r.sample && <span className={cn("ml-1 text-[10px] uppercase tracking-wider", r.mine ? "text-white/60" : "text-slate-ink")}>{t({ en: "sample", fr: "exemple" })}</span>}
+                  {r.mine ? t({ en: "You", fr: "Vous" }) : r.alias} {r.sample && <span className={cn("ml-1 text-[10px]", r.mine ? "text-white/60" : "text-slate-ink")}>{t({ en: "Sample", fr: "Exemple" })}</span>}
                 </span>
                 {r.zone === "promote" && <ArrowUp size={14} className="text-mint" aria-label="promotion zone" />}
                 {r.zone === "relegate" && <ArrowDown size={14} className="text-maple-400" aria-label="relegation zone" />}

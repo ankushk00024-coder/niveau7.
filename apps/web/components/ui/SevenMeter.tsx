@@ -60,13 +60,13 @@ export function SevenMeter({
                     initial={{ opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 1.1 }}
-                    className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-wider text-maple-400"
+                    className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-semibold text-maple-400"
                   >
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="absolute inset-0 rounded-full bg-maple animate-pulse-ring" />
                       <span className="relative h-1.5 w-1.5 rounded-full bg-maple" />
                     </span>
-                    {t({ en: "weakest link", fr: "maillon faible" })}
+                    {t({ en: "Weakest link", fr: "Maillon faible" })}
                   </motion.div>
                 )}
               </div>

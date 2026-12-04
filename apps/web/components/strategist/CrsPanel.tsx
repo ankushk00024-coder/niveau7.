@@ -142,7 +142,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
             </div>
           ) : (
             <div className="relative">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+              <div className="text-[11px] font-semibold text-white/60">
                 {t({ en: `What NCLC ${value.target >= 9 ? "9+" : value.target} could add`, fr: `Ce que le NCLC ${value.target >= 9 ? "9+" : value.target} pourrait ajouter` })}
               </div>
               <div className="mt-2 flex items-end gap-3">
@@ -173,7 +173,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
                 </div>
               )}
 
-              <div className={cn("mt-4 flex items-center gap-2 rounded-2xl px-4 py-3 text-[13.5px]", out.eligibleFrenchCategory ? "bg-mint/15 text-mint" : "bg-white/[0.05] text-white/60")}>
+              <div className={cn("mt-4 flex items-center gap-2 rounded-2xl px-4 py-3 text-[13.5px]", out.eligibleFrenchCategory ? "bg-mint/15 text-[#8ff0c6]" : "bg-white/[0.05] text-white/60")}>
                 <BadgeCheck size={17} className="shrink-0" />
                 {out.eligibleFrenchCategory
                   ? t({ en: "Eligible for French-language proficiency draws at this level", fr: "Admissible aux tirages pour la connaissance du français à ce niveau" })
@@ -196,7 +196,7 @@ export function CrsPanel({ value, onChange, compact = false }: { value: CrsForm;
         <div className="rounded-[24px] border border-navy/[0.07] bg-white p-5">
           <div className="flex items-baseline justify-between">
             <h4 className="text-[14px] font-semibold text-navy">{t({ en: "Recent French-category cut-offs", fr: "Seuils récents des tirages francophones" })}</h4>
-            <span className="text-[11px] uppercase tracking-wider text-slate-ink">{t({ en: "entered by our team", fr: "saisis par notre équipe" })}</span>
+            <span className="text-[11px] text-slate-ink">{t({ en: "entered by our team", fr: "saisis par notre équipe" })}</span>
           </div>
           <div className="mt-3 divide-y divide-navy/[0.06]">
             {!draws && Array.from({ length: 3 }).map((_, i) => <div key={i} className="my-2 h-8 animate-pulse rounded-lg bg-navy/[0.04]" />)}

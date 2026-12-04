@@ -1,0 +1,822 @@
+{
+  "suite": "real_journey",
+  "ran_at": "2026-12-04T10:01:48.107Z",
+  "summary": {
+    "pass": 96,
+    "info": 1
+  },
+  "results": [
+    {
+      "id": "RJ-01",
+      "label": "QA01: signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA04 (phone): signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA02 (phone): signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA03: signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA01: completes onboarding (8 steps, 9 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          null,
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA04 (phone): completes onboarding (8 steps, 10 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          null,
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA03: completes onboarding (8 steps, 10 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app/basics",
+        "seen": [
+          null,
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA02 (phone): completes onboarding (8 steps, 10 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          null,
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA01: dashboard loads with content",
+      "result": "pass",
+      "evidence": "Home\nPractice\nPlan\nSquad\nJump back in\nSpeaking\nWriting\nListening\nReading\nAll practice\n1-day streak\nPlans and pricing\nQP\n"
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA04 (phone): dashboard loads with content",
+      "result": "pass",
+      "evidence": "1\nQP\nFriday, December 4\nGood morning.\n1\nday streak\n\nYour goal: Express Entry\n\nEdit\nTarget\nNCLC 7\nThis week\n0 min / 6 h\nF"
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA03: dashboard loads with content",
+      "result": "pass",
+      "evidence": "Home\nPractice\nPlan\nSquad\nJump back in\nFrench from zero\nSpeaking\nWriting\nListening\nAll practice\n1-day streak\nPlans and pr"
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA02 (phone): dashboard loads with content",
+      "result": "pass",
+      "evidence": "1\nQP\nFriday, December 4\nGood morning.\n1\nday streak\n\nYour goal: Express Entry\n\nEdit\nTarget\nNCLC 7\nThis week\n0 min / 6 h\nF"
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA01: finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA04 (phone): finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA03: finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA02 (phone): finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA02 (phone): finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA04 (phone): finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA01: finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA02 (phone): progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA03: finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA04 (phone): progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA01: progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA03: progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA02 (phone): after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA02 (phone): no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA04 (phone): after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA04 (phone): no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA01: after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA01: no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA03: after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA03: no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA06 (phone): signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA05: signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA07: signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA08 (phone): signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA05: completes onboarding (9 steps, 9 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA07: completes onboarding (9 steps, 9 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA08 (phone): completes onboarding (9 steps, 9 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA05: dashboard loads with content",
+      "result": "pass",
+      "evidence": "Home\nPractice\nPlan\nSquad\nJump back in\nSpeaking\nWriting\nListening\nReading\nAll practice\n1-day streak\nPlans and pricing\nQP\n"
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA07: dashboard loads with content",
+      "result": "pass",
+      "evidence": "Home\nPractice\nPlan\nSquad\nJump back in\nSpeaking\nWriting\nListening\nReading\nAll practice\n1-day streak\nPlans and pricing\nQP\n"
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA08 (phone): dashboard loads with content",
+      "result": "pass",
+      "evidence": "1\nQP\nFriday, December 4\nGood morning.\n1\nday streak\n\nYour goal: Express Entry\n\nEdit\nTarget\nNCLC 7\nThis week\n0 min / 6 h\nF"
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA05: finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA07: finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA08 (phone): finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA06 (phone): completes onboarding (9 steps, 16 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA06 (phone): dashboard loads with content",
+      "result": "pass",
+      "evidence": "1\nQP\nFriday, December 4\nGood morning.\n1\nday streak\n\nYour goal: Express Entry\n\nEdit\nYour current stage\nA2\nElementary\nNCLC"
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA06 (phone): finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA05: finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA07: finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA08 (phone): finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA05: progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA07: progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA08 (phone): progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA06 (phone): finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA05: after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA05: no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA07: after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA07: no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA08 (phone): after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA08 (phone): no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA06 (phone): progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA06 (phone): after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA06 (phone): no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA10 (phone): signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA09: signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA12 (phone): signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-01",
+      "label": "QA11: signed-in visitor leaves the sign-in page → /app",
+      "result": "pass",
+      "evidence": "/app"
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA10 (phone): completes onboarding (9 steps, 8 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA11: completes onboarding (9 steps, 9 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA10 (phone): dashboard loads with content",
+      "result": "pass",
+      "evidence": "1\nQP\nFriday, December 4\nGood morning.\n1\nday streak\n\nYour goal: Express Entry\n\nEdit\nTarget\nNCLC 7\nThis week\n0 min / 6 h\nF"
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA11: dashboard loads with content",
+      "result": "pass",
+      "evidence": "Home\nPractice\nPlan\nSquad\nJump back in\nSpeaking\nWriting\nListening\nReading\nAll practice\n1-day streak\nPlans and pricing\nQP\n"
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA10 (phone): finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA11: finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA09: completes onboarding (9 steps, 16 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA09: dashboard loads with content",
+      "result": "pass",
+      "evidence": "Home\nPractice\nPlan\nSquad\nJump back in\nSpeaking\nWriting\nListening\nReading\nAll practice\n1-day streak\nPlans and pricing\nQP\n"
+    },
+    {
+      "id": "RJ-02",
+      "label": "QA12 (phone): completes onboarding (9 steps, 17 s)",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/app",
+        "seen": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      }
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA09: finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-03",
+      "label": "QA12 (phone): dashboard loads with content",
+      "result": "pass",
+      "evidence": "1\nQP\nFriday, December 4\nGood morning.\n1\nday streak\n\nYour goal: Express Entry\n\nEdit\nYour current stage\nA2\nElementary\nNCLC"
+    },
+    {
+      "id": "RJ-04a",
+      "label": "QA12 (phone): finished theme offers the next theme",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA10 (phone): finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA11: finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA10 (phone): progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA11: progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA10 (phone): after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA10 (phone): no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA09: finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA11: after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA11: no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-04",
+      "label": "QA12 (phone): finishes a vocabulary lesson",
+      "result": "pass",
+      "evidence": null
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA09: progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-05",
+      "label": "QA12 (phone): progress kept after reload (A1 · 12 of 12 learned)",
+      "result": "pass",
+      "evidence": "A1 · 12 of 12 learned"
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA09: after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA09: no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-06",
+      "label": "QA12 (phone): after signing out, /app/plan sends to sign-in",
+      "result": "pass",
+      "evidence": {
+        "url": "http://localhost:3300/sign-in?next=%2Fapp%2Fplan",
+        "click": true
+      }
+    },
+    {
+      "id": "RJ-07",
+      "label": "QA12 (phone): no JS errors or 5xx during the journey",
+      "result": "pass",
+      "evidence": {
+        "errs": [],
+        "bad": []
+      }
+    },
+    {
+      "id": "RJ-T",
+      "label": "total time for 12 journeys (4 at a time)",
+      "result": "info",
+      "evidence": {
+        "seconds": 125
+      }
+    }
+  ]
+}

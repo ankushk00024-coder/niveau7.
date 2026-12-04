@@ -35,7 +35,7 @@ export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChan
     return (
       <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-7 text-white" data-testid="level-result">
         <div className="relative">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{t({ en: "Your level today", fr: "Votre niveau aujourd’hui" })}</div>
+          <div className="text-[11px] font-semibold text-white/60">{t({ en: "Your level today", fr: "Votre niveau aujourd’hui" })}</div>
           <div className="mt-2 flex items-end gap-3">
             <span className="font-display text-[4.5rem] leading-[0.85]">{r.cefr}</span>
             <span className="mb-1.5 text-white/70">

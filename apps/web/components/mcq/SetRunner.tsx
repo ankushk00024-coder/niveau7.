@@ -192,7 +192,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
               <AnimatePresence>
                 {feedback && (
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden rounded-[22px] border border-navy/[0.06] bg-white p-5">
-                    <div className="mb-3 flex items-center justify-between text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+                    <div className="mb-3 flex items-center justify-between text-[11.5px] font-semibold text-slate-ink">
                       <span>{t({ en: "Transcript", fr: "Transcription" })}</span>
                       <span className="normal-case tracking-normal text-teal">{t({ en: "Tap a dotted word", fr: "Touchez un mot pointillé" })}</span>
                     </div>
@@ -217,7 +217,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
 
           {/* question */}
           <section className="h-fit rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6 lg:sticky lg:top-24">
-            <div className="flex items-center justify-between text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
+            <div className="flex items-center justify-between text-[11.5px] font-semibold text-slate-ink">
               <span>{t(QTYPE_LABEL[item.qtype])}</span>
               {onText && onText.total > 1 && (
                 <span className="normal-case tracking-normal text-navy" data-testid="question-on-text">

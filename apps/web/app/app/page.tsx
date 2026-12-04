@@ -1,4 +1,5 @@
 "use client";
+import { firstName } from "@/lib/names";
 
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -87,7 +88,7 @@ export default function HomePage() {
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? t({ en: "Good morning", fr: "Bonjour" }) : hour < 18 ? t({ en: "Good afternoon", fr: "Bon après-midi" }) : t({ en: "Good evening", fr: "Bonsoir" });
-  const first = profile?.display_name?.split(" ")[0] ?? "";
+  const first = firstName(profile?.display_name);
   const dateLabel = new Date().toLocaleDateString(locale === "fr" ? "fr-CA" : "en-CA", { weekday: "long", month: "long", day: "numeric" });
 
   return (
@@ -96,7 +97,7 @@ export default function HomePage() {
         <div>
           <div className="text-[13px] capitalize text-slate-ink">{dateLabel}</div>
           <h1 className="mt-1 text-[2rem] font-semibold tracking-[-0.03em] text-navy sm:text-[2.4rem]">
-            {greet}, <span>{first}</span>.
+            {first ? <>{greet}, <span>{first}</span>.</> : <>{greet}.</>}
           </h1>
         </div>
         {streak && (
@@ -139,7 +140,7 @@ export default function HomePage() {
         <div className="relative grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-[22px] bg-white/[0.04] p-5 ring-1 ring-white/10">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-white/60">
                 <Radar size={13} className="text-aqua" /> {t({ en: "Your level", fr: "Votre niveau" })}
               </span>
               {weakest && weakEst ? (
@@ -178,7 +179,7 @@ export default function HomePage() {
               </div>
             ) : (
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/75">{t({ en: "Up next", fr: "À suivre" })}</div>
+                <div className="text-[11px] font-semibold text-white/75">{t({ en: "Up next", fr: "À suivre" })}</div>
                 <h2 className="mt-2 text-[1.6rem] font-semibold leading-tight tracking-[-0.02em]">{next ? t(next.label) : "…"}</h2>
                 <p className="mt-1.5 text-[14.5px] leading-relaxed text-white/70">{next ? t(next.framing) : ""}</p>
               </div>

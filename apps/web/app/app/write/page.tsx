@@ -40,7 +40,7 @@ export default function WriteHub() {
     <div className="space-y-8">
       <header className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative max-w-xl">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">
             <PenLine size={13} className="text-gold" /> Writing feedback
           </span>
           <h1 className="mt-4 text-[2.2rem] font-semibold leading-[1.02] tracking-[-0.03em]">
@@ -113,7 +113,7 @@ export default function WriteHub() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-medium text-navy">
                       {bp?.name ?? a.blueprint_id} · {bp ? t({ en: bp.short_en, fr: bp.short_fr }) : ""}
-                      {a.context === "diagnostic" && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10.5px] font-semibold uppercase text-amber-700">Level test</span>}
+                      {a.context === "diagnostic" && <span className="ml-2 rounded-full bg-gold/20 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700">Level test</span>}
                     </div>
                     <div className="truncate text-[12.5px] text-slate-ink">
                       {formatDate(a.created_at.slice(0, 10), locale, { month: "short", day: "numeric" })} · {a.word_count} {t({ en: "words", fr: "mots" })}

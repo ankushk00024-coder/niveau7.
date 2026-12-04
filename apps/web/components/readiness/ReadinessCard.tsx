@@ -40,7 +40,7 @@ export function ReadinessCard({ dark = false, className }: { dark?: boolean; cla
   if (!r.complete)
     return (
       <section className={cn("rounded-[24px] p-5", base, className)} data-testid="readiness-card">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] opacity-70">
+        <div className="flex items-center gap-2 text-[11px] font-semibold opacity-70">
           <Target size={13} /> {t({ en: "Readiness score", fr: "Score de préparation" })}
         </div>
         <div className="mt-3 flex items-start gap-3">
@@ -66,7 +66,7 @@ export function ReadinessCard({ dark = false, className }: { dark?: boolean; cla
   return (
     <section className={cn("rounded-[24px] p-5", base, className)} data-testid="readiness-card">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] opacity-70">
+        <div className="flex items-center gap-2 text-[11px] font-semibold opacity-70">
           <Target size={13} /> {t({ en: "Readiness score", fr: "Score de préparation" })}
         </div>
         <span className={cn("rounded-full px-3 py-1 text-[12px] font-semibold", dark ? b.cls : b.light)}>{t(b)}</span>

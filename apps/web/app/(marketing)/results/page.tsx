@@ -77,7 +77,7 @@ function WallCard({ e, i, example }: { e: WallEntry; i: number; example?: boolea
           <Icon size={14} style={{ color: SKILL_HUE[e.skill] }} /> {t(SKILL_NAME[e.skill])}
         </span>
         {example ? (
-          <span className="rounded-full bg-navy/10 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-ink">{t({ en: "Example", fr: "Exemple" })}</span>
+          <span className="rounded-full bg-navy/10 px-2 py-0.5 text-[10.5px] font-semibold text-slate-ink">{t({ en: "Example", fr: "Exemple" })}</span>
         ) : (
           <span className="inline-flex items-center gap-1 rounded-full bg-mint/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-800">
             <BadgeCheck size={11} /> {t({ en: "Verified", fr: "Vérifié" })}

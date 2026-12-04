@@ -189,16 +189,16 @@ function Compare() {
       {textA && textB && (
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-[24px] border border-teal-400/25 bg-teal-400/[0.05] p-5">
-            <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#6d5dfc]">{t({ en: "Then", fr: "Avant" })}</div>
+            <div className="mb-2 text-[11.5px] font-semibold text-[#6d5dfc]">{t({ en: "Then", fr: "Avant" })}</div>
             <p className="whitespace-pre-line text-[14px] leading-relaxed text-navy/85">{textA}</p>
           </div>
           <div className="rounded-[24px] border border-teal/25 bg-teal/[0.04] p-5">
-            <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-teal">{t({ en: "Now", fr: "Maintenant" })}</div>
+            <div className="mb-2 text-[11.5px] font-semibold text-teal">{t({ en: "Now", fr: "Maintenant" })}</div>
             <p className="whitespace-pre-line text-[14px] leading-relaxed text-navy/85">{textB}</p>
           </div>
           {rewriteB && (
             <div className="rounded-[24px] border border-gold/30 bg-gold/[0.07] p-5 lg:col-span-2">
-              <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#9a6b00]">{t({ en: "Minimal rewrite of your new text", fr: "Réécriture minimale de votre nouveau texte" })}</div>
+              <div className="mb-2 text-[11.5px] font-semibold text-[#9a6b00]">{t({ en: "Minimal rewrite of your new text", fr: "Réécriture minimale de votre nouveau texte" })}</div>
               <p className="whitespace-pre-line text-[14px] leading-relaxed text-navy/85">{rewriteB}</p>
             </div>
           )}

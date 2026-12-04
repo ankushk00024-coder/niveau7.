@@ -34,7 +34,7 @@ export function DrawDayBanner() {
               <motion.span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-gold ring-2 ring-ink-900" animate={{ scale: [1, 1.6, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 1.6, repeat: Infinity }} aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">{t({ en: "Draw day", fr: "Jour de tirage" })}</div>
+              <div className="text-[11px] font-semibold text-gold">{t({ en: "Draw day", fr: "Jour de tirage" })}</div>
               <h3 className="mt-1 text-[1.25rem] font-semibold leading-snug">
                 {t({ en: `French-language draw: ${ev.draw.invitations.toLocaleString("en-CA")} invitations, cut-off ${ev.draw.crs_cutoff}.`, fr: `Tirage francophone : ${ev.draw.invitations.toLocaleString("fr-CA")} invitations, seuil ${ev.draw.crs_cutoff}.` })}
               </h3>

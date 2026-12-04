@@ -65,7 +65,7 @@ function Draw({ id }: { id: string }) {
       </Link>
       <section className="relative isolate overflow-hidden rounded-[30px] bg-[#2a1a05] p-6 text-white sm:p-9">
         <div className="relative">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+          <div className="flex items-center gap-2 text-[11px] font-semibold text-gold">
             <Vote size={14} /> {t({ en: "Draw day", fr: "Jour de tirage" })} · {formatDate(ev.draw.draw_date, locale)}
           </div>
           <h1 className="mt-3 text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.03em]">

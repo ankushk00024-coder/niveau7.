@@ -82,7 +82,7 @@ function Lobby() {
       <section className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-9">
         <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-gold">
               <Trophy size={14} /> Practice exams
             </div>
             <h1 className="mt-3 text-[2.4rem] font-semibold leading-[1.02] tracking-[-0.03em]">
@@ -103,7 +103,7 @@ function Lobby() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-[22px] border border-navy/[0.06] bg-white p-4">
-          <div className="mb-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "Exam format", fr: "Format d’examen" })}</div>
+          <div className="mb-3 text-[12px] font-semibold text-slate-ink">{t({ en: "Exam format", fr: "Format d’examen" })}</div>
           <div className="grid grid-cols-2 gap-2">
             {(["TEF_CANADA", "TCF_CANADA"] as Exam[]).map((e) => (
               <button key={e} onClick={() => setExam(e)} aria-pressed={exam === e} className={cn("rounded-2xl border-2 px-4 py-3 text-left font-semibold transition", exam === e ? "border-navy bg-navy text-white" : "border-navy/[0.08] text-navy hover:border-navy/25")}>
@@ -113,7 +113,7 @@ function Lobby() {
           </div>
         </div>
         <div className="rounded-[22px] border border-navy/[0.06] bg-white p-4">
-          <div className="mb-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "Length", fr: "Durée" })}</div>
+          <div className="mb-3 text-[12px] font-semibold text-slate-ink">{t({ en: "Length", fr: "Durée" })}</div>
           <div className="grid grid-cols-2 gap-2">
             {(
               [

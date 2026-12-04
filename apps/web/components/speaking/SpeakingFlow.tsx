@@ -162,7 +162,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       <div className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-6 text-white sm:p-10">
         <div className="relative grid gap-8 lg:grid-cols-[1fr_1fr]">
           <div>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">{t({ en: "Preparation", fr: "Préparation" })}</span>
+            <span className="text-[11px] font-semibold text-gold">{t({ en: "Preparation", fr: "Préparation" })}</span>
             <div className="mt-3 font-display text-[6rem] leading-none tabular-nums">
               {Math.floor(prepLeft / 60)}:{String(prepLeft % 60).padStart(2, "0")}
             </div>
@@ -187,7 +187,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       <motion.section initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex items-center justify-between">
-            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{bp.name}</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/75">{bp.name}</span>
             {!fixedScenarioId && scenarios.length > 1 && (
               <button onClick={() => setIdx(idx + 1)} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[12px] text-white/80 hover:bg-white/20">
                 <Shuffle size={13} /> {t({ en: "Another scenario", fr: "Autre scénario" })}

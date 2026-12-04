@@ -36,8 +36,8 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
       <motion.section variants={rise} className="relative isolate overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">{blueprint?.name ?? attempt.blueprint_id}</span>
-            <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">{blueprint?.name ?? attempt.blueprint_id}</span>
+            <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
             {r.model_version.startsWith("preview") ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55" title="Rule-based preview scorer — used when AI scoring is unavailable">
                 <FlaskConical size={11} /> {t({ en: "Preview scoring (simulated)", fr: "Notation d’aperçu (simulée)" })}
@@ -51,7 +51,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
 
           <div className="mt-6 grid gap-8 md:grid-cols-[auto_1fr] md:items-end">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated NCLC", fr: "NCLC estimé" })}</div>
+              <div className="text-[11px] font-semibold text-white/60">{r.uncertain ? t({ en: "Likely range", fr: "Fourchette probable" }) : t({ en: "Estimated NCLC", fr: "NCLC estimé" })}</div>
               {r.uncertain ? (
                 <div className="mt-2 font-display text-[4.6rem] leading-[0.9]">
                   {r.ci_low.toFixed(1)}
@@ -111,7 +111,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
       {/* Peak-end: strength first, then the one fix */}
       <div className="grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
         <motion.section variants={rise} className="relative overflow-hidden rounded-[24px] border border-mint/30 bg-mint/[0.12] p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-emerald-800">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-emerald-800">
             <Sparkles size={15} /> {t({ en: "What worked", fr: "Ce qui marche" })}
           </div>
           <p className="mt-3 text-[1.2rem] font-semibold leading-snug text-navy first-letter:uppercase">{t(r.feedback.strength)}.</p>
@@ -123,7 +123,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
         </motion.section>
 
         <motion.section variants={rise} className="ring-conic relative overflow-hidden rounded-[24px] bg-white p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-maple">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-maple">
             <Target size={15} /> {t({ en: "Your one Top Fix", fr: "Votre correction clé" })}
           </div>
           <h3 className="mt-3 text-[1.35rem] font-semibold leading-snug tracking-tight text-navy">{t({ en: r.feedback.top_fix.title_en, fr: r.feedback.top_fix.title_fr })}</h3>
@@ -179,13 +179,13 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
       {/* Summary + drills */}
       <div className="grid gap-5 lg:grid-cols-2">
         <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-6">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-teal">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-teal">
             <Languages size={15} /> {t({ en: "Coach summary", fr: "Résumé du coach" })}
           </div>
           <p className="mt-3 text-[15px] leading-relaxed text-navy">{t({ en: r.feedback.summary_en, fr: r.feedback.summary_fr })}</p>
           {r.feedback.l1 && r.feedback.l1 !== "en" && (
             <div className="mt-4 rounded-2xl bg-light p-4">
-              <div className="text-[11.5px] font-semibold uppercase tracking-wider text-slate-ink">{l1Name ?? r.feedback.l1}</div>
+              <div className="text-[11.5px] font-semibold text-slate-ink">{l1Name ?? r.feedback.l1}</div>
               {r.feedback.summary_l1 ? (
                 <p className="mt-1.5 text-[15px] leading-relaxed text-navy">{r.feedback.summary_l1}</p>
               ) : (
@@ -201,7 +201,7 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
         </motion.section>
         <motion.section variants={rise} className="rounded-[24px] border border-navy/[0.07] bg-white p-6">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-navy">
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-navy">
               <BookOpenCheck size={15} /> {t({ en: "Drills for you", fr: "Exercices pour vous" })}
             </div>
             <span className="text-[11px] text-slate-ink">{t({ en: "added to your plan", fr: "ajoutés à votre plan" })}</span>
@@ -327,7 +327,7 @@ function HighlightedText({ text, highlights }: { text: string; highlights: Highl
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
             <div className={cn("mx-5 mt-5 flex items-start justify-between gap-3 rounded-2xl p-4 sm:mx-7", sel.type === "error" ? "bg-maple/[0.07]" : "bg-mint/[0.12]")}>
               <div>
-                <div className={cn("text-[12px] font-semibold uppercase tracking-wider", sel.type === "error" ? "text-maple" : "text-emerald-800")}>{t({ en: sel.note_en, fr: sel.note_fr })}</div>
+                <div className={cn("text-[12px] font-semibold", sel.type === "error" ? "text-maple" : "text-emerald-800")}>{t({ en: sel.note_en, fr: sel.note_fr })}</div>
                 {sel.correction && (
                   <p className="mt-1.5 font-display text-[1.1rem] text-navy">
                     <span className="text-maple line-through decoration-maple/60">{text.slice(sel.start, sel.end)}</span> <span className="mx-1 text-slate-ink">→</span> <span className="text-emerald-800">{sel.correction}</span>

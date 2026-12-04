@@ -112,7 +112,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
         <div className="relative isolate overflow-hidden rounded-[24px] bg-ink-900 p-6 text-white">
           <div className="relative">
             <div className="flex items-center justify-between gap-3">
-              <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{blueprint.name}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/75">{blueprint.name}</span>
               {headerExtra}
             </div>
             <p className="mt-4 text-[13.5px] leading-relaxed text-white/60">{t({ en: blueprint.instructions_en, fr: blueprint.instructions_fr })}</p>
@@ -124,7 +124,7 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
           </div>
         </div>
         <div className="rounded-[20px] border border-navy/[0.07] bg-white p-5">
-          <div className="text-[12px] font-semibold uppercase tracking-[0.14em] text-slate-ink">{t({ en: "Include", fr: "À inclure" })}</div>
+          <div className="text-[12px] font-semibold text-slate-ink">{t({ en: "Include", fr: "À inclure" })}</div>
           <ul className="mt-3 space-y-2">
             {item.content.required_elements.map((r) => (
               <li key={r} className="flex items-start gap-2 text-[14px] text-navy">
