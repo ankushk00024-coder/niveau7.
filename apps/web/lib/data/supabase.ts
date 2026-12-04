@@ -960,6 +960,18 @@ export const supabaseSource: DataSource = {
     }
   },
 
+  async sendTestPush(locale) {
+    const token = await accessToken();
+    if (!token) return "error";
+    const r = await fetch("/api/push/test", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ locale }) }).catch(() => null);
+    if (!r) return "error";
+    if (r.status === 429) return "too_soon";
+    if (!r.ok) return "error";
+    const j = (await r.json().catch(() => null)) as { sent?: number; devices?: number } | null;
+    if (!j?.devices) return "no_device";
+    return j.sent ? "sent" : "error";
+  },
+
   // ── Admin Control Center tracking (server clamps and validates everything) ──
   async trackActivity(module, seconds) {
     await supabase().rpc("activity_beat", { p_module: module, p_seconds: Math.round(seconds) });

@@ -494,6 +494,18 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `POST /api/billing/confirm` reads that session from Stripe, checks owner (client_reference_id) and mode, applies the subscription via the
   webhook path, returns plan/amount/renewal/receipt; page shows "Payment complete" + what's open. Plan changes land on `?changed=<plan>`.
 
+- 2026-12-05: **Push that works + payment congratulations** (user: push never arrived; e-mail + push after paying). Root cause: the profile
+  "Turn on push" only asked permission and never subscribed (0 rows in `push_subscriptions`), and `sw.js` skipped the pop-up while a tab
+  was open (Safari revokes such subscriptions). Now one `PushSetup` control (`components/engage/PushSetup.tsx`, `lib/push/client.ts`) shows
+  THIS browser's real state (on / off / blocked / iPhone needs the Home Screen app / unsupported), subscribes via `data.enablePush()`,
+  re-saves silently when permission already exists, and has "Send a test notification" (`/api/push/test`, `push_test_take` 1/min). The
+  worker always shows the notification: icon = full-colour logo, badge = white logo mark `public/icons/badge-96.png`. Server push:
+  `lib/push/server/send.ts` `pushToUser` (`push_targets`, service role). Payment: the `subscription_started` e-mail is "Congratulations,
+  {first}! Your payment was successful and you now have Parlé 7 Premium/Pro … Enjoy learning French on Parlé 7" (EN/FR, plan-aware) and
+  the same moment sends a push; Premium → Pro upgrades (in place, no checkout) are recorded with `billing_notify('plan_upgraded')` and get
+  the same e-mail + push (migration 20261205000100). Plans page: own plan shows "Active" + "You already have Premium/Pro"; a Premium
+  learner sees "Upgrade to Pro, $59/month" (mocks + PDFs, pay only the difference); Pro sees "You have Pro".
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

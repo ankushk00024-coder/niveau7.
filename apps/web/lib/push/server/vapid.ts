@@ -20,4 +20,8 @@ export async function vapidKeys(): Promise<VapidKeys | null> {
   return k;
 }
 
-export const VAPID_SUBJECT = () => `mailto:${process.env.EMAIL_FROM || "hello@parle7.com"}`;
+/** VAPID "sub": a bare mailto address (EMAIL_FROM may carry a display name, which Apple's push service rejects). */
+export const VAPID_SUBJECT = () => {
+  const m = (process.env.EMAIL_FROM ?? "").match(/[^\s<>@]+@[^\s<>@]+\.[A-Za-z]{2,}/);
+  return `mailto:${m ? m[0] : "hello@parle7.com"}`;
+};

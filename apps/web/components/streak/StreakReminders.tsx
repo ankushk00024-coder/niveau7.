@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BellRing, Check, Loader2, Mail, Smartphone } from "lucide-react";
+import { BellRing, Mail, Smartphone } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { isHomeScreenApp } from "@/lib/auth-hint";
+import { PushSetup } from "@/components/engage/PushSetup";
 import type { ReminderPrefs } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -35,16 +35,9 @@ export function StreakReminders() {
   const [p, setP] = useState<ReminderPrefs | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [push, setPush] = useState<"idle" | "busy" | "granted" | "denied" | "unsupported" | "error">("idle");
-  const [ios, setIos] = useState(false);
 
   useEffect(() => {
     data.getReminderPrefs().then(setP).catch(() => {});
-    if (typeof window !== "undefined") {
-      const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent);
-      setIos(iPhone && !isHomeScreenApp());
-      if ("Notification" in window && Notification.permission === "denied") setPush("denied");
-    }
   }, []);
 
   async function save(patch: Partial<ReminderPrefs>) {
@@ -61,13 +54,6 @@ export function StreakReminders() {
     } finally {
       setSaving(false);
     }
-  }
-
-  async function turnOnPush() {
-    setPush("busy");
-    const r = await data.enablePush();
-    setPush(r);
-    if (r === "granted") setP(await data.getReminderPrefs());
   }
 
   if (!p) return <div className="h-48 animate-pulse rounded-[24px] bg-white" />;
@@ -137,23 +123,8 @@ export function StreakReminders() {
               <Toggle id="rem-push" on={p.push} onChange={(v) => save({ push: v })} label={t({ en: "Notifications on this device", fr: "Notifications sur cet appareil" })} />
             </div>
             {p.push && (
-              <div className="mt-3 text-[13.5px] text-slate-ink">
-                {push === "granted" || (p.push_devices > 0 && push === "idle") ? (
-                  <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
-                    <Check size={15} /> {t({ en: `Notifications are on${p.push_devices > 1 ? ` (${p.push_devices} devices)` : ""}.`, fr: `Notifications activées${p.push_devices > 1 ? ` (${p.push_devices} appareils)` : ""}.` })}
-                  </span>
-                ) : ios ? (
-                  <span>{t({ en: "On iPhone, add Parlé 7 to your Home Screen first (Share → Add to Home Screen), open it from there, then turn notifications on here.", fr: "Sur iPhone, ajoutez d’abord Parlé 7 à l’écran d’accueil (Partager → Sur l’écran d’accueil), ouvrez-le depuis là, puis activez les notifications ici." })}</span>
-                ) : push === "denied" ? (
-                  <span>{t({ en: "Notifications are blocked for this site. Allow them in your browser’s site settings, then try again.", fr: "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur, puis réessayez." })}</span>
-                ) : push === "unsupported" ? (
-                  <span>{t({ en: "This browser can’t show notifications. E-mail reminders still work.", fr: "Ce navigateur ne peut pas afficher de notifications. Les rappels par courriel fonctionnent." })}</span>
-                ) : (
-                  <button type="button" onClick={turnOnPush} disabled={push === "busy"} className="inline-flex h-11 items-center gap-2 rounded-full bg-navy px-5 text-[14.5px] font-bold text-white disabled:opacity-60">
-                    {push === "busy" ? <Loader2 size={16} className="animate-spin" /> : <BellRing size={16} />}
-                    {push === "error" ? t({ en: "Try again", fr: "Réessayer" }) : t({ en: "Turn on notifications", fr: "Activer les notifications" })}
-                  </button>
-                )}
+              <div className="mt-3">
+                <PushSetup compact />
               </div>
             )}
           </div>

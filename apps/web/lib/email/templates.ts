@@ -36,6 +36,9 @@ export interface EmailVars {
   fullRefund?: boolean | null;
   device?: string | null;
   place?: string | null;
+  /** which paid plan a welcome e-mail is about; `upgraded` = moved up from Premium to Pro */
+  plan?: "premium" | "pro" | null;
+  upgraded?: boolean | null;
   /** streak reminders */
   streak?: number | null;
   freezesLeft?: number | null;
@@ -121,24 +124,46 @@ function content(kind: EmailKind, v: EmailVars): Block {
         ],
         cta: { label: tr(l, { en: "View receipt", fr: "Voir le reçu" }), url: v.invoiceUrl || billing },
       };
-    case "subscription_started":
+    case "subscription_started": {
+      const pro = v.plan === "pro";
+      const planName = pro ? "Parlé 7 Pro" : "Parlé 7 Premium";
+      const who = firstName(v.name);
       return {
-        subject: tr(l, { en: "Welcome to Parlé 7 Premium", fr: "Bienvenue dans Parlé 7 Premium" }),
-        preheader: tr(l, { en: "Every feature is now open to you.", fr: "Toutes les fonctions vous sont maintenant ouvertes." }),
-        heading: tr(l, { en: "Premium is on", fr: "Premium est activé" }),
+        subject: v.upgraded
+          ? tr(l, { en: `You’re now on ${planName}`, fr: `Vous êtes maintenant sur ${planName}` })
+          : tr(l, { en: `Congratulations! Your ${planName} is active`, fr: `Félicitations ! Votre ${planName} est activé` }),
+        preheader: pro
+          ? tr(l, { en: "Every feature is open, with full mock tests and PDF question packs.", fr: "Toutes les fonctions sont ouvertes, avec les examens blancs complets et les recueils PDF." })
+          : tr(l, { en: "Every feature is now open to you.", fr: "Toutes les fonctions vous sont maintenant ouvertes." }),
+        heading: who
+          ? tr(l, { en: `Congratulations, ${who}!`, fr: `Félicitations, ${who} !` })
+          : tr(l, { en: "Congratulations!", fr: "Félicitations !" }),
         paras: [
+          v.upgraded
+            ? tr(l, { en: `Your payment was successful and your plan is now ${planName}.`, fr: `Votre paiement a bien été reçu et votre forfait est maintenant ${planName}.` })
+            : tr(l, { en: `Your payment was successful and you now have ${planName}.`, fr: `Votre paiement a bien été reçu et vous avez maintenant ${planName}.` }),
+          pro
+            ? tr(l, {
+                en: "You can now use every feature: speaking with the AI examiner, writing feedback, pronunciation, unlimited translations, plus full mock tests timed like the real exam and the PDF question packs.",
+                fr: "Vous pouvez maintenant utiliser toutes les fonctions : l’oral avec l’examinateur IA, la correction de l’écrit, la prononciation, les traductions illimitées, plus les examens blancs complets chronométrés comme le vrai et les recueils de questions PDF.",
+              })
+            : tr(l, {
+                en: "You can now use all the features: speaking with the AI examiner, writing feedback, pronunciation, reading and listening practice, unlimited translations and more.",
+                fr: "Vous pouvez maintenant utiliser toutes les fonctions : l’oral avec l’examinateur IA, la correction de l’écrit, la prononciation, la lecture et l’écoute, les traductions illimitées et plus encore.",
+              }),
+          tr(l, { en: "Enjoy learning French on Parlé 7.", fr: "Bon apprentissage du français sur Parlé 7." }),
           tr(l, {
-            en: "Thank you for joining. Speaking practice, practice exams, pronunciation, unlimited translations and everything else in Parlé 7 are now open.",
-            fr: "Merci de vous joindre à nous. L’oral, les examens blancs, la prononciation, les traductions illimitées et tout le reste de Parlé 7 sont maintenant ouverts.",
-          }),
-          tr(l, {
-            en: "Your plan renews by itself each month. You can cancel any time from Billing, and you keep Premium until the end of the period you paid for.",
-            fr: "Votre forfait se renouvelle chaque mois. Vous pouvez l’annuler à tout moment dans Facturation et vous gardez Premium jusqu’à la fin de la période payée.",
+            en: "Your plan renews by itself each month. You can cancel any time from Billing and keep it until the end of the period you paid for.",
+            fr: "Votre forfait se renouvelle chaque mois. Vous pouvez l’annuler à tout moment dans Facturation et le garder jusqu’à la fin de la période payée.",
           }),
         ],
-        rows: day ? [[tr(l, { en: "Next renewal", fr: "Prochain renouvellement" }), day]] : undefined,
-        cta: { label: tr(l, { en: "Start practising", fr: "Commencer" }), url: `${v.appUrl}/app` },
+        rows: [
+          [tr(l, { en: "Plan", fr: "Forfait" }), planName] as [string, string],
+          ...(day ? ([[tr(l, { en: "Next renewal", fr: "Prochain renouvellement" }), day]] as [string, string][]) : []),
+        ],
+        cta: { label: tr(l, { en: "Start practising", fr: "Commencer à pratiquer" }), url: `${v.appUrl}/app` },
       };
+    }
     case "payment_failed":
       return {
         subject: tr(l, { en: "Your Parlé 7 payment didn’t go through", fr: "Votre paiement Parlé 7 n’est pas passé" }),
@@ -370,7 +395,8 @@ export interface OutboxRow {
   timezone: string | null;
   livemode: boolean | null;
   invoice: { number?: string | null; total?: number | null; amount_due?: number | null; currency?: string | null; url?: string | null; pdf?: string | null; period_end?: string | null } | null;
-  subscription: { status?: string | null; period_end?: string | null; cancel_at_period_end?: boolean | null } | null;
+  subscription: { status?: string | null; period_end?: string | null; cancel_at_period_end?: boolean | null; plan?: string | null } | null;
+  user_id?: string | null;
 }
 
 /** Billing event → e-mail. `null` = this event doesn't send one (it is marked skipped). */
@@ -397,8 +423,11 @@ export function fromOutbox(r: OutboxRow, appUrl: string): { kind: EmailKind; var
       const prev = (d.previous as string | null) ?? null;
       // a fresh start (or a trial converting); a recovered past-due payment already got its receipt
       if (prev && !["incomplete", "trialing", "incomplete_expired", "canceled"].includes(prev)) return null;
-      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null } };
+      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null, plan: r.subscription?.plan === "pro_monthly" ? "pro" : "premium" } };
     }
+    case "plan_upgraded":
+      // Premium -> Pro inside the same subscription (no new checkout): same welcome, worded as an upgrade
+      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null, plan: d.plan === "pro_monthly" ? "pro" : "premium", upgraded: true } };
     case "payment_failed":
       return { kind: "payment_failed", vars: { ...base, amount: num(inv?.amount_due), currency: inv?.currency, invoiceUrl: inv?.url } };
     case "payment_action_required":

@@ -9,6 +9,7 @@ import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText, redact } from "@/lib/billing/server/log";
 import { appUrl, emailConfigured, sendEmail } from "./brevo";
 import { fromOutbox, render, type OutboxRow } from "./templates";
+import { pushToUser } from "@/lib/push/server/send";
 
 export interface DispatchReport {
   sent: number;
@@ -43,6 +44,18 @@ export async function dispatchBillingEmails(limit = 10): Promise<DispatchReport>
         rep.sent++;
         await done("sent", res.messageId ?? null, null);
         blog("info", "email_sent", { kind: m.kind, id: r.id });
+        // the welcome moment also reaches the learner's phone / browser if they turned notifications on
+        if (m.kind === "subscription_started" && r.user_id) {
+          const fr = m.vars.locale === "fr";
+          const plan = m.vars.plan === "pro" ? "Parlé 7 Pro" : "Parlé 7 Premium";
+          const p = await pushToUser(r.user_id, {
+            title: fr ? `Félicitations ! ${plan} est activé` : `Congratulations! ${plan} is active`,
+            body: fr ? "Votre paiement a bien été reçu. Toutes les fonctions sont ouvertes : bon apprentissage !" : "Your payment was successful. Every feature is open: enjoy learning French!",
+            url: "/app",
+            tag: "payment",
+          });
+          if (p.devices) blog("info", "payment_push", { id: r.id, sent: p.sent, failed: p.failed });
+        }
       } else {
         rep.failed++;
         await done(res.permanent ? "skipped" : "failed", null, redact(res.error ?? "send_failed"));

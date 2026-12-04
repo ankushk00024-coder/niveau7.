@@ -173,6 +173,8 @@ export interface DataSource {
   setReminderPrefs(p: Omit<ReminderPrefs, "push_devices">): Promise<ReminderPrefs>;
   /** Ask for notification permission and subscribe this browser to streak reminders. */
   enablePush(): Promise<"granted" | "denied" | "unsupported" | "error">;
+  /** Send one test notification to this learner's browsers (server: at most one a minute). */
+  sendTestPush(locale: "en" | "fr"): Promise<"sent" | "no_device" | "too_soon" | "error">;
   getRestWeekdays(): Promise<number[]>;
   setRestWeekdays(days: number[]): Promise<void>;
   getGenome(): Promise<GenomeEntry[]>;

@@ -35,7 +35,7 @@ describe("web push", () => {
     const m = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec(h)!;
     expect(m).toBeTruthy();
     const claims = JSON.parse(new TextDecoder().decode(unb64u(m[2])));
-    expect(claims).toMatchObject({ aud: "https://fcm.googleapis.com", sub: "mailto:hello@parle7.com", exp: 1_800_000_000 + 43_200 });
+    expect(claims).toMatchObject({ aud: "https://fcm.googleapis.com", sub: "mailto:hello@parle7.com", exp: 1_800_000_000 + 3_600 });
     const pub = await crypto.subtle.importKey("raw", unb64u(m[4]), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
     const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, unb64u(m[3]), new TextEncoder().encode(`${m[1]}.${m[2]}`));
     expect(ok).toBe(true);

@@ -103,3 +103,32 @@ describe("review request e-mail", () => {
     expect(r.text).toContain("sur 5");
   });
 });
+
+describe("payment congratulations e-mail", () => {
+  const sub = (plan: string) => ({ status: "active", period_end: "2027-01-05T00:00:00Z", cancel_at_period_end: false, plan });
+  it("names Premium after a Premium purchase", () => {
+    const m = fromOutbox(row("subscription_active", {}, { subscription: sub("premium_monthly") } as Partial<OutboxRow>), APP)!;
+    expect(m.kind).toBe("subscription_started");
+    const r = render(m.kind, m.vars);
+    expect(r.subject).toMatch(/Congratulations/);
+    expect(r.subject).toContain("Premium");
+    expect(r.text).toContain("Congratulations, Asha!");
+    expect(r.text).toMatch(/payment was successful/);
+    expect(r.text).toMatch(/Enjoy learning French on Parlé 7/);
+    expect(r.text).not.toMatch(/PDF/);
+  });
+  it("names Pro (mocks + PDFs) after a Pro purchase, in French too", () => {
+    const m = fromOutbox(row("subscription_active", {}, { subscription: sub("pro_monthly"), locale: "fr" } as Partial<OutboxRow>), APP)!;
+    const r = render(m.kind, m.vars);
+    expect(r.subject).toContain("Pro");
+    expect(r.html).toContain('lang="fr"');
+    expect(r.text).toMatch(/PDF/);
+  });
+  it("sends the upgrade message for a Premium → Pro switch", () => {
+    const m = fromOutbox(row("plan_upgraded", { plan: "pro_monthly", subscription: "sub_1" }), APP)!;
+    expect(m.kind).toBe("subscription_started");
+    expect(m.vars.plan).toBe("pro");
+    expect(m.vars.upgraded).toBe(true);
+    expect(render(m.kind, m.vars).subject).toMatch(/Pro/);
+  });
+});

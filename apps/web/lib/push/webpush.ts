@@ -42,11 +42,11 @@ export async function generateVapid(): Promise<VapidKeys> {
   return { publicKey: b64u(raw), privateJwk };
 }
 
-/** The VAPID JWT for one push service origin (valid 12 h). */
+/** The VAPID JWT for one push service origin (valid 1 h: Apple's push service rejects long-lived tokens). */
 export async function vapidAuth(endpoint: string, keys: VapidKeys, subject: string, now = Date.now()) {
   const aud = new URL(endpoint).origin;
   const header = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
-  const claims = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(now / 1000) + 12 * 3600, sub: subject })));
+  const claims = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(now / 1000) + 3600, sub: subject })));
   const key = await crypto.subtle.importKey("jwk", { ...keys.privateJwk, key_ops: ["sign"] }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(`${header}.${claims}`)); // raw r||s (JOSE format)
   return `vapid t=${header}.${claims}.${b64u(sig)}, k=${keys.publicKey}`;

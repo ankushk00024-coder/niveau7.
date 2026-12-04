@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Check, Loader2, Sparkles, X } from "lucide-react";
+import { BadgeCheck, Check, Loader2, Sparkles, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { formatPrice, planRank, PLANS, type PlanId } from "@/lib/billing/catalog";
 import { PREMIUM_LIST, PRO_LIST, PRO_SHORT } from "@/lib/billing/plans-copy";
@@ -35,22 +35,32 @@ export function PlanCards({ current = null, signedOut = false, highlight = "pro"
     const pro = id === "pro_monthly";
     const mine = have === planRank(id);
     const price = formatPrice(plan.amount, plan.currency, locale);
+    const upgrade = !signedOut && have === planRank("premium_monthly") && pro; // already on Premium, looking at Pro
+    const downgrade = !signedOut && have > planRank(id); // on Pro, looking at Premium
     const label = mine
-      ? t({ en: "Your plan", fr: "Votre forfait" })
+      ? pro
+        ? t({ en: "You have Pro", fr: "Vous avez Pro" })
+        : t({ en: "You already have Premium", fr: "Vous avez déjà Premium" })
       : signedOut
         ? pro
           ? t({ en: "Get Pro", fr: "Choisir Pro" })
           : t({ en: "Get Premium", fr: "Choisir Premium" })
-        : have > planRank(id)
+        : downgrade
           ? t({ en: "Switch to Premium", fr: "Passer à Premium" })
-          : have === 1 && pro
-            ? t({ en: "Upgrade to Pro", fr: "Passer à Pro" })
+          : upgrade
+            ? t({ en: `Upgrade to Pro, ${price}/month`, fr: `Passer à Pro, ${price}/mois` })
             : pro
               ? t({ en: `Get Pro for ${price}/month`, fr: `Choisir Pro, ${price}/mois` })
               : t({ en: `Get Premium for ${price}/month`, fr: `Choisir Premium, ${price}/mois` });
     const btn = cn(
-      "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold transition-colors disabled:opacity-60",
-      mine ? "border-2 border-navy/15 bg-white text-slate-ink" : pro ? "bg-maple text-white hover:bg-[#b00f17]" : "bg-ink-900 text-white hover:bg-navy",
+      "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold transition-colors disabled:opacity-100",
+      mine
+        ? "border-2 border-[#2b7a0b]/30 bg-[#2b7a0b]/[0.07] text-[#1f5c08]"
+        : downgrade
+          ? "border-2 border-navy/15 bg-white text-navy hover:border-navy/35"
+          : pro
+            ? "bg-maple text-white hover:bg-[#b00f17]"
+            : "bg-ink-900 text-white hover:bg-navy",
     );
     const top = highlight === (pro ? "pro" : "premium");
     return (
@@ -63,6 +73,11 @@ export function PlanCards({ current = null, signedOut = false, highlight = "pro"
         data-testid={`plan-${pro ? "pro" : "premium"}`}
         aria-labelledby={`plan-${id}-title`}
       >
+        {mine && (
+          <span className="absolute -top-3.5 right-6 inline-flex items-center gap-1.5 rounded-full bg-[#2b7a0b] px-3 py-1 text-[12.5px] font-bold text-white" data-testid="plan-active">
+            <BadgeCheck size={14} aria-hidden /> {t({ en: "Active", fr: "Actif" })}
+          </span>
+        )}
         {pro && (
           <span className="absolute -top-3.5 left-6 inline-flex items-center gap-1.5 rounded-full bg-maple px-3 py-1 text-[12.5px] font-bold text-white">
             <Sparkles size={13} aria-hidden /> {t({ en: "For exam month", fr: "Pour le mois de l’examen" })}
@@ -72,9 +87,15 @@ export function PlanCards({ current = null, signedOut = false, highlight = "pro"
           {pro ? "Pro" : "Premium"}
         </h3>
         <p className="mt-1 min-h-[2.75rem] text-[14.5px] leading-snug text-slate-ink">
-          {pro
-            ? t({ en: "Everything in Premium, plus full mock tests and PDF question packs.", fr: "Tout Premium, plus les examens blancs complets et les recueils PDF." })
-            : t({ en: "Every feature to reach NCLC 7, unlimited.", fr: "Toutes les fonctions pour atteindre le NCLC 7, sans limite." })}
+          {upgrade
+            ? t({ en: "You already have Premium. Add the full mock tests and the PDF question packs with Pro.", fr: "Vous avez déjà Premium. Ajoutez les examens blancs complets et les recueils PDF avec Pro." })
+            : mine && pro
+              ? t({ en: "Every feature is open, with full mock tests and PDF question packs.", fr: "Toutes les fonctions sont ouvertes, avec les examens blancs complets et les recueils PDF." })
+              : mine
+                ? t({ en: "Every practice feature is open to you, with no limits.", fr: "Toutes les fonctions de pratique vous sont ouvertes, sans limite." })
+                : pro
+                  ? t({ en: "Everything in Premium, plus full mock tests and PDF question packs.", fr: "Tout Premium, plus les examens blancs complets et les recueils PDF." })
+                  : t({ en: "Every feature to reach NCLC 7, unlimited.", fr: "Toutes les fonctions pour atteindre le NCLC 7, sans limite." })}
         </p>
         <div className="mt-4 flex items-baseline gap-1.5">
           <span className="text-[2.6rem] font-bold leading-none tracking-[-0.03em] text-navy">{price}</span>
@@ -90,8 +111,19 @@ export function PlanCards({ current = null, signedOut = false, highlight = "pro"
           ) : (
             <button type="button" disabled={mine || !!busy} onClick={() => buy(id)} className={btn} data-testid={`plan-cta-${pro ? "pro" : "premium"}`}>
               {busy === id && <Loader2 size={17} className="animate-spin" />}
+              {mine && <BadgeCheck size={18} aria-hidden />}
               {label}
             </button>
+          )}
+          {upgrade && (
+            <p className="mt-2 text-center text-[13px] text-slate-ink" data-testid="upgrade-note">
+              {t({ en: "You only pay the difference for the rest of this month.", fr: "Vous ne payez que la différence pour le reste du mois." })}
+            </p>
+          )}
+          {downgrade && (
+            <p className="mt-2 text-center text-[13px] text-slate-ink">
+              {t({ en: "Unused Pro time is credited to your next invoice.", fr: "Le temps Pro non utilisé est crédité sur votre prochaine facture." })}
+            </p>
           )}
         </div>
 

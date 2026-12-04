@@ -238,6 +238,16 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
   const latest = typeof fresh.latest_invoice === "string" ? fresh.latest_invoice : fresh.latest_invoice?.id;
   if (latest) await syncInvoice(latest, "invoice.updated");
   else await syncSubscription(sub.id);
+  if (up) {
+    // an upgrade has no new checkout, so record it in the e-mail outbox (deduplicated per subscription, plan and period):
+    // the learner gets the same "congratulations" e-mail + push as a first purchase
+    await billingRpc("billing_notify", {
+      p_user: opts.userId,
+      p_kind: "plan_upgraded",
+      p_ref: `${sub.id}:${opts.planId}:${item.current_period_start}`,
+      p_data: { plan: opts.planId, subscription: sub.id },
+    }).catch((e) => blog("warn", "plan_upgrade_notify_failed", { user: opts.userId, error: errText(e) }));
+  }
   return { changed: true, plan: opts.planId };
 }
 

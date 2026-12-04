@@ -1,4 +1,4 @@
-/* Parlé 7 service worker: streak reminders only (no offline caching). */
+/* Parlé 7 service worker: streak reminders, payment confirmations and test notifications (no offline caching). */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
@@ -7,18 +7,16 @@ self.addEventListener("push", (e) => {
   try {
     if (e.data) m = Object.assign(m, e.data.json());
   } catch (_) {}
+  // Always show the notification: Safari (and iOS) cancel a push subscription whose pushes don't show one, and Chrome
+  // replaces a silent push with a generic "site updated in the background" message.
   e.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      // the learner is looking at the app right now: no system pop-up needed
-      if (list.some((c) => c.visibilityState === "visible")) return;
-      return self.registration.showNotification(m.title, {
-        body: m.body,
-        tag: m.tag,
-        renotify: true,
-        icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
-        data: { url: m.url },
-      });
+    self.registration.showNotification(m.title, {
+      body: m.body,
+      tag: m.tag,
+      renotify: true,
+      icon: "/icons/icon-192.png", // the full-colour Parlé 7 logo
+      badge: "/icons/badge-96.png", // the logo mark in white (Android status bar)
+      data: { url: m.url },
     }),
   );
 });
