@@ -469,7 +469,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   4 features used (`n7.nav.recent`, `featureOf`/`pushRecent` in `lib/nav.ts`; default Speaking/Writing/Listening/Reading), "All practice"
   link, streak + notification bell row, "Plans and pricing", and the account card with a "…" menu (profile, billing, help, language,
   sign out). Fits 1280×720 without scrolling. The phone Menu sheet still lists every group (`NAV_GROUPS`).
-- 2026-12-04: **Real-auth QA + polish**: 12 production test accounts (qa01–qa12.parle7@niveau7.test) sign in through Supabase Auth; scripts
+- 2026-12-04: **Real-auth QA + polish**: 12 production test accounts (qa01–qa12.parle7@niveau7.test; all test accounts incl. e2e.learner deleted on 4 Dec, PDF packs reassigned to the super admin) signed in through Supabase Auth; scripts
   in docs/qa/2026-12-04/scripts (`real_auth.mjs`, `real_journey.js`). Fixes: greetings use `firstName()` (`lib/names.ts`) so an e-mail
   handle like "qa01.parle7" is never shown as a name; branded `app/not-found.tsx`; `/app/tools` → `/app/tools/crs`; no ALL-CAPS labels
   left in the learner UI (EN/FR codes stay caps); a finished vocabulary theme offers "Practise these words" / "Next theme"; baseline
