@@ -485,6 +485,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   HSTS preload/COOP/CSP report-only, security.txt, lower-case middleware, Speed Insights, modern browserslist. Public pages load the
   data layer lazily (`lib/data/lazy.ts`; AuthProvider skips it on public pages without a saved sign-in): ~430 KB → ~185–205 KB JS.
   Public H1s animate with CSS only (`.hero-word`, `.hero-in`) so the server HTML is visible without JavaScript.
+- 2026-12-04: **Live payments guard** (production had a sandbox key: "WON'T BE CHARGED", Premium granted without money). Production
+  opens checkout/portal only with a live key (`paymentsOpen()`; override `STRIPE_ALLOW_TEST_MODE=true`). Live/sandbox settings side by
+  side (`*_LIVE` env names via `modeEnv()`), webhook tries every signing secret and ignores the other mode, live portal configuration
+  created on demand. Go-live steps in docs/billing.md.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

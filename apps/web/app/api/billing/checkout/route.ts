@@ -6,13 +6,14 @@ import { DEFAULT_PLAN, isPlanId } from "@/lib/billing/catalog";
 import { billingDbConfigured } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { CheckoutBusyError, createCheckout } from "@/lib/billing/server/service";
-import { stripeConfigured } from "@/lib/billing/server/stripe";
+import { paymentsOpen } from "@/lib/billing/server/stripe";
 import { appOrigin, json, requireUser } from "@/lib/billing/server/user";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  if (!stripeConfigured() || !billingDbConfigured()) return json({ error: "billing_not_configured" }, 503);
+  // production takes payments only with a live Stripe key (never the sandbox): see paymentsOpen()
+  if (!paymentsOpen() || !billingDbConfigured()) return json({ error: "billing_not_configured" }, 503);
   const user = await requireUser(req);
   if (user instanceof Response) return user;
   let body: { plan?: unknown; locale?: unknown } = {};

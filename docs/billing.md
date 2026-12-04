@@ -113,3 +113,32 @@ Never enter a registration number that hasn't been issued.
 - Sandbox end-to-end (real Stripe test mode + real SQL): checkout, 10 concurrent checkouts, subscription, renewal
   (test clock), declined renewal → past_due → recovery, 3-D Secure, dispute lost, cancellation, duplicates,
   newest-first replay, forged/tampered signatures, portal, sync, reconcile, AI premium guard.
+
+## Going live (real money)
+
+**What happened on 4 Dec 2026:** production was still using the Stripe *sandbox* key. Checkout showed "Parle 7 sandbox
+(WON'T BE CHARGED)", no money moved, and the webhook still granted Premium. Since then the production site refuses to open
+checkout or the portal with a sandbox key (`paymentsOpen()` in `lib/billing/server/stripe.ts`; learners see "Payments are
+being switched on"). Preview builds may still use the sandbox; `STRIPE_ALLOW_TEST_MODE=true` is the explicit override.
+
+Live and sandbox settings sit side by side; the key decides the mode (`sk_live_`/`rk_live_` = live):
+
+| Setting | Sandbox | Live |
+|---|---|---|
+| Secret key | `STRIPE_SECRET_KEY` (sk_test_…) | `STRIPE_SECRET_KEY` (sk_live_… / rk_live_…) |
+| Webhook signing secret | `STRIPE_WEBHOOK_SECRET` or `_TEST` | `STRIPE_WEBHOOK_SECRET_LIVE` |
+| Price ids (optional) | `STRIPE_PRICE_*_MONTHLY` | `STRIPE_PRICE_*_MONTHLY_LIVE`, else found by lookup key, else created on first checkout |
+| Portal configuration (optional) | `STRIPE_PORTAL_CONFIGURATION` | `STRIPE_PORTAL_CONFIGURATION_LIVE`, else the `app=parle7` one, else created once |
+
+The webhook tries every configured secret, so sandbox and live endpoints can both point at `/api/billing/webhook`; events
+from the mode not in use are acknowledged and ignored. Customers, subscriptions and payments are stored per mode (`livemode`).
+
+Steps:
+1. Stripe → **Action required → View task**: business details, identity, bank account for payouts. Live charges need this.
+2. Live mode → Developers → Webhooks → endpoint `https://www.parle7.com/api/billing/webhook`, API version `2026-11-18.endive`,
+   events as in `scripts/stripe-setup.mjs` (`EVENTS`) — or run `STRIPE_SECRET_KEY=<live> node scripts/stripe-setup.mjs
+   --webhook-url https://www.parle7.com/api/billing/webhook --secret-out <file>`, which also creates the live price and portal.
+   Put the signing secret in Vercel as `STRIPE_WEBHOOK_SECRET_LIVE` (Production, Sensitive).
+3. Vercel → `STRIPE_SECRET_KEY` (Production) = the live secret key. Redeploy.
+4. Buy Premium once with a real card on www.parle7.com, check the payment in Stripe (live) and Premium in the app, then refund
+   it from Stripe if you like.

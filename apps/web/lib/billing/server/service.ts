@@ -24,7 +24,7 @@ import {
 } from "../normalize";
 import { billingRpc } from "./db";
 import { blog, errText } from "./log";
-import { livemode, stripe } from "./stripe";
+import { livemode, modeEnv, stripe } from "./stripe";
 
 if (typeof window !== "undefined") throw new Error("server-only");
 
@@ -38,7 +38,7 @@ export async function priceFor(planId: PlanId): Promise<string> {
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.id;
   const plan = PLANS[planId];
   const s = stripe();
-  const envId = process.env[plan.priceEnv];
+  const envId = modeEnv(plan.priceEnv); // sandbox ids in NAME, live ids in NAME_LIVE (else found by lookup key)
   let price = envId ? await s.prices.retrieve(envId) : (await s.prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 })).data[0];
   if (!price && !envId) price = await createPlanPrice(planId); // first use of a new plan (e.g. Pro): set it up in Stripe once
   if (!price) throw new Error(`price_missing:${planId}`);
@@ -241,6 +241,45 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
 
 // ── portal ──────────────────────────────────────────────────────────────────────────────────────
 
+let portalCache: { id: string; live: boolean } | null = null;
+
+/**
+ * The customer-portal configuration for the current mode: STRIPE_PORTAL_CONFIGURATION(_LIVE) if set, else the one tagged
+ * app=parle7, else created once (cards, invoices, address, cancel at period end; plan changes happen in the app).
+ */
+async function portalConfiguration(origin: string): Promise<string> {
+  const live = livemode();
+  if (portalCache?.live === live) return portalCache.id;
+  const fromEnv = modeEnv("STRIPE_PORTAL_CONFIGURATION");
+  if (fromEnv) return (portalCache = { id: fromEnv, live }).id;
+  const s = stripe();
+  const found = (await s.billingPortal.configurations.list({ active: true, limit: 50 })).data.find((c) => c.metadata?.app === "parle7");
+  if (found) return (portalCache = { id: found.id, live }).id;
+  const site = origin.startsWith("https://") ? origin : "https://www.parle7.com";
+  const created = await s.billingPortal.configurations.create(
+    {
+      business_profile: { headline: "Parlé 7 — manage your subscription", privacy_policy_url: `${site}/privacy`, terms_of_service_url: `${site}/terms` },
+      default_return_url: `${site}/app/billing`,
+      features: {
+        customer_update: { enabled: true, allowed_updates: ["address", "name", "phone", "tax_id"] },
+        invoice_history: { enabled: true },
+        payment_method_update: { enabled: true },
+        subscription_cancel: {
+          enabled: true,
+          mode: "at_period_end",
+          proration_behavior: "none",
+          cancellation_reason: { enabled: true, options: ["too_expensive", "missing_features", "switched_service", "unused", "other"] },
+        },
+        subscription_update: { enabled: false },
+      },
+      metadata: { app: "parle7" },
+    },
+    { idempotencyKey: `parle7:portal:${live ? "live" : "test"}:v1` },
+  );
+  blog("info", "portal_configuration_created", { id: created.id, live });
+  return (portalCache = { id: created.id, live }).id;
+}
+
 export async function createPortal(opts: { userId: string; origin: string; locale: "en" | "fr" }): Promise<{ url: string } | { no_customer: true }> {
   const customer = await billingRpc<string | null>("billing_customer_get", { p_user: opts.userId, p_livemode: livemode() });
   if (!customer) return { no_customer: true };
@@ -248,7 +287,7 @@ export async function createPortal(opts: { userId: string; origin: string; local
     customer,
     return_url: `${opts.origin}/app/billing`,
     locale: opts.locale === "fr" ? "fr-CA" : "en",
-    ...(process.env.STRIPE_PORTAL_CONFIGURATION ? { configuration: process.env.STRIPE_PORTAL_CONFIGURATION } : {}),
+    configuration: await portalConfiguration(opts.origin),
   });
   blog("info", "portal_created", { user: opts.userId, customer });
   return { url: s.url };

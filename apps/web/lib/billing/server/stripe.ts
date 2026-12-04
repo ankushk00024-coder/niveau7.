@@ -12,7 +12,18 @@ export const STRIPE_API_VERSION = "2026-11-18.endive" as const;
 let client: Stripe | null = null;
 
 export function stripeConfigured() {
-  return !!process.env.STRIPE_SECRET_KEY && !!process.env.STRIPE_WEBHOOK_SECRET;
+  return !!process.env.STRIPE_SECRET_KEY && webhookSecrets().length > 0;
+}
+
+/**
+ * Can people pay right now? On the production site only a LIVE key may take payments: a sandbox key there let real
+ * people "pay" with a card that is never charged and still get Premium (4 Dec 2026). Preview/local builds may use the
+ * sandbox; STRIPE_ALLOW_TEST_MODE=true is the explicit override for a staged test on production.
+ */
+export function paymentsOpen() {
+  if (!stripeConfigured()) return false;
+  if (livemode()) return true;
+  return process.env.VERCEL_ENV !== "production" || process.env.STRIPE_ALLOW_TEST_MODE === "true";
 }
 
 export function stripe(): Stripe {
@@ -38,8 +49,20 @@ export function livemode() {
 
 export const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
-export function webhookSecret() {
-  const s = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!s) throw new Error("stripe_webhook_not_configured");
-  return s;
+/**
+ * Signing secrets to try, the current mode's first. Live and sandbox endpoints can both point at /api/billing/webhook while
+ * the site switches modes: STRIPE_WEBHOOK_SECRET_LIVE / STRIPE_WEBHOOK_SECRET_TEST name each one explicitly, and
+ * STRIPE_WEBHOOK_SECRET stays as the general fallback. Events from the other mode verify and are then ignored.
+ */
+export function webhookSecrets(): string[] {
+  const live = process.env.STRIPE_WEBHOOK_SECRET_LIVE;
+  const test = process.env.STRIPE_WEBHOOK_SECRET_TEST;
+  const any = process.env.STRIPE_WEBHOOK_SECRET;
+  const order = livemode() ? [live, any, test] : [test, any, live];
+  return [...new Set(order.filter((x): x is string => !!x))];
+}
+
+/** Env var for a mode-specific setting: the live value lives in NAME_LIVE; the sandbox one in NAME. */
+export function modeEnv(name: string): string | undefined {
+  return livemode() ? process.env[`${name}_LIVE`] : process.env[name];
 }
