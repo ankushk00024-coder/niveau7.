@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY },
+      // pages and files are for this site only (Vercel's CDN otherwise adds "Access-Control-Allow-Origin: *" to static HTML);
+      // API routes keep their own CORS handling
+      { source: "/((?!api/).*)", headers: [{ key: "Access-Control-Allow-Origin", value: "https://www.parle7.com" }] },
       ...PRIVATE.map((source) => ({ source, headers: NOINDEX })),
       // utility pages: reachable, never in results
       ...["/status", "/sign-in"].map((source) => ({ source, headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] })),
