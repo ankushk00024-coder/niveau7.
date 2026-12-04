@@ -7,7 +7,7 @@ import { formatPrice, PLANS } from "@/lib/billing/catalog";
 import { cn } from "@/lib/cn";
 
 type Cell = true | false | Bi;
-const ONCE: Bi = { en: "Once a day", fr: "1 fois par jour" };
+const ONCE: Bi = { en: "5 min a day", fr: "5 min par jour" };
 const ROWS: { label: Bi; free: Cell; premium: Cell; pro: Cell; group?: Bi }[] = [
   { group: { en: "Learn and practise", fr: "Apprendre et pratiquer" }, label: { en: "Writing practice with feedback", fr: "Écrit avec corrections" }, free: true, premium: true, pro: true },
   { label: { en: "Listening practice, Canadian accents", fr: "Écoute, accents canadiens" }, free: true, premium: true, pro: true },

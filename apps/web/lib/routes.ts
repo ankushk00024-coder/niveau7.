@@ -28,7 +28,7 @@ export const ROUTES: PublicRoute[] = [
   { key: "guide-crs-french", en: "/guides/crs-points-for-french", fr: "/fr/guides/points-crs-pour-le-francais", updated: "2026-12-04", priority: 0.6 },
   { key: "ai", en: "/ai-disclosure", fr: "/fr/utilisation-ia", updated: "2026-11-29", priority: 0.3 },
   { key: "privacy", en: "/privacy", fr: "/fr/confidentialite", updated: "2026-12-03", priority: 0.2 },
-  { key: "terms", en: "/terms", fr: "/fr/conditions", updated: "2026-12-03", priority: 0.2 },
+  { key: "terms", en: "/terms", fr: "/fr/conditions", updated: "2026-12-05", priority: 0.2 },
 ];
 
 export type RouteKey = (typeof ROUTES)[number]["key"];

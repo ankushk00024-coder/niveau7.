@@ -35,7 +35,7 @@ export const FREE_FEATURES: readonly Feature[] = ["writing", "listening", "tools
 /** Only in Pro. */
 export const PRO_FEATURES: readonly Feature[] = ["mock", "pdfs"];
 /** Length of the one free use a day. */
-export const FREE_TRY_MINUTES = 60;
+export const FREE_TRY_MINUTES = 5;
 
 export function isFree(f: Feature) {
   return FREE_FEATURES.includes(f);

@@ -506,6 +506,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the same e-mail + push (migration 20261205000100). Plans page: own plan shows "Active" + "You already have Premium/Pro"; a Premium
   learner sees "Upgrade to Pro, $59/month" (mocks + PDFs, pay only the difference); Pro sees "You have Pro".
 
+- 2026-12-05: **Free = 5 minutes a day per feature** (was 60; `FREE_TRY_MINUTES` + `private.billing_config.trial_minutes`, migration
+  20261205000200). Always free: writing, listening, vocabulary, score tools, French from zero. When the 5 minutes end (exact timer in
+  `FeatureGate`), or the feature is reopened later that day, the learner is sent to `/app/plans?trial_over=<feature>` ("Your free trial for
+  today is over"). Translations: 5 free in total, enforced in SQL (`translate_take`); checked live: no free account above 5.
+  Plan tag "· Pro" / "· Premium" after the name (`PlanTag` in AppShell: sidebar card, phone menu, profile header). Profile slimmed: About
+  you (name, country — ISO code, province only for Canada —, first language, birth year, app language; time zone comes from the device),
+  Exam (test + exam date by month), Notifications, Privacy (toggles without hints), one link list, sign out, delete.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

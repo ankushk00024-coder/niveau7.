@@ -29,7 +29,8 @@ import type { AccountState } from "@/lib/data/source";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const { status, profile, signOut, reconnecting, refresh } = useAuth();
+  const { status, profile, signOut, reconnecting, refresh, entitlement } = useAuth();
+  const tier = entitlement?.tier === "pro" ? "Pro" : entitlement?.tier && entitlement.tier !== "free" ? "Premium" : null;
   const router = useRouter();
   const path = usePathname();
 
@@ -167,7 +168,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link href="/app/me" className={cn("flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition hover:bg-white", path.startsWith("/app/me") && "bg-white shadow-sm")} aria-label={t({ en: "Your profile", fr: "Votre profil" })} data-testid="sidebar-profile">
                 <Avatar name={profile.display_name ?? profile.email} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-navy">{profile.display_name}</span>
+                  <span className="flex min-w-0 items-baseline text-sm font-medium text-navy">
+                    <span className="truncate">{profile.display_name}</span>
+                    <PlanTag tier={tier} />
+                  </span>
                   <span className="block truncate text-[12px] text-slate-ink">{profile.email}</span>
                 </span>
               </Link>
@@ -236,7 +240,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       )}
 
-      <MenuSheet open={menu} onClose={closeMenu} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} />
+      <MenuSheet open={menu} onClose={closeMenu} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} tier={tier} />
     </div>
   );
 }
@@ -283,7 +287,18 @@ function ShellSkeleton({ reconnecting = false, onRetry }: { reconnecting?: boole
 }
 
 /** Phone menu: every feature, grouped exactly like the laptop sidebar, plus language, help and sign-out. */
-function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { open: boolean; onClose: () => void; path: string; isAdmin: boolean; onSignOut: () => void; name: string; email: string }) {
+/** "· Pro" (or "· Premium") right after the name, like a plan label in an account menu. */
+export function PlanTag({ tier }: { tier: "Pro" | "Premium" | null }) {
+  if (!tier) return null;
+  return (
+    <span className="ml-1 shrink-0 font-bold text-maple" data-testid="plan-tag">
+      <span aria-hidden>· </span>
+      {tier}
+    </span>
+  );
+}
+
+function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email, tier }: { open: boolean; onClose: () => void; path: string; isAdmin: boolean; onSignOut: () => void; name: string; email: string; tier: "Pro" | "Premium" | null }) {
   const { t } = useI18n();
   const panel = useRef<HTMLDivElement>(null);
   // Android Back (and the iPhone back swipe) closes the menu instead of leaving the page: the open menu owns one history entry
@@ -359,7 +374,10 @@ function MenuSheet({ open, onClose, path, isAdmin, onSignOut, name, email }: { o
               <Link href="/app/me" className="flex items-center gap-3 rounded-2xl bg-light p-3" onClick={leave}>
                 <Avatar name={name} className="h-11 w-11" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold text-navy">{name}</span>
+                  <span className="flex min-w-0 items-baseline text-[15px] font-semibold text-navy">
+                    <span className="truncate">{name}</span>
+                    <PlanTag tier={tier} />
+                  </span>
                   <span className="block truncate text-[12.5px] text-slate-ink">{t({ en: "Profile, exam and settings", fr: "Profil, examen et réglages" })}</span>
                 </span>
               </Link>

@@ -83,8 +83,8 @@ function Settings() {
           {[
             ["Premium price", "$29 CAD / month (Stripe)"],
             ["Pro price", "$59 CAD / month (Stripe): + full mock tests, PDF packs, early access"],
-            ["Free plan", "Writing, listening, vocabulary, score tools; every other feature once a day (60 min)"],
-            ["Free try per Premium feature", "60 minutes"],
+            ["Free plan", "Writing, listening, vocabulary, score tools; every other feature 5 minutes a day"],
+            ["Free try per feature", "5 minutes a day"],
             ["Free English translations", "5 per account, unlimited with Premium"],
             ["Complimentary durations", "7, 15 days · 1, 3, 6, 12 months · lifetime (super admin)"],
             ["Suspension", "Ends sessions at once, blocks sign-in (Supabase Auth ban) and app access; temporary ones lift on their own"],

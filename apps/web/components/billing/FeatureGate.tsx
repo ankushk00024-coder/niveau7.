@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock, Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -27,11 +28,24 @@ function untilText(nextIso: string | null) {
  */
 export function FeatureGate({ feature, children }: { feature: Feature | null; children: ReactNode }) {
   const { billing, error } = useBilling();
+  const router = useRouter();
   const [, setTick] = useState(0);
+  const started = feature && billing ? billing.trials[feature] : null;
   useEffect(() => {
-    const id = setInterval(() => setTick((x) => x + 1), 30_000); // re-check the daily-use clock
-    return () => clearInterval(id);
-  }, []);
+    const id = setInterval(() => setTick((x) => x + 1), 15_000); // re-check the daily-use clock
+    // and exactly when today's free minutes end
+    const end = started ? new Date(started).getTime() + FREE_TRY_MINUTES * 60_000 - Date.now() : -1;
+    const once = end > 0 && end < 86_400_000 ? setTimeout(() => setTick((x) => x + 1), end + 250) : null;
+    return () => {
+      clearInterval(id);
+      if (once) clearTimeout(once);
+    };
+  }, [started]);
+  const over = !!feature && !!billing && !isFree(feature) && !isProOnly(feature) && !billing.has_access && dailyUse(billing.trials[feature], billing.day_start).state === "used";
+  useEffect(() => {
+    // today's free minutes are over: straight to the plans, with a message saying so
+    if (over && feature) router.replace(`/app/plans?trial_over=${feature}`);
+  }, [over, feature, router]);
 
   if (!feature || isFree(feature)) return <>{children}</>;
   if (!billing) {
@@ -49,7 +63,8 @@ export function FeatureGate({ feature, children }: { feature: Feature | null; ch
       </>
     );
   if (use.state === "none") return <OpenToday feature={feature} />;
-  return <LimitScreen feature={feature} kind="limit" />;
+  return <Spinner />; // redirecting to the plans page
+
 }
 
 function Spinner() {
@@ -127,8 +142,8 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
         : kind === "error"
           ? (billingErrorText(loadError, t) ?? "")
           : t({
-              en: `On the free plan you can use ${name.toLowerCase()} once a day. Subscribe to use it as much as you like, or come back tomorrow for one more free use.`,
-              fr: `Avec le forfait gratuit, ${name.toLowerCase()} s’utilise une fois par jour. Abonnez-vous pour l’utiliser autant que vous voulez, ou revenez demain pour une nouvelle utilisation gratuite.`,
+              en: `On the free plan you can try ${name.toLowerCase()} for ${FREE_TRY_MINUTES} minutes a day. Subscribe to use it as much as you like, or come back tomorrow.`,
+              fr: `Avec le forfait gratuit, ${name.toLowerCase()} s’essaie ${FREE_TRY_MINUTES} minutes par jour. Abonnez-vous pour l’utiliser autant que vous voulez, ou revenez demain.`,
             });
 
   return (
@@ -169,7 +184,7 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
         <Link href="/app/basics" className="font-semibold text-navy underline underline-offset-4">
           {t({ en: "French from zero", fr: "le français depuis zéro" })}
         </Link>
-        . {t({ en: `Every other feature: ${FREE_TRY_MINUTES} minutes once a day.`, fr: `Toutes les autres fonctions : ${FREE_TRY_MINUTES} minutes une fois par jour.` })}
+        . {t({ en: `Every other feature: ${FREE_TRY_MINUTES} minutes a day.`, fr: `Toutes les autres fonctions : ${FREE_TRY_MINUTES} minutes par jour.` })}
       </p>
     </section>
   );

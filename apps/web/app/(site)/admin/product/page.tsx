@@ -66,7 +66,7 @@ function Product() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHead title="Free daily uses" sub={`${fmtNum(r.free_use.week_learners)} learners used a free hour in the last 7 days`} />
+          <CardHead title="Free daily uses" sub={`${fmtNum(r.free_use.week_learners)} learners used a free daily try in the last 7 days`} />
           {freeToday.length === 0 ? (
             <p className="p-5 text-[14px] text-slate-ink">No free uses started today yet.</p>
           ) : (

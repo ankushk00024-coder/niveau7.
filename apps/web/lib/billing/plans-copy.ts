@@ -32,5 +32,5 @@ export const FREE_LIST: Bi[] = [
   { en: "Vocabulary with pictures", fr: "Vocabulaire en images" },
   { en: "French from zero (the beginner course)", fr: "Français depuis zéro (le cours débutant)" },
   { en: "CRS calculator and score translator", fr: "Calculateur CRS et convertisseur de scores" },
-  { en: "Every other feature once a day", fr: "Toutes les autres fonctions une fois par jour" },
+  { en: "Every other feature: 5 minutes a day", fr: "Toutes les autres fonctions : 5 minutes par jour" },
 ];

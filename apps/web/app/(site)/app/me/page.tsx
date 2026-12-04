@@ -3,9 +3,9 @@
 import { openReview } from "@/components/review/ReviewPrompt";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Check, ChevronRight, Crown, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone } from "lucide-react";
+import { Check, ChevronRight, Loader2, LogOut, Mic, Trash2, FlaskConical, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { Avatar } from "@/components/app/AppShell";
+import { Avatar, PlanTag } from "@/components/app/AppShell";
 import { NotificationSettings } from "@/components/engage/NotificationSettings";
 import { ExamSettings } from "@/components/app/ExamSettings";
 import { useActiveGoal } from "@/lib/useGoal";
@@ -29,10 +29,20 @@ const L1_OPTIONS = [
   ["es", "Español · Spanish"],
   ["pt", "Português · Portuguese"],
 ] as const;
+/** Countries most Parlé 7 learners live in; the name is shown in the app's language. */
+const COUNTRY_CODES = ["CA", "IN", "PH", "PK", "BD", "NP", "LK", "CN", "VN", "IR", "AE", "SA", "QA", "NG", "GH", "KE", "CM", "MA", "DZ", "TN", "SN", "CI", "EG", "FR", "BE", "CH", "GB", "IE", "US", "MX", "BR", "CO", "PE", "HT", "UA", "TR", "LB", "AU", "NZ"];
+function countryList(locale: "en" | "fr"): [string, string][] {
+  let names: Intl.DisplayNames | null = null;
+  try {
+    names = new Intl.DisplayNames([locale === "fr" ? "fr-CA" : "en-CA"], { type: "region" });
+  } catch {}
+  const list = COUNTRY_CODES.map((c) => [c, names?.of(c) ?? c] as [string, string]).sort((a, b) => a[1].localeCompare(b[1], locale));
+  return [...list, ["ZZ", locale === "fr" ? "Autre pays" : "Other country"]];
+}
 const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"];
 
 export default function MePage() {
-  const { t, setLocale } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const { profile, entitlement, setProfile, signOut } = useAuth();
   const [draft, setDraft] = useState<Profile | null>(profile);
   const [saving, setSaving] = useState(false);
@@ -77,33 +87,60 @@ export default function MePage() {
   };
   const incomplete = Object.values(missing).some(Boolean);
   const paid = entitlement?.tier && entitlement.tier !== "free";
+  const tier = entitlement?.tier === "pro" ? "Pro" : paid ? "Premium" : null;
+  const countries = countryList(locale);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <section className="flex flex-col gap-4 rounded-[24px] border border-navy/[0.06] bg-white p-6 sm:flex-row sm:items-center">
-        <Avatar name={profile.display_name ?? profile.email} className="h-16 w-16 text-xl" />
+    <div className="mx-auto max-w-2xl space-y-4">
+      <section className="flex items-center gap-4 px-1 pb-1 pt-2">
+        <Avatar name={profile.display_name ?? profile.email} className="h-14 w-14 text-lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display truncate text-[1.75rem] leading-tight text-ink">{profile.display_name || t({ en: "Your profile", fr: "Votre profil" })}</h1>
+          <h1 className="flex min-w-0 items-baseline text-[1.5rem] font-bold leading-tight text-navy">
+            <span className="truncate">{profile.display_name || t({ en: "Profile", fr: "Profil" })}</span>
+            <PlanTag tier={tier} />
+          </h1>
           <div className="truncate text-[14px] text-slate-ink">{profile.email}</div>
         </div>
-        <Link href="/app/plans" className={cn("inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-[14px] font-semibold sm:self-center", paid ? "bg-ink-900 text-white" : "bg-light text-navy hover:bg-mist")} data-testid="plan-chip">
-          <Crown size={15} className={paid ? "text-gold" : "text-slate-ink"} />
-          {paid ? (entitlement?.tier === "pro" ? "Pro" : "Premium") : t({ en: "Free plan", fr: "Forfait gratuit" })}
-          <ChevronRight size={15} className="opacity-60" />
+        <Link href={paid ? "/app/billing" : "/app/plans"} className="shrink-0 rounded-full border border-navy/15 px-3.5 py-1.5 text-[13.5px] font-semibold text-navy hover:border-navy/35" data-testid="plan-chip">
+          {paid ? t({ en: "Billing", fr: "Facturation" }) : t({ en: "Free plan", fr: "Gratuit" })}
         </Link>
       </section>
 
-      {incomplete && (
-        <p className="rounded-2xl bg-gold/15 px-5 py-3.5 text-[14.5px] text-[#6b4a00]" role="status" data-testid="profile-incomplete">
-          {t({ en: "Please complete your profile: we use it to explain in your language and pace your plan.", fr: "Complétez votre profil : il sert à expliquer dans votre langue et à rythmer votre plan." })}
-        </p>
-      )}
-
-      <Card title={t({ en: "Profile", fr: "Profil" })}>
+      <Card title={t({ en: "About you", fr: "À propos de vous" })}>
+        {incomplete && (
+          <p className="text-[13.5px] text-maple" role="status" data-testid="profile-incomplete">
+            {t({ en: "Add your name, first language and birth year.", fr: "Ajoutez votre nom, votre langue maternelle et votre année de naissance." })}
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t({ en: "Your name", fr: "Votre nom" })} required missing={missing.display_name}>
+          <Field label={t({ en: "Name", fr: "Nom" })} required missing={missing.display_name}>
             <input value={draft.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} className={inputCls} required aria-required="true" autoComplete="name" />
           </Field>
+          <Field label={t({ en: "Country you live in", fr: "Pays de résidence" })}>
+            <select
+              value={draft.country ?? ""}
+              onChange={(e) => setDraft({ ...draft, country: e.target.value || null, province: e.target.value === "CA" ? draft.province : null })}
+              className={inputCls}
+              data-testid="profile-country"
+            >
+              <option value="">{t({ en: "Choose…", fr: "Choisir…" })}</option>
+              {countries.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {draft.country === "CA" && (
+            <Field label={t({ en: "Province", fr: "Province" })}>
+              <select value={draft.province ?? ""} onChange={(e) => set("province", e.target.value || null)} className={inputCls}>
+                <option value="">{t({ en: "Choose…", fr: "Choisir…" })}</option>
+                {PROVINCES.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label={t({ en: "First language", fr: "Langue maternelle" })} required missing={missing.l1}>
             <select value={draft.l1 ?? ""} onChange={(e) => set("l1", e.target.value || null)} className={inputCls} required aria-required="true">
               <option value="">{t({ en: "Choose…", fr: "Choisir…" })}</option>
@@ -125,27 +162,12 @@ export default function MePage() {
               aria-required="true"
             />
           </Field>
-          <Field label={t({ en: "Province", fr: "Province" })}>
-            <select value={draft.province ?? ""} onChange={(e) => set("province", e.target.value || null)} className={inputCls}>
-              <option value="">{t({ en: "Outside Canada", fr: "Hors Canada" })}</option>
-              {PROVINCES.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </Field>
           <Field label={t({ en: "App language", fr: "Langue de l’appli" })}>
             <Segmented value={draft.ui_locale} options={[["en", "English"], ["fr", "Français"]]} onChange={(v) => set("ui_locale", v as "en" | "fr")} />
           </Field>
-          <Field label={t({ en: "Time zone", fr: "Fuseau horaire" })}>
-            <select value={draft.timezone} onChange={(e) => set("timezone", e.target.value)} className={inputCls}>
-              {["America/St_Johns", "America/Halifax", "America/Moncton", "America/Toronto", "America/Winnipeg", "America/Regina", "America/Edmonton", "America/Vancouver", "Asia/Kolkata", "Asia/Manila", "Africa/Lagos"].map((z) => (
-                <option key={z}>{z}</option>
-              ))}
-            </select>
-          </Field>
         </div>
         {draft.birth_year && new Date().getFullYear() - draft.birth_year < 18 && (
-          <p className="rounded-xl bg-maple/[0.07] px-3 py-2 text-[13.5px] text-maple">{t({ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." })}</p>
+          <p className="text-[13.5px] text-maple">{t({ en: "Parlé 7 is for people 18 and over.", fr: "Parlé 7 est réservé aux 18 ans et plus." })}</p>
         )}
       </Card>
 
@@ -154,65 +176,42 @@ export default function MePage() {
       <NotificationSettings />
 
       <Card title={t({ en: "Privacy", fr: "Confidentialité" })}>
-        <Toggle
-          icon={<Mic size={17} />}
-          label={t({ en: "Voice recording", fr: "Enregistrement vocal" })}
-          hint={t({ en: "Needed for speaking practice.", fr: "Nécessaire pour l’oral." })}
-          on={draft.consent_voice}
-          onChange={(v) => set("consent_voice", v)}
-        />
-        <Toggle
-          icon={<FlaskConical size={17} />}
-          label={t({ en: "Help improve scoring", fr: "Aider à améliorer la notation" })}
-          hint={t({ en: "Anonymised samples may be marked by certified examiners.", fr: "Des échantillons anonymisés peuvent être notés par des examinateurs certifiés." })}
-          on={draft.consent_research}
-          onChange={(v) => set("consent_research", v)}
-        />
-        <Toggle icon={<Megaphone size={17} />} label={t({ en: "Product news by email", fr: "Nouvelles par courriel" })} on={draft.consent_marketing} onChange={(v) => set("consent_marketing", v)} />
-        <Field label={t({ en: "Keep my recordings for", fr: "Conserver mes enregistrements" })}>
-          <Segmented
-            value={String(draft.audio_retention_days)}
-            options={[
-              ["30", t({ en: "30 days", fr: "30 j" })],
-              ["90", t({ en: "90 days", fr: "90 j" })],
-              ["365", t({ en: "1 year", fr: "1 an" })],
-            ]}
-            onChange={(v) => set("audio_retention_days", parseInt(v))}
-          />
-        </Field>
-        <button onClick={deleteAudio} disabled={deleting} className="inline-flex items-center gap-2 text-[14px] font-medium text-maple hover:underline">
-          {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
-          {t({ en: "Delete all my recordings", fr: "Supprimer tous mes enregistrements" })}
-        </button>
+        <Toggle icon={<Mic size={17} />} label={t({ en: "Voice recording for speaking", fr: "Enregistrement vocal pour l’oral" })} on={draft.consent_voice} onChange={(v) => set("consent_voice", v)} />
+        <Toggle icon={<FlaskConical size={17} />} label={t({ en: "Share anonymous samples to improve scoring", fr: "Partager des échantillons anonymes pour la notation" })} on={draft.consent_research} onChange={(v) => set("consent_research", v)} />
+        <Toggle icon={<Megaphone size={17} />} label={t({ en: "News by e-mail", fr: "Nouvelles par courriel" })} on={draft.consent_marketing} onChange={(v) => set("consent_marketing", v)} />
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label className="flex items-center gap-2 text-[14px] text-navy">
+            {t({ en: "Keep recordings", fr: "Garder les enregistrements" })}
+            <select value={String(draft.audio_retention_days)} onChange={(e) => set("audio_retention_days", parseInt(e.target.value))} className="h-10 rounded-lg border border-navy/15 bg-white px-2 text-[14px] text-navy">
+              <option value="30">{t({ en: "30 days", fr: "30 jours" })}</option>
+              <option value="90">{t({ en: "90 days", fr: "90 jours" })}</option>
+              <option value="365">{t({ en: "1 year", fr: "1 an" })}</option>
+            </select>
+          </label>
+          <button onClick={deleteAudio} disabled={deleting} className="inline-flex items-center gap-2 text-[14px] font-medium text-maple hover:underline">
+            {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+            {t({ en: "Delete recordings", fr: "Supprimer les enregistrements" })}
+          </button>
+        </div>
       </Card>
 
       <ConsultantCard />
 
-      <nav className="overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white" aria-label={t({ en: "More", fr: "Plus" })}>
+      <nav className="overflow-hidden rounded-[20px] border border-navy/[0.06] bg-white" aria-label={t({ en: "More", fr: "Plus" })} data-testid="profile-legal">
         {[
           { href: "/app/billing", label: t({ en: "Plan and billing", fr: "Forfait et paiement" }) },
-          { href: "/app/results", label: t({ en: "Your official exam results", fr: "Vos résultats officiels" }) },
-        ].map((x) => (
-          <Link key={x.href} href={x.href} className="flex items-center justify-between border-b border-navy/[0.06] px-6 py-4 text-[15px] font-medium text-navy last:border-0 hover:bg-light/60">
-            {x.label} <ChevronRight size={17} className="text-slate-ink" />
-          </Link>
-        ))}
-        <button type="button" onClick={openReview} data-testid="profile-rate" className="flex w-full items-center justify-between px-6 py-4 text-left text-[15px] font-medium text-navy hover:bg-light/60">
-          {t({ en: "Rate Parlé 7 and send a suggestion", fr: "Noter Parlé 7 et envoyer une suggestion" })} <ChevronRight size={17} className="text-slate-ink" />
-        </button>
-      </nav>
-
-      <nav className="overflow-hidden rounded-[24px] border border-navy/[0.06] bg-white" aria-label={t({ en: "Legal", fr: "Mentions légales" })} data-testid="profile-legal">
-        <h2 className="px-6 pb-1 pt-4 text-[13px] font-semibold text-slate-ink">{t({ en: "Legal and privacy", fr: "Mentions légales et confidentialité" })}</h2>
-        {[
-          { href: "/privacy", label: t({ en: "Privacy policy", fr: "Politique de confidentialité" }) },
-          { href: "/terms", label: t({ en: "Terms of use", fr: "Conditions d’utilisation" }) },
+          { href: "/app/results", label: t({ en: "Official exam results", fr: "Résultats officiels" }) },
+          { href: "/privacy", label: t({ en: "Privacy", fr: "Confidentialité" }) },
+          { href: "/terms", label: t({ en: "Terms", fr: "Conditions" }) },
           { href: "/ai-disclosure", label: t({ en: "How we use AI", fr: "Notre usage de l’IA" }) },
         ].map((x) => (
-          <Link key={x.href} href={x.href} className="flex min-h-12 items-center justify-between border-b border-navy/[0.06] px-6 py-3.5 text-[15px] font-medium text-navy last:border-0 hover:bg-light/60">
+          <Link key={x.href} href={x.href} className="flex min-h-12 items-center justify-between border-b border-navy/[0.06] px-5 py-3 text-[15px] font-medium text-navy hover:bg-light/60">
             {x.label} <ChevronRight size={17} className="text-slate-ink" />
           </Link>
         ))}
+        <button type="button" onClick={openReview} data-testid="profile-rate" className="flex min-h-12 w-full items-center justify-between px-5 py-3 text-left text-[15px] font-medium text-navy hover:bg-light/60">
+          {t({ en: "Rate Parlé 7", fr: "Noter Parlé 7" })} <ChevronRight size={17} className="text-slate-ink" />
+        </button>
       </nav>
 
       <button onClick={signOut} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-navy/10 bg-white py-3.5 text-[15px] font-semibold text-navy transition hover:border-navy/25">

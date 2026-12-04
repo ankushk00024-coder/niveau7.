@@ -256,15 +256,16 @@ describe("two plans (Premium $29, Pro $59)", () => {
   });
 });
 
-describe("one free use a day", () => {
+describe("five free minutes a day", () => {
   const day0 = "2026-12-04T05:00:00.000Z"; // local midnight (Toronto)
   const at = (iso: string) => new Date(iso).getTime();
-  it("not opened today → none; opened → minutes left; after the hour → used until tomorrow", () => {
+  it("not opened today → none; opened → minutes left; after 5 minutes → used until tomorrow", () => {
     expect(dailyUse(undefined, day0, at("2026-12-04T15:00:00Z")).state).toBe("none");
     expect(dailyUse("2026-12-03T20:00:00Z", day0, at("2026-12-04T15:00:00Z")).state).toBe("none"); // yesterday's use
-    const open = dailyUse("2026-12-04T15:00:00Z", day0, at("2026-12-04T15:20:00Z"));
-    expect(open).toEqual({ state: "open", minutesLeft: FREE_TRY_MINUTES - 20 });
-    expect(dailyUse("2026-12-04T15:00:00Z", day0, at("2026-12-04T16:01:00Z")).state).toBe("used");
+    expect(FREE_TRY_MINUTES).toBe(5);
+    const open = dailyUse("2026-12-04T15:00:00Z", day0, at("2026-12-04T15:02:00Z"));
+    expect(open).toEqual({ state: "open", minutesLeft: 3 });
+    expect(dailyUse("2026-12-04T15:00:00Z", day0, at("2026-12-04T15:05:01Z")).state).toBe("used");
   });
 });
 

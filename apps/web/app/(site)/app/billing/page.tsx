@@ -185,7 +185,7 @@ function PlanCard({
             ? t({ en: `${price} a month. Renews ${d(sub.current_period_end)}.`, fr: `${price} par mois. Renouvellement le ${d(sub.current_period_end)}.` })
             : paid
               ? t({ en: `Access until ${d(billing?.access_until)}.`, fr: `Accès jusqu’au ${d(billing?.access_until)}.` })
-              : t({ en: "Writing, listening, vocabulary and the score tools are free, always. Every other feature works once a day.", fr: "L’écrit, l’écoute, le vocabulaire et les outils de score sont gratuits, toujours. Les autres fonctions marchent une fois par jour." })}
+              : t({ en: "Writing, listening, vocabulary and the score tools are free, always. Every other feature can be tried for 5 minutes a day.", fr: "L’écrit, l’écoute, le vocabulaire et les outils de score sont gratuits, toujours. Les autres fonctions s’essaient 5 minutes par jour." })}
       </p>
 
       {pastDue && (
