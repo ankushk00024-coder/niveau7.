@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Check, Clock, Ear, Loader2, Sparkles, X } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
+import { EnglishInline, EnglishToggle, useEnglish } from "@/components/practice/TranslateToEnglish";
 import { nclcFromTheta } from "@/lib/ml/irt";
 import { QTYPE_LABEL, wordCount } from "@/lib/mcq/bank";
 import type { McqItem, McqSet, Stimulus } from "@/lib/types";
@@ -49,6 +49,21 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
   const setSelected = (idx: number) => item && setSel({ id: item.id, idx });
   const stim = item ? maps?.stim.get(item.stimulus_id) : undefined;
   const prevStim = useRef<string | null>(null);
+  // one tap translates the text, the question and its options together; each shows right under its French
+  const isReading = set.skill === "reading";
+  const passage = isReading && stim ? `${stim.title}\n${stim.text}` : "";
+  const english = useEnglish([passage, item?.stem ?? "", ...(item?.options ?? [])]);
+  const off = passage ? 1 : 0;
+  const enStem = item ? english.part(off) : null;
+  const enOptions = item ? item.options.map((_, i) => english.part(off + 1 + i)) : [];
+  // where we are in the current text: all of a text's questions come one after another
+  const onText = (() => {
+    if (!item || !maps) return null;
+    const ids = (set.fixed_items ?? [...maps.items.values()].filter((i) => i.status === "live").map((i) => i.id)).filter((id) => maps.items.get(id)?.stimulus_id === item.stimulus_id);
+    const seen = set.item_ids.filter((id) => maps.items.get(id)?.stimulus_id === item.stimulus_id);
+    const pos = Math.max(1, seen.indexOf(item.id) + 1 || seen.length + 1);
+    return { pos, total: Math.max(pos, ids.length) };
+  })();
 
   // new question → reset per-question state (a new listening clip needs a fresh play)
   useEffect(() => {
@@ -195,6 +210,8 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
                 </span>
               </div>
               <Transcript stimulus={stim} evidence={evidence} showSpeakers={false} />
+              <EnglishToggle e={english} compact className="mt-5 border-t border-navy/[0.06] pt-4" />
+              <EnglishInline text={english.part(0)} label={{ en: "The text in English", fr: "Le texte en anglais" }} />
             </article>
           )}
 
@@ -202,6 +219,13 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
           <section className="h-fit rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6 lg:sticky lg:top-24">
             <div className="flex items-center justify-between text-[11.5px] font-semibold uppercase tracking-[0.14em] text-slate-ink">
               <span>{t(QTYPE_LABEL[item.qtype])}</span>
+              {onText && onText.total > 1 && (
+                <span className="normal-case tracking-normal text-navy" data-testid="question-on-text">
+                  {set.skill === "listening"
+                    ? t({ en: `Question ${onText.pos} of ${onText.total} on this recording`, fr: `Question ${onText.pos} sur ${onText.total} pour cet extrait` })
+                    : t({ en: `Question ${onText.pos} of ${onText.total} on this text`, fr: `Question ${onText.pos} sur ${onText.total} pour ce texte` })}
+                </span>
+              )}
               {set.skill === "reading" && (
                 <span className="font-mono normal-case tracking-normal">
                   {qTime}s
@@ -209,6 +233,9 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
               )}
             </div>
             <h3 className="mt-2 text-[18px] font-semibold leading-snug text-navy">{item.stem}</h3>
+            {/* listening has no text to translate: the toggle sits with the question */}
+            {!isReading && <EnglishToggle e={english} compact className="mt-3" />}
+            <EnglishInline text={enStem} options={enOptions} label={{ en: "The question in English", fr: "La question en anglais" }} />
             <div className="mt-4 space-y-2.5" role="radiogroup" aria-label={item.stem} data-testid="mcq-options">
               {item.options.map((o, i) => {
                 const isKey = feedback && i === feedback.item.answer;
@@ -277,14 +304,6 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
                 {t({ en: "End section now", fr: "Terminer la section maintenant" })}
               </button>
             )}
-            <TranslateToEnglish
-              className="border-t border-navy/[0.06] pt-4"
-              blocks={[
-                ...(set.skill === "reading" ? [{ text: `${stim.title}\n${stim.text}`, label: { en: "Text", fr: "Texte" } }] : []),
-                { text: item.stem, label: { en: "Question", fr: "Question" } },
-              ]}
-              options={item.options}
-            />
           </section>
         </motion.div>
       </AnimatePresence>

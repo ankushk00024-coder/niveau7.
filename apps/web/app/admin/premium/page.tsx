@@ -82,7 +82,7 @@ function Premium() {
                   <p className="truncate text-[13px] text-slate-ink">{match.email} · <Link href={`/admin/users/${match.id}`} className="underline">open profile</Link></p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <Badge tone={match.plan.startsWith("premium") ? "navy" : "slate"}>{PLAN_LABEL[match.plan]}</Badge>
+                  <Badge tone={/^(premium|pro)/.test(match.plan) ? "navy" : "slate"}>{PLAN_LABEL[match.plan]}</Badge>
                   {match.status !== "active" && <Badge tone="maple">{match.status}</Badge>}
                 </div>
               </div>

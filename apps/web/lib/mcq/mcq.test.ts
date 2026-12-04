@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { bFromLevel, eap, fitRasch, information, mulberry32, nclcFromTheta, normal, pCorrect, pearson, selectNext, simulatePilot, thetaFromNclc } from "@/lib/ml/irt";
 import { ACCENT_LADDER, LISTENING_STIMULI, READING_STIMULI, SEED_MCQ, SEED_STIMULI } from "./bank";
-import { candidatesFor, coachTips, diagnosticShouldExtend, DIAGNOSTIC_SIZE, itemB, pickNext, scoreSet, timeLimitFor } from "./engine";
+import { candidatesFor, groupByStimulus, coachTips, diagnosticShouldExtend, DIAGNOSTIC_SIZE, itemB, pickNext, scoreSet, timeLimitFor } from "./engine";
 import { generateMcqDrafts, qaChecks, similarity } from "./generator";
 import { band, pAtTarget, readiness, readinessDetail, weeksToReadiness, hoursNeeded } from "@/lib/core/readiness";
 import { bookingAdvice } from "@/lib/core/booking";
 import { examFit } from "@/lib/core/examfit";
-import type { McqResponse, Skill } from "@/lib/types";
+import type { McqItem, McqResponse, Skill } from "@/lib/types";
 
 const stimMap = new Map(SEED_STIMULI.map((s) => [s.id, s]));
 const bankMap = new Map(SEED_MCQ.map((i) => [i.id, i]));
@@ -123,6 +123,30 @@ describe("adaptive sets", () => {
     }
     const easy = pickNext({ theta: thetaFromNclc(4), pool: candidatesFor(SEED_MCQ, stimMap, "reading", null), answered: [], seenBefore: {}, lastStimulus: null })!;
     expect(easy.level_target).toBeLessThanOrEqual(5);
+  });
+  it("one text at a time: a text's questions all come before the next text", () => {
+    for (const skill of ["reading", "listening"] as const) {
+      const pool = candidatesFor(SEED_MCQ, stimMap, skill, "mix");
+      const answered: string[] = [];
+      let last: string | null = null;
+      for (let k = 0; k < 14; k++) {
+        const n: McqItem = pickNext({ theta: 0, pool, answered, seenBefore: {}, lastStimulus: last, remaining: 14 - k })!;
+        answered.push(n.id);
+        last = n.stimulus_id;
+      }
+      const order = answered.map((id) => bankMap.get(id)!.stimulus_id);
+      const blocks = order.filter((s, i) => i === 0 || s !== order[i - 1]);
+      expect(new Set(blocks).size).toBe(blocks.length); // a text never comes back after another one
+      for (const sid of new Set(order.slice(0, -1).filter((s) => s !== order.at(-1))))
+        expect(order.filter((x) => x === sid).length).toBe(pool.filter((i) => i.stimulus_id === sid).length); // finished texts were finished
+    }
+  });
+  it("fixed sections keep each text's questions together, easiest text first", () => {
+    const items = [...SEED_MCQ.filter((i) => i.skill === "reading")].reverse().slice(0, 12);
+    const g = groupByStimulus(items);
+    const order = g.map((i) => i.stimulus_id);
+    expect(new Set(order.filter((s, i) => i === 0 || s !== order[i - 1])).size).toBe(new Set(order).size);
+    expect(itemB(g[0])).toBeLessThanOrEqual(itemB(g.at(-1)!) + 1);
   });
   it("a strong learner ends with a higher NCLC than a weak one", () => {
     const items = SEED_MCQ.filter((i) => i.skill === "reading").slice(0, 10);

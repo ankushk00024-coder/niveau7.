@@ -75,7 +75,7 @@ export function UserProfile({ id }: { id: string }) {
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 <Badge tone={u.status === "active" ? "mint" : "maple"}>{u.status}</Badge>
-                <Badge tone={u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : "slate"}>{PLAN_LABEL[u.plan]}</Badge>
+                <Badge tone={/^(premium|pro)/.test(u.plan) ? (/_comp$/.test(u.plan) ? "gold" : "navy") : "slate"}>{PLAN_LABEL[u.plan]}</Badge>
                 {p.role !== "learner" && <Badge tone="ink">{ROLE_LABEL[p.role] ?? p.role}</Badge>}
                 <Badge tone="slate">{providerLabel(p.provider)}</Badge>
               </div>
@@ -208,7 +208,7 @@ function Personal({ u, goal }: { u: AdminUserDetail; goal: AdminUserDetail["goal
           <KV
             rows={[
               ["Current plan", PLAN_LABEL[u.plan]],
-              ["Premium until", u.entitlement?.expires_at ? fmtDate(u.entitlement.expires_at) : u.plan.startsWith("premium") ? "No end date" : "—"],
+              ["Paid access until", u.entitlement?.expires_at ? fmtDate(u.entitlement.expires_at) : /^(premium|pro)/.test(u.plan) ? "No end date" : "—"],
               ["First language", p.l1 ?? "—"],
               ["App language", p.ui_locale ?? "—"],
               ["Time zone", p.timezone],
@@ -474,7 +474,7 @@ function Behaviour({ a, u }: { a: AdminUserActivity; u: AdminUserDetail }) {
         <Stat label="Weekly active time" value={fmtDuration(last7)} sub={`Daily average ${fmtDuration(last7 / 7)}`} tone="gold" />
         <Stat label="Days since last activity" value={daysSince ?? "—"} sub={daysSince === 0 ? "Active today" : undefined} tone={daysSince != null && daysSince > 7 ? "maple" : "slate"} />
         <Stat label="Completion rate" value={completion != null ? `${completion}%` : "—"} sub={`${incomplete} left unfinished`} />
-        <Stat label="Subscription" value={PLAN_LABEL[u.plan].split(" (")[0]} sub={u.plan === "premium_paid" ? "Paying" : u.plan === "premium_comp" ? "Complimentary" : undefined} tone="navy" />
+        <Stat label="Subscription" value={PLAN_LABEL[u.plan].split(" (")[0]} sub={/_paid$/.test(u.plan) ? "Paying" : /_comp$/.test(u.plan) ? "Complimentary" : undefined} tone="navy" />
         <Stat label="Translations used" value={u.translations ?? 0} sub="English translations of questions" tone="slate" />
         <Stat label="First seen" value={fmtDate(a.totals.first)} sub={`Returning on ${activeDays30} of the last 30 days`} tone="slate" />
       </div>
@@ -543,7 +543,7 @@ function Subscription({ u, onRevoke }: { u: AdminUserDetail; onRevoke: (grantId:
           <KV
             rows={[
               ["Plan", PLAN_LABEL[u.plan]],
-              ["Provider", sub ? `Stripe${sub.livemode ? "" : " (test mode)"}` : u.plan === "premium_comp" ? "Complimentary (Parlé 7)" : "—"],
+              ["Provider", sub ? `Stripe${sub.livemode ? "" : " (test mode)"}` : /_comp$/.test(u.plan) ? "Complimentary (Parlé 7)" : "—"],
               ["Status", sub ? sub.status : "—"],
               ["Purchased", fmtDate(sub?.created_at)],
               ["Current period", sub ? `${fmtDate(sub.current_period_start)} – ${fmtDate(sub.current_period_end)}` : "—"],

@@ -51,14 +51,23 @@ function remember(parts: string[], en: string[]) {
   write(CACHE, Object.fromEntries([...entries, [key(parts), en]]));
 }
 
+/** Remember that the learner wants English shown, so the next question opens it without another tap. */
+const STICKY = "n7.tr.sticky";
+export function englishSticky() {
+  return read<boolean>(STICKY) === true;
+}
+
 /**
- * "Translate to English" under a practice question: shows the full English version of the question (and its answer
- * choices). Free learners have 5 translations in total; after that it opens the Premium page.
+ * Shared translation state: one tap translates every part (text, question, options) in one call — one free use — and
+ * any number of places on the screen can show their slice of it. Stays on for the next question when that costs nothing
+ * (Premium, or already translated on this device).
  */
-export function TranslateToEnglish({ blocks, options, className, dark, compact }: { blocks: TranslateBlock[]; options?: string[]; className?: string; dark?: boolean; compact?: boolean }) {
-  const { t } = useI18n();
+export function useEnglish(parts0: string[]) {
   const router = useRouter();
-  const parts = [...blocks.map((b) => b.text), ...(options ?? [])].map((p) => p.trim()).filter(Boolean);
+  const trimmed = parts0.map((p) => p.trim());
+  const parts = trimmed.filter(Boolean);
+  // position in the caller's list → position in the translated list (empty parts are not sent)
+  const at = trimmed.map((p, i) => (p ? trimmed.slice(0, i).filter(Boolean).length : -1));
   const [en, setEn] = useState<string[] | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,19 +82,9 @@ export function TranslateToEnglish({ blocks, options, className, dark, compact }
       subs.delete(setSt);
     };
   }, []);
-  // a new question starts closed
-  useEffect(() => {
-    setEn(null);
-    setOpen(false);
-    setErr(false);
-  }, [sig]);
 
-  if (!parts.length) return null;
-  const left = remaining(st);
-  const seenHere = !!cached(parts);
-
-  async function translate() {
-    if (en) return setOpen((o) => !o);
+  async function run(manual: boolean) {
+    if (!parts.length) return;
     setErr(false);
     const hit = cached(parts);
     if (hit) {
@@ -93,7 +92,9 @@ export function TranslateToEnglish({ blocks, options, className, dark, compact }
       setOpen(true);
       return;
     }
-    if (st && left <= 0) return router.push("/app/premium?reason=translate");
+    const s = status;
+    if (!manual && !(s?.premium)) return; // auto-open never spends a free translation
+    if (s && remaining(s) <= 0) return void router.push("/app/premium?reason=translate");
     setBusy(true);
     try {
       const r = await data.translateToEnglish(parts);
@@ -104,52 +105,123 @@ export function TranslateToEnglish({ blocks, options, className, dark, compact }
       data.track({ name: "translation_shown", props: { parts: parts.length, premium: r.status.premium } });
     } catch (e) {
       if ((e as Error).message === "translate_limit") {
-        setStatus(st ? { ...st, used: st.limit } : { premium: false, used: FREE_TRANSLATIONS, limit: FREE_TRANSLATIONS });
-        router.push("/app/premium?reason=translate");
+        setStatus(s ? { ...s, used: s.limit } : { premium: false, used: FREE_TRANSLATIONS, limit: FREE_TRANSLATIONS });
+        if (manual) router.push("/app/premium?reason=translate");
         return;
       }
-      setErr(true);
+      if (manual) setErr(true);
     } finally {
       setBusy(false);
     }
   }
 
-  const nBlocks = blocks.filter((b) => b.text.trim()).length;
-  const blockEn = en?.slice(0, nBlocks) ?? [];
-  const optEn = en?.slice(nBlocks) ?? [];
-  const shownBlocks = blocks.filter((b) => b.text.trim());
+  // a new question: closed, unless the learner keeps English on and it costs nothing
+  useEffect(() => {
+    setEn(null);
+    setOpen(false);
+    setErr(false);
+    if (englishSticky()) void run(false);
+  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      write(STICKY, false);
+      return;
+    }
+    write(STICKY, true);
+    if (en) return setOpen(true);
+    void run(true);
+  }
+  /** English for part i of the parts passed in (null until translated and open). */
+  const part = (i: number) => (open && en && at[i] != null && at[i] >= 0 ? (en[at[i]] ?? null) : null);
+  return { parts, en, open, busy, err, st, left: remaining(st), seenHere: !!cached(parts), toggle, part };
+}
+export type English = ReturnType<typeof useEnglish>;
+
+/** The "Show English" button with the free-translations note. */
+export function EnglishToggle({ e, className, dark, compact }: { e: English; className?: string; dark?: boolean; compact?: boolean }) {
+  const { t } = useI18n();
+  if (!e.parts.length) return null;
   return (
-    <div className={cn("mt-4", className)} data-testid="translate">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <button
-          type="button"
-          onClick={translate}
-          disabled={busy}
-          aria-expanded={open}
-          data-testid="translate-btn"
-          className={cn(
-            "inline-flex items-center gap-2 rounded-full font-semibold transition disabled:opacity-60",
-            compact ? "h-8 px-3 text-[12.5px]" : "h-10 px-4 text-[14px]",
-            dark ? "border border-white/25 bg-white/[0.06] text-white hover:border-white/50" : "border border-navy/15 bg-white text-navy hover:border-navy/35",
-          )}
-        >
-          {busy ? <Loader2 size={compact ? 13 : 15} className="animate-spin" /> : open ? <ChevronUp size={compact ? 13 : 15} /> : <Languages size={compact ? 13 : 15} />}
-          {busy ? t({ en: "Translating…", fr: "Traduction…" }) : open ? t({ en: "Hide English", fr: "Masquer l’anglais" }) : t({ en: "Translate to English", fr: "Traduire en anglais" })}
-        </button>
-        {st && !st.premium && !en && !seenHere && (
-          <span className={cn("text-[13px]", dark ? "text-white/75" : "text-slate-ink")} data-testid="translate-left">
-            {left > 0
-              ? t({ en: `${left} of ${st.limit} free translations left`, fr: `${left} traductions gratuites sur ${st.limit}` })
-              : t({ en: "Unlimited translations with Premium", fr: "Traductions illimitées avec Premium" })}
-          </span>
+    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
+      <button
+        type="button"
+        onClick={e.toggle}
+        disabled={e.busy}
+        aria-expanded={e.open}
+        data-testid="translate-btn"
+        className={cn(
+          "inline-flex items-center gap-2 rounded-full font-semibold transition disabled:opacity-60",
+          compact ? "h-9 px-3.5 text-[13px]" : "h-10 px-4 text-[14px]",
+          dark ? "border border-white/25 bg-white/[0.06] text-white hover:border-white/50" : "border border-navy/15 bg-white text-navy hover:border-navy/35",
         )}
-      </div>
-      {err && (
-        <p role="alert" className={cn("mt-2 text-[14px]", dark ? "text-white" : "text-maple")}>
+      >
+        {e.busy ? <Loader2 size={14} className="animate-spin" /> : e.open ? <ChevronUp size={14} /> : <Languages size={14} />}
+        {e.busy ? t({ en: "Translating…", fr: "Traduction…" }) : e.open ? t({ en: "Hide English", fr: "Masquer l’anglais" }) : t({ en: "Show English", fr: "Afficher l’anglais" })}
+      </button>
+      {e.st && !e.st.premium && !e.en && !e.seenHere && (
+        <span className={cn("text-[13px]", dark ? "text-white/75" : "text-slate-ink")} data-testid="translate-left">
+          {e.left > 0
+            ? t({ en: `${e.left} of ${e.st.limit} free translations left`, fr: `${e.left} traductions gratuites sur ${e.st.limit}` })
+            : t({ en: "Unlimited translations with Premium", fr: "Traductions illimitées avec Premium" })}
+        </span>
+      )}
+      {e.err && (
+        <p role="alert" className={cn("w-full text-[14px]", dark ? "text-white" : "text-maple")}>
           {t({ en: "The translation isn’t available right now. Try again in a minute.", fr: "La traduction n’est pas disponible pour le moment. Réessayez dans une minute." })}
         </p>
       )}
+    </div>
+  );
+}
+
+/** English shown in place, right under the French it translates. */
+export function EnglishInline({ text, options, className, label }: { text: string | null; options?: (string | null)[]; className?: string; label?: Msg }) {
+  const { t } = useI18n();
+  const opts = (options ?? []).filter((o): o is string => !!o);
+  return (
+    <AnimatePresence initial={false}>
+      {(text || opts.length > 0) && (
+        <motion.div key="en" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
+          <div lang="en" className={cn("mt-3 rounded-2xl border-l-4 border-navy/20 bg-light/70 px-4 py-3", className)} data-testid="translation">
+            <p className="text-[12.5px] font-semibold text-slate-ink">{label ? t(label) : t({ en: "In English", fr: "En anglais" })}</p>
+            {text && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-navy">{text}</p>}
+            {opts.length > 0 && (
+              <ol className="mt-1.5 space-y-1">
+                {opts.map((o, i) => (
+                  <li key={i} className="flex gap-2 text-[14.5px] leading-relaxed text-navy">
+                    <span className="font-semibold text-slate-ink">{String.fromCharCode(65 + i)}.</span>
+                    <span>{o}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * "Show English" under a practice item: the English appears right below, in place. Free learners have 5 translations
+ * in total; after that it opens the Premium page.
+ */
+export function TranslateToEnglish({ blocks, options, className, dark, compact }: { blocks: TranslateBlock[]; options?: string[]; className?: string; dark?: boolean; compact?: boolean }) {
+  const { t } = useI18n();
+  const shown = blocks.filter((b) => b.text.trim());
+  const e = useEnglish([...shown.map((b) => b.text), ...(options ?? [])]);
+  if (!e.parts.length) return null;
+  const en = e.open ? e.en : null;
+  const nBlocks = shown.length;
+  const blockEn = en?.slice(0, nBlocks) ?? [];
+  const optEn = en?.slice(nBlocks) ?? [];
+  const shownBlocks = shown;
+  const open = !!en;
+  return (
+    <div className={cn("mt-4", className)} data-testid="translate">
+      <EnglishToggle e={e} dark={dark} compact={compact} />
       <AnimatePresence initial={false}>
         {open && en && (
           <motion.div

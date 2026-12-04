@@ -77,6 +77,8 @@ export function pct(part: number, whole: number, digits = 1): string {
 }
 
 export const PLAN_LABEL: Record<string, string> = {
+  pro_paid: "Pro (paid)",
+  pro_comp: "Pro (complimentary)",
   premium_paid: "Premium (paid)",
   premium_comp: "Premium (complimentary)",
   premium_other: "Premium (B2B / guarantee)",

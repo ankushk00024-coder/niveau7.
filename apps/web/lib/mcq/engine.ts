@@ -33,12 +33,37 @@ export function candidatesFor(bank: McqItem[], stimuli: Map<string, Stimulus>, s
  * set are excluded; items seen in earlier sets cost 0.08; a different passage costs a little (0.01)
  * so reading sets tend to finish a passage’s questions before moving on.
  */
-export function pickNext(args: { theta: number; pool: McqItem[]; answered: string[]; seenBefore: Record<string, number>; lastStimulus: string | null }): McqItem | null {
+/**
+ * Next question, one text at a time: while the current text (or recording) still has unanswered questions, they come
+ * next, in the text's own order — the passage never changes mid-way. Then a new text is chosen adaptively (its average
+ * difficulty closest to θ), preferring texts whose questions fit in the questions left in the set.
+ */
+export function pickNext(args: { theta: number; pool: McqItem[]; answered: string[]; seenBefore: Record<string, number>; lastStimulus: string | null; remaining?: number }): McqItem | null {
   const done = new Set(args.answered);
-  const cand = args.pool
-    .filter((i) => !done.has(i.id))
-    .map((i) => ({ id: i.id, b: itemB(i), penalty: Math.min(0.2, 0.08 * (args.seenBefore[i.id] ?? 0)) + (args.lastStimulus && i.stimulus_id !== args.lastStimulus ? 0.01 : 0), item: i }));
-  return selectNext(args.theta, cand)?.item ?? null;
+  const open = args.pool.filter((i) => !done.has(i.id));
+  if (args.lastStimulus) {
+    const same = open.find((i) => i.stimulus_id === args.lastStimulus);
+    if (same) return same;
+  }
+  const byStim = new Map<string, McqItem[]>();
+  for (const i of open) byStim.set(i.stimulus_id, [...(byStim.get(i.stimulus_id) ?? []), i]);
+  const cand = [...byStim.entries()].map(([sid, xs]) => ({
+    id: sid,
+    b: xs.reduce((a, i) => a + itemB(i), 0) / xs.length,
+    penalty:
+      Math.min(0.2, 0.08 * Math.max(...xs.map((i) => args.seenBefore[i.id] ?? 0))) +
+      (args.remaining != null && xs.length > args.remaining ? 0.05 * (xs.length - args.remaining) : 0),
+    first: xs[0],
+  }));
+  return selectNext(args.theta, cand)?.first ?? null;
+}
+
+/** Fixed sections (mocks): keep each text's questions together, texts easiest first. */
+export function groupByStimulus(items: McqItem[]): McqItem[] {
+  const by = new Map<string, McqItem[]>();
+  for (const i of items) by.set(i.stimulus_id, [...(by.get(i.stimulus_id) ?? []), i]);
+  const avg = (xs: McqItem[]) => xs.reduce((a, i) => a + itemB(i), 0) / xs.length;
+  return [...by.values()].sort((a, b) => avg(a) - avg(b)).flat();
 }
 
 export function estimate(responses: McqResponse[], bank: Map<string, McqItem>, priorTheta: number) {

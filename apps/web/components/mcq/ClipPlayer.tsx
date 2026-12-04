@@ -107,9 +107,21 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
       {issue && (
         <p role="status" className="relative mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px] text-white" data-testid="clip-issue">
           {issue === "blocked"
-            ? t({ en: "Your phone blocked the sound. Turn off silent mode, turn the volume up, then press play again.", fr: "Votre téléphone a bloqué le son. Désactivez le mode silencieux, montez le volume, puis réécoutez." })
-            : t({ en: "This browser can’t read French aloud. Open Parlé 7 in Chrome or Safari, or show the transcript after you answer.", fr: "Ce navigateur ne peut pas lire le français à voix haute. Ouvrez Parlé 7 dans Chrome ou Safari, ou affichez la transcription après avoir répondu." })}
+            ? t({ en: "Your browser blocked the sound. Check that the tab isn’t muted and the volume is up (on a phone, turn off silent mode), then press play again.", fr: "Votre navigateur a bloqué le son. Vérifiez que l’onglet n’est pas en sourdine et que le volume est monté (sur téléphone, désactivez le mode silencieux), puis réécoutez." })
+            : issue === "failed"
+              ? t({ en: "Your browser’s French voice didn’t play. Read the recording below instead — your answer still counts.", fr: "La voix française de votre navigateur n’a pas fonctionné. Lisez l’enregistrement ci-dessous — votre réponse compte quand même." })
+              : t({ en: "This browser can’t read French aloud. Read the recording below instead, or open Parlé 7 in Chrome, Edge or Safari.", fr: "Ce navigateur ne peut pas lire le français à voix haute. Lisez l’enregistrement ci-dessous, ou ouvrez Parlé 7 dans Chrome, Edge ou Safari." })}
         </p>
+      )}
+      {(issue === "failed" || issue === "no_speech") && (
+        <div className="relative mt-3 space-y-1.5 rounded-xl bg-white px-4 py-3 text-[15px] leading-relaxed text-navy" lang="fr" data-testid="clip-script">
+          {(stimulus.lines ?? [{ speaker: "", gender: "f" as const, text: stimulus.text }]).map((l, i) => (
+            <p key={i}>
+              {l.speaker && <span className="font-bold">{l.speaker} : </span>}
+              {l.text}
+            </p>
+          ))}
+        </div>
       )}
     </div>
   );

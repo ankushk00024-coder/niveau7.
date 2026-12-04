@@ -5,7 +5,7 @@
  * browser has no French voice, so the conversation flow is identical.
  */
 import type { Accent, VoiceStyle } from "@/lib/types";
-import { pickVoices } from "@/lib/listening/player";
+import { pickVoices, speakRobust } from "@/lib/listening/player";
 
 export function ttsAvailable() {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -38,22 +38,14 @@ export function speak(text: string, opts: { accent: Accent; style: VoiceStyle; s
     timer = setTimeout(resolveFn, estimateSpeechMs(text, rate));
     return { done, cancel: () => (clearTimeout(timer), resolveFn()) };
   }
-  const u = new SpeechSynthesisUtterance(text);
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? (opts.accent === "fr_eu" ? "fr-FR" : "fr-CA");
-  u.rate = rate;
-  u.pitch = 1; // natural pitch only — style comes from the rate
-  u.onend = () => resolveFn();
-  u.onerror = () => resolveFn();
+  const h = speakRobust(text, { voice, lang: voice?.lang ?? (opts.accent === "fr_eu" ? "fr-FR" : "fr-CA"), rate });
+  void h.done.then(() => resolveFn());
   // safety net: some browsers never fire onend
-  timer = setTimeout(resolveFn, estimateSpeechMs(text, rate) + 4000);
-  window.speechSynthesis.cancel();
-  if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-  window.speechSynthesis.speak(u);
+  timer = setTimeout(resolveFn, estimateSpeechMs(text, rate) * 2 + 8000);
   return {
     done: done.finally(() => clearTimeout(timer)),
     cancel: () => {
-      window.speechSynthesis.cancel();
+      h.cancel();
       clearTimeout(timer);
       resolveFn();
     },

@@ -445,6 +445,22 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-03: **PDF packs (Pro)**: staff upload in /admin/pdfs (editors, audited); files only readable by Pro/staff via a 5-minute signed link
   (storage policy `pdf_access()`); learners see published packs. Seed packs are original Parlé 7 material (never real exam questions).
 
+- 2026-12-04: **Listening in Chrome**: Chrome's online voices stop after ~15 s of one utterance and leave the engine stuck (long monologue
+  lines went silent). Lines are spoken in ≤ 160-char chunks (`chunkText`), utterances are kept referenced (GC bug), a voice that errors or never
+  starts within 4 s is skipped for the next French voice (on-device first, then the OS default); if nothing can speak, the clip shows its script
+  to read instead (answer still counts). Lessons, vocabulary and the examiner use the same `speakRobust`. Only iOS gets the silent priming utterance.
+- 2026-12-04: **One text at a time**: sets finish every question of a text/recording before the next (`pickNext` stays on the last stimulus;
+  beginners may go ½ level over the cap to finish it); mock sections take whole texts (`groupByStimulus`); AI mock batches ask 4–6 questions per
+  reading text and 3–5 per recording. The question card says "Question 2 of 3 on this text".
+- 2026-12-04: **English right where it's needed** (team request): one "Show English" tap translates text + question + options in one call (one free
+  use); the text's English appears under the text, the question's under the question (`useEnglish`, `EnglishToggle`, `EnglishInline`); writing shows
+  the task's English under the French prompt. English stays on for the next questions when it costs nothing (Premium or already translated).
+- 2026-12-04: **"How it works"** strip at the top of every feature's main page (`lib/features/intro.ts`, `components/app/FeatureIntro.tsx`, mounted
+  in AppShell): what it is + 3 steps, open the first time, then a small "How it works" button.
+- 2026-12-04: **Admin catch-up** (migration 20261204000400 + `supabase/tests/admin_product_test.sql`): plan status `pro_paid`/`pro_comp`, Users
+  filter "Pro" (`?filter=pro` deep link), Pro-aware badges, and **/admin/product** (Product & plans: plan counts + MRR by plan, free daily uses,
+  vocabulary, full mocks + AI batches, PDF opens, AI use today; perm `analytics.view`).
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

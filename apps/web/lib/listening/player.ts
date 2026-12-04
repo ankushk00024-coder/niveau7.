@@ -26,17 +26,60 @@ export function primeSpeech() {
   try {
     if (synthOk()) {
       const ss = window.speechSynthesis;
-      ss.cancel();
+      if (ss.speaking || ss.pending) ss.cancel(); // Chrome can stay "speaking" forever after an interrupted clip
       ss.resume();
-      const u = new SpeechSynthesisUtterance(" ");
-      u.volume = 0;
-      u.lang = "fr-FR";
-      ss.speak(u);
+      if (isIOS()) {
+        // iOS: unlock the engine inside the tap with a silent utterance
+        const u = new SpeechSynthesisUtterance(" ");
+        u.volume = 0;
+        u.lang = "fr-FR";
+        ss.speak(u);
+      }
     }
     if (ctx && ctx.state === "suspended") void ctx.resume();
   } catch {
     /* best effort */
   }
+}
+
+function isIOS() {
+  if (typeof navigator === "undefined") return false;
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints ?? 0) > 1);
+}
+
+/**
+ * Split a line into chunks Chrome can speak reliably: its online (Google) voices stop after ~15 s of one utterance and
+ * leave the engine stuck, so long monologues went silent. Cut at sentence ends, then commas, at ≤ `max` characters.
+ */
+export function chunkText(text: string, max = 160): string[] {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t ? [t] : [];
+  const sentences = t.match(/[^.!?…]+[.!?…]+["»”)]*\s*|[^.!?…]+$/g) ?? [t];
+  const out: string[] = [];
+  let cur = "";
+  const push = (x: string) => {
+    if (!x.trim()) return;
+    if (x.length <= max) return void out.push(x.trim());
+    // a very long sentence: cut at commas / semicolons, then at spaces
+    let rest = x.trim();
+    while (rest.length > max) {
+      const slice = rest.slice(0, max);
+      const at = Math.max(slice.lastIndexOf(", "), slice.lastIndexOf("; "), slice.lastIndexOf(" : "));
+      const cut = at > max * 0.4 ? at + 1 : slice.lastIndexOf(" ") > 0 ? slice.lastIndexOf(" ") : max;
+      out.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+  };
+  for (const s0 of sentences) {
+    if ((cur + s0).length <= max) cur += s0;
+    else {
+      push(cur);
+      cur = s0;
+    }
+  }
+  push(cur);
+  return out;
 }
 
 /** Voices load asynchronously on Android Chrome and some iPhones: wait for them (max ~1.5 s) instead of playing silence. */
@@ -199,8 +242,95 @@ export async function getItemAudio(stimulusId: string): Promise<Blob | null> {
   }
 }
 
+/** Voices that failed on this page (e.g. an online voice with no connection) are skipped next time. */
+const failedVoices = new Set<string>();
+
+/**
+ * Speak one chunk. Resolves true when it played, false when the voice errored or never started (Chrome sometimes
+ * swallows an utterance silently) so the caller can try another voice.
+ */
+function speakOnce(text: string, voice: SpeechSynthesisVoice | null, lang: string, rate: number, estMs: number, onErr: (e: string) => void): Promise<boolean> {
+  return new Promise<boolean>((res) => {
+    const ss = window.speechSynthesis;
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.lang = lang;
+    u.rate = rate;
+    u.pitch = 1; // natural pitch only — shifting causes the "cracking" artefacts
+    let started = false;
+    let settled = false;
+    const finish = (v: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(startTimer);
+      clearTimeout(endTimer);
+      live.delete(u);
+      res(v);
+    };
+    u.onstart = () => (started = true);
+    u.onend = () => finish(true);
+    u.onerror = (e) => {
+      const err = (e as SpeechSynthesisErrorEvent).error;
+      onErr(err);
+      // "interrupted"/"canceled" = we stopped it on purpose; anything else = this voice failed
+      finish(err === "interrupted" || err === "canceled");
+    };
+    live.add(u);
+    if (ss.paused) ss.resume(); // Android Chrome can stay paused after a cancel
+    ss.speak(u);
+    // never started within 4 s → the engine swallowed it: clear the queue and report failure
+    const startTimer = setTimeout(() => {
+      if (!started && !settled) {
+        ss.cancel();
+        finish(false);
+      }
+    }, 4000);
+    // safety net: some engines never fire `end`
+    const endTimer = setTimeout(() => finish(started), estMs + 6000);
+  });
+}
+
+/**
+ * Speak a text the robust way (lessons, vocabulary, the examiner): short chunks, voice fallback, and a short pause after
+ * clearing a busy queue (Chrome drops an utterance spoken in the same tick as `cancel()`). Resolves true when it played.
+ */
+export function speakRobust(text: string, opts: { voice: SpeechSynthesisVoice | null; lang: string; rate: number }): { done: Promise<boolean>; cancel: () => void } {
+  let cancelled = false;
+  const done = (async () => {
+    if (!synthOk()) return false;
+    const ss = window.speechSynthesis;
+    if (ss.speaking || ss.pending) {
+      ss.cancel();
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    const french = ss.getVoices().filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("fr"));
+    const order: (SpeechSynthesisVoice | null)[] = [opts.voice, ...french.filter((v) => v !== opts.voice).sort((a, b) => Number(b.localService) - Number(a.localService)).slice(0, 2), null];
+    for (const chunk of chunkText(text)) {
+      let ok = false;
+      for (let k = 0; k < order.length && !ok && !cancelled; k++) {
+        const v = order[k];
+        if (v && failedVoices.has(v.name) && k < order.length - 1) continue;
+        ok = await speakOnce(chunk, v, v?.lang ?? opts.lang, opts.rate, estimateMs(chunk, opts.rate), () => {});
+        if (!ok && v) failedVoices.add(v.name);
+      }
+      if (cancelled || !ok) return ok && !cancelled;
+    }
+    return true;
+  })();
+  return {
+    done,
+    cancel: () => {
+      cancelled = true;
+      if (synthOk()) window.speechSynthesis.cancel();
+    },
+  };
+}
+
 export type PlayHandle = { done: Promise<void>; cancel: () => void };
-export type PlayIssue = "no_speech" | "blocked";
+export type PlayIssue = "no_speech" | "blocked" | "failed";
+
+/** Utterances are kept referenced while they play: Chrome garbage-collects them and never fires `end` otherwise. */
+const live = new Set<SpeechSynthesisUtterance>();
 
 /**
  * Plays a clip. `onLine` reports the line index being spoken (for the progress UI, not the text).
@@ -263,7 +393,12 @@ export function playClip(
       return;
     }
     const can = !opts.muted && synthOk() && !fastAudio();
-    if (!opts.muted && !synthOk()) opts.onIssue?.("no_speech");
+    if (!opts.muted && !synthOk()) {
+      // no speech engine at all: the learner reads the script instead, no silent wait
+      opts.onIssue?.("no_speech");
+      stopNoise();
+      return;
+    }
     const all = can ? await loadVoices() : [];
     const french = all.filter((v) => v.lang?.toLowerCase().replace("_", "-").startsWith("fr"));
     const pool = can ? voicesFor(accent) : [];
@@ -272,29 +407,30 @@ export function playClip(
     for (let i = 0; i < lines.length && !cancelled; i++) {
       opts.onLine?.(i, lines.length);
       const ln = lines[i];
-      const est = estimateMs(ln.text, opts.speed);
       if (!can) {
-        await new Promise<void>((res) => (timer = setTimeout(res, est)));
+        await new Promise<void>((res) => (timer = setTimeout(res, estimateMs(ln.text, opts.speed))));
       } else {
-        const v = voiceOf(ln) ?? pool[0] ?? french[0] ?? null;
-        await new Promise<void>((res) => {
-          const u = new SpeechSynthesisUtterance(ln.text);
-          // no French voice listed (common on Android before voices load): still speak, the OS picks its French voice
-          if (v) u.voice = v;
-          u.lang = v?.lang ?? fallbackLang;
-          u.rate = opts.speed;
-          u.pitch = 1; // natural pitch only — shifting causes the "cracking" artefacts
-          u.onend = () => res();
-          u.onerror = (e) => {
-            const err = (e as SpeechSynthesisErrorEvent).error;
-            if (err === "not-allowed") opts.onIssue?.("blocked");
-            res();
-          };
-          timer = setTimeout(res, est + 5000); // safety net
-          const ss = window.speechSynthesis;
-          if (ss.paused) ss.resume(); // Android Chrome can stay paused after a cancel
-          ss.speak(u);
-        });
+        const first = voiceOf(ln) ?? pool[0] ?? french[0] ?? null;
+        // voices to try in turn if one fails or never starts: the chosen one, then on-device French voices, then the OS default
+        const order: (SpeechSynthesisVoice | null)[] = [first, ...french.filter((x) => x !== first).sort((a, b) => Number(b.localService) - Number(a.localService)).slice(0, 2), null];
+        for (const chunk of chunkText(ln.text)) {
+          if (cancelled) break;
+          let ok = false;
+          let blocked = false;
+          for (let k = 0; k < order.length && !ok && !blocked && !cancelled; k++) {
+            const v = order[k];
+            if (v && failedVoices.has(v.name)) continue;
+            ok = await speakOnce(chunk, v, v?.lang ?? fallbackLang, opts.speed, estimateMs(chunk, opts.speed), (e) => {
+              if (e === "not-allowed") blocked = true;
+            });
+            if (!ok && v && !blocked) failedVoices.add(v.name);
+          }
+          if (!ok && !cancelled) {
+            // the browser blocked sound (needs a tap) or nothing can speak: stop and let the learner read the script instead
+            opts.onIssue?.(blocked ? "blocked" : "failed");
+            cancelled = true;
+          }
+        }
         clearTimeout(timer);
       }
       if (!cancelled && i < lines.length - 1) await new Promise<void>((res) => (timer = setTimeout(res, fastAudio() ? 30 : 350)));

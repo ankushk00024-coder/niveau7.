@@ -20,7 +20,7 @@ export interface AdminMe {
 }
 
 export type AccountStatus = "active" | "suspended" | "deactivated";
-export type PlanStatus = "premium_paid" | "premium_comp" | "premium_other" | "expired" | "free";
+export type PlanStatus = "pro_paid" | "pro_comp" | "premium_paid" | "premium_comp" | "premium_other" | "expired" | "free";
 
 export interface AdminUserRow {
   id: string;
@@ -38,7 +38,7 @@ export interface AdminUserRow {
   exams: number;
   expiry: string | null;
 }
-export type UserFilter = "all" | "free" | "premium" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff";
+export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff";
 export type UserSort = "created" | "hours" | "last_active" | "expiry" | "exams";
 
 export interface Grant {
@@ -357,4 +357,16 @@ export interface AdminApi {
   setNotificationPrefs(kinds: AdminNotificationKind[]): Promise<void>;
   reviews(rating: number | null, limit: number, offset: number): Promise<AdminReviews>;
   beginners(filter: BeginnerFilter, search: string | null, limit: number, offset: number): Promise<AdminBeginners>;
+  product(tz: string): Promise<AdminProduct>;
+}
+
+/** /admin/product — plans, daily free uses, vocabulary, full mocks, PDF packs, AI use today. */
+export interface AdminProduct {
+  plans: { free: number; premium_paid: number; premium_comp: number; pro_paid: number; pro_comp: number };
+  subs: Partial<Record<"premium" | "pro" | "premium_test" | "pro_test", { count: number; mrr: number }>>;
+  free_use: { today: Record<string, number>; week_learners: number };
+  vocab: { learners: number; words: number; strong: number; due_now: number; sessions_7d: number; decks: { deck: string; learners: number; words: number }[] };
+  mocks: { finished_30d: number; learners_30d: number; avg_score_30d: number | null; ai_batches_today: number; ai_batches_30d: number };
+  pdfs: { published: number; drafts: number; opens: number; top: { title: string; opens: number; published: boolean }[] };
+  ai_today: Record<string, number>;
 }

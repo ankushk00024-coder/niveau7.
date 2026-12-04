@@ -49,7 +49,8 @@ const THEMES = ["work", "housing", "health", "transport", "shopping", "school", 
 export function mockPrompt(o: { exam: ExamId; skill: McqSkill; level: number; count: number; seed: number }) {
   const examName = o.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada";
   const level = `NCLC ${o.level} (≈ CEFR ${cefr(o.level)})`;
-  const perText = o.skill === "listening" ? "1 or 2" : "2 or 3";
+  // like the exam: several questions on the same text, so the learner works through one passage at a time
+  const perText = o.skill === "listening" ? "3 to 5" : "4 to 6";
   const themes = [0, 1, 2, 3].map((i) => THEMES[(o.seed + i * 4) % THEMES.length]).join(", ");
   const system = [
     `You write ORIGINAL practice questions for the ${o.skill} section of the ${examName} exam, for adults immigrating to Canada.`,
@@ -57,8 +58,9 @@ export function mockPrompt(o: { exam: ExamId; skill: McqSkill; level: number; co
     "French must be natural and correct. Each question has exactly 4 options in French, one correct answer, and the distractors must be plausible but clearly wrong from the text.",
     "`evidence` is a short phrase copied EXACTLY (same characters) from the text that proves the answer.",
     o.skill === "listening"
-      ? "Listening: each recording is spoken lines (speaker name, gender f/m, text) — a dialogue, voicemail, announcement, radio extract or interview. 2–10 lines, ≤ 220 characters each, spoken style. The learner hears it once."
-      : "Reading: each text is a notice, e-mail, ad, article, letter, opinion piece or official document, 60–320 words depending on the level.",
+      ? "Listening: each recording is spoken lines (speaker name, gender f/m, text) — a dialogue, voicemail, announcement, radio extract or interview. 4–12 lines, ≤ 200 characters each, spoken style, with enough content for every question. The learner hears it once."
+      : "Reading: each text is a notice, e-mail, ad, article, letter, opinion piece or official document, 120–380 words depending on the level, with enough content for every question.",
+    "All the questions about a text must be answerable from that text only, in the order the information appears.",
   ].join("\n");
   const user = [
     `Write ${o.count} questions at ${level}, spread over several ${o.skill === "listening" ? "recordings" : "texts"} (${perText} questions each).`,
@@ -113,7 +115,7 @@ export function cleanBatch(raw: unknown, o: { skill: McqSkill; level: number; ui
   let rejected = 0;
   const now = o.now ?? new Date().toISOString();
   for (const t of texts) {
-    const qs = Array.isArray(t.questions) ? (t.questions as RawQ[]).slice(0, 4) : [];
+    const qs = Array.isArray(t.questions) ? (t.questions as RawQ[]).slice(0, 6) : [];
     let lines: Stimulus["lines"];
     let text: string;
     if (o.skill === "listening") {

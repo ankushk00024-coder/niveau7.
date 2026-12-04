@@ -9,7 +9,7 @@ import type { Attempt, Goal, LevelEstimate, ListenAccent, McqItem, McqResponse, 
 import type { DataSource, Session } from "./source";
 import { read, uuid, wait, write } from "./store";
 import { SEED_MCQ, SEED_STIMULI } from "@/lib/mcq/bank";
-import { candidatesFor, diagnosticShouldExtend, DIAGNOSTIC_SIZE, MOCK_MCQ_SIZE, itemB, PRACTICE_SIZE, pickNext, scoreSet, timeLimitFor, estimate } from "@/lib/mcq/engine";
+import { candidatesFor, groupByStimulus, diagnosticShouldExtend, DIAGNOSTIC_SIZE, MOCK_MCQ_SIZE, itemB, PRACTICE_SIZE, pickNext, scoreSet, timeLimitFor, estimate } from "@/lib/mcq/engine";
 import { generateMcqDrafts } from "@/lib/mcq/generator";
 import { bFromLevel, fitRasch, MIN_N_FOR_REFIT, mulberry32, normal, pCorrect, pearson, thetaFromNclc, type PilotResponse } from "@/lib/ml/irt";
 import { updateLevel } from "@/lib/ml/level";
@@ -129,7 +129,12 @@ function nextItemFor(set: McqSet): string | null {
     pool = capped.length ? capped : capForBeginner(candidatesFor([...items.values()], stim, set.skill, "mix"), (i) => i.level_target, set.level_cap).filter((i) => !set.item_ids.includes(i.id));
   }
   const last = set.item_ids.length ? items.get(set.item_ids[set.item_ids.length - 1])?.stimulus_id ?? null : null;
-  return pickNext({ theta: set.theta, pool, answered: set.item_ids, seenBefore: seenCounts(set.id), lastStimulus: last })?.id ?? null;
+  if (last && set.level_cap != null) {
+    // beginners finish the text they're on (its next question may be a half-level harder than the cap)
+    const sibling = [...items.values()].find((i) => i.stimulus_id === last && i.status === "live" && !set.item_ids.includes(i.id) && i.level_target <= set.level_cap! + 1);
+    if (sibling && set.item_ids.length < set.size) return sibling.id;
+  }
+  return pickNext({ theta: set.theta, pool, answered: set.item_ids, seenBefore: seenCounts(set.id), lastStimulus: last, remaining: Math.max(1, set.size - set.item_ids.length) })?.id ?? null;
 }
 
 // ── level estimate update for MCQ evidence (§10.2; MCQ sets use the IRT θ → NCLC mapping) ──
@@ -193,19 +198,29 @@ const MOCK_SPEC = {
 } as const;
 
 function pickFixedItems(skill: McqSkill, target = MOCK_MCQ_SIZE, exclude: string[] = []): string[] {
-  // exam-like: a spread of difficulties, easiest first; least-seen items preferred
+  // exam-like: whole texts (all their questions together), a spread of difficulties, least-seen texts first
   const seen = seenCounts();
   const pool = bank().filter((i) => i.skill === skill && i.status === "live" && !exclude.includes(i.id));
-  const sorted = [...pool].sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0) || itemB(a) - itemB(b));
-  const bins: McqItem[][] = [[], [], [], []];
-  for (const it of sorted) bins[Math.min(3, Math.max(0, Math.floor((it.level_target - 4) / 1.75)))].push(it);
+  const by = new Map<string, McqItem[]>();
+  for (const it of pool) by.set(it.stimulus_id, [...(by.get(it.stimulus_id) ?? []), it]);
+  const texts = [...by.values()].map((xs) => ({ xs, seen: Math.max(...xs.map((i) => seen[i.id] ?? 0)), level: xs.reduce((a, i) => a + i.level_target, 0) / xs.length }));
+  texts.sort((a, b) => a.seen - b.seen || a.level - b.level);
+  const bins: (typeof texts)[] = [[], [], [], []];
+  for (const t of texts) bins[Math.min(3, Math.max(0, Math.floor((t.level - 4) / 1.75)))].push(t);
   const out: McqItem[] = [];
   let k = 0;
   while (out.length < target && bins.some((b) => b.length)) {
     const b = bins[k++ % 4];
-    if (b.length) out.push(b.shift()!);
+    if (!b.length) continue;
+    const left = target - out.length;
+    const at = b.findIndex((t) => t.xs.length <= left);
+    if (at < 0) {
+      if (bins.every((x) => x.every((t) => t.xs.length > left))) break;
+      continue;
+    }
+    out.push(...b.splice(at, 1)[0].xs);
   }
-  return out.sort((a, b) => itemB(a) - itemB(b)).map((i) => i.id);
+  return groupByStimulus(out).map((i) => i.id);
 }
 
 function markMockSection(mockId: string, skill: Skill, nclc: number | null, refId?: string) {
@@ -563,8 +578,17 @@ export const mcqMock: Pick<
       if (s.skill === "listening" || s.skill === "reading") {
         // full mock: the exam's length — AI-written questions first (Pro), topped up from the bank; time follows the count
         const target = m.kind === "full" ? FULL_MCQ[m.exam][s.skill].questions : MOCK_MCQ_SIZE;
-        const ai = (m.ai_items?.[s.skill] ?? []).slice(0, target);
-        const fixed = [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai) : [])];
+        // AI questions up to the exam length, never cutting a text in half
+        const aiAll = m.ai_items?.[s.skill] ?? [];
+        let ai = aiAll.slice(0, target);
+        if (aiAll.length > target) {
+          const itemMap = maps().items;
+          const cut = itemMap.get(aiAll[target])?.stimulus_id;
+          if (cut) ai = ai.filter((id) => itemMap.get(id)?.stimulus_id !== cut);
+        }
+        const ids = [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai) : [])];
+        const { items } = maps();
+        const fixed = groupByStimulus(ids.map((id) => items.get(id)).filter((x): x is McqItem => !!x)).map((i) => i.id);
         s.time_limit_sec = m.kind === "full" ? sectionSeconds(m.exam, s.skill, fixed.length) : s.time_limit_sec;
         const set = await mcqMock.startMcqSet({ skill: s.skill, mode: "exam", accent: "mix", speed: 1, noise: false, context: "mock", fixedItems: fixed, timeLimitSec: s.time_limit_sec, mockId });
         s.ref_id = set.id;

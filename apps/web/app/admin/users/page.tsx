@@ -15,6 +15,7 @@ const FILTERS: { value: UserFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "free", label: "Free" },
   { value: "premium", label: "Premium" },
+  { value: "pro", label: "Pro" },
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
   { value: "suspended", label: "Suspended" },
@@ -37,6 +38,11 @@ function Users() {
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<UserFilter>("all");
+  // deep links such as /admin/users?filter=pro (from Product & plans)
+  useEffect(() => {
+    const f = new URLSearchParams(window.location.search).get("filter");
+    if (f && FILTERS.some((x) => x.value === f)) setFilter(f as UserFilter);
+  }, []);
   const [sort, setSort] = useState<UserSort>("created");
   const [dir, setDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
@@ -139,7 +145,7 @@ function Users() {
                         <Badge tone={u.status === "active" ? "mint" : "maple"}>{u.status}</Badge>
                       </td>
                       <td className="px-3 py-3">
-                        <Badge tone={u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
+                        <Badge tone={u.plan.startsWith("pro") ? (u.plan === "pro_comp" ? "gold" : "mint") : u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
                       </td>
                       <td className="px-3 py-3 tabular-nums text-navy">{u.hours.toFixed(1)} h</td>
                       <td className="px-3 py-3 text-right tabular-nums text-navy">{fmtNum(u.sessions)}</td>

@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { FeedbackButton } from "@/components/support/FeedbackButton";
 import { ADMIN_ROLES } from "@/lib/types";
 import { FeatureGate } from "@/components/billing/FeatureGate";
+import { FeatureIntro } from "@/components/app/FeatureIntro";
 import { featureForPath } from "@/lib/billing/features";
 import { useActiveTime } from "@/lib/engage/useActiveTime";
 import { AccountBlocked } from "@/components/app/AccountBlocked";
@@ -175,6 +176,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Suspense>
       <main className={cn("lg:pb-10 lg:pl-64", focus ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-[calc(7.5rem+env(safe-area-inset-bottom))]")}>
         <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-10">
+          <FeatureIntro path={path} />
           <FeatureGate feature={featureForPath(path)}>{children}</FeatureGate>
         </motion.div>
       </main>

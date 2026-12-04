@@ -7,7 +7,7 @@ import { AlertTriangle, CheckCircle2, Circle, Clock, FileText, Loader2, Send, Ti
 import { data } from "@/lib/data";
 import { Paywall } from "@/components/billing/Paywall";
 import { useI18n } from "@/lib/i18n";
-import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
+import { EnglishInline, EnglishToggle, useEnglish } from "@/components/practice/TranslateToEnglish";
 import { countWords } from "@/lib/writing/scorer";
 import { withItemLimits } from "@/lib/writing/content";
 import type { Attempt, AttemptContext, ContentItem, TaskBlueprint } from "@/lib/types";
@@ -100,6 +100,8 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
     }
   }
 
+  // English right under the French prompt (one tap translates the start, the task and the checklist)
+  const english = useEnglish([item.content.lead_fr ? item.content.lead_fr : "", item.content.prompt_fr, item.content.required_elements.map((r) => `• ${r}`).join("\n")]);
   const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
   const ss = String(remaining % 60).padStart(2, "0");
 
@@ -116,6 +118,9 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
             <p className="mt-4 text-[13.5px] leading-relaxed text-white/60">{t({ en: blueprint.instructions_en, fr: blueprint.instructions_fr })}</p>
             {item.content.lead_fr && <blockquote className="mt-4 border-l-2 border-gold pl-4 font-display text-[1.15rem] italic leading-snug text-white/90">{item.content.lead_fr}</blockquote>}
             <p className="mt-4 text-[15.5px] font-medium leading-relaxed">{item.content.prompt_fr}</p>
+            <EnglishToggle e={english} dark compact className="mt-4" />
+            <EnglishInline text={[english.part(0), english.part(1)].filter(Boolean).join("\n\n") || null} label={{ en: "The task in English", fr: "La consigne en anglais" }} />
+            {english.part(2) && <EnglishInline text={english.part(2)} label={{ en: "Include", fr: "À inclure" }} />}
           </div>
         </div>
         <div className="rounded-[20px] border border-navy/[0.07] bg-white p-5">
@@ -135,14 +140,6 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
               <Clock size={12} /> {Math.round(limit / 60)} min
             </span>
           </div>
-          <TranslateToEnglish
-            className="border-t border-navy/[0.06] pt-4"
-            blocks={[
-              ...(item.content.lead_fr ? [{ text: item.content.lead_fr, label: { en: "Start of the text", fr: "Début du texte" } }] : []),
-              { text: item.content.prompt_fr, label: { en: "Task", fr: "Consigne" } },
-              ...(item.content.required_elements.length ? [{ text: item.content.required_elements.map((r) => `• ${r}`).join("\n"), label: { en: "Include", fr: "À inclure" } }] : []),
-            ]}
-          />
         </div>
       </motion.aside>
 
