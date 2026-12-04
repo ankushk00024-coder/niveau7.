@@ -67,7 +67,12 @@ export function billingErrorText(code: string | null, t: (b: { en: string; fr: s
 export async function goToCheckout(planId: PlanId = DEFAULT_PLAN): Promise<string | null> {
   try {
     const r = await (await loadData()).startCheckout(planId);
-    if ("already_active" in r || "changed" in r) {
+    if ("changed" in r) {
+      // Premium ↔ Pro inside the existing subscription: Stripe has applied it; show the same success page
+      window.location.assign(`/app/checkout/success?changed=${encodeURIComponent(r.plan)}`);
+      return null;
+    }
+    if ("already_active" in r) {
       await loadBilling(true);
       return null;
     }

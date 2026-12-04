@@ -24,7 +24,7 @@ import type { McqItem, PdfPack, Stimulus, ReminderPrefs, ReviewState, StreakInfo
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
 import type { AccountState, PracticeRecord } from "./source";
-import { EMPTY_BILLING, type BillingState, type CheckoutStart, type PortalStart, type TrialResult } from "@/lib/billing/types";
+import { EMPTY_BILLING, type BillingState, type CheckoutConfirmation, type CheckoutStart, type PortalStart, type TrialResult } from "@/lib/billing/types";
 import { read, write } from "./store";
 import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
 import { mergeAiSpeaking, type AiSpeaking } from "@/lib/ai/speaking";
@@ -723,6 +723,9 @@ export const supabaseSource: DataSource = {
   },
   async syncBilling() {
     await billingCall<unknown>("/api/billing/sync", {}).catch(() => {});
+  },
+  async confirmCheckout(sessionId) {
+    return billingCall<CheckoutConfirmation>("/api/billing/confirm", { session_id: sessionId });
   },
   async tryFeature(feature): Promise<TrialResult> {
     const { data, error } = await supabase().rpc("feature_trial_take", { p_feature: feature });

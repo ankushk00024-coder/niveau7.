@@ -43,6 +43,12 @@ export interface BillingState {
 
 export type CheckoutStart = { url: string } | { already_active: true } | { changed: true; plan: string };
 export type PortalStart = { url: string } | { no_customer: true };
+/** What the payment-success page shows, read from Stripe by the server (POST /api/billing/confirm). */
+export type CheckoutConfirmation =
+  | { state: "paid"; plan: string; amount: number; currency: string; renews_at: string | null; receipt_url: string | null; invoice_number: string | null; has_access: boolean }
+  | { state: "processing" }
+  | { state: "not_paid" }
+  | { state: "not_found" };
 export interface TrialResult {
   allowed: boolean;
   paid: boolean;

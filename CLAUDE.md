@@ -488,7 +488,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-04: **Live payments guard** (production had a sandbox key: "WON'T BE CHARGED", Premium granted without money). Production
   opens checkout/portal only with a live key (`paymentsOpen()`; override `STRIPE_ALLOW_TEST_MODE=true`). Live/sandbox settings side by
   side (`*_LIVE` env names via `modeEnv()`), webhook tries every signing secret and ignores the other mode, live portal configuration
-  created on demand. Go-live steps in docs/billing.md.
+  created on demand. Go-live steps in docs/billing.md. Live since 4 Dec (live key + `STRIPE_WEBHOOK_SECRET_LIVE` in Vercel; verified a live
+  checkout session and signed live webhook events).
+- 2026-12-04: **Payment success page** `/app/checkout/success?session_id={CHECKOUT_SESSION_ID}` (Stripe's success_url; cancel → /app/billing?checkout=cancel):
+  `POST /api/billing/confirm` reads that session from Stripe, checks owner (client_reference_id) and mode, applies the subscription via the
+  webhook path, returns plan/amount/renewal/receipt; page shows "Payment complete" + what's open. Plan changes land on `?changed=<plan>`.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

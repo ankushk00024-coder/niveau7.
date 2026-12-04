@@ -19,6 +19,7 @@ import {
   invoiceSnapshot,
   invoiceSubscriptionId,
   isHandled,
+  planForPrice,
   refundSnapshot,
   subscriptionSnapshot,
 } from "../normalize";
@@ -150,7 +151,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
       blog("info", "checkout_reused", { user: userId, attempt: attemptId, session: s.id });
       return { url: s.url };
     }
-    if (s?.status === "complete") return { url: `${opts.origin}/app/billing?checkout=success` }; // paid; webhook on its way
+    if (s?.status === "complete") return { url: `${opts.origin}/app/checkout/success?session_id=${encodeURIComponent(s.id)}` }; // paid; webhook on its way
     await billingRpc("billing_checkout_failed", { p_attempt: attemptId }); // expired at Stripe: start a fresh attempt
     return createCheckout(opts);
   }
@@ -168,7 +169,8 @@ export async function createCheckout(opts: { userId: string; email: string | nul
         line_items: [{ price, quantity: 1 }],
         metadata: { user_id: userId, plan_id: planId, attempt_id: attemptId },
         subscription_data: { metadata: { user_id: userId, plan_id: planId } },
-        success_url: `${opts.origin}/app/billing?checkout=success`,
+        // Stripe fills {CHECKOUT_SESSION_ID}; the success page asks the server to confirm that exact session with Stripe
+        success_url: `${opts.origin}/app/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${opts.origin}/app/billing?checkout=cancel`,
         billing_address_collection: "required",
         customer_update: { address: "auto", name: "auto" },
@@ -464,6 +466,54 @@ export async function syncCustomer(userId: string): Promise<{ synced: number }> 
   }
   blog("info", "customer_synced", { user: userId, customer, subscriptions: n });
   return { synced: n };
+}
+
+// ── checkout confirmation (success page) ────────────────────────────────────────────────────────
+
+export type CheckoutConfirmation =
+  | { state: "paid"; plan: PlanId; amount: number; currency: string; renews_at: string | null; receipt_url: string | null; invoice_number: string | null; has_access: boolean }
+  | { state: "processing" }
+  | { state: "not_paid" }
+  | { state: "not_found" };
+
+/**
+ * The learner is back from Stripe Checkout with ?session_id=…. Read that session from Stripe (never trust the URL alone),
+ * check it is theirs and in the current mode, apply the subscription through the same idempotent path as the webhook, and
+ * return what the success page shows (plan, amount, next renewal, receipt). Access still comes only from Stripe's state.
+ */
+export async function confirmCheckout(userId: string, sessionId: string): Promise<CheckoutConfirmation> {
+  if (!/^cs_(live|test)_[A-Za-z0-9]{10,200}$/.test(sessionId)) return { state: "not_found" };
+  if (sessionId.startsWith("cs_live_") !== livemode()) return { state: "not_found" };
+  const s = stripe();
+  const session = await s.checkout.sessions.retrieve(sessionId, { expand: ["subscription", "invoice"] }).catch(() => null);
+  if (!session) return { state: "not_found" };
+  const owner = session.client_reference_id ?? session.metadata?.user_id ?? null;
+  if (owner !== userId) {
+    blog("warn", "confirm_wrong_owner", { user: userId, session: session.id });
+    return { state: "not_found" };
+  }
+  if (session.status === "open") return { state: "not_paid" };
+  if (session.status === "expired") return { state: "not_paid" };
+  if (session.payment_status === "unpaid") return { state: "processing" }; // e.g. a bank debit still clearing
+  const sub = typeof session.subscription === "string" ? await s.subscriptions.retrieve(session.subscription) : session.subscription;
+  if (!sub) return { state: "processing" };
+  const latest = typeof sub.latest_invoice === "string" ? sub.latest_invoice : sub.latest_invoice?.id;
+  const applied = latest ? await syncInvoice(latest, "invoice.paid").then(() => syncSubscription(sub.id)) : await syncSubscription(sub.id);
+  const invoice = latest ? await s.invoices.retrieve(latest).catch(() => null) : null;
+  const item = sub.items.data[0];
+  const plan = (planForPrice(item?.price.id, item?.price.lookup_key) ?? (sub.metadata?.plan_id as PlanId | undefined) ?? "premium_monthly") as PlanId;
+  const periodEnd = item?.current_period_end ?? null;
+  blog("info", "checkout_confirmed", { user: userId, session: session.id, subscription: sub.id, status: sub.status, access: applied.has_access ?? null });
+  return {
+    state: "paid",
+    plan,
+    amount: invoice?.amount_paid ?? session.amount_total ?? PLANS[plan].amount,
+    currency: invoice?.currency ?? session.currency ?? PLANS[plan].currency,
+    renews_at: periodEnd && !sub.cancel_at_period_end ? new Date(periodEnd * 1000).toISOString() : null,
+    receipt_url: invoice?.hosted_invoice_url ?? null,
+    invoice_number: invoice?.number ?? null,
+    has_access: applied.has_access ?? (sub.status === "active" || sub.status === "trialing"),
+  };
 }
 
 // ── reconciliation ──────────────────────────────────────────────────────────────────────────────

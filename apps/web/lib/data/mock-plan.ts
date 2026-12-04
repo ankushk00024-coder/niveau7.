@@ -348,6 +348,7 @@ export const planMock: Pick<
   | "startCheckout"
   | "openBillingPortal"
   | "syncBilling"
+  | "confirmCheckout"
   | "tryFeature"
   | "listProducts"
   | "getEntitlement"
@@ -480,12 +481,19 @@ export const planMock: Pick<
     const e: Entitlement2 = { tier: want, source: "stripe", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), will_renew: true, product_id: planId };
     write(K.ent, e);
     if (cur.has_access) return { changed: true as const, plan: planId };
-    return { url: "/app/billing?checkout=success" };
+    return { url: "/app/checkout/success?session_id=cs_test_preview000000" };
   },
   async openBillingPortal() {
     return { no_customer: true as const };
   },
   async syncBilling() {},
+  async confirmCheckout() {
+    // PREVIEW: no Stripe; reports the local preview plan as paid
+    const b = previewBilling();
+    if (!b.has_access) return { state: "not_paid" as const };
+    const plan = b.plan === "pro" ? "pro_monthly" : "premium_monthly";
+    return { state: "paid" as const, plan, amount: plan === "pro_monthly" ? 5900 : 2900, currency: "cad", renews_at: b.access_until ?? null, receipt_url: null, invoice_number: null, has_access: true };
+  },
   async tryFeature(feature) {
     return previewTry(feature);
   },

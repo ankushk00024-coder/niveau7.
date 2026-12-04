@@ -11,7 +11,7 @@ import type { ModuleKey } from "@/lib/admin/modules";
 import type { AdminApi } from "@/lib/admin/types";
 import type { AppNotification, BanditArmRow, ChatMessage, DrawDayEvent, ModerationItem, MotivationRun, MySquad, NotificationPrefs, SquadInvitePreview, SquadState, TranslateStatus, WeeklyResetCard } from "@/lib/types";
 import type { McqItem, McqMode, McqSet, McqSkill, ListenAccent, Mock, MockKind, ReadinessInfo, Stimulus, ItemStatus as McqStatus } from "@/lib/types";
-import type { BillingState, CheckoutStart, PortalStart, TrialResult } from "@/lib/billing/types";
+import type { BillingState, CheckoutConfirmation, CheckoutStart, PortalStart, TrialResult } from "@/lib/billing/types";
 import type { Feature } from "@/lib/billing/features";
 import type { CourseProgress } from "@/lib/course/engine";
 import type { ArmourResult, Entitlement2, GenomeEntry, LevelPoint, Mission, Plan, Product, ProductId, StreakInfo, ReminderPrefs, SkillState, Skill, Accent, LatencyLog, SpeakingMode, SpeakingScenario, SpeakingSession, SpeakingTurn, Attempt, AttemptContext, ContentItem, EvalReport, Examiner, GoldMark, GoldSample, ItemStatus, LevelEstimate, Rubric, TaskBlueprint, AgentRun, AgentRunStatus, AgentName, AnalyticsEvent, DlqMessage, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, LeadInput, Profile, QueueName, QueueStat } from "@/lib/types";
@@ -190,6 +190,8 @@ export interface DataSource {
   openBillingPortal(): Promise<PortalStart>;
   /** Ask the server to re-read this learner's subscription from Stripe (after returning from Checkout). */
   syncBilling(): Promise<void>;
+  /** Back from Stripe Checkout: the server confirms that session with Stripe and applies the subscription. */
+  confirmCheckout(sessionId: string): Promise<CheckoutConfirmation>;
   /** Start / check the one free try of a Premium feature. */
   tryFeature(feature: Feature): Promise<TrialResult>;
 
