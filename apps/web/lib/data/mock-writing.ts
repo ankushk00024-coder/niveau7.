@@ -13,7 +13,7 @@ import { SPEAKING_RUBRICS } from "@/lib/speaking/content";
 const SEED_RUBRICS = [...WRITING_RUBRICS, ...SPEAKING_RUBRICS];
 import { GOLD_SEED } from "@/lib/writing/gold-seed";
 import { scoreWriting } from "@/lib/writing/scorer";
-import { updateLevel } from "@/lib/ml/level";
+import { paceLimit, updateLevel } from "@/lib/ml/level";
 import { pAtTarget } from "@/lib/core/readiness";
 import { PLACEMENT_SD } from "@/lib/placement/check";
 import { overallLevel } from "@/lib/core/level";
@@ -235,7 +235,11 @@ function applySideEffects(a: StoredAttempt) {
   const now = new Date();
   // Level test: the diagnostic prior σ₀ = 1.0 is combined with this first measurement (keeps SD ≤ 0.8)
   const start = !prev && a.context === "diagnostic" ? { mean: result.overall, sd: 1, updatedAt: now.toISOString() } : null;
-  const next = updateLevel(prev ? { mean: prev.nclc_mean, sd: prev.nclc_sd, updatedAt: prev.updated_at } : start, result.overall, tau, now, target);
+  const raw = updateLevel(prev ? { mean: prev.nclc_mean, sd: prev.nclc_sd, updatedAt: prev.updated_at } : start, result.overall, tau, now, target);
+  // never faster than the practice time can explain (a written task ≈ 15 min, a spoken one ≈ 8 min)
+  const kind = a.context === "diagnostic" ? "diagnostic" : a.context === "mock" ? "mock" : "practice";
+  const mean = prev ? paceLimit(prev.nclc_mean, raw.mean, a.speaking_result ? 8 : 15, kind) : raw.mean;
+  const next = { mean, sd: raw.sd, p_at_target: pAtTarget(mean, raw.sd, target) };
   lv[skill] = {
     skill,
     nclc_mean: Math.round(next.mean * 100) / 100,

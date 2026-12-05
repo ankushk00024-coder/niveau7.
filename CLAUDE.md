@@ -514,6 +514,16 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   you (name, country — ISO code, province only for Canada —, first language, birth year, app language; time zone comes from the device),
   Exam (test + exam date by month), Notifications, Privacy (toggles without hints), one link list, sign out, delete.
 
+- 2026-12-05: **Natural listening voices** (users: Chrome sometimes silent, voices harsh/robotic). Listening clips are recorded once with
+  Gemini speech (`lib/ai/tts.ts`: warm prebuilt voices Sulafat/Achernar ♀, Achird/Algieba ♂, two-voice dialogue mode, accent + "natural,
+  never robotic" style prompt, speech models discovered from the key, WAV) via `POST /api/tts/clip` (signed-in; stored in the public
+  `listen-audio` bucket under a sha256 of text+accent+voices, shared by everyone; only new recordings take the `tts` quota: 40/day free,
+  120 Pro, 400 staff — migration 20261205000300). `ClipPlayer` preloads it (`data.naturalClip`) before the tap and plays it as an audio
+  file (works in every browser); the device voice is only the fallback. /admin/items has "Make natural voices for all listening clips".
+  Lingolix stays for pronunciation scoring only (it doesn't make voices). English under a listening question: options keep their letters
+  (the question no longer takes "A"). **Honest pace** (`paceLimit` in `lib/ml/level.ts`): practice can raise a level only as fast as the
+  practised time explains (study-hours curve × 2.5, ≤ 0.15 per set, ≤ 0.5 per practice exam, falls ≤ 0.3); the Level test is never capped.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

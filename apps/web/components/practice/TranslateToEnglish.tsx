@@ -179,7 +179,8 @@ export function EnglishToggle({ e, className, dark, compact }: { e: English; cla
 /** English shown in place, right under the French it translates. */
 export function EnglishInline({ text, options, className, label }: { text: string | null; options?: (string | null)[]; className?: string; label?: Msg }) {
   const { t } = useI18n();
-  const opts = (options ?? []).filter((o): o is string => !!o);
+  // keep each option on its own letter (A stays A even if another option has no English)
+  const opts = (options ?? []).map((o, i) => [String.fromCharCode(65 + i), o] as const).filter((x): x is readonly [string, string] => !!x[1]);
   return (
     <AnimatePresence initial={false}>
       {(text || opts.length > 0) && (
@@ -189,9 +190,9 @@ export function EnglishInline({ text, options, className, label }: { text: strin
             {text && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-navy">{text}</p>}
             {opts.length > 0 && (
               <ol className="mt-1.5 space-y-1">
-                {opts.map((o, i) => (
-                  <li key={i} className="flex gap-2 text-[14.5px] leading-relaxed text-navy">
-                    <span className="font-semibold text-slate-ink">{String.fromCharCode(65 + i)}.</span>
+                {opts.map(([letter, o]) => (
+                  <li key={letter} className="flex gap-2 text-[14.5px] leading-relaxed text-navy">
+                    <span className="font-semibold text-slate-ink">{letter}.</span>
                     <span>{o}</span>
                   </li>
                 ))}

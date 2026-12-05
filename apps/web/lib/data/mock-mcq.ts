@@ -12,7 +12,7 @@ import { SEED_MCQ, SEED_STIMULI } from "@/lib/mcq/bank";
 import { candidatesFor, groupByStimulus, diagnosticShouldExtend, DIAGNOSTIC_SIZE, MOCK_MCQ_SIZE, itemB, PRACTICE_SIZE, pickNext, scoreSet, timeLimitFor, estimate } from "@/lib/mcq/engine";
 import { generateMcqDrafts } from "@/lib/mcq/generator";
 import { bFromLevel, fitRasch, MIN_N_FOR_REFIT, mulberry32, normal, pCorrect, pearson, thetaFromNclc, type PilotResponse } from "@/lib/ml/irt";
-import { updateLevel } from "@/lib/ml/level";
+import { paceLimit, updateLevel } from "@/lib/ml/level";
 import { overallLevel } from "@/lib/core/level";
 import { capForBeginner } from "@/lib/core/beginner";
 import { deviceProfile } from "./course-store";
@@ -138,7 +138,7 @@ function nextItemFor(set: McqSet): string | null {
 }
 
 // ── level estimate update for MCQ evidence (§10.2; MCQ sets use the IRT θ → NCLC mapping) ──
-function applyLevel(skill: Skill, nclc: number, sd: number, context: McqSet["context"]) {
+function applyLevel(skill: Skill, nclc: number, sd: number, context: McqSet["context"], minutes = 5) {
   const lv = levels();
   const prev = lv[skill];
   const target = targets()[skill];
@@ -151,6 +151,9 @@ function applyLevel(skill: Skill, nclc: number, sd: number, context: McqSet["con
   } else {
     const tau = Math.max(0.3, sd) * (context === "mock" ? 0.75 : 1);
     next = updateLevel({ mean: prev.nclc_mean, sd: prev.nclc_sd, updatedAt: prev.updated_at }, nclc, tau, now, target);
+    // never faster than the time practised can explain (the Level test is a real measurement and moves freely)
+    const mean = paceLimit(prev.nclc_mean, next.mean, minutes, context === "diagnostic" ? "diagnostic" : context === "mock" ? "mock" : "practice");
+    next = { mean, sd: next.sd, p_at_target: pAtTarget(mean, next.sd, target) };
   }
   lv[skill] = {
     skill,
@@ -173,7 +176,9 @@ function finish(set: McqSet): McqSet {
   const done: McqSet = { ...set, responses, result, current_item_id: null, finished_at: new Date().toISOString(), theta: result.theta, se: result.se };
   saveSet(done);
   if (result.total > 0) {
-    applyLevel(set.skill, result.nclc, result.nclc_sd, set.context);
+    // time actually spent on the questions (capped per question so a tab left open doesn't count)
+    const onTask = responses.reduce((a, r) => a + Math.min(r.ms ?? 0, 3 * 60_000), 0) / 60_000;
+    applyLevel(set.skill, result.nclc, result.nclc_sd, set.context, Math.max(1, onTask));
     // BKT evidence (+ accent / speed / noise micro-skills for Listening practice)
     const obs: { micro: string; correct: boolean }[] = [];
     for (const r of responses) {

@@ -53,9 +53,9 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
   const isReading = set.skill === "reading";
   const passage = isReading && stim ? `${stim.title}\n${stim.text}` : "";
   const english = useEnglish([passage, item?.stem ?? "", ...(item?.options ?? [])]);
-  const off = passage ? 1 : 0;
-  const enStem = item ? english.part(off) : null;
-  const enOptions = item ? item.options.map((_, i) => english.part(off + 1 + i)) : [];
+  // part() takes the position in the list above (empty parts included): 0 = text, 1 = question, 2… = options A, B, C, D
+  const enStem = item ? english.part(1) : null;
+  const enOptions = item ? item.options.map((_, i) => english.part(2 + i)) : [];
   // where we are in the current text: all of a text's questions come one after another
   const onText = (() => {
     if (!item || !maps) return null;

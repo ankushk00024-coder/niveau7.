@@ -285,6 +285,9 @@ async function billingCall<T>(path: string, body: unknown): Promise<T> {
   if (!r.ok) throw new Error(j.error || `http_${r.status}`);
   return j;
 }
+/** Natural-voice clips already fetched in this tab (shared by replays and the next visit to the same clip). */
+const clipCache = new Map<string, Promise<Blob | null>>();
+
 async function accessToken() {
   const { data } = await supabase().auth.getSession();
   return data.session?.access_token ?? null;
@@ -960,6 +963,28 @@ export const supabaseSource: DataSource = {
     }
   },
 
+  async naturalClip(stim) {
+    const lines = (stim.lines?.length ? stim.lines : [{ speaker: "", gender: "f" as const, text: stim.text }]).map((l) => ({ speaker: l.speaker ?? "", gender: l.gender ?? "f", text: l.text }));
+    const k = `${stim.accent ?? "qc"}|${JSON.stringify(lines)}`;
+    let job = clipCache.get(k);
+    if (!job) {
+      job = (async () => {
+        const token = await accessToken();
+        if (!token) return null;
+        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc" }) }).catch(() => null);
+        const j = r && r.ok ? ((await r.json().catch(() => null)) as { url?: string } | null) : null;
+        if (!j?.url) return null;
+        const a = await fetch(j.url).catch(() => null);
+        if (!a || !a.ok) return null;
+        const b = await a.blob();
+        return b.size > 1000 ? b : null;
+      })();
+      clipCache.set(k, job);
+      // a failure may be temporary (busy model): forget it so the next visit tries again
+      job.then((b) => !b && clipCache.delete(k)).catch(() => clipCache.delete(k));
+    }
+    return job.catch(() => null);
+  },
   async sendTestPush(locale) {
     const token = await accessToken();
     if (!token) return "error";

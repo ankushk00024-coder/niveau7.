@@ -26,6 +26,7 @@ export default function McqBankAdminPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [gen, setGen] = useState({ templateKey: GENERATOR_TEMPLATES[0].key, count: 3, accent: "qc" as ListenAccent });
   const [genMsg, setGenMsg] = useState<string | null>(null);
+  const [voiceMsg, setVoiceMsg] = useState<string | null>(null);
 
   async function load() {
     const [i, s, r] = await Promise.all([data.listMcqItems({ status: "all" }), data.listStimuli(), data.getIrtReport()]);
@@ -69,6 +70,16 @@ export default function McqBankAdminPage() {
     await load();
     setBusy(null);
   }
+  /** Records every listening clip with the natural voice now (stored once, shared), so learners never wait for it. */
+  async function warmVoices() {
+    const clips = [...stim.values()].filter((x) => x.skill === "listening" || x.lines?.length);
+    let ok = 0;
+    for (const [n, c] of clips.entries()) {
+      setVoiceMsg(`Recording ${n + 1} of ${clips.length}…`);
+      if (await data.naturalClip(c).catch(() => null)) ok++;
+    }
+    setVoiceMsg(`${ok} of ${clips.length} clips have a natural voice.${ok < clips.length ? " Run it again later for the rest (busy model or daily limit)." : ""}`);
+  }
   async function upload(stimulusId: string, f: File | undefined) {
     if (!f) return;
     await saveItemAudio(stimulusId, f);
@@ -91,6 +102,13 @@ export default function McqBankAdminPage() {
         <Kpi label="Live listening" value={`${live("listening")} / ${LAUNCH_TARGET}`} hint="launch target" tone="teal" i={1} />
         <Kpi label="In QA" value={queue.length} hint="drafts awaiting review" tone="gold" i={2} />
         <Kpi label="IRT-fitted" value={report ? `${report.fitted}` : "0"} hint={`items with n ≥ ${MIN_N_FOR_REFIT}`} tone="mint" i={3} />
+      </div>
+
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 ring-1 ring-navy/[0.06]">
+        <button onClick={warmVoices} disabled={!!voiceMsg?.startsWith("Recording")} className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy px-4 text-[13.5px] font-semibold text-white disabled:opacity-60" data-testid="warm-voices">
+          {voiceMsg?.startsWith("Recording") ? <Loader2 size={15} className="animate-spin" /> : <Mic size={15} />} Make natural voices for all listening clips
+        </button>
+        <span className="text-[13px] text-slate-ink" aria-live="polite">{voiceMsg ?? "Gemini speech, made once per clip and stored. Learners get them instantly; a new clip is made the first time someone opens it."}</span>
       </div>
 
       <div className="mb-5 flex flex-wrap gap-2">

@@ -2,7 +2,8 @@
 
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Ear, Gauge, Play, RotateCcw, Volume2, Waves } from "lucide-react";
+import { Ear, Gauge, Loader2, Play, RotateCcw, Volume2, Waves } from "lucide-react";
+import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { playClip, accentVoiceAvailable, getItemAudio, loadVoices, speechSupported, type PlayHandle, type PlayIssue } from "@/lib/listening/player";
 import { ACCENT_LABEL } from "@/lib/mcq/bank";
@@ -18,22 +19,40 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
   const [voiceOk, setVoiceOk] = useState(true);
   const [issue, setIssue] = useState<PlayIssue | null>(null);
   const human = useRef<Blob | null>(null);
+  // "natural" = a real-sounding recording is ready; "loading" = being prepared; "device" = the browser's own French voice
+  const [voice, setVoice] = useState<"loading" | "natural" | "device">("loading");
 
   useEffect(() => {
     let live = true;
     human.current = null;
     setIssue(null);
-    // look up a human recording and the device voices before the tap, so playback can start inside it
-    void getItemAudio(stimulus.id).then((b) => live && (human.current = b));
+    setVoice("loading");
+    // get the recording before the tap, so playback starts inside it (phones refuse sound that starts later):
+    // an uploaded human recording first, else the natural voice made on the server, else the device voice
+    void (async () => {
+      const uploaded = await getItemAudio(stimulus.id).catch(() => null);
+      if (!live) return;
+      if (uploaded) {
+        human.current = uploaded;
+        setVoice("natural");
+        return;
+      }
+      const timeout = new Promise<null>((res) => setTimeout(() => res(null), 15_000));
+      const natural = await Promise.race([data.naturalClip(stimulus).catch(() => null), timeout]);
+      if (!live) return;
+      human.current = natural;
+      setVoice(natural ? "natural" : "device");
+      if (!natural && !speechSupported()) setIssue("no_speech");
+    })();
     void loadVoices().then(() => live && setVoiceOk(accentVoiceAvailable(stimulus.accent ?? "qc")));
-    if (!speechSupported()) setIssue("no_speech");
     return () => {
       live = false;
       handle.current?.cancel();
     };
   }, [stimulus]);
 
-  const canPlay = !playing && (mode === "practice" || plays === 0);
+  const preparing = voice === "loading" && plays === 0;
+  const canPlay = !playing && !preparing && (mode === "practice" || plays === 0);
 
   async function play() {
     if (!canPlay) return;
@@ -78,7 +97,7 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
           className={cn("relative grid h-16 w-16 shrink-0 place-items-center rounded-full transition", canPlay ? "bg-white text-ink-900 shadow-[0_0_0_8px_rgba(95,212,244,0.15)] hover:scale-105" : "bg-white/15 text-white/60")}
         >
           {playing && <span className="absolute inset-0 animate-ping rounded-full bg-aqua/30" />}
-          {plays > 0 && !playing ? <RotateCcw size={22} /> : playing ? <Volume2 size={24} /> : <Play size={24} className="ml-1 fill-current" />}
+          {preparing ? <Loader2 size={24} className="animate-spin" /> : plays > 0 && !playing ? <RotateCcw size={22} /> : playing ? <Volume2 size={24} /> : <Play size={24} className="ml-1 fill-current" />}
         </motion.button>
         <div className="flex h-14 flex-1 items-center gap-[3px]" aria-hidden>
           {Array.from({ length: bars }).map((_, i) => (
@@ -96,13 +115,15 @@ export function ClipPlayer({ stimulus, mode, speed, noise, plays, onPlayed, onPl
         <span>
           {playing && line
             ? t({ en: `Playing · part ${line.i + 1} of ${line.n}`, fr: `Écoute · partie ${line.i + 1} sur ${line.n}` })
-            : plays === 0
-              ? t({ en: "Press play when you’re ready. Read the question first.", fr: "Appuyez quand vous êtes prêt. Lisez d’abord la question." })
+            : preparing
+              ? t({ en: "Preparing the recording…", fr: "Préparation de l’enregistrement…" })
+              : plays === 0
+                ? t({ en: "Press play when you’re ready. Read the question first.", fr: "Appuyez quand vous êtes prêt. Lisez d’abord la question." })
               : mode === "exam"
                 ? t({ en: "Clip played. Choose your answer.", fr: "Extrait écouté. Choisissez votre réponse." })
                 : t({ en: `Played ${plays}×`, fr: `Écouté ${plays} fois` })}
         </span>
-        {!voiceOk && !issue && <span className="text-[11px] text-white/60">{t({ en: "Preview voice: your device’s French voice", fr: "Voix d’aperçu : la voix française de l’appareil" })}</span>}
+        {voice === "device" && !voiceOk && !issue && <span className="text-[11px] text-white/60">{t({ en: "Preview voice: your device’s French voice", fr: "Voix d’aperçu : la voix française de l’appareil" })}</span>}
       </div>
       {issue && (
         <p role="status" className="relative mt-3 rounded-xl bg-white/10 px-3 py-2 text-[12.5px] text-white" data-testid="clip-issue">

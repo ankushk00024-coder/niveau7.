@@ -1,0 +1,56 @@
+/**
+ * POST /api/tts/clip  { lines: [{ speaker, gender, text }], accent }  →  { url, cached }
+ * A natural-voice recording of a listening clip. Each clip is made once (Gemini speech) and stored in the public
+ * `listen-audio` bucket under a hash of its text, so every learner after the first gets the same file instantly.
+ * Only new recordings count against the learner's daily `tts` allowance. Signed-in learners only.
+ */
+import { json, requireUser } from "@/lib/billing/server/user";
+import { userRpc } from "@/lib/billing/server/db";
+import { clipKey, cleanLines, isAccent, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/** Clips being made right now on this server, so two learners opening the same clip don't make it twice. */
+const inflight = new Map<string, Promise<string>>();
+
+export async function POST(req: Request) {
+  if (!clipStoreConfigured()) return json({ error: "backend_not_configured" }, 503);
+  const user = await requireUser(req);
+  if (user instanceof Response) return user;
+  const raw = await req.text().catch(() => "");
+  if (!raw || raw.length > 20_000) return json({ error: "bad_request" }, 400);
+  let body: { lines?: unknown; accent?: unknown };
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
+  const lines = cleanLines(body.lines);
+  const accent = isAccent(body.accent) ? body.accent : "qc";
+  if (!lines) return json({ error: "bad_request" }, 400);
+
+  const path = `clips/${await clipKey(lines, accent)}.wav`;
+  if (await clipExists(path)) return json({ url: clipUrl(path), cached: true });
+
+  let job = inflight.get(path);
+  if (!job) {
+    // a new recording: take one unit of today's allowance first (it runs as the learner, RLS-safe)
+    const ok = await userRpc<boolean>(user.token, "ai_quota_take", { p_kind: "tts" }).catch(() => null);
+    if (ok === null) return json({ error: "quota_check_failed" }, 503);
+    if (!ok) return json({ error: "daily_limit" }, 429);
+    job = (async () => {
+      const { wav } = await synthesize(lines, accent);
+      await saveClip(path, wav);
+      return clipUrl(path);
+    })();
+    inflight.set(path, job);
+    job.finally(() => inflight.delete(path)).catch(() => {});
+  }
+  try {
+    return json({ url: await job, cached: false });
+  } catch (e) {
+    return json({ error: e instanceof TtsUnavailable ? "tts_unavailable" : "tts_failed" }, 503);
+  }
+}

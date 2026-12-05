@@ -28,7 +28,7 @@ export function withLesson(p: CourseProgress, id: string, r: { correct: number; 
 
 export const DEFAULT_REMINDERS: ReminderPrefs = { enabled: true, remind_at: "19:00", email: true, push: true, push_devices: 0 };
 
-export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "dismissReview" | "setStartMode" | "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush" | "sendTestPush"> = {
+export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "dismissReview" | "setStartMode" | "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush" | "sendTestPush" | "naturalClip"> = {
   async getCourseProgress() {
     return deviceCourse();
   },
@@ -92,6 +92,9 @@ export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "d
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
     const perm = await Notification.requestPermission().catch(() => "denied" as NotificationPermission);
     return perm === "granted" ? "granted" : "denied";
+  },
+  async naturalClip() {
+    return null; // preview: the device's own French voice
   },
   async sendTestPush(locale) {
     // preview: show the notification locally (no push server)
