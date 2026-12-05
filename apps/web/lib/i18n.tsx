@@ -107,3 +107,16 @@ export function useI18n() {
   if (!ctx) throw new Error("useI18n must be used inside <I18nProvider>");
   return ctx;
 }
+
+/**
+ * Staff tools (admin, examiner console) are always in English, whatever language the person uses in the learner app.
+ * Their learner-app choice is left untouched (nothing is written to device storage).
+ */
+export function EnglishOnly({ children }: { children: ReactNode }) {
+  const outer = useContext(I18nContext);
+  const value = useMemo<Ctx>(
+    () => ({ locale: "en", t: (s: Bi) => s.en, lp: (p: string) => p, setLocale: outer?.setLocale ?? (() => {}) }),
+    [outer?.setLocale],
+  );
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}

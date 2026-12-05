@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AudioLines,
+  Info,
   Activity, ArrowLeft, Award, Boxes, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileStack, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
   Languages, Layers, Library, LineChart, ListChecks, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import type { AdminPerm, FoundUser } from "@/lib/admin/types";
 import { PLAN_LABEL, ROLE_LABEL } from "@/lib/admin/format";
 import { AdminProvider, useAdmin } from "@/components/admin/control/context";
 import { Badge, ToastProvider, UserAvatar } from "@/components/admin/control/ui";
+import { introFor } from "@/lib/admin/page-intros";
 
 type Nav = { href: string; label: string; icon: typeof Gauge; perm?: AdminPerm };
 const CONTROL: Nav[] = [
@@ -183,11 +185,36 @@ function Frame({ role, path, children }: { role: string; path: string; children:
         </header>
         <main>
           <motion.div key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+            <PageAbout path={path} />
             {children}
           </motion.div>
         </main>
       </div>
     </div>
+  );
+}
+
+/** "What this page is for", in plain English, at the top of every admin page. */
+function PageAbout({ path }: { path: string }) {
+  const intro = introFor(path);
+  if (!intro) return null;
+  return (
+    <section className="mb-6 rounded-2xl border border-navy/[0.08] bg-white px-5 py-4" aria-label={`About ${intro.title}`} data-testid="admin-page-intro">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-ink">
+        <Info size={15} aria-hidden /> About this page · {intro.title}
+      </p>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-navy">{intro.about}</p>
+      {intro.points.length > 0 && (
+        <ul className="mt-2 grid gap-x-6 gap-y-1 text-[14px] leading-relaxed text-slate-ink sm:grid-cols-2">
+          {intro.points.map((p) => (
+            <li key={p} className="flex gap-2">
+              <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-navy/40" aria-hidden />
+              {p}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

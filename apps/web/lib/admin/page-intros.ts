@@ -1,0 +1,203 @@
+/**
+ * Plain-English intro shown at the top of every admin page: what the page is for, what you see on it and what you can do.
+ * Written for a non-technical team member. Keep each one short (a sentence or two, then up to four points).
+ */
+export type PageIntro = { title: string; about: string; points: string[] };
+
+export const PAGE_INTROS: Record<string, PageIntro> = {
+  "/admin": {
+    title: "Overview",
+    about: "The health of Parlé 7 at a glance: how many people signed up, who is active, what they practise and how much money comes in.",
+    points: ["New sign-ups, daily and weekly active learners", "Practice time and the most used features", "Paying learners and revenue trend", "Click any number to open the detailed page behind it"],
+  },
+  "/admin/users": {
+    title: "Users",
+    about: "Every account on Parlé 7. Search by name or e-mail, filter by plan or status, and open a person to see their full profile.",
+    points: ["See each learner's plan, level, streak and last activity", "Open a profile to view progress, payments, sessions and history", "Give free Premium, suspend, reactivate or delete an account (every action is recorded in the audit log)"],
+  },
+  "/admin/learning": {
+    title: "Learning analytics",
+    about: "How learners actually use the app: time spent, which skills they practise and how their scores move over time.",
+    points: ["Hours learned and active learners per day, week and month", "Most popular features by time spent", "Streaks: how many learners practise every day"],
+  },
+  "/admin/exams": {
+    title: "Examinations",
+    about: "Which exam learners are preparing for (TEF Canada or TCF Canada), when they plan to take it, and how ready they are.",
+    points: ["Learners by exam and by exam month", "Practice exams taken and their results", "Who is close to their target level"],
+  },
+  "/admin/beginners": {
+    title: "French from zero",
+    about: "Progress of learners who started the free beginner course, lesson by lesson.",
+    points: ["Lessons and units completed by each learner", "Accuracy, final test result and next lesson", "Who has stopped, so the team can encourage them"],
+  },
+  "/admin/ratings": {
+    title: "Reviews & suggestions",
+    about: "Star ratings and written suggestions that learners send from inside the app.",
+    points: ["Average rating and how it changes", "Every suggestion with the learner's name and e-mail", "Use it to decide what to improve next"],
+  },
+  "/admin/product": {
+    title: "Product & plans",
+    about: "How the Free, Premium and Pro plans are being used, and the monthly revenue each plan brings in.",
+    points: ["Number of learners on each plan and monthly revenue", "Free learners using their 5 free minutes a day", "Use of vocabulary, full mock tests, PDF packs and AI today"],
+  },
+  "/admin/voices": {
+    title: "Listening voices",
+    about: "Every listening clip in the app is read by a natural AI voice, recorded once and shared by all learners. This page shows which clips already have their recording.",
+    points: ["Listen to any clip", "Record missing clips now with one button", "Missing clips are also recorded automatically every 15 minutes"],
+  },
+  "/admin/subscriptions": {
+    title: "Subscriptions",
+    about: "Every paid subscription from Stripe: who pays, which plan, when it renews and any payment problems.",
+    points: ["Paying subscribers, free (complimentary) access and monthly revenue", "Active, late-payment and cancelled subscriptions", "How many free learners become paying learners"],
+  },
+  "/admin/premium": {
+    title: "Premium access",
+    about: "Give a learner Premium or Pro for free (for example a partner, a tester or a support case), or remove access you gave before.",
+    points: ["Find the account by e-mail", "Choose the plan and how long it lasts", "Free access never touches Stripe and every change is recorded in the audit log"],
+  },
+  "/admin/notifications": {
+    title: "Notifications",
+    about: "Alerts for the team: new payments, refunds, reviews, support messages and anything that needs attention.",
+    points: ["Opening this page marks everything as read", "Click a notification to go to the related page"],
+  },
+  "/admin/administrators": {
+    title: "Administrators",
+    about: "The team members who can open this admin panel and what each of them is allowed to do.",
+    points: ["Roles: super admin, admin and support", "Change someone's role or remove their access", "Only a super admin can add or remove other admins"],
+  },
+  "/admin/audit": {
+    title: "Audit logs",
+    about: "A permanent record of every action taken in the admin panel: who did what, to which account and when. Nothing here can be edited or deleted.",
+    points: ["Filter by admin, action or date", "Check what happened to a specific account", "Export the list as a CSV file"],
+  },
+  "/admin/settings": {
+    title: "Settings",
+    about: "General settings for the admin panel and which alerts the team receives.",
+    points: ["Choose the notifications you want to receive (applies to your account only)", "See the platform rules: plan prices, free daily use and limits"],
+  },
+  "/admin/profile": {
+    title: "Your admin profile",
+    about: "Your own admin account: your name, photo, role and the permissions that role gives you.",
+    points: ["Update your name and photo", "See exactly what you are allowed to do in the admin panel"],
+  },
+  "/admin/ops": {
+    title: "AI & jobs",
+    about: "A technical health check of the AI services and background jobs that power the app (scoring, voices, reminders, e-mails).",
+    points: ["How many AI requests were made and what they cost", "How fast the AI answers and how often it fails", "Recent background jobs; useful when something in the app seems slow or broken"],
+  },
+  "/admin/agent-runs": {
+    title: "Agent runs",
+    about: "A log of each time the AI did a task, such as scoring a piece of writing or giving speaking feedback.",
+    points: ["Which AI task ran, when, how long it took and whether it worked", "Open a run to see its details", "Use it to investigate a wrong or missing score"],
+  },
+  "/admin/queues": {
+    title: "Queues",
+    about: "Work waiting to be done in the background, such as scoring, e-mails and reminders. Tasks that failed several times are parked here.",
+    points: ["How many tasks are waiting in each queue", "Failed tasks and the error message", "Retry a failed task with one click"],
+  },
+  "/admin/draws": {
+    title: "Express Entry draws",
+    about: "The list of Canada's Express Entry draws (date, type and minimum CRS score). The CRS calculator and the draw-day messages use this list.",
+    points: ["Add a new draw when the government announces one", "Edit or remove a draw", "Learners see the latest cut-off scores in the app"],
+  },
+  "/admin/content": {
+    title: "Content",
+    about: "Writing and speaking tasks that learners practise with. New tasks written by AI wait here until a team member checks them.",
+    points: ["Review, edit and approve new tasks", "Retire tasks that are no longer good", "Only approved tasks are shown to learners"],
+  },
+  "/admin/items": {
+    title: "Reading & listening bank",
+    about: "All reading and listening questions (texts, recordings and multiple-choice questions) with their difficulty level.",
+    points: ["Check new questions before they go live", "Upload a real human recording for a listening clip", "See how hard each question really is, based on learners' answers"],
+  },
+  "/admin/pdfs": {
+    title: "PDF packs",
+    about: "Downloadable PDF question packs for Pro learners. Upload a file, describe it and publish it.",
+    points: ["Upload and publish packs", "Hide or delete a pack", "See how often each pack is opened"],
+  },
+  "/admin/gold": {
+    title: "Gold set",
+    about: "Writing and speaking samples marked by real certified examiners. They are the reference used to check that the AI scores fairly.",
+    points: ["Add samples and assign them to examiners", "Compare the two examiners' marks and settle disagreements", "These marks feed the accuracy checks (Evals)"],
+  },
+  "/admin/rubrics": {
+    title: "Rubrics",
+    about: "The marking criteria for writing and speaking (for example task completion, grammar, vocabulary), as used by TEF and TCF examiners.",
+    points: ["View and edit the criteria and level descriptions", "The AI uses these rubrics when it scores learners"],
+  },
+  "/admin/evals": {
+    title: "Evals",
+    about: "Accuracy checks for AI scoring: how close the AI's scores are to the real examiners' marks in the gold set.",
+    points: ["Agreement with examiners and average difference", "Fairness by first language", "Run a new check after changing a rubric or model"],
+  },
+  "/admin/speaking": {
+    title: "Speaking",
+    about: "Settings and health of speaking practice with the AI examiner: voices, examiner characters and response speed.",
+    points: ["How fast the examiner answers", "Available voices and accents", "Recent speaking sessions"],
+  },
+  "/admin/community": {
+    title: "Community & motivation",
+    about: "Study groups (squads) and the reminder messages that encourage learners to practise.",
+    points: ["Reminder messages sent and how many were opened", "Which message styles work best (the app learns this by itself)", "Reported messages waiting for moderation"],
+  },
+  "/admin/story": {
+    title: "Story · Canada Life",
+    about: "The story-based course where learners follow characters through life in Canada, with exam tasks built into each episode.",
+    points: ["Edit episodes, scenes and their exam tasks", "Check an episode for mistakes before it goes live", "Choose which episodes learners can open"],
+  },
+  "/admin/l1": {
+    title: "L1 Coach",
+    about: "Short tips written in the learner's first language (Hindi, Punjabi, Tagalog, Arabic and more) that explain common French mistakes.",
+    points: ["Read and correct each tip", "Approve a tip once a native speaker has checked it", "Unapproved tips are labelled as drafts in the app"],
+  },
+  "/admin/flags": {
+    title: "Feature flags",
+    about: "On/off switches to turn features on or off, or show them to only some learners, without releasing a new version.",
+    points: ["Turn a feature on or off", "Test a new feature with a share of learners first"],
+  },
+  "/admin/certificates": {
+    title: "Certificates",
+    about: "Official TEF or TCF results that learners upload. The team checks them before they are counted.",
+    points: ["Verify or reject an uploaded certificate", "Send the reward the learner chose", "Verified results improve how accurately we predict scores"],
+  },
+  "/admin/models": {
+    title: "Models · Calibrators",
+    about: "The settings that turn raw AI scores into predicted exam scores. A new version goes live only after it passes the accuracy checks.",
+    points: ["Compare the current version with a new one", "See why a version is not ready yet", "Make a version live when every check passes"],
+  },
+  "/admin/reviews": {
+    title: "Human reviews",
+    about: "Paid reviews where a real examiner marks a learner's writing or speaking.",
+    points: ["Bookings and their status", "Assign an examiner", "Compare the examiner's mark with the AI's score"],
+  },
+  "/admin/arena": {
+    title: "Arena",
+    about: "Examiner Duels and exam topics: learners answer the same task, and the AI and other learners vote on the better answer.",
+    points: ["Duels, leagues and seasons", "Moderate answers and votes", "Exam topics that learners report seeing in their exam"],
+  },
+  "/admin/feedback": {
+    title: "Support inbox",
+    about: "Messages and bug reports that learners send from the app.",
+    points: ["Read and reply to messages", "Mark a message as solved", "See which page the learner was on"],
+  },
+  "/admin/launch": {
+    title: "Launch",
+    about: "The checklist of everything needed before and after launch (payments, privacy, security, app stores).",
+    points: ["What is done and what is still blocked", "Who needs to act on each item"],
+  },
+  "/admin/backend": {
+    title: "Backend",
+    about: "A technical view of the database and the services behind the app.",
+    points: ["Whether the database, sign-in, AI and e-mail are working", "Number of tables, files and security rules", "Setup guides, for example Google sign-in"],
+  },
+};
+
+/** The intro for a path: the exact page, or the closest parent page (e.g. a user's profile uses "Users"). */
+export function introFor(path: string): PageIntro | null {
+  const clean = path.replace(/\/+$/, "") || "/admin";
+  if (PAGE_INTROS[clean]) return PAGE_INTROS[clean];
+  const parents = Object.keys(PAGE_INTROS)
+    .filter((k) => k !== "/admin" && clean.startsWith(k + "/"))
+    .sort((a, b) => b.length - a.length);
+  return parents.length ? PAGE_INTROS[parents[0]] : null;
+}

@@ -524,6 +524,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (the question no longer takes "A"). **Honest pace** (`paceLimit` in `lib/ml/level.ts`): practice can raise a level only as fast as the
   practised time explains (study-hours curve × 2.5, ≤ 0.15 per set, ≤ 0.5 per practice exam, falls ≤ 0.3); the Level test is never capped.
 
+- 2026-12-05: **Admin in plain English**: the admin layout is wrapped in `EnglishOnly` (`lib/i18n.tsx`), so staff pages are English whatever
+  language the person uses in the learner app (their choice is untouched). Every admin page starts with an "About this page" card (what it
+  is for + up to 4 points) from one list, `lib/admin/page-intros.ts` (`introFor`, sub-pages use the parent's); `page-intros.test.ts` fails
+  if a new admin page has no intro. The learner site is unchanged.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard
