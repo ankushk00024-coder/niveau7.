@@ -136,7 +136,8 @@ export async function ttsModels(key: string): Promise<string[]> {
   const r = await fetch(`${ROOT}/models?pageSize=1000&key=${encodeURIComponent(key)}`).catch(() => null);
   const j = r && r.ok ? ((await r.json().catch(() => null)) as { models?: { name: string }[] } | null) : null;
   const names = (j?.models ?? []).map((m) => m.name.replace(/^models\//, "")).filter((n) => /tts/i.test(n));
-  const score = (n: string) => (/flash/.test(n) ? 0 : 1) + (/preview/.test(n) ? 0.5 : 0) - (Number(/(\d+(?:\.\d+)?)/.exec(n)?.[1] ?? 0) / 100);
+  // newest full flash voice first (best quality for its speed), lite and preview models after
+  const score = (n: string) => (/flash/.test(n) ? 0 : 1) + (/lite/.test(n) ? 0.6 : 0) + (/preview/.test(n) ? 0.5 : 0) - Number(/(\d+(?:\.\d+)?)/.exec(n)?.[1] ?? 0) / 100;
   const models = names.sort((a, b) => score(a) - score(b));
   found = { at: Date.now(), models: models.length ? models : ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"] };
   return found.models;

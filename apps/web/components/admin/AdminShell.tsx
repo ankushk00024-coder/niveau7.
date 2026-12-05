@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  AudioLines,
   Activity, ArrowLeft, Award, Boxes, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileStack, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
   Languages, Layers, Library, LineChart, ListChecks, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
 } from "lucide-react";
@@ -27,6 +28,7 @@ const CONTROL: Nav[] = [
   { href: "/admin/beginners", label: "French from zero", icon: Sprout, perm: "users.view" },
   { href: "/admin/ratings", label: "Reviews & suggestions", icon: Star, perm: "users.view" },
   { href: "/admin/product", label: "Product & plans", icon: Boxes, perm: "analytics.view" },
+  { href: "/admin/voices", label: "Listening voices", icon: AudioLines, perm: "analytics.view" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, perm: "subs.view" },
   { href: "/admin/premium", label: "Premium access", icon: Sparkles, perm: "premium.grant" },
   { href: "/admin/notifications", label: "Notifications", icon: Bell, perm: "notifications.view" },

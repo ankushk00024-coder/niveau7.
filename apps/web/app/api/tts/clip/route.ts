@@ -51,6 +51,7 @@ export async function POST(req: Request) {
   try {
     return json({ url: await job, cached: false });
   } catch (e) {
+    console.warn(JSON.stringify({ scope: "tts", msg: "clip_failed", why: e instanceof TtsUnavailable ? e.attempts.map((a) => `${a.model}:${a.status}`).join(",") : String((e as Error)?.message ?? e).slice(0, 200) }));
     return json({ error: e instanceof TtsUnavailable ? "tts_unavailable" : "tts_failed" }, 503);
   }
 }
