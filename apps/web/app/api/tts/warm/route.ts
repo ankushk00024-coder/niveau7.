@@ -1,6 +1,6 @@
 /**
  * POST /api/tts/warm — records the natural voice of every listening clip that ships with the app, so no learner waits
- * the first time. Called by Supabase pg_cron (`listen-voices`, hourly) with the Vault key in `x-p7-cron`; it only makes
+ * the first time. Called by Supabase pg_cron (`listen-voices`, every 15 minutes) with the Vault key in `x-p7-cron`; it only makes
  * clips that are missing and stops before the time limit (the next run continues). Returns counts, never audio.
  */
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";

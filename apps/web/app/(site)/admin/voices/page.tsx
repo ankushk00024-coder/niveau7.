@@ -13,7 +13,7 @@ type State = "unknown" | "working" | "ready" | "failed";
 
 /**
  * Listening voices: every listening clip that ships with the app, recorded once with a natural voice (Gemini speech) and
- * stored for everyone. A server job records missing clips every hour; this page shows where things stand, records the
+ * stored for everyone. A server job records missing clips every 15 minutes; this page shows where things stand, records the
  * rest now and lets staff listen to each one.
  */
 export default function VoicesPage() {
@@ -58,7 +58,7 @@ export default function VoicesPage() {
     <div className="space-y-5">
       <PageHead
         title="Listening voices"
-        sub="Every listening clip is recorded once with a natural voice and shared by all learners. Missing clips are recorded automatically every hour; you can record and check them here."
+        sub="Every listening clip is recorded once with a natural voice and shared by all learners. Missing clips are recorded automatically every 15 minutes; you can record and check them here."
         right={
           <button onClick={recordAll} disabled={busy} className={btnPrimary} data-testid="warm-all">
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Mic size={16} />} {busy ? `Recording… ${ready}/${clips.length}` : "Record or check all clips"}

@@ -520,7 +520,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `listen-audio` bucket under a sha256 of text+accent+voices, shared by everyone; only new recordings take the `tts` quota: 40/day free,
   120 Pro, 400 staff — migration 20261205000300). `ClipPlayer` preloads it (`data.naturalClip`) before the tap and plays it as an audio
   file (works in every browser); the device voice is only the fallback. /admin/items has "Make natural voices for all listening clips".
-  Staff page **/admin/voices** ("Listening voices", top of the admin menu): every shipped clip (`lib/ai/tts-clips.ts`: bank + story), status, play, record all; pg_cron `listen-voices` hourly → `POST /api/tts/warm` (Vault cron key) records missing clips itself (migration 20261205000400). Lingolix stays for pronunciation scoring only (it doesn't make voices). English under a listening question: options keep their letters
+  Staff page **/admin/voices** ("Listening voices", top of the admin menu): every shipped clip (`lib/ai/tts-clips.ts`: bank + story), status, play, record all; pg_cron `listen-voices` every 15 min → `POST /api/tts/warm` (Vault cron key) records missing clips itself (migration 20261205000400). Lingolix stays for pronunciation scoring only (it doesn't make voices). English under a listening question: options keep their letters
   (the question no longer takes "A"). **Honest pace** (`paceLimit` in `lib/ml/level.ts`): practice can raise a level only as fast as the
   practised time explains (study-hours curve × 2.5, ≤ 0.15 per set, ≤ 0.5 per practice exam, falls ≤ 0.3); the Level test is never capped.
 
