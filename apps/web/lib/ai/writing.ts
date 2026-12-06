@@ -97,7 +97,17 @@ export function mergeAiWriting(preview: WritingResult, ai: AiWriting, text: stri
       summary_l1: l1 && l1 !== "en" && l1 !== "fr" && ai.summary_l1?.trim() ? ai.summary_l1.trim() : null,
       l1,
       strength: ai.strength_en?.trim() ? { en: ai.strength_en.trim(), fr: ai.strength_fr?.trim() || ai.strength_en.trim() } : preview.feedback.strength,
-      top_fix: ai.top_fix?.title_en ? { ...preview.feedback.top_fix, ...ai.top_fix } : preview.feedback.top_fix,
+      // the AI's Top Fix is used whole or not at all: mixing its title with the rule scorer's explanation said one thing and explained another
+      top_fix: ai.top_fix?.title_en?.trim() && ai.top_fix.why_en?.trim()
+        ? {
+            title_en: ai.top_fix.title_en.trim(),
+            title_fr: ai.top_fix.title_fr?.trim() || ai.top_fix.title_en.trim(),
+            why_en: ai.top_fix.why_en.trim(),
+            why_fr: ai.top_fix.why_fr?.trim() || ai.top_fix.why_en.trim(),
+            example_before: ai.top_fix.example_before?.trim() ?? "",
+            example_after: ai.top_fix.example_after?.trim() ?? "",
+          }
+        : preview.feedback.top_fix,
       highlights: highlights.length ? highlights : preview.feedback.highlights,
       rewrite_text: ai.rewrite_text?.trim() ? ai.rewrite_text.trim() : preview.feedback.rewrite_text,
     },

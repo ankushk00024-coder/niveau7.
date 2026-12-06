@@ -178,7 +178,7 @@ function Listen() {
           <ul className="mt-3 space-y-2">
             <li className="flex gap-2"><Repeat size={14} className="mt-0.5 shrink-0 text-teal" />{t({ en: "After each answer, we pick the next clip closest to your level (adaptive IRT).", fr: "Après chaque réponse, nous choisissons l’extrait le plus proche de votre niveau (IRT adaptative)." })}</li>
             <li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-teal" />{t({ en: "The transcript appears only after you answer — tap dotted words for a translation.", fr: "La transcription n’apparaît qu’après votre réponse — touchez les mots pointillés pour la traduction." })}</li>
-            <li className="flex gap-2"><Headphones size={14} className="mt-0.5 shrink-0 text-teal" />{t({ en: "Preview audio uses your device’s French voices; accent-matched recordings arrive with the speech provider.", fr: "L’aperçu utilise les voix françaises de l’appareil ; les enregistrements par accent arrivent avec le fournisseur vocal." })}</li>
+            <li className="flex gap-2"><Headphones size={14} className="mt-0.5 shrink-0 text-teal" />{t({ en: "Clips are read by natural French voices with Canadian and other francophone accents, like the real exam.", fr: "Les extraits sont lus par des voix françaises naturelles, avec des accents canadiens et d’ailleurs, comme à l’examen." })}</li>
           </ul>
         </section>
       </div>

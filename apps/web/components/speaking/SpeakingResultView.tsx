@@ -93,7 +93,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">{bp?.name}</span>
             <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
             {r.model_version.startsWith("gemini") ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" title={`${r.model_version} from the transcript + speech signals · pronunciation not scored yet`} data-testid="ai-scored">
+              <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" data-testid="ai-scored">
                 <Sparkles size={11} /> {t({ en: "AI scoring · not yet examiner-checked", fr: "Notation IA · pas encore vérifiée par examinateur" })}
               </span>
             ) : (
@@ -239,7 +239,7 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
           <Stat label={t({ en: "Richer words", fr: "Mots riches" })} value={`${Math.round(sig.advanced_vocab_share * 100)}`} unit="%" />
           <Stat label={t({ en: "You spoke", fr: "Temps de parole" })} value={`${Math.floor(sig.learner_seconds / 60)}:${String(sig.learner_seconds % 60).padStart(2, "0")}`} />
         </div>
-        <p className="mt-3 text-[12px] text-slate-ink">{t({ en: "Pronunciation scoring joins these once the speech provider is connected — it’s never the only basis of a score.", fr: "La prononciation s’ajoutera une fois le fournisseur vocal connecté — elle n’est jamais le seul critère." })}</p>
+        <p className="mt-3 text-[12px] text-slate-ink">{t({ en: "Want a score on your sounds? Use Pronunciation practice: it checks each syllable you say.", fr: "Envie d’une note sur vos sons ? Utilisez la pratique de prononciation : elle vérifie chaque syllabe." })}</p>
       </motion.section>
 
       {/* transcript */}
@@ -293,26 +293,12 @@ export function SpeakingResultView({ attempt, target = 7 }: { attempt: Attempt; 
           </motion.span>
         </button>
         <motion.div initial={false} animate={{ height: showPanel ? "auto" : 0, opacity: showPanel ? 1 : 0 }} className="overflow-hidden">
-          <div className="grid gap-3 px-6 pb-6 sm:grid-cols-3">
-            {r.grader_votes.map((v) => (
-              <div key={v.grader} className="rounded-2xl bg-light p-4">
-                <div className="flex justify-between text-[12px] text-slate-ink">
-                  <span className="font-mono uppercase">{v.grader}</span>
-                  <span>{v.provider}</span>
-                </div>
-                <div className="mt-1 font-display text-3xl text-navy">{v.overall.toFixed(1)}</div>
-              </div>
-            ))}
-            <p className="text-[12.5px] leading-relaxed text-slate-ink sm:col-span-3">
-              {r.model_version.startsWith("gemini")
-                ? t({
-                    en: `An AI examiner read your transcript; rule checks give a second opinion and your timing sets fluency. Disagreement ${r.disagreement.toFixed(1)}. Model ${r.model_version}. Pronunciation isn’t scored yet.`,
-                    fr: `Un examinateur IA a lu votre transcription ; des règles donnent un second avis et votre débit fixe l’aisance. Écart ${r.disagreement.toFixed(1)}. Modèle ${r.model_version}. La prononciation n’est pas encore notée.`,
-                  })
-                : t({
-                    en: `Signals from your timing feed three graders; a judge takes the median per criterion. Disagreement ${r.disagreement.toFixed(1)} (over 1.0 shows a range). Calibrator ${r.model_version}.`,
-                    fr: `Les signaux de votre débit alimentent trois correcteurs ; un juge retient la médiane par critère. Écart ${r.disagreement.toFixed(1)} (au-delà de 1,0, une fourchette). Calibrage ${r.model_version}.`,
-                  })}
+          <div className="px-6 pb-6">
+            <p className="text-[13px] leading-relaxed text-slate-ink">
+              {t({
+                en: "Our AI examiner reads what you said against the four TEF/TCF speaking criteria; our own rules give a second opinion, and your timing (pace, pauses, length of answers) sets fluency. Your level combines them; when they disagree, we show a range. Scores stay labelled “Beta” until enough answers have been checked by certified examiners.",
+                fr: "Notre examinateur IA analyse ce que vous avez dit selon les quatre critères de l’oral du TEF/TCF ; nos propres règles donnent un second avis, et votre débit (rythme, pauses, longueur des réponses) fixe l’aisance. Votre niveau combine le tout ; en cas d’écart, nous affichons une fourchette. Les notes restent « bêta » tant que des examinateurs certifiés n’ont pas vérifié assez de réponses.",
+              })}
             </p>
           </div>
         </motion.div>

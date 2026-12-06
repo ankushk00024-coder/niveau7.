@@ -271,6 +271,15 @@ export function listenRung(): string {
   return "mix";
 }
 
+/** The day this learner's first plan was made (a brand-new account never opens on a rest day). */
+function planStartedOn(today: string) {
+  const k = "n7.mock.planStart";
+  const v = read<string>(k);
+  if (v) return v;
+  write(k, today);
+  return today;
+}
+
 function plannerInput(today: string) {
   const g = goal();
   const lv = levels();
@@ -289,6 +298,7 @@ function plannerInput(today: string) {
     storyAvailable: flagOn("story_s1"),
     pronunciationFocus: !!lv.speaking,
     restWeekdays: read<number[]>(K.rest) ?? [3, 0],
+    firstDay: planStartedOn(today) === today,
     available: AVAILABLE_TYPES,
   };
 }

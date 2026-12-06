@@ -46,6 +46,8 @@ export default function MePage() {
   const { profile, entitlement, setProfile, signOut } = useAuth();
   const [draft, setDraft] = useState<Profile | null>(profile);
   const [saving, setSaving] = useState(false);
+  // a field only turns red after the learner has touched it (never on a fresh page)
+  const [touched, setTouched] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const { goal, setGoal } = useActiveGoal();
@@ -59,7 +61,10 @@ export default function MePage() {
 
   if (!draft || !profile) return null;
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile);
-  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setDraft({ ...draft, [k]: v });
+  const set = <K extends keyof Profile>(k: K, v: Profile[K]) => {
+    setDraft({ ...draft, [k]: v });
+    setTouched((x) => (x.includes(k) ? x : [...x, k]));
+  };
 
   async function save() {
     if (!draft) return;
@@ -108,12 +113,12 @@ export default function MePage() {
 
       <Card title={t({ en: "About you", fr: "À propos de vous" })}>
         {incomplete && (
-          <p className="text-[13.5px] text-maple" role="status" data-testid="profile-incomplete">
+          <p className="text-[13.5px] text-slate-ink" role="status" data-testid="profile-incomplete">
             {t({ en: "Add your name, first language and birth year.", fr: "Ajoutez votre nom, votre langue maternelle et votre année de naissance." })}
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t({ en: "Name", fr: "Nom" })} required missing={missing.display_name}>
+          <Field label={t({ en: "Name", fr: "Nom" })} required missing={missing.display_name && touched.includes("display_name")}>
             <input value={draft.display_name ?? ""} onChange={(e) => set("display_name", e.target.value)} className={inputCls} required aria-required="true" autoComplete="name" />
           </Field>
           <Field label={t({ en: "Country you live in", fr: "Pays de résidence" })}>
@@ -141,7 +146,7 @@ export default function MePage() {
               </select>
             </Field>
           )}
-          <Field label={t({ en: "First language", fr: "Langue maternelle" })} required missing={missing.l1}>
+          <Field label={t({ en: "First language", fr: "Langue maternelle" })} required missing={missing.l1 && touched.includes("l1")}>
             <select value={draft.l1 ?? ""} onChange={(e) => set("l1", e.target.value || null)} className={inputCls} required aria-required="true">
               <option value="">{t({ en: "Choose…", fr: "Choisir…" })}</option>
               {L1_OPTIONS.map(([v, l]) => (
@@ -151,7 +156,7 @@ export default function MePage() {
               ))}
             </select>
           </Field>
-          <Field label={t({ en: "Birth year", fr: "Année de naissance" })} required missing={missing.birth_year}>
+          <Field label={t({ en: "Birth year", fr: "Année de naissance" })} required missing={missing.birth_year && touched.includes("birth_year")}>
             <input
               inputMode="numeric"
               value={draft.birth_year ?? ""}

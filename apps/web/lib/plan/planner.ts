@@ -39,6 +39,8 @@ export interface PlannerInput {
   lastMockDate: string | null;
   /** 0 = Sunday … 6 = Saturday */
   restWeekdays: number[];
+  /** the learner's very first day: always a practice day, even if it falls on a rest weekday */
+  firstDay?: boolean;
   /** mission types that exist in the app today */
   available: MissionType[];
   horizonDays?: number;
@@ -159,7 +161,7 @@ export function buildPlan(input: PlannerInput, id = "plan"): Plan {
     if (i % 7 === 0) trainingInBlock = 0;
     const date = isoAdd(input.today, i);
     if (daysToExam != null && i > daysToExam) break;
-    const rest = input.restWeekdays.includes(weekday(date));
+    const rest = input.restWeekdays.includes(weekday(date)) && !(i === 0 && input.firstDay);
     const missions: Mission[] = [];
     const add = (type: MissionType, skill: Skill | null, minutes: number, payload: Mission["payload"] = {}) => {
       counters[type] = (counters[type] ?? 0) + 1;

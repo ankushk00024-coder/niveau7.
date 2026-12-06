@@ -273,3 +273,14 @@ describe("story slots never vanish on rest days (any start weekday)", () => {
     });
   }
 });
+
+describe("first day", () => {
+  it("a brand-new plan never starts on a rest day", () => {
+    const today = "2026-12-06"; // a Sunday
+    const base = { today, examDate: null, exam: null, hoursPerWeek: 5, targets: { listening: 7, reading: 7, writing: 7, speaking: 7 }, levels: {}, genomeEntries: 0, genomeDue: 0, lastMockDate: null, listenAccent: "qc", storyAvailable: false, pronunciationFocus: false, restWeekdays: [weekday(today)], available: ["writing_task", "speaking_task", "listening_set", "reading_set"] } as unknown as PlannerInput;
+    expect(buildPlan(base, "a").days[0].rest).toBe(true);
+    const first = buildPlan({ ...base, firstDay: true }, "b").days[0];
+    expect(first.rest).toBe(false);
+    expect(first.missions.length).toBeGreaterThan(0);
+  });
+});

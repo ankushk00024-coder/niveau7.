@@ -44,6 +44,36 @@ const nextConfig: NextConfig = {
   experimental: { globalNotFound: true },
   async redirects() {
     return [
+      // friendly addresses people type or old links: never a "page not found"
+      ...(
+        [
+          ["/app/practice", "/app/train"],
+          ["/practice", "/app/train"],
+          ["/app/home", "/app"],
+          ["/dashboard", "/app"],
+          ["/app/dashboard", "/app"],
+          ["/app/profile", "/app/me"],
+          ["/app/settings", "/app/me"],
+          ["/app/account", "/app/me"],
+          ["/app/attempts", "/app/write"],
+          ["/app/sets", "/app/train"],
+          ["/app/draw", "/app"],
+          ["/app/speaking", "/app/speak"],
+          ["/app/writing", "/app/write"],
+          ["/app/listening", "/app/listen"],
+          ["/app/reading", "/app/read"],
+          ["/app/vocabulary", "/app/vocab"],
+          ["/app/pricing", "/app/plans"],
+          ["/app/mocks", "/app/mock"],
+          ["/app/exam", "/app/mock"],
+          ["/b2b/clients", "/b2b"],
+          ["/login", "/sign-in"],
+          ["/signin", "/sign-in"],
+          ["/signup", "/sign-in"],
+          ["/sign-up", "/sign-in"],
+          ["/register", "/sign-in"],
+        ] as const
+      ).map(([source, destination]) => ({ source, destination, permanent: false })),
       {
         source: "/:path((?!api/).*)",
         has: [{ type: "host", value: "niveau7-eight.vercel.app" }],

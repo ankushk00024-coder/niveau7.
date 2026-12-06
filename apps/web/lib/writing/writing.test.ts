@@ -194,3 +194,11 @@ describe("Content Studio similarity check", () => {
         if (SEEDS[i].blueprint_id === SEEDS[j].blueprint_id) expect(cosine(`${SEEDS[i].content.lead_fr ?? ""} ${SEEDS[i].content.prompt_fr}`, `${SEEDS[j].content.lead_fr ?? ""} ${SEEDS[j].content.prompt_fr}`)).toBeLessThan(0.9);
   });
 });
+
+import { linkingWords } from "./scorer";
+describe("feedback that doesn't contradict itself", () => {
+  it("counts simple linking words too (not 'et')", () => {
+    expect(linkingWords("Je viens parce que j’aime Montréal. Ensuite, je travaille, donc je reste.")).toEqual(expect.arrayContaining(["parce que", "ensuite", "donc"]));
+    expect(linkingWords("Le chat dort et mange.")).toEqual([]);
+  });
+});

@@ -7,7 +7,8 @@ const ADMIN = join(__dirname, "..", "..", "app", "(site)", "admin");
 
 describe("admin page intros", () => {
   it("every admin page has a plain-English intro", () => {
-    const pages = readdirSync(ADMIN).filter((d) => statSync(join(ADMIN, d)).isDirectory());
+    // route folders only; a dynamic segment like [...missing] (redirect to the overview) isn't a page of its own
+    const pages = readdirSync(ADMIN).filter((d) => statSync(join(ADMIN, d)).isDirectory() && !d.startsWith("["));
     const missing = ["/admin", ...pages.map((d) => `/admin/${d}`)].filter((p) => !PAGE_INTROS[p]);
     expect(missing).toEqual([]);
   });

@@ -268,7 +268,7 @@ function Studio() {
               <Info size={13} className="mt-0.5 shrink-0" />{" "}
               {speech
                 ? t({ en: "Recordings are scored from the sound itself, syllable by syllable (standard French model). Typed answers and busy moments fall back to what the speech recogniser heard. Audio is processed once and not stored by the scorer.", fr: "Les enregistrements sont notés à partir du son, syllabe par syllabe (modèle de français standard). Les réponses écrites, ou en cas d’indisponibilité, utilisent ce que la reconnaissance vocale a entendu. L’audio est traité une fois et n’est pas conservé par le service de notation." })
-                : t({ en: "Preview: we estimate which sounds landed from what the speech recogniser heard. Sound-based scoring arrives with the speech provider.", fr: "Aperçu : nous estimons les sons réussis à partir de ce que la reconnaissance vocale a entendu. La notation par le son arrivera avec le fournisseur vocal." })}
+                : t({ en: "Preview: we estimate which sounds landed from what the speech recogniser heard. Try again in a moment for a sound-by-sound check.", fr: "Aperçu : nous estimons les sons réussis à partir de ce que la reconnaissance vocale a entendu. Réessayez dans un instant pour une analyse son par son." })}
             </p>
           </div>
         )}

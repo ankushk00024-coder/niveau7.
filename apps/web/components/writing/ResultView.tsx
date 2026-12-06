@@ -39,11 +39,11 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
             <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-white/70">{blueprint?.name ?? attempt.blueprint_id}</span>
             <span className="rounded-full bg-gold/20 px-3 py-1 text-[11px] font-semibold text-gold">{t({ en: "Beta estimate", fr: "Estimation bêta" })}</span>
             {r.model_version.startsWith("preview") ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55" title="Rule-based preview scorer — used when AI scoring is unavailable">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-3 py-1 text-[11px] font-medium text-white/55" >
                 <FlaskConical size={11} /> {t({ en: "Preview scoring (simulated)", fr: "Notation d’aperçu (simulée)" })}
               </span>
             ) : r.model_version.startsWith("gemini") ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" title={`${r.model_version} + rule checks · not yet calibrated against certified examiners`} data-testid="ai-scored">
+              <span className="inline-flex items-center gap-1 rounded-full bg-aqua/15 px-3 py-1 text-[11px] font-medium text-aqua" data-testid="ai-scored">
                 <Sparkles size={11} /> {t({ en: "AI scoring · not yet examiner-checked", fr: "Notation IA · pas encore vérifiée par examinateur" })}
               </span>
             ) : null}
@@ -229,28 +229,20 @@ export function ResultView({ attempt, blueprint, target = 7 }: { attempt: Attemp
           </motion.span>
         </button>
         <motion.div initial={false} animate={{ height: showPanel ? "auto" : 0, opacity: showPanel ? 1 : 0 }} className="overflow-hidden">
-          <div className="grid gap-3 px-6 pb-6 sm:grid-cols-3">
-            {r.grader_votes.map((v) => (
-              <div key={v.grader} className="rounded-2xl bg-light p-4">
-                <div className="flex items-center justify-between text-[12px] text-slate-ink">
-                  <span className="font-mono uppercase">{v.grader}</span>
-                  <span>{v.provider}</span>
+          <div className="px-6 pb-6">
+            {/* the final score per criterion: the same numbers the headline is built from (no vendor names, no raw grader scores) */}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {r.criteria.map((c) => (
+                <div key={c.key} className="flex items-center justify-between rounded-xl bg-light px-4 py-2.5 text-[13.5px]">
+                  <span className="text-slate-ink">{t(CRIT_LABEL[c.key] ?? { en: c.key, fr: c.key })}</span>
+                  <span className="font-mono font-semibold text-navy">NCLC {c.nclc.toFixed(1)}</span>
                 </div>
-                <div className="mt-1 font-display text-3xl text-navy">{v.overall.toFixed(1)}</div>
-                <div className="mt-2 space-y-1 text-[12px]">
-                  {Object.entries(v.criteria).map(([k, n]) => (
-                    <div key={k} className="flex justify-between text-slate-ink">
-                      <span>{t(CRIT_LABEL[k] ?? { en: k, fr: k })}</span>
-                      <span className="font-mono text-navy">{n.toFixed(1)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-            <p className="text-[12.5px] leading-relaxed text-slate-ink sm:col-span-3">
+              ))}
+            </div>
+            <p className="mt-4 text-[13px] leading-relaxed text-slate-ink">
               {t({
-                en: `A judge takes the median per criterion. Grader disagreement: ${r.disagreement.toFixed(1)} (over 1.0 shows a range). Calibrator: ${r.model_version}, margin ±(0.5 + disagreement ÷ 2). Scores stay labelled “Beta” until 150 examiner-marked samples confirm accuracy.`,
-                fr: `Un juge retient la médiane par critère. Écart entre correcteurs : ${r.disagreement.toFixed(1)} (au-delà de 1,0, une fourchette s’affiche). Calibrage : ${r.model_version}, marge ±(0,5 + écart ÷ 2). Les notes restent « bêta » jusqu’à 150 échantillons notés par des examinateurs.`,
+                en: "Your text is marked on the four TEF/TCF criteria by our AI examiner, then cross-checked by our own rules (length, task points, connectors, repeated mistakes). Your level combines the two; when they disagree, we show a range instead of one number. Scores stay labelled “Beta” until enough texts have been checked by certified examiners.",
+                fr: "Votre texte est noté sur les quatre critères du TEF/TCF par notre examinateur IA, puis recoupé par nos propres règles (longueur, points de la consigne, connecteurs, erreurs répétées). Votre niveau combine les deux ; s’ils divergent, nous affichons une fourchette plutôt qu’un seul chiffre. Les notes restent « bêta » tant que des examinateurs certifiés n’ont pas vérifié assez de textes.",
               })}
             </p>
           </div>

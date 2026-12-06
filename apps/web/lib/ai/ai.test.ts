@@ -43,6 +43,14 @@ describe("AI writing merge", () => {
     expect(r.errors.map((e) => e.type)).toEqual(["PASSE_COMPOSE_AUX", "PREPOSITION", "VERB_AGREEMENT"]);
     expect(r.errors.find((e) => e.type === "VERB_AGREEMENT")!.start).toBe(-1);
   });
+  it("uses the AI Top Fix whole, never its title with the rule scorer's explanation", () => {
+    const whole = mergeAiWriting(preview, ai(), TEXT, "pa").feedback.top_fix;
+    expect(whole.title_en).toBe("Use être with aller");
+    expect(whole.why_en).toBe("w");
+    // title but no explanation from the AI → keep the rule scorer's Top Fix entirely (title and explanation agree)
+    const partial = mergeAiWriting(preview, ai({ top_fix: { title_en: "Vocabulary", title_fr: "Vocabulaire", why_en: "", why_fr: "", example_before: "", example_after: "" } }), TEXT, "pa").feedback.top_fix;
+    expect(partial).toEqual(preview.feedback.top_fix);
+  });
   it("only shows a first-language summary for non EN/FR learners", () => {
     expect(mergeAiWriting(preview, ai(), TEXT, "pa").feedback.summary_l1).toBe("ਵਧੀਆ ਸ਼ੁਰੂਆਤ।");
     expect(mergeAiWriting(preview, ai(), TEXT, "en").feedback.summary_l1).toBeNull();

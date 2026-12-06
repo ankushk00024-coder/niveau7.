@@ -573,6 +573,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   like the real TEF/TCF: no keyboard, no typed review; a failed take says "couldn't hear clearly — try again"; no mic → clear message, never a
   switch to typing. Calm practice keeps typing. Mic opens/closes with a soft rising/falling chime (`lib/speaking/chime.ts`); the level meter
   uses a curve + smoothing so quiet laptop mics move the bars; recorder resumes a suspended AudioContext and reopens an ended stream.
+- 2026-12-06: **Pre-demo review fixes**: (1) writing feedback no longer contradicts itself — the "connectors" stat counts every linking word
+  (`linkingWords`: parce que, donc, ensuite… not "et") and the AI Top Fix is used whole or not at all (never AI title + rule-scorer body); the
+  prompt requires strength/top-fix to match the text. (2) "How we scored this" shows the final per-criterion NCLC and a plain explanation — no
+  vendor, model id or raw grader scores anywhere in the learner UI (vendors stay named only on Privacy/AI-use pages, which now mention server
+  transcription). (3) Short beginner prompts (own word limits) are served only in beginner mode or A1/A2 practice exams; any short version says
+  "the real exam asks N words". (4) A brand-new account's first day is never a rest day (`PlannerInput.firstDay`, `n7.mock.planStart`).
+  (5) Profile fields turn red only after being touched. (6) No dead ends: next.config redirects for guessable addresses (/app/practice →
+  /app/train, /dashboard, /login, /app/profile…), and `app/[...missing]` / `admin/[...missing]` send unknown in-app addresses to Home / the
+  admin overview instead of a 404 (page-intros test skips dynamic segments).
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

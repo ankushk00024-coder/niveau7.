@@ -140,6 +140,14 @@ export function WritingEditor({ blueprint, item, context, headerExtra, missionId
               <Clock size={12} /> {Math.round(limit / 60)} min
             </span>
           </div>
+          {min < blueprint.min_words && (
+            <p className="mt-3 rounded-xl bg-gold/15 px-3 py-2 text-[12.5px] leading-relaxed text-navy" data-testid="short-version">
+              {t({
+                en: `Shorter version for your level. In the real exam this task asks for ${blueprint.max_words ? `${blueprint.min_words}–${blueprint.max_words}` : `at least ${blueprint.min_words}`} words.`,
+                fr: `Version courte adaptée à votre niveau. À l’examen, cette tâche demande ${blueprint.max_words ? `${blueprint.min_words} à ${blueprint.max_words}` : `au moins ${blueprint.min_words}`} mots.`,
+              })}
+            </p>
+          )}
         </div>
       </motion.aside>
 

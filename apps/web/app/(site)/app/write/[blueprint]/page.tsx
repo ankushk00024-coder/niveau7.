@@ -46,6 +46,12 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
     Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" }), data.getLearnerLevel(), data.getPracticeProfile().catch(() => null)]).then(async ([bps, its, level, prof]) => {
       // beginner mode: only the short A1 prompts until "French from zero" is done
       if (prof?.beginner && !mockId) its = capForBeginner(its, (i) => i.level_target, prof.maxLevel);
+      // short beginner prompts (their own word limits) are only for beginners and A1/A2 practice exams; everyone else
+      // gets the exam-length task the practice list promises
+      else if (!(mockLevel != null && mockLevel <= 4)) {
+        const full = its.filter((i) => i.content.min_words == null);
+        if (full.length) its = full;
+      }
       setBp(bps.find((b) => b.id === blueprintId) ?? null);
       // Beat your score on an item that is no longer in the live list (e.g. the diagnostic prompt)
       if (fixedItem && !its.some((i) => i.id === fixedItem)) {

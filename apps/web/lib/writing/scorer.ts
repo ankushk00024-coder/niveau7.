@@ -130,6 +130,18 @@ export const ERROR_META: Record<string, { micro: string; en: string; fr: string;
   TASK_ELEMENT_MISSING: { micro: "WRT_TASK_COMPLETION", en: "Meet the length and required elements", fr: "Respecter la longueur et les éléments demandés", why_en: "Texts below the word count or missing a required element can’t reach the top bands for task completion.", why_fr: "Un texte trop court ou sans un élément demandé ne peut pas atteindre les meilleurs niveaux pour la tâche.", drill_en: "Plan the next task in 3 bullet points before writing.", drill_fr: "Planifiez la prochaine tâche en 3 points avant d’écrire." },
 };
 
+const SIMPLE_LINKS = ["mais", "parce que", "parce qu’", "parce qu'", "donc", "alors", "ensuite", "puis", "car", "aussi", "pourtant", "enfin", "d’abord", "d'abord", "quand", "comme", "pour que", "si bien que", "à cause de", "par exemple", "en plus", "après", "avant de", "même si", "sinon", "ou bien", "au contraire", "en fait"];
+/** Distinct linking words in the text: the precise ones already found + common simple ones ("et" is not counted). */
+export function linkingWords(text: string, precise: string[] = []): string[] {
+  const low = ` ${text.toLowerCase().replace(/[’]/g, "’")} `;
+  const found = new Set(precise.map((c) => c.toLowerCase()));
+  for (const w of SIMPLE_LINKS) {
+    const re = new RegExp(`(^|[\\s,.;:!?«»()"-])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=[\\s,.;:!?«»()"-]|$)`, "i");
+    if (re.test(low)) found.add(w.replace("'", "’").replace(/ qu’$/, " que"));
+  }
+  return [...found];
+}
+
 const BASIC_CONNECTORS = new Set(["premièrement", "deuxièmement", "finalement", "de plus", "en conclusion", "pour conclure", "ainsi", "malgré"]);
 const ADVANCED_CONNECTORS = ["cependant", "néanmoins", "toutefois", "en revanche", "par conséquent", "d’ailleurs", "d'ailleurs", "en effet", "d’une part", "d'une part", "d’autre part", "d'autre part", "ainsi", "puisque", "bien que", "alors que", "tandis que", "afin de", "afin que", "grâce à", "en outre", "de plus", "pour conclure", "en conclusion", "c’est pourquoi", "c'est pourquoi", "malgré", "premièrement", "deuxièmement", "finalement", "par ailleurs", "certes", "or"];
 const SUBJ_FORMS = ["soit", "soient", "aille", "puisse", "puissent", "fasse", "fassent", "ait", "aient", "sache", "vienne", "prenne"];
@@ -219,6 +231,9 @@ export function scoreWriting({ text, blueprint, l1 }: ScoreInput): WritingResult
   const errors = findErrors(text);
   const strengths = findStrengths(text);
   const connectors = [...new Set(strengths.filter((h) => h.note_en.startsWith("Precise")).map((h) => text.slice(h.start, h.end).toLowerCase()))];
+  // every linking word the learner used (simple ones too), for the "connectors" stat — the AI coach counts "parce que",
+  // "donc", "ensuite"… as connectors, so the stat must as well or the page contradicts itself
+  const linking = linkingWords(text, connectors);
   const subjUsed = strengths.some((h) => h.note_en.startsWith("Subjunctive"));
 
   const etCount = words.filter((w) => w === "et").length;
@@ -342,7 +357,7 @@ export function scoreWriting({ text, blueprint, l1 }: ScoreInput): WritingResult
     model_version: PREVIEW_MODEL_VERSION,
     errors,
     feedback: { summary_en, summary_fr, summary_l1, l1, strength, top_fix, highlights, rewrite_text: applyFixes(text, positioned), drills },
-    signals: { word_count: wc, sentences: sentences.length, type_token_ratio: r1(ttr * 100) / 100, connectors, avg_sentence_len: r1(avgLen) },
+    signals: { word_count: wc, sentences: sentences.length, type_token_ratio: r1(ttr * 100) / 100, connectors: linking, avg_sentence_len: r1(avgLen) },
   };
 }
 
