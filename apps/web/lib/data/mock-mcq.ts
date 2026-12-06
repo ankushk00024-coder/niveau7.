@@ -68,8 +68,33 @@ export function attachMockAi(mockId: string, skill: McqSkill, out: MockAiStore) 
   const items = [...cur.items, ...out.items].slice(-400);
   const keep = new Set(items.map((i) => i.stimulus_id));
   write(K.mockAi, { stimuli: [...cur.stimuli, ...out.stimuli].filter((x) => keep.has(x.id)), items });
-  m.ai_items = { ...(m.ai_items ?? {}), [skill]: orderSection(out.items).map((i) => i.id) };
+  const fresh = orderSection(out.items).map((i) => i.id);
+  m.ai_items = { ...(m.ai_items ?? {}), [skill]: [...(m.ai_items?.[skill] ?? []), ...fresh.filter((id) => !m.ai_items?.[skill]?.includes(id))] };
   saveMock(m);
+  // the section is already running: add the new questions to it (whole texts only, never past the exam length)
+  const sec = m.sections.find((x) => x.skill === skill && x.status === "active" && x.ref_id);
+  if (sec?.ref_id) growMockSet(sec.ref_id, fresh);
+}
+
+/** Adds questions to a running practice-exam set: whole texts, in order, up to the set's size. */
+function growMockSet(setId: string, ids: string[]) {
+  const all = sets();
+  const set = all.find((x) => x.id === setId);
+  if (!set || set.finished_at || !set.fixed_items) return;
+  const { items } = maps();
+  const groups = new Map<string, string[]>();
+  for (const id of ids) {
+    const st = items.get(id)?.stimulus_id;
+    if (!st || set.fixed_items.includes(id)) continue;
+    groups.set(st, [...(groups.get(st) ?? []), id]);
+  }
+  let added = false;
+  for (const g of groups.values()) {
+    if (set.fixed_items.length + g.length > set.size) continue;
+    set.fixed_items.push(...g);
+    added = true;
+  }
+  if (added) saveSet(set);
 }
 
 function me() {
@@ -121,7 +146,16 @@ function priorThetaFor(skill: McqSkill) {
 
 function nextItemFor(set: McqSet): string | null {
   const { items, stim } = maps();
-  if (set.fixed_items) return set.fixed_items.find((id) => !set.item_ids.includes(id)) ?? null;
+  if (set.fixed_items) {
+    const next = set.fixed_items.find((id) => !set.item_ids.includes(id));
+    if (next || !set.mock_id || set.item_ids.length >= set.size) return next ?? null;
+    // the learner caught up with the AI: one more text from the bank, near the paper's level (never a wait)
+    const level = mocks().find((x) => x.id === set.mock_id)?.level ?? null;
+    const more = pickFixedItems(set.skill, Math.min(6, set.size - set.fixed_items.length), set.fixed_items, level);
+    if (!more.length) return null;
+    set.fixed_items.push(...more);
+    return more[0];
+  }
   let pool = candidatesFor([...items.values()], stim, set.skill, set.accent);
   if (set.level_cap != null) {
     // beginner mode: A1 items only; if the chosen accent has none left, any accent
@@ -260,16 +294,32 @@ export function linkMockAttempt(mockId: string, skill: "writing" | "speaking", a
   markMockSection(mockId, skill, null, attemptId);
 }
 
+/**
+ * The writing/speaking pipeline only moves an attempt from "queued" to "scored" when something reads it. The mock never
+ * opens the attempt page, so without this its sections waited forever ("Scoring your writing and speaking…").
+ * mock-writing registers the advancer (it imports this file, so the hook avoids an import cycle).
+ */
+let advanceAttempts: (() => void) | null = null;
+export function setAttemptAdvancer(fn: () => void) {
+  advanceAttempts = fn;
+}
+
 function refreshMock(m: Mock): Mock {
+  if (m.sections.some((s) => s.status === "submitted")) advanceAttempts?.();
   const atts = read<Attempt[]>(K.attempts) ?? [];
   let changed = false;
   for (const s of m.sections) {
     if (s.status === "submitted" && (s.skill === "writing" || s.skill === "speaking") && s.ref_id) {
       const a = atts.find((x) => x.id === s.ref_id);
-      const r = a?.status === "scored" ? (a.result ?? a.speaking_result) : null;
+      const r = a?.status === "scored" || a?.status === "uncertain" ? (a.result ?? a.speaking_result) : null;
       if (r) {
         s.status = "done";
         s.nclc = Math.round(r.overall * 10) / 10;
+        changed = true;
+      } else if (!a || a.status === "failed") {
+        // nothing to score (attempt lost or scoring failed): the paper still finishes, this task shows "—"
+        s.status = "done";
+        s.nclc = null;
         changed = true;
       }
     }
@@ -294,23 +344,24 @@ function debrief(m: Mock, atts: Attempt[]): Mock["result"] {
   const acc: Partial<Record<Skill, number[]>> = {};
   for (const s of m.sections) if (s.nclc != null) (acc[s.skill] ??= []).push(s.nclc);
   for (const [k, xs] of Object.entries(acc)) per[k as Skill] = Math.round((xs!.reduce((a, b) => a + b, 0) / xs!.length) * 10) / 10;
-  const rel = m.sections.map((s) => ({ s, d: (s.nclc ?? 0) - t[s.skill] }));
+  const scored = m.sections.filter((s) => s.nclc != null);
+  const rel = (scored.length ? scored : m.sections).map((s) => ({ s, d: (s.nclc ?? 0) - t[s.skill] }));
   const best = rel.reduce((a, b) => (b.d > a.d ? b : a)).s;
   const worst = rel.reduce((a, b) => (b.d < a.d ? b : a)).s;
   const lv = levels();
   const complete = (["listening", "reading", "writing", "speaking"] as Skill[]).every((k) => lv[k]);
   const r = complete ? readinessDetail(Object.fromEntries(Object.entries(lv).map(([k, v]) => [k, { mean: v!.nclc_mean, sd: v!.nclc_sd }])), t).value : null;
   // best moment: for output sections use the strength the grader found
-  let bestEn = `${best.skill[0].toUpperCase()}${best.skill.slice(1)} was your strongest section at ${best.nclc?.toFixed(1)}.`;
-  let bestFr = `Votre meilleure section : ${SK_FR[best.skill]}, à ${best.nclc?.toFixed(1)}.`;
+  let bestEn = `${best.skill[0].toUpperCase()}${best.skill.slice(1)} was your strongest section at ${best.nclc?.toFixed(1) ?? "—"}.`;
+  let bestFr = `Votre meilleure section : ${SK_FR[best.skill]}, à ${best.nclc?.toFixed(1) ?? "—"}.`;
   const bestAtt = best.ref_id ? atts.find((a) => a.id === best.ref_id) : null;
   const bestRes = bestAtt?.result ?? bestAtt?.speaking_result;
   if (bestRes?.feedback?.strength) {
     bestEn += ` ${cap(bestRes.feedback.strength.en)}`;
     bestFr += ` ${cap(bestRes.feedback.strength.fr)}`;
   }
-  let fixEn = `${worst.skill[0].toUpperCase()}${worst.skill.slice(1)} is the one to work on (${worst.nclc?.toFixed(1)} vs ${t[worst.skill]}).`;
-  let fixFr = `À travailler : ${SK_FR[worst.skill]} (${worst.nclc?.toFixed(1)} pour ${t[worst.skill]}).`;
+  let fixEn = `${worst.skill[0].toUpperCase()}${worst.skill.slice(1)} is the one to work on (${worst.nclc?.toFixed(1) ?? "—"} vs ${t[worst.skill]}).`;
+  let fixFr = `À travailler : ${SK_FR[worst.skill]} (${worst.nclc?.toFixed(1) ?? "—"} pour ${t[worst.skill]}).`;
   const worstAtt = worst.ref_id ? atts.find((a) => a.id === worst.ref_id) : null;
   const wr = worstAtt?.result ?? worstAtt?.speaking_result;
   if (wr?.feedback?.top_fix) {
@@ -416,7 +467,8 @@ export const mcqMock: Pick<
     const prof = adaptive ? deviceProfile(overallLevel(Object.values(levels()) as LevelEstimate[], goal()?.french_estimate ?? null), input.size ?? PRACTICE_SIZE) : null;
     const cap = prof?.maxLevel ?? null;
     const a1Pool = cap != null ? capForBeginner(candidatesFor(bank(), new Map(stimuli().map((x) => [x.id, x])), input.skill, "mix"), (i) => i.level_target, cap).length : Infinity;
-    const size = input.fixedItems?.length ?? (prof?.beginner ? Math.min(prof.setSize, a1Pool) : (input.size ?? (input.context === "diagnostic" ? DIAGNOSTIC_SIZE : PRACTICE_SIZE)));
+    // a practice exam section can start with its first texts and grow to the exam length while the AI writes the rest
+    const size = input.fixedItems ? Math.max(input.fixedItems.length, input.size ?? 0) : (prof?.beginner ? Math.min(prof.setSize, a1Pool) : (input.size ?? (input.context === "diagnostic" ? DIAGNOSTIC_SIZE : PRACTICE_SIZE)));
     // beginners start from the easiest questions (an unknown level would otherwise default to the middle)
     const prior = cap != null ? thetaFromNclc(Math.min(prof?.level ?? 1.5, cap)) : priorThetaFor(input.skill);
     const set: McqSet = {
@@ -585,7 +637,7 @@ export const mcqMock: Pick<
       .filter((m) => m.user_id === me()?.userId)
       .map(refreshMock);
   },
-  async startMockSection(mockId, idx) {
+  async startMockSection(mockId, idx, opts) {
     await wait(150);
     const m = mocks().find((x) => x.id === mockId);
     if (!m) throw new Error("NOT_FOUND");
@@ -605,11 +657,14 @@ export const mcqMock: Pick<
           const cut = itemMap.get(aiAll[target])?.stimulus_id;
           if (cut) ai = ai.filter((id) => itemMap.get(id)?.stimulus_id !== cut);
         }
-        const ids = [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai, m.level ?? null) : [])];
+        // progressive (AI on its way): open with what is ready, or the first texts from the bank, and grow while they work
+        const first = opts?.progressive && ai.length < target ? (ai.length ? [] : pickFixedItems(s.skill, 6, ai, m.level ?? null)) : null;
+        const ids = first ? [...ai, ...first] : [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai, m.level ?? null) : [])];
         const { items } = maps();
         const fixed = groupByStimulus(ids.map((id) => items.get(id)).filter((x): x is McqItem => !!x)).map((i) => i.id);
-        s.time_limit_sec = m.kind === "full" ? sectionSeconds(m.exam, s.skill, fixed.length) : s.time_limit_sec;
-        const set = await mcqMock.startMcqSet({ skill: s.skill, mode: "exam", accent: "mix", speed: 1, noise: false, context: "mock", fixedItems: fixed, timeLimitSec: s.time_limit_sec, mockId });
+        const size = first ? target : fixed.length;
+        s.time_limit_sec = m.kind === "full" ? sectionSeconds(m.exam, s.skill, size) : s.time_limit_sec;
+        const set = await mcqMock.startMcqSet({ skill: s.skill, mode: "exam", accent: "mix", speed: 1, noise: false, context: "mock", fixedItems: fixed, size, timeLimitSec: s.time_limit_sec, mockId });
         s.ref_id = set.id;
       }
       m.current = idx;

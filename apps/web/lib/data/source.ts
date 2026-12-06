@@ -228,7 +228,8 @@ export interface DataSource {
   createMock(input: { exam: "TEF_CANADA" | "TCF_CANADA"; kind: MockKind; level?: number | null; missionId?: string | null }): Promise<Mock>;
   getMock(id: string): Promise<Mock | null>;
   listMocks(): Promise<Mock[]>;
-  startMockSection(mockId: string, idx: number): Promise<Mock>;
+  /** `progressive`: open the section with its first texts and add questions while the AI writes them. */
+  startMockSection(mockId: string, idx: number, opts?: { progressive?: boolean }): Promise<Mock>;
   // Readiness + full Level test — GET /readiness · /diagnostic/*
   getReadiness(): Promise<ReadinessInfo>;
   getDiagnosticStatus(): Promise<DiagnosticStatus>;

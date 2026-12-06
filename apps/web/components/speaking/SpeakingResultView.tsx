@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { getClip } from "@/lib/speaking/audio-store";
 import { speak } from "@/lib/speaking/tts";
+import { sayExaminer, unlockExaminerAudio } from "@/lib/speaking/natural-voice";
 import { personaById, SPEAKING_BLUEPRINTS, voiceFor } from "@/lib/speaking/content";
 import type { Attempt, SpeakingMoment, SpeakingSession } from "@/lib/types";
 import { L1Terms } from "@/components/coach/L1Hint";
@@ -57,7 +58,8 @@ function usePlayer(session: SpeakingSession | null) {
     const persona = personaById(session?.persona_id);
     const v = voiceFor(persona.id, session?.accent ?? "qc");
     setPlaying(id);
-    const s = speak(text, { accent: session?.accent ?? "qc", style: "neutral", speed: v.speed * 0.95, gender: v.gender });
+    unlockExaminerAudio(); // inside the tap (iPhone)
+    const s = sayExaminer(text, { accent: session?.accent ?? "qc", style: "neutral", speed: v.speed * 0.95, gender: v.gender, speaker: persona.name }, 8000);
     cancel.current = s.cancel;
     s.done.then(() => setPlaying((p) => (p === id ? null : p)));
   }

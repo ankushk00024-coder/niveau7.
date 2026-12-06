@@ -844,21 +844,22 @@ export const supabaseSource: DataSource = {
     return { xp: out.xp, before, streak: await serverStreak() };
   },
   async startMockSection(mockId, idx) {
-    // full mock (Pro): ask the AI for exam-length listening/reading at the learner's level before the section starts;
-    // whatever doesn't come back in time is topped up from the item bank
+    // full mock (Pro): the learner lands on the first questions right away; four AI batches (easy → hard, at the paper's
+    // level) are written in the background and join the running section as each one arrives. If the learner catches up,
+    // the next text comes from the bank, so nobody waits.
     const m = await mockSource.getMock(mockId);
     const s = m?.sections[idx];
-    if (m && s && m.kind === "full" && s.status === "todo" && (s.skill === "listening" || s.skill === "reading") && !m.ai_items?.[s.skill]?.length) {
-      // the level the learner chose for this paper; older mocks fall back to their measured level
+    if (m && s && m.kind === "full" && s.status === "todo" && (s.skill === "listening" || s.skill === "reading") && !m.ai_items?.[s.skill]?.length && (await aiAvailable())) {
       const level = m.level ?? (await supabaseSource.getLearnerLevel().catch(() => null));
       const seed = Math.floor(Math.random() * 10_000);
-      const batches = await Promise.all(
-        batchLevels(level).map((lv, i) =>
-          callAi<{ stimuli: Stimulus[]; items: McqItem[] }>("/api/ai/mock-items", { exam: m.exam, skill: s.skill, level: lv, seed: seed + i * 7 }, 55_000),
-        ),
-      );
-      const ok = batches.filter((b): b is { stimuli: Stimulus[]; items: McqItem[] } => !!b && Array.isArray(b.items) && Array.isArray(b.stimuli));
-      if (ok.length) attachMockAi(mockId, s.skill, { stimuli: ok.flatMap((b) => b.stimuli), items: ok.flatMap((b) => b.items) });
+      const skill = s.skill;
+      const out = await mockSource.startMockSection(mockId, idx, { progressive: true });
+      batchLevels(level).forEach((lv, i) => {
+        void callAi<{ stimuli: Stimulus[]; items: McqItem[] }>("/api/ai/mock-items", { exam: m.exam, skill, level: lv, seed: seed + i * 7 }, 55_000).then((b) => {
+          if (b && Array.isArray(b.items) && Array.isArray(b.stimuli) && b.items.length) attachMockAi(mockId, skill, b);
+        });
+      });
+      return out;
     }
     return mockSource.startMockSection(mockId, idx);
   },

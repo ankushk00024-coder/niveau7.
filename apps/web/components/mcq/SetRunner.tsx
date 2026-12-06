@@ -15,11 +15,18 @@ import { cn } from "@/lib/cn";
 
 const LETTERS = ["A", "B", "C", "D"];
 
-export function useMcqBank() {
+/** The question bank (+ AI-written practice-exam questions). Reloads when a question it doesn't have yet is needed:
+ *  practice-exam questions written in the background join the running section after this first loaded. */
+export function useMcqBank(need?: string | null) {
   const [maps, setMaps] = useState<{ items: Map<string, McqItem>; stim: Map<string, Stimulus> } | null>(null);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     Promise.all([data.listMcqItems({ status: "all", withMock: true }), data.listStimuli({ withMock: true })]).then(([items, stim]) => setMaps({ items: new Map(items.map((i) => [i.id, i])), stim: new Map(stim.map((s) => [s.id, s])) }));
-  }, []);
+  }, [version]);
+  const missing = !!maps && !!need && !maps.items.has(need);
+  useEffect(() => {
+    if (missing) setVersion((v) => v + 1);
+  }, [missing, need]);
   return maps;
 }
 
@@ -29,8 +36,8 @@ function fmt(sec: number) {
 
 export function SetRunner({ initial, onFinished, showEstimate = true }: { initial: McqSet; onFinished: (s: McqSet) => void; showEstimate?: boolean }) {
   const { t } = useI18n();
-  const maps = useMcqBank();
   const [set, setSet] = useState(initial);
+  const maps = useMcqBank(set.current_item_id);
   const [pending, setPending] = useState<McqSet | null>(null);
   // a selection belongs to one question, so a click on the outgoing question during the transition is ignored
   const [sel, setSel] = useState<{ id: string; idx: number } | null>(null);

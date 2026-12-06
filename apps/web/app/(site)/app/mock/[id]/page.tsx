@@ -12,6 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { PERSONAS } from "@/lib/speaking/content";
 import { ExaminerAvatar } from "@/components/speaking/Avatar";
 import { SetRunner } from "@/components/mcq/SetRunner";
+import { Analyzing } from "@/components/mock/Analyzing";
 import { ReadinessCard } from "@/components/readiness/ReadinessCard";
 import { SKILL_LABEL } from "@/lib/goals";
 import type { McqSet, Mock, Skill } from "@/lib/types";
@@ -59,7 +60,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
   const scoring = !!mock && !mock.finished_at && mock.current >= mock.sections.length;
   useEffect(() => {
     if (!scoring) return;
-    const iv = setInterval(() => void load(), 1500);
+    const iv = setInterval(() => void load(), 2000);
     return () => clearInterval(iv);
   }, [scoring, load]);
 
@@ -115,7 +116,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
         <ExaminerAvatar persona={boss} state={set ? "listening" : "idle"} size={44} />
         <div className="min-w-0">
           <div className="text-[13.5px] font-semibold">
-            {examName} · {mock.kind === "full" ? t({ en: "full mock", fr: "examen complet" }) : t({ en: "output-only mock", fr: "mini examen" })}
+            {examName} · {mock.kind === "full" ? t({ en: "full mock", fr: "examen complet" }) : t({ en: "writing + speaking", fr: "écrit + oral" })}
           </div>
           <div className="text-[11.5px] text-white/55">
             {levelInfo ? `${t({ en: "Level", fr: "Niveau" })} ${levelInfo.id} · ` : ""}
@@ -142,11 +143,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
       {mock.finished_at && mock.result ? (
         <Debrief mock={mock} />
       ) : scoring ? (
-        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="grid place-items-center rounded-[28px] border border-navy/[0.06] bg-white p-12 text-center">
-          <Loader2 size={30} className="animate-spin text-teal" />
-          <h2 className="mt-4 text-xl font-semibold text-navy">{t({ en: "All sections done. Scoring your writing and speaking…", fr: "Toutes les sections sont faites. Notation de l’écrit et de l’oral…" })}</h2>
-          <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Three graders, a judge and the calibrator — about a minute.", fr: "Trois correcteurs, un juge et le calibreur — environ une minute." })}</p>
-        </motion.section>
+        <Analyzing mock={mock} />
       ) : set ? (
         <SetRunner initial={set} onFinished={sectionFinished} showEstimate={false} />
       ) : cur ? (
@@ -182,7 +179,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
                   </button>
                   {busy && mock.kind === "full" && cur.status === "todo" && (cur.skill === "listening" || cur.skill === "reading") && (
                     <p className="order-last w-full text-[13.5px] text-white/85" role="status" data-testid="mock-writing-questions">
-                      {t({ en: "Writing new questions at your level… this takes up to a minute.", fr: "Rédaction de nouvelles questions à votre niveau… jusqu’à une minute." })}
+                      {t({ en: "Opening your first questions… the rest are written at your level while you answer.", fr: "Ouverture de vos premières questions… les suivantes s’écrivent à votre niveau pendant que vous répondez." })}
                     </p>
                   )}
                   <span className="text-[12.5px] text-white/60">

@@ -553,6 +553,18 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `private.billing_tier` = 'pro' and the summary row tier 'pro', so it opens Premium and Pro features (full mocks, PDF packs, mock AI quota).
   Paying learners are unchanged (tier from their Stripe price). UI: `isComplimentary(billing)` → PlanCards show both plans "Included",
   billing/plans pages say "Given by the Parlé 7 team… Nothing to pay"; the admin grant dialog no longer asks Premium vs Pro.
+- 2026-12-06: **Mock results never finishing (fix) + faster start + natural examiner voice.** Root cause: writing/speaking attempts move
+  queued → scored only when something reads them through `advance()` (the attempt page polls); the practice exam read raw storage, so
+  its sections stayed "submitted" and the "Scoring…" screen never ended. `getMock`/`listMocks` now advance attempts (`setAttemptAdvancer`,
+  registered by mock-writing to avoid an import cycle); a lost or failed attempt finishes its section with "—" instead of blocking. Results
+  land ≤ ~60 s after the last task (AI scoring window). The wait is a Claude-style "Analysing your exam" view (`components/mock/Analyzing.tsx`:
+  breathing mark, steps that type in and tick, per-task chips, timer; honest copy — speaking is judged on what was said, pace and fluency).
+  Full-mock listening/reading open instantly (`startMockSection(…, { progressive: true })`: first bank texts at the paper's level, set size =
+  exam length); the 4 AI batches are written in the background and join the running set as they land (`attachMockAi` → `growMockSet`, whole
+  texts, never past the size); if the learner catches up, `nextItemFor` adds one bank text — never a wait. `useMcqBank(need)` reloads when a
+  newly added question isn't cached. Examiner voice = the same Gemini recordings as listening (`lib/speaking/natural-voice.ts`:
+  `sayExaminer` with a 6 s budget, then the device voice; opening line prewarmed on the setup screen, questions/objections prewarmed when the
+  conversation opens; audio element unlocked in the Start tap for iPhone); "Say it better" uses it too. Examiner lines count on the `tts` quota.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

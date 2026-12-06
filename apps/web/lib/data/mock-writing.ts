@@ -19,7 +19,7 @@ import { PLACEMENT_SD } from "@/lib/placement/check";
 import { overallLevel } from "@/lib/core/level";
 import { GOLD_TARGET, writingGates } from "@/lib/ml/metrics";
 import { logEffort, recordScored, scoringAllowance } from "./mock-plan";
-import { linkMockAttempt } from "./mock-mcq";
+import { linkMockAttempt, setAttemptAdvancer } from "./mock-mcq";
 import { STORY_WRITING_ITEMS } from "@/lib/story/season1";
 
 const K = {
@@ -228,6 +228,19 @@ function advance(a: StoredAttempt): StoredAttempt {
   }
   return done;
 }
+
+// practice exams read scores straight from storage: let them move the pipeline forward too
+setAttemptAdvancer(() => {
+  const list = attempts();
+  let changed = false;
+  const next = list.map((a) => {
+    if (a.status === "scored" || a.status === "uncertain" || a.status === "failed") return a;
+    const n = advance(a);
+    if (n.status !== a.status || n.applied !== a.applied) changed = true;
+    return n;
+  });
+  if (changed) write(K.attempts, next);
+});
 
 function applySideEffects(a: StoredAttempt) {
   const result = a.result ?? a.speaking_result;

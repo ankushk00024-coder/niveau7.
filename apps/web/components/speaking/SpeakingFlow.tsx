@@ -16,6 +16,8 @@ import { useI18n } from "@/lib/i18n";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, warmUpVoices } from "@/lib/speaking/tts";
+import { prewarmExaminer, unlockExaminerAudio } from "@/lib/speaking/natural-voice";
+import { voiceFor } from "@/lib/speaking/content";
 import { ACCENTS, personaById, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
 import type { Accent, AttemptContext, SpeakingMode, SpeakingScenario, SpeakingSession } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -83,6 +85,11 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
 
   const scenario = scenarios[idx % Math.max(1, scenarios.length)];
   const persona = useMemo(() => personaById(scenario?.persona_id), [scenario]);
+  // record the examiner's opening line while the learner reads the task, so it plays the moment they start
+  useEffect(() => {
+    if (!scenario || !persona) return;
+    prewarmExaminer([scenario.opening_fr], { accent, gender: voiceFor(persona.id, accent).gender, speaker: persona.name });
+  }, [scenario?.id, accent]); // eslint-disable-line react-hooks/exhaustive-deps
   const needsConsent = inputMode === "voice" && !profile?.consent_voice;
 
   async function giveConsent() {
@@ -106,6 +113,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   async function start() {
     if (!scenario || !bp) return;
     primeSpeech(); // inside the tap: lets phones play the examiner's voice once the session opens
+    unlockExaminerAudio(); // same for the natural (recorded) examiner voice
     setStarting(true);
     setError(null);
     if (!privateNoScore) {

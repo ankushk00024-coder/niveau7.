@@ -11,6 +11,7 @@ import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
+import { prewarmExaminer, sayExaminer } from "@/lib/speaking/natural-voice";
 import { typedDurationMs } from "@/lib/ml/speech";
 import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
 import type { Persona, SpeakingScenario, SpeakingSession, SpeakingTurn } from "@/lib/types";
@@ -73,12 +74,18 @@ export function Conversation({
   const say = useCallback(
     async (turn: SpeakingTurn) => {
       setPhase("examiner");
-      const s = speak(turn.text, { accent: session.accent, style: turn.voice_style ?? "neutral", speed: voice.speed, gender: voice.gender, muted });
+      // natural recorded voice (the device voice only if it's late or blocked)
+      const s = sayExaminer(turn.text, { accent: session.accent, style: turn.voice_style ?? "neutral", speed: voice.speed, gender: voice.gender, speaker: persona.name, muted });
       cancelTts.current = s.cancel;
       await s.done;
     },
-    [session.accent, voice.speed, voice.gender, muted],
+    [session.accent, voice.speed, voice.gender, muted, persona.name],
   );
+
+  // record the fixed lines (interview questions, objections) while the learner speaks, so they play instantly
+  useEffect(() => {
+    prewarmExaminer([...(scenario.questions ?? []), ...(scenario.objections ?? []).slice(0, 3)], { accent: session.accent, gender: voice.gender, speaker: persona.name });
+  }, [scenario.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = useCallback(
     async (score: boolean) => {
