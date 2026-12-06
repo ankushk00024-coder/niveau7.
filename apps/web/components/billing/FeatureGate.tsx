@@ -159,7 +159,7 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
       </div>
       {kind !== "error" && (
         <div className="mt-6">
-          <PlanCards current={current} highlight={kind === "pro" ? "pro" : "premium"} compact />
+          <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight={kind === "pro" ? "pro" : "premium"} compact />
         </div>
       )}
       {kind === "error" && (

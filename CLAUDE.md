@@ -529,6 +529,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   is for + up to 4 points) from one list, `lib/admin/page-intros.ts` (`introFor`, sub-pages use the parent's); `page-intros.test.ts` fails
   if a new admin page has no intro. The learner site is unchanged.
 
+- 2026-12-06: **Plan terms**: Premium and Pro can be paid for 1, 3, 6 or 12 months (`lib/billing/catalog.ts`: plan ids `premium_monthly|3m|6m|12m`,
+  `pro_*`; `TERM_DISCOUNT` per term, 0 until the team decides; amount = monthly × months × (1 − discount)). Stripe: one Product per plan, one
+  recurring Price per term (month ×1/3/6, year ×1); monthly lookup keys unchanged, longer terms' keys include the amount (`parle7_pro_6m_cad_35400`)
+  so a discount change makes a new Price and existing subscribers keep theirs; `planForPrice` recognises any amount. Prices are created on first
+  use or all at once via `POST /api/billing/prices` (Vault cron key). Term switches happen in place (`changePlan`: longer term or Pro = charged now
+  with credit; shorter/downgrade = credited later). PlanCards has a term picker and knows the learner's own term (`currentPlan`); e-mails say
+  "renews every 6 months". Admin (migration 20261206000100): `private.plan_months`, MRR spreads multi-month payments, subscriptions list shows
+  plan + term and "Paid so far"; user profile shows billing term and paid so far.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

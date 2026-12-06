@@ -13,7 +13,8 @@ const idOf = (x: string | { id: string } | null | undefined) => (x == null ? nul
 
 export function planForPrice(priceId: string | null | undefined, lookupKey?: string | null): PlanId | null {
   for (const p of Object.values(PLANS)) {
-    if (lookupKey && lookupKey === p.lookupKey) return p.id;
+    // any price of the plan, including one made before a discount changed (same base key, older amount)
+    if (lookupKey && (lookupKey === p.lookupKey || lookupKey === p.lookupBase || lookupKey.startsWith(`${p.lookupBase}_`))) return p.id;
     if (priceId && typeof process !== "undefined" && process.env[p.priceEnv] === priceId) return p.id;
   }
   return null;
@@ -58,7 +59,8 @@ export function subscriptionSnapshot(s: Stripe.Subscription, syncedAtMs: number)
     // the price decides the plan (it changes when a learner moves between Premium and Pro); metadata is the fallback
     plan_id: planForPrice(price?.id, price?.lookup_key) || (s.metadata?.plan_id as string | undefined) || null,
     currency: s.currency,
-    interval: price?.recurring?.interval ?? null,
+    // "month", "3 months", "6 months", "year": how long one payment covers
+    interval: price?.recurring ? ((price.recurring.interval_count ?? 1) > 1 ? `${price.recurring.interval_count} ${price.recurring.interval}s` : price.recurring.interval) : null,
     current_period_start: cps,
     current_period_end: cpe,
     cancel_at_period_end: !!s.cancel_at_period_end,

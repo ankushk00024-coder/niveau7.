@@ -64,7 +64,7 @@ export const opsMock: Pick<
 > = {
   async getPricing(currency: Currency) {
     await wait(60);
-    return PRODUCTS.map((p): Product => ({ ...p, currency, price_cents: REGIONAL_PRICES[p.id][currency] }));
+    return PRODUCTS.map((p): Product => ({ ...p, currency, price_cents: (REGIONAL_PRICES as Record<string, Record<Currency, number>>)[p.id]?.[currency] ?? p.price_cents }));
   },
   async getGuarantee() {
     await wait(120);

@@ -573,7 +573,7 @@ export interface SkillState {
   n_obs: number;
   updated_at: string;
 }
-export type ProductId = "sprint_monthly" | "exam_pack_12w" | "premium_monthly" | "pro_monthly";
+export type ProductId = "sprint_monthly" | "exam_pack_12w" | import("@/lib/billing/catalog").PlanId;
 export interface Product {
   id: ProductId;
   tier: PlanTier;

@@ -7,7 +7,7 @@ import { data } from "@/lib/data";
 import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat } from "@/components/admin/control/ui";
 import { BarList } from "@/components/admin/control/charts";
-import { fmtDate, fmtMoney, fmtNum, pct } from "@/lib/admin/format";
+import { fmtDate, fmtMoney, fmtNum, pct, planLabel } from "@/lib/admin/format";
 import type { AdminSubscriptions } from "@/lib/admin/types";
 
 type Status = "all" | "paid" | "complimentary" | "cancelled" | "failed";
@@ -59,7 +59,7 @@ function Subs() {
             <Card>
               <CardHead title="Revenue by plan" sub="Succeeded payments minus refunds" />
               <div className="p-5">
-                <BarList rows={st.by_plan.map((p) => ({ label: `${p.plan ?? "unknown"}${p.livemode ? "" : " (test)"}`, value: p.revenue, sub: `${p.subs} subscriptions` }))} format={(v) => fmtMoney(v)} />
+                <BarList rows={st.by_plan.map((p) => ({ label: `${planLabel(p.plan)}${p.livemode ? "" : " (test)"}`, value: p.revenue, sub: `${p.subs} subscriptions` }))} format={(v) => fmtMoney(v)} />
               </div>
             </Card>
           )}
@@ -100,20 +100,22 @@ function Subs() {
           }
         />
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-left text-[13.5px]" data-testid="subs-table">
+          <table className="w-full min-w-[1060px] text-left text-[13.5px]" data-testid="subs-table">
             <thead className="bg-light/60 text-[12.5px] text-slate-ink">
-              <tr><th className="px-5 py-2.5 font-semibold">User</th><th className="px-3 py-2.5 font-semibold">Source</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-3 py-2.5 font-semibold">Started</th><th className="px-3 py-2.5 font-semibold">Ends / renews</th><th className="px-3 py-2.5 font-semibold">Reference</th></tr>
+              <tr><th className="px-5 py-2.5 font-semibold">User</th><th className="px-3 py-2.5 font-semibold">Source</th><th className="px-3 py-2.5 font-semibold">Plan</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-3 py-2.5 font-semibold">Started</th><th className="px-3 py-2.5 font-semibold">Paid so far</th><th className="px-3 py-2.5 font-semibold">Ends / renews</th><th className="px-3 py-2.5 font-semibold">Reference</th></tr>
             </thead>
             <tbody className="divide-y divide-navy/[0.06]">
               {!s ? (
-                <tr><td colSpan={6} className="p-4"><Skeleton className="h-10" /></td></tr>
+                <tr><td colSpan={8} className="p-4"><Skeleton className="h-10" /></td></tr>
               ) : (
                 s.rows.map((r) => (
                   <tr key={`${r.source}${r.id}`}>
                     <td className="px-5 py-2.5">{r.user_id ? <Link href={`/admin/users/${r.user_id}`} className="font-medium text-navy hover:underline">{r.email}</Link> : <span className="text-slate-ink">(deleted account)</span>}</td>
                     <td className="px-3 py-2.5">{r.source === "stripe" ? <>Stripe{!r.livemode && <Badge tone="gold" className="ml-1.5">test</Badge>}</> : <Badge tone="gold">Complimentary</Badge>}</td>
+                    <td className="px-3 py-2.5 text-navy">{planLabel(r.plan_id)}</td>
                     <td className="px-3 py-2.5"><Badge tone={["active", "trialing"].includes(r.status) ? (r.cancel_at_period_end ? "gold" : "mint") : ["canceled", "revoked", "expired"].includes(r.status) ? "slate" : "maple"}>{r.cancel_at_period_end ? "cancelling" : r.status}</Badge></td>
                     <td className="px-3 py-2.5 text-slate-ink">{fmtDate(r.created_at)}</td>
+                    <td className="px-3 py-2.5 tabular-nums text-navy">{r.source === "stripe" && r.paid_total != null ? fmtMoney(r.paid_total) : "—"}</td>
                     <td className="px-3 py-2.5 text-slate-ink">{r.ends_at ? fmtDate(r.ends_at) : r.source === "complimentary" ? "No end" : "—"}</td>
                     <td className="px-3 py-2.5">
                       {r.source === "stripe" && can("subs.finance") ? (

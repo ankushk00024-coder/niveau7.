@@ -61,7 +61,7 @@ function Plans() {
         </p>
       </header>
 
-      <PlanCards current={current} highlight={current === "premium" ? "pro" : "pro"} />
+      <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight="pro" />
 
       <section aria-labelledby="compare-title">
         <h2 id="compare-title" className="mb-4 text-[1.4rem] font-bold text-navy">

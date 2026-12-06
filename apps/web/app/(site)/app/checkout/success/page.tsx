@@ -48,7 +48,7 @@ function Success() {
         // plan change inside an existing subscription: Stripe already answered; read the applied state
         for (let i = 0; i < 10 && !stop; i++) {
           const b = await loadBilling(true);
-          const want = changed === "pro_monthly" ? "pro" : "premium";
+          const want = changed.startsWith("pro") ? "pro" : "premium";
           if (b?.has_access && b.plan === want) {
             const p = PLANS[changed as PlanId] ?? PLANS.premium_monthly;
             setView({ kind: "paid", r: { state: "paid", plan: p.id, amount: p.amount, currency: p.currency, renews_at: b.subscription?.current_period_end ?? null, receipt_url: null, invoice_number: null, has_access: true } });
@@ -153,7 +153,7 @@ function Card({ children }: { children: React.ReactNode }) {
 function PaidView({ r, t, locale }: { r: Paid; t: (b: { en: string; fr: string }) => string; locale: "en" | "fr" }) {
   const reduce = useReducedMotion();
   const plan = PLANS[r.plan as PlanId] ?? PLANS.premium_monthly;
-  const pro = plan.id === "pro_monthly";
+  const pro = plan.tier === "pro";
   const list = pro ? [...PRO_LIST, ...PREMIUM_LIST.slice(0, 3)] : PREMIUM_LIST.slice(0, 6);
   return (
     <Card>

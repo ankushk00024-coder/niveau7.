@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/goals";
 import { cn } from "@/lib/cn";
-import { formatPrice, PLANS } from "@/lib/billing/catalog";
+import { formatPrice, PLANS, termLabel, type PlanId } from "@/lib/billing/catalog";
 import { billingErrorText, goToPortal, loadBilling, useBilling } from "@/lib/billing/useBilling";
 import type { BillingState } from "@/lib/billing/types";
 
@@ -60,8 +60,10 @@ function Billing() {
     };
   }, [confirm, refreshMe]);
 
-  const plan = billing?.plan === "pro" ? PLANS.pro_monthly : PLANS.premium_monthly;
-  const price = formatPrice(plan.amount, plan.currency, locale);
+  // the learner's own plan and term (1, 3, 6 or 12 months)
+  const subPlan = billing?.subscription?.plan_id;
+  const plan = subPlan && subPlan in PLANS ? PLANS[subPlan as PlanId] : billing?.plan === "pro" ? PLANS.pro_monthly : PLANS.premium_monthly;
+  const price = `${formatPrice(plan.amount, plan.currency, locale)}${plan.months === 1 ? "" : locale === "fr" ? ` pour ${termLabel(plan.months, "fr")}` : ` for ${termLabel(plan.months, "en")}`}`;
   const d = (iso: string | null | undefined) => (iso ? formatDate(iso.slice(0, 10), locale) : "");
 
   return (
@@ -97,7 +99,7 @@ function Billing() {
       )}
 
       <PlanCard billing={billing} loading={!billing && !error} price={price} d={d} busy={busy} onPortal={portal} />
-      {billing && <PlanCards current={billing.plan} highlight={billing.plan === "premium" ? "pro" : "premium"} />}
+      {billing && <PlanCards current={billing.plan} currentPlan={billing.subscription?.plan_id} highlight={billing.plan === "premium" ? "pro" : "premium"} />}
 
       {(err || (error && !billing)) && (
         <p role="alert" className="rounded-2xl bg-maple/[0.07] px-5 py-4 text-[15px] text-maple">
@@ -182,7 +184,9 @@ function PlanCard({
         {paid && sub?.cancel_at_period_end
           ? t({ en: `Cancelled. ${name} stays open until ${d(sub.current_period_end)}.`, fr: `Annulé. ${name} reste ouvert jusqu’au ${d(sub.current_period_end)}.` })
           : paid && sub?.current_period_end
-            ? t({ en: `${price} a month. Renews ${d(sub.current_period_end)}.`, fr: `${price} par mois. Renouvellement le ${d(sub.current_period_end)}.` })
+            ? /_(3m|6m|12m)$/.test(sub.plan_id ?? "")
+              ? t({ en: `${price}. Renews ${d(sub.current_period_end)}.`, fr: `${price}. Renouvellement le ${d(sub.current_period_end)}.` })
+              : t({ en: `${price} a month. Renews ${d(sub.current_period_end)}.`, fr: `${price} par mois. Renouvellement le ${d(sub.current_period_end)}.` })
             : paid
               ? t({ en: `Access until ${d(billing?.access_until)}.`, fr: `Accès jusqu’au ${d(billing?.access_until)}.` })
               : t({ en: "Writing, listening, vocabulary and the score tools are free, always. Every other feature can be tried for 5 minutes a day.", fr: "L’écrit, l’écoute, le vocabulaire et les outils de score sont gratuits, toujours. Les autres fonctions s’essaient 5 minutes par jour." })}

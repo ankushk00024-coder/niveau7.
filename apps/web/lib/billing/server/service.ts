@@ -9,7 +9,7 @@
  * Access is granted only by the database functions, from Stripe's own state — never from a browser redirect.
  */
 import type Stripe from "stripe";
-import { PLANS, planRank, type PlanId } from "../catalog";
+import { monthsOf, PLANS, planRank, type PlanId } from "../catalog";
 import {
   checkoutSnapshot,
   disputeSnapshot,
@@ -43,7 +43,7 @@ export async function priceFor(planId: PlanId): Promise<string> {
   let price = envId ? await s.prices.retrieve(envId) : (await s.prices.list({ lookup_keys: [plan.lookupKey], active: true, limit: 1 })).data[0];
   if (!price && !envId) price = await createPlanPrice(planId); // first use of a new plan (e.g. Pro): set it up in Stripe once
   if (!price) throw new Error(`price_missing:${planId}`);
-  if (!price.active || price.unit_amount !== plan.amount || price.currency !== plan.currency || price.recurring?.interval !== plan.interval) {
+  if (!price.active || price.unit_amount !== plan.amount || price.currency !== plan.currency || price.recurring?.interval !== plan.interval || (price.recurring?.interval_count ?? 1) !== plan.intervalCount) {
     blog("error", "price_mismatch", { plan: planId, price: price.id, amount: price.unit_amount ?? -1, currency: price.currency });
     throw new Error("price_mismatch");
   }
@@ -51,38 +51,51 @@ export async function priceFor(planId: PlanId): Promise<string> {
   return price.id;
 }
 
-/** Creates the Stripe Product + monthly Price for a catalogue plan (idempotent: same keys → same objects). */
+/**
+ * Creates the Stripe Price for a catalogue plan (idempotent: same keys → same objects). Every term of a plan (1, 3, 6, 12 months)
+ * sits under one Stripe Product per plan, so Stripe's reports group Premium and Pro together; the product is created only once.
+ */
 async function createPlanPrice(planId: PlanId) {
   const plan = PLANS[planId];
   const s = stripe();
   const mode = livemode() ? "live" : "test";
-  const product = await s.products.create(
-    {
-      name: plan.name.en,
-      description:
-        planId === "pro_monthly"
-          ? "Everything in Parlé 7 Premium, plus full mock tests at your level, PDF question packs and early access to new features."
-          : "Full access to Parlé 7: speaking with an AI examiner, reading, pronunciation, study with friends and more.",
-      statement_descriptor: "PARLE 7",
-      metadata: { plan_id: planId },
-    },
-    { idempotencyKey: `parle7:product:${planId}:${mode}:v1` },
-  );
+  const product = await productFor(plan.tier, mode);
+  const term = plan.months === 1 ? "monthly" : plan.months === 12 ? "yearly" : `every ${plan.months} months`;
   const price = await s.prices.create(
     {
-      product: product.id,
+      product,
       unit_amount: plan.amount,
       currency: plan.currency,
-      recurring: { interval: plan.interval },
+      recurring: { interval: plan.interval, interval_count: plan.intervalCount },
       lookup_key: plan.lookupKey,
-      nickname: `${plan.name.en} monthly`,
+      nickname: `${plan.name.en} ${term}`,
       tax_behavior: "exclusive",
-      metadata: { plan_id: planId },
+      metadata: { plan_id: planId, months: String(plan.months) },
     },
     { idempotencyKey: `parle7:price:${plan.lookupKey}:${mode}:v1` },
   );
-  blog("info", "plan_price_created", { plan: planId, product: product.id, price: price.id });
+  blog("info", "plan_price_created", { plan: planId, product, price: price.id, amount: plan.amount });
   return price;
+}
+
+/** The Stripe Product of a plan: the one its monthly price already uses, else created once. */
+async function productFor(tier: "premium" | "pro", mode: string): Promise<string> {
+  const monthly = PLANS[tier === "pro" ? "pro_monthly" : "premium_monthly"];
+  const existing = (await stripe().prices.list({ lookup_keys: [monthly.lookupKey], limit: 1 })).data[0];
+  if (existing) return typeof existing.product === "string" ? existing.product : existing.product.id;
+  const product = await stripe().products.create(
+    {
+      name: monthly.name.en,
+      description:
+        tier === "pro"
+          ? "Everything in Parlé 7 Premium, plus full mock tests at your level, PDF question packs and early access to new features."
+          : "Full access to Parlé 7: speaking with an AI examiner, reading, pronunciation, study with friends and more.",
+      statement_descriptor: "PARLE 7",
+      metadata: { plan_id: monthly.id },
+    },
+    { idempotencyKey: `parle7:product:${monthly.id}:${mode}:v1` },
+  );
+  return product.id;
 }
 
 // ── customers ───────────────────────────────────────────────────────────────────────────────────
@@ -221,7 +234,9 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
   const item = sub.items.data[0];
   const price = await priceFor(opts.planId);
   if (item.price.id === price) return { already_active: true };
-  const up = planRank(opts.planId) > planRank(item.price.lookup_key ?? String(sub.metadata?.plan_id ?? ""));
+  const was = planForPrice(item.price.id, item.price.lookup_key) ?? String(sub.metadata?.plan_id ?? "");
+  // moving to Pro, or to a longer term of the same plan, is charged now (unused time is credited); anything else waits
+  const up = planRank(opts.planId) > planRank(was) || (planRank(opts.planId) === planRank(was) && monthsOf(opts.planId) > monthsOf(was));
   await s.subscriptions.update(
     sub.id,
     {

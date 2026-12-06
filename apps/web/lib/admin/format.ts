@@ -1,4 +1,5 @@
 /** Formatting + date-range helpers for the admin console (pure, tested). */
+import { formatPrice, PLANS, termLabel } from "@/lib/billing/catalog";
 
 export type RangeKey = "today" | "7d" | "30d" | "90d" | "year" | "custom";
 export const RANGE_LABEL: Record<RangeKey, string> = { today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", year: "This year", custom: "Custom" };
@@ -89,6 +90,14 @@ export const PLAN_LABEL: Record<string, string> = {
   expired: "Expired",
   free: "Free",
 };
+/** "Premium · 6 months · $174" for a Stripe plan id; complimentary / unknown ids keep a plain name. */
+export function planLabel(id: string | null | undefined): string {
+  if (!id) return "—";
+  const plan = (PLANS as Record<string, (typeof PLANS)[keyof typeof PLANS]>)[id];
+  if (!plan) return PLAN_LABEL[id] ?? id;
+  return `${plan.tier === "pro" ? "Pro" : "Premium"} · ${termLabel(plan.months, "en")} · ${formatPrice(plan.amount, "cad", "en")}`;
+}
+
 export const ROLE_LABEL: Record<string, string> = {
   super_admin: "Super admin",
   admin: "Admin",

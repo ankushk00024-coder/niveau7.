@@ -237,6 +237,8 @@ export interface AdminSubscriptions {
   rows: {
     source: "stripe" | "complimentary"; id: string; user_id: string | null; email: string | null; plan_id: string | null; status: string; ends_at: string | null;
     cancel_at_period_end: boolean; created_at: string; livemode: boolean; ref: string; customer: string | null; reason: string | null;
+    /** money received for this subscription so far (cents, refunds deducted); null without the finance permission */
+    paid_total?: number | null;
   }[];
   expiring: { source: "stripe" | "complimentary"; user_id: string; email: string; ends_at: string }[];
 }

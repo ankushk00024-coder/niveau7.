@@ -5,6 +5,7 @@
  */
 
 import { reminderCopy } from "@/lib/engage/duo-streak";
+import { monthsOf } from "@/lib/billing/catalog";
 
 export type Locale = "en" | "fr";
 export type EmailKind =
@@ -39,6 +40,8 @@ export interface EmailVars {
   /** which paid plan a welcome e-mail is about; `upgraded` = moved up from Premium to Pro */
   plan?: "premium" | "pro" | null;
   upgraded?: boolean | null;
+  /** months covered by one payment (1, 3, 6, 12) */
+  months?: number | null;
   /** streak reminders */
   streak?: number | null;
   freezesLeft?: number | null;
@@ -153,12 +156,13 @@ function content(kind: EmailKind, v: EmailVars): Block {
               }),
           tr(l, { en: "Enjoy learning French on Parlé 7.", fr: "Bon apprentissage du français sur Parlé 7." }),
           tr(l, {
-            en: "Your plan renews by itself each month. You can cancel any time from Billing and keep it until the end of the period you paid for.",
-            fr: "Votre forfait se renouvelle chaque mois. Vous pouvez l’annuler à tout moment dans Facturation et le garder jusqu’à la fin de la période payée.",
+            en: `Your plan renews by itself ${renewEvery(v.months, "en")}. You can cancel any time from Billing and keep it until the end of the period you paid for.`,
+            fr: `Votre forfait se renouvelle ${renewEvery(v.months, "fr")}. Vous pouvez l’annuler à tout moment dans Facturation et le garder jusqu’à la fin de la période payée.`,
           }),
         ],
         rows: [
           [tr(l, { en: "Plan", fr: "Forfait" }), planName] as [string, string],
+          ...((v.months ?? 1) > 1 ? ([[tr(l, { en: "Paid for", fr: "Payé pour" }), termText(v.months!, l)]] as [string, string][]) : []),
           ...(day ? ([[tr(l, { en: "Next renewal", fr: "Prochain renouvellement" }), day]] as [string, string][]) : []),
         ],
         cta: { label: tr(l, { en: "Start practising", fr: "Commencer à pratiquer" }), url: `${v.appUrl}/app` },
@@ -322,6 +326,18 @@ function content(kind: EmailKind, v: EmailVars): Block {
 const C = { blue: "#002654", red: "#F91D27", ink: "#0A1A50", slate: "#4b5878", line: "#e6e9f0", light: "#f4f6fa" };
 const FONT = "'Quicksand','Segoe UI',Helvetica,Arial,sans-serif";
 
+/** "each month" / "every 6 months" / "each year" */
+function renewEvery(months: number | null | undefined, l: "en" | "fr") {
+  const m = months ?? 1;
+  if (m === 12) return l === "fr" ? "chaque année" : "each year";
+  if (m > 1) return l === "fr" ? `tous les ${m} mois` : `every ${m} months`;
+  return l === "fr" ? "chaque mois" : "each month";
+}
+function termText(months: number, l: "en" | "fr") {
+  if (months === 12) return l === "fr" ? "1 an" : "1 year";
+  return l === "fr" ? `${months} mois` : `${months} months`;
+}
+
 export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
   const l = v.locale === "fr" ? "fr" : "en";
   const vv = { ...v, locale: l } as EmailVars;
@@ -423,11 +439,11 @@ export function fromOutbox(r: OutboxRow, appUrl: string): { kind: EmailKind; var
       const prev = (d.previous as string | null) ?? null;
       // a fresh start (or a trial converting); a recovered past-due payment already got its receipt
       if (prev && !["incomplete", "trialing", "incomplete_expired", "canceled"].includes(prev)) return null;
-      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null, plan: r.subscription?.plan === "pro_monthly" ? "pro" : "premium" } };
+      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null, plan: String(r.subscription?.plan ?? "").startsWith("pro") ? "pro" : "premium", months: monthsOf(r.subscription?.plan) } };
     }
     case "plan_upgraded":
       // Premium -> Pro inside the same subscription (no new checkout): same welcome, worded as an upgrade
-      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null, plan: d.plan === "pro_monthly" ? "pro" : "premium", upgraded: true } };
+      return { kind: "subscription_started", vars: { ...base, date: r.subscription?.period_end ?? null, plan: String(d.plan ?? "").startsWith("pro") ? "pro" : "premium", months: monthsOf(String(d.plan ?? "")), upgraded: true } };
     case "payment_failed":
       return { kind: "payment_failed", vars: { ...base, amount: num(inv?.amount_due), currency: inv?.currency, invoiceUrl: inv?.url } };
     case "payment_action_required":

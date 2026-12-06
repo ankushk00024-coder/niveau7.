@@ -47,8 +47,8 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
   },
   "/admin/subscriptions": {
     title: "Subscriptions",
-    about: "Every paid subscription from Stripe: who pays, which plan, when it renews and any payment problems.",
-    points: ["Paying subscribers, free (complimentary) access and monthly revenue", "Active, late-payment and cancelled subscriptions", "How many free learners become paying learners"],
+    about: "Every paid subscription from Stripe: who pays, which plan and for how long (1, 3, 6 or 12 months), how much they have paid so far and when it renews.",
+    points: ["Plan and term of each subscriber, with the money received so far", "Monthly revenue (a 6-month payment counts as one sixth each month)", "Active, late-payment and cancelled subscriptions", "Free (complimentary) access given by the team"],
   },
   "/admin/premium": {
     title: "Premium access",

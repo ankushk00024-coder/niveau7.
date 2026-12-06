@@ -9,7 +9,7 @@ import { useAdmin } from "./context";
 import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat, UserAvatar } from "./ui";
 import { ActivityCalendar, BarList, CHART, LevelBar, LineChart } from "./charts";
 import { DeactivateDialog, DeleteDialog, GrantDialog, ReasonDialog, SuspendDialog } from "./actions";
-import { ACTION_LABEL, fmtAgo, fmtDate, fmtDuration, fmtHours, fmtMoney, PLAN_LABEL, ROLE_LABEL } from "@/lib/admin/format";
+import { ACTION_LABEL, fmtAgo, fmtDate, fmtDuration, fmtHours, fmtMoney, PLAN_LABEL, planLabel, ROLE_LABEL } from "@/lib/admin/format";
 import { byModule, currentStreak, dayReport, engagementFromDays, moduleName, scoreSeries, splitTime, sumSince } from "@/lib/admin/activity";
 import { STUDY_MODULES } from "@/lib/admin/modules";
 import type { AdminUserActivity, AdminUserDetail } from "@/lib/admin/types";
@@ -543,6 +543,8 @@ function Subscription({ u, onRevoke }: { u: AdminUserDetail; onRevoke: (grantId:
           <KV
             rows={[
               ["Plan", PLAN_LABEL[u.plan]],
+              ["Billing term", sub?.plan_id ? planLabel(sub.plan_id) : "—"],
+              ["Paid so far", u.payments ? fmtMoney(u.payments.filter((p) => p.status === "succeeded").reduce((a, p) => a + p.amount - (p.refunded ?? 0), 0)) : "—"],
               ["Provider", sub ? `Stripe${sub.livemode ? "" : " (test mode)"}` : /_comp$/.test(u.plan) ? "Complimentary (Parlé 7)" : "—"],
               ["Status", sub ? sub.status : "—"],
               ["Purchased", fmtDate(sub?.created_at)],

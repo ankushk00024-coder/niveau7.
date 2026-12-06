@@ -66,7 +66,7 @@ export function Paywall({ open, trigger, onClose }: { open: boolean; trigger: Pa
               {t(COPY[trigger])}
             </h2>
             <div className="mt-4">
-              <PlanCards current={billing?.plan ?? "free"} highlight={trigger === "mock" ? "pro" : "premium"} compact />
+              <PlanCards current={billing?.plan ?? "free"} currentPlan={billing?.subscription?.plan_id} highlight={trigger === "mock" ? "pro" : "premium"} compact />
             </div>
             <p className="mt-4 text-center text-[13.5px] leading-relaxed text-slate-ink">
               {t({

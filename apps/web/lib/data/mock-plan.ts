@@ -6,6 +6,7 @@
  */
 import type { BillingState, TrialResult } from "@/lib/billing/types";
 import { FREE_TRY_MINUTES, isFree, isProOnly, type Feature } from "@/lib/billing/features";
+import { isPlanId, PLANS } from "@/lib/billing/catalog";
 import type { ArmourResult, Attempt, Entitlement2, GenomeEntry, Goal, LevelEstimate, LevelPoint, Mission, MissionType, Plan, PracticeDay, Product, ProductId, Profile, Skill, SkillState, StreakInfo, WritingResult } from "@/lib/types";
 import type { DataSource, Session } from "./source";
 import { read, uuid, wait, write } from "./store";
@@ -116,7 +117,7 @@ const K_TRIALS = "n7.mock.trials";
 export function previewBilling(): BillingState {
   const e = entitlement();
   const paid = e.tier !== "free" && (!e.expires_at || new Date(e.expires_at).getTime() > Date.now());
-  const pro = paid && (e.tier === "pro" || e.product_id === "pro_monthly");
+  const pro = paid && (e.tier === "pro" || String(e.product_id ?? "").startsWith("pro"));
   const day = new Date();
   day.setHours(0, 0, 0, 0);
   return {
@@ -127,7 +128,7 @@ export function previewBilling(): BillingState {
     day_start: day.toISOString(),
     access_until: e.expires_at,
     subscription: paid
-      ? { status: "active", plan_id: pro ? "pro_monthly" : "premium_monthly", current_period_end: e.expires_at, cancel_at_period_end: !e.will_renew, cancel_at: null, currency: "cad", interval: "month" }
+      ? { status: "active", plan_id: e.product_id && isPlanId(e.product_id) ? e.product_id : pro ? "pro_monthly" : "premium_monthly", current_period_end: e.expires_at, cancel_at_period_end: !e.will_renew, cancel_at: null, currency: "cad", interval: "month" }
       : null,
     last_payment_failed: false,
     pending_checkout: false,
@@ -473,12 +474,12 @@ export const planMock: Pick<
   },
   async startCheckout(planId) {
     // PREVIEW (no backend): no payment is taken; a real deployment goes through Stripe Checkout.
-    if (planId !== "premium_monthly" && planId !== "pro_monthly") throw new Error("unknown_plan");
+    if (!isPlanId(planId)) throw new Error("unknown_plan");
     const cur = previewBilling();
-    const want = planId === "pro_monthly" ? "pro" : "premium";
-    if (cur.plan === want) return { already_active: true as const };
+    const want = PLANS[planId].tier;
+    if (cur.plan === want && cur.subscription?.plan_id === planId) return { already_active: true as const };
     await wait(900);
-    const e: Entitlement2 = { tier: want, source: "stripe", expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), will_renew: true, product_id: planId };
+    const e: Entitlement2 = { tier: want, source: "stripe", expires_at: new Date(Date.now() + PLANS[planId].months * 30 * 864e5).toISOString(), will_renew: true, product_id: planId };
     write(K.ent, e);
     if (cur.has_access) return { changed: true as const, plan: planId };
     return { url: "/app/checkout/success?session_id=cs_test_preview000000" };
@@ -491,8 +492,8 @@ export const planMock: Pick<
     // PREVIEW: no Stripe; reports the local preview plan as paid
     const b = previewBilling();
     if (!b.has_access) return { state: "not_paid" as const };
-    const plan = b.plan === "pro" ? "pro_monthly" : "premium_monthly";
-    return { state: "paid" as const, plan, amount: plan === "pro_monthly" ? 5900 : 2900, currency: "cad", renews_at: b.access_until ?? null, receipt_url: null, invoice_number: null, has_access: true };
+    const plan = b.subscription?.plan_id && isPlanId(b.subscription.plan_id) ? b.subscription.plan_id : b.plan === "pro" ? "pro_monthly" : "premium_monthly";
+    return { state: "paid" as const, plan, amount: PLANS[plan].amount, currency: "cad", renews_at: b.access_until ?? null, receipt_url: null, invoice_number: null, has_access: true };
   },
   async tryFeature(feature) {
     return previewTry(feature);
