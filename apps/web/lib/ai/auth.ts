@@ -5,10 +5,10 @@
 const URL_ = () => process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
-export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content" | "pronunciation" | "mock";
+export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content" | "pronunciation" | "mock" | "stt";
 
 /** Which quota kinds belong to a Premium feature (writing stays free). */
-const PAID_FEATURE: Partial<Record<QuotaKind, string>> = { examiner: "speaking", speaking: "speaking", pronunciation: "pronunciation" };
+const PAID_FEATURE: Partial<Record<QuotaKind, string>> = { examiner: "speaking", speaking: "speaking", pronunciation: "pronunciation", stt: "speaking" };
 
 export function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

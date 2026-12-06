@@ -52,6 +52,7 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
   const startedAt = useRef(0);
   const lastVoice = useRef(0);
   const heardVoice = useRef(false);
+  const smooth = useRef(0);
   const vadRef = useRef(vad);
   const autoStopRef = useRef(onAutoStop);
   vadRef.current = vad;
@@ -93,10 +94,13 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
       sum += v * v;
     }
     const rms = Math.sqrt(sum / buf.length);
-    const lvl = Math.min(1, rms * 6);
+    // a curve that lets quiet laptop mics still move the bars clearly, without clipping loud voices
+    const raw = Math.min(1, Math.pow(rms * 9, 0.75));
+    smooth.current = raw > smooth.current ? raw : smooth.current * 0.82 + raw * 0.18;
+    const lvl = smooth.current;
     setLevel(lvl);
     const now = performance.now();
-    if (lvl > 0.12) {
+    if (raw > 0.16) {
       lastVoice.current = now;
       heardVoice.current = true;
     }
@@ -119,6 +123,14 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
     startedAt.current = performance.now();
     lastVoice.current = performance.now();
     const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((m) => MediaRecorder.isTypeSupported?.(m));
+    if (ctxRef.current?.state === "suspended") await ctxRef.current.resume().catch(() => {});
+    // a stream that ended (device unplugged, permission revoked, tab slept): open the mic again
+    if (stream.getAudioTracks().every((t) => t.readyState === "ended")) {
+      streamRef.current = null;
+      setStatus("idle");
+      if (!(await request())) return false;
+      return start();
+    }
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     rec.start(250);

@@ -175,6 +175,8 @@ export interface DataSource {
   enablePush(): Promise<"granted" | "denied" | "unsupported" | "error">;
   /** A natural-voice recording of a listening clip (made once on the server, shared), or null to use the device voice. */
   naturalClip(stim: Stimulus): Promise<Blob | null>;
+  /** What the learner said, transcribed on the server from their recording (null = couldn't). */
+  transcribeSpeech(recording: Blob): Promise<string | null>;
   /** Send one test notification to this learner's browsers (server: at most one a minute). */
   sendTestPush(locale: "en" | "fr"): Promise<"sent" | "no_device" | "too_soon" | "error">;
   getRestWeekdays(): Promise<number[]>;

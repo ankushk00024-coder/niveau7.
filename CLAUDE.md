@@ -565,6 +565,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   newly added question isn't cached. Examiner voice = the same Gemini recordings as listening (`lib/speaking/natural-voice.ts`:
   `sayExaminer` with a 6 s budget, then the device voice; opening line prewarmed on the setup screen, questions/objections prewarmed when the
   conversation opens; audio element unlocked in the Start tap for iPhone); "Say it better" uses it too. Examiner lines count on the `tts` quota.
+- 2026-12-06: **Speaking mic that works + speaking only in exams** (user: mic recorded but nothing transcribed; "type what you said" box).
+  The browser recogniser (Web Speech) is missing or unreliable in many browsers and with accented speech. Now, when it heard nothing, was
+  unsure (confidence < 0.6, ignoring Android's 0) or caught < 3 words in > 4 s, the recording is converted in the browser to 16 kHz mono WAV
+  (`lib/speaking/wav.ts`, normalised) and transcribed by Gemini (`POST /api/speech/transcribe`, verbatim, keeps learner mistakes; quota `stt`
+  300/day paid, 60 free, 600 staff — migration 20261206000300; `data.transcribeSpeech`). Exam/duel mode (and practice exams) are voice-only
+  like the real TEF/TCF: no keyboard, no typed review; a failed take says "couldn't hear clearly — try again"; no mic → clear message, never a
+  switch to typing. Calm practice keeps typing. Mic opens/closes with a soft rising/falling chime (`lib/speaking/chime.ts`); the level meter
+  uses a curve + smoothing so quiet laptop mics move the bars; recorder resumes a suspended AudioContext and reopens an ended stream.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

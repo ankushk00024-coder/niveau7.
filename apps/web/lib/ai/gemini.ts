@@ -28,6 +28,8 @@ export interface GenerateOpts {
   budgetMs?: number;
   /** per-model timeout */
   timeoutMs?: number;
+  /** extra parts sent before the user text (e.g. inline audio for transcription) */
+  parts?: { inlineData: { mimeType: string; data: string } }[];
   /** override the model chain (e.g. fast models for live conversation) */
   models?: string[];
 }
@@ -71,7 +73,7 @@ export async function generate<T = unknown>(o: GenerateOpts): Promise<{ data: T;
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: o.system }] },
-          contents: [{ role: "user", parts: [{ text: o.user }] }],
+          contents: [{ role: "user", parts: [...(o.parts ?? []), { text: o.user }] }],
           generationConfig: {
             temperature: o.temperature ?? 0.2,
             maxOutputTokens: o.maxTokens ?? 4096,

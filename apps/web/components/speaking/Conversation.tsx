@@ -12,12 +12,13 @@ import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
 import { prewarmExaminer, sayExaminer } from "@/lib/speaking/natural-voice";
+import { chime } from "@/lib/speaking/chime";
 import { typedDurationMs } from "@/lib/ml/speech";
 import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
 import type { Persona, SpeakingScenario, SpeakingSession, SpeakingTurn } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
-type Phase = "examiner" | "your_turn" | "recording" | "review" | "sending" | "ending";
+type Phase = "examiner" | "your_turn" | "recording" | "transcribing" | "review" | "sending" | "ending";
 
 export function Conversation({
   initial,
@@ -42,7 +43,9 @@ export function Conversation({
   const { t } = useI18n();
   const [session, setSession] = useState(initial);
   const [phase, setPhase] = useState<Phase>("examiner");
-  const [inputMode, setInputMode] = useState(initialInput);
+  // like the real TEF/TCF: in an exam (and practice exams) you answer by speaking only; typing stays for calm practice
+  const examMode = initial.mode === "exam" || initial.mode === "duel";
+  const [inputMode, setInputMode] = useState(examMode && canRecord ? "voice" : initialInput);
   const [typed, setTyped] = useState("");
   const [review, setReview] = useState<{ text: string; blob: Blob | null; durationMs: number; confidence: number | null } | null>(null);
   const [muted, setMuted] = useState(false);
@@ -170,20 +173,43 @@ export function Conversation({
   async function startRec() {
     if (phase !== "your_turn" || !canRecord) return;
     cancelTts.current();
+    setError(null);
+    chime("start");
     const ok = await rec.start();
     if (ok) setPhase("recording");
+    else if (examMode) setError(t({ en: "The microphone didn’t open. Allow it for parle7.com (icon next to the address bar), then tap the mic again.", fr: "Le micro ne s’est pas ouvert. Autorisez-le pour parle7.com (icône à côté de la barre d’adresse), puis touchez à nouveau le micro." }));
     else setInputMode("typed");
   }
   async function stopRec() {
     if (phase !== "recording") return;
+    chime("stop");
     const r = await rec.stop();
-    if (r.transcript) {
-      await send(r.transcript, r.blob, r.durationMs, r.confidence, "voice");
-    } else {
-      // no live transcript (browser without speech recognition): let the learner confirm what they said
+    // the browser's recogniser is fast but often misses accented speech or isn't available (Firefox, some Edge/Brave
+    // builds, offline): then the recording itself is transcribed on the server
+    let text = r.transcript;
+    let conf = r.confidence;
+    const unsure = !text || (conf != null && conf > 0 && conf < 0.6) || (r.durationMs > 4000 && text.split(/\s+/).length < 3);
+    if (unsure && r.blob && r.durationMs > 700) {
+      setPhase("transcribing");
+      const server = await data.transcribeSpeech(r.blob).catch(() => null);
+      if (server) {
+        text = server;
+        conf = null;
+      }
+    }
+    if (text) return send(text, r.blob, r.durationMs, conf, "voice");
+    if (!examMode) {
+      // calm practice: the learner may type what they said (the recording is kept)
       setReview({ text: "", blob: r.blob, durationMs: r.durationMs, confidence: null });
       setPhase("review");
+      return;
     }
+    setError(
+      r.durationMs < 1200
+        ? t({ en: "That was very short. Tap the mic, speak, then tap again when you’ve finished.", fr: "C’était très court. Touchez le micro, parlez, puis touchez à nouveau quand vous avez fini." })
+        : t({ en: "We couldn’t hear that clearly. Speak a little closer to the mic and try again.", fr: "Nous n’avons pas bien entendu. Rapprochez-vous un peu du micro et réessayez." }),
+    );
+    setPhase("your_turn");
   }
   stopRef.current = stopRec;
 
@@ -218,7 +244,7 @@ export function Conversation({
     setPhase("your_turn");
   }
 
-  const avatarState = phase === "examiner" ? "speaking" : phase === "sending" ? "thinking" : phase === "recording" ? "listening" : "idle";
+  const avatarState = phase === "examiner" ? "speaking" : phase === "sending" || phase === "transcribing" ? "thinking" : phase === "recording" ? "listening" : "idle";
   const mm = remaining != null ? String(Math.floor(remaining / 60)).padStart(2, "0") : "";
   const ss = remaining != null ? String(remaining % 60).padStart(2, "0") : "";
 
@@ -293,6 +319,11 @@ export function Conversation({
                 </>
               )}
               {phase === "review" && <>{t({ en: "Check your answer", fr: "Vérifiez votre réponse" })}</>}
+              {phase === "transcribing" && (
+                <>
+                  <Loader2 size={13} className="animate-spin" /> {t({ en: "Writing down what you said", fr: "Transcription de votre réponse" })}
+                </>
+              )}
               {phase === "ending" && (
                 <>
                   <Loader2 size={13} className="animate-spin" /> {t({ en: "Wrapping up", fr: "Conclusion" })}
@@ -318,6 +349,11 @@ export function Conversation({
             {phase === "recording" && rec.interim && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.6 }} className="max-w-[85%] self-end rounded-2xl rounded-br-md border border-dashed border-white/25 px-4 py-2.5 text-[14px] italic">
                 {rec.interim}
+              </motion.div>
+            )}
+            {phase === "transcribing" && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 self-end rounded-2xl rounded-br-md bg-maple/60 px-4 py-2.5 text-[13.5px]">
+                <Loader2 size={14} className="animate-spin" /> {t({ en: "Writing down what you said…", fr: "Transcription de votre réponse…" })}
               </motion.div>
             )}
             {phase === "sending" && (
@@ -362,6 +398,7 @@ export function Conversation({
                   <motion.button
                     whileTap={{ scale: 0.94 }}
                     disabled={phase !== "your_turn" && phase !== "recording"}
+                    data-testid="mic-button"
                     onPointerDown={capture === "hold" ? startRec : undefined}
                     onPointerUp={capture === "hold" ? stopRec : undefined}
                     onPointerLeave={capture === "hold" && phase === "recording" ? stopRec : undefined}
@@ -373,7 +410,7 @@ export function Conversation({
                   </motion.button>
                 </div>
                 <div className="min-w-0 flex-1">
-                  {phase === "recording" ? <Waveform level={rec.level} /> : <Waveform level={0} />}
+                  {phase === "recording" ? <Waveform level={rec.level} color="bg-white" /> : phase === "transcribing" ? <Waveform active bars={44} color="bg-white/40" /> : <Waveform level={0} />}
                   <p className="mt-1 truncate text-[12px] text-white/60">
                     {phase === "recording"
                       ? capture === "hold"
@@ -384,9 +421,11 @@ export function Conversation({
                         : t({ en: "Tap the mic and speak", fr: "Touchez le micro et parlez" })}
                   </p>
                 </div>
-                <button onClick={() => setInputMode("typed")} className="rounded-xl p-2.5 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Type instead">
-                  <Keyboard size={18} />
-                </button>
+                {!examMode && (
+                  <button onClick={() => setInputMode("typed")} className="rounded-xl p-2.5 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Type instead">
+                    <Keyboard size={18} />
+                  </button>
+                )}
               </div>
             ) : (
               <div className="flex gap-2">

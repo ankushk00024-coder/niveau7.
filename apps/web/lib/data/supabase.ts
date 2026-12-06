@@ -965,6 +965,27 @@ export const supabaseSource: DataSource = {
     }
   },
 
+  async transcribeSpeech(recording) {
+    const token = await accessToken();
+    if (!token) return null;
+    const { toWav16k } = await import("@/lib/speaking/wav");
+    const wav = await toWav16k(recording);
+    if (!wav || wav.size > 4_000_000) return null;
+    const form = new FormData();
+    form.append("audio", wav, "answer.wav");
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 22_000);
+    try {
+      const r = await fetch("/api/speech/transcribe", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: form, signal: ctl.signal });
+      if (!r.ok) return null;
+      const j = (await r.json().catch(() => null)) as { text?: string } | null;
+      return j?.text?.trim() || null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  },
   async naturalClip(stim) {
     const lines = (stim.lines?.length ? stim.lines : [{ speaker: "", gender: "f" as const, text: stim.text }]).map((l) => ({ speaker: l.speaker ?? "", gender: l.gender ?? "f", text: l.text }));
     const k = `${stim.accent ?? "qc"}|${JSON.stringify(lines)}`;

@@ -128,8 +128,13 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       if (inputMode === "voice" && mic.status !== "ready") {
         const ok = await mic.request();
         if (!ok) {
-          setInputMode("typed");
           setStarting(false);
+          if (mode === "exam") {
+            // like the real exam, the speaking test is spoken: no switch to typing
+            setError(t({ en: "The speaking test needs your microphone. Allow it for parle7.com (icon next to the address bar), then press Start again.", fr: "L’épreuve orale a besoin de votre micro. Autorisez-le pour parle7.com (icône à côté de la barre d’adresse), puis appuyez de nouveau sur Commencer." }));
+            return;
+          }
+          setInputMode("typed");
           setError(t({ en: "No microphone access — switched to typing. You can allow the mic in your browser settings.", fr: "Pas d’accès au micro — passage au clavier. Autorisez le micro dans votre navigateur." }));
           return;
         }
