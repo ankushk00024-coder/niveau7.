@@ -84,7 +84,7 @@ export function UserProfile({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2" data-testid="quick-actions">
             {can("premium.grant") && (
               <button type="button" onClick={() => setDialog("grant")} className={btnPrimary} data-testid="action-grant">
-                <Gift size={16} /> Grant Premium
+                <Gift size={16} /> Give free access
               </button>
             )}
             {can("users.manage") && !isStaff && (blocked ? (
@@ -138,11 +138,11 @@ export function UserProfile({ id }: { id: string }) {
       <ReasonDialog
         open={typeof dialog === "object" && dialog !== null}
         onClose={() => setDialog(null)}
-        title="Revoke complimentary Premium"
+        title="Remove free access"
         body="Ends this complimentary grant now. Paid Stripe subscriptions are never touched from here."
         action="Revoke"
         danger
-        done="Complimentary Premium revoked."
+        done="Free access removed."
         run={async (reason) => {
           if (typeof dialog === "object" && dialog) await data.admin.revokeGrant(dialog.revoke, reason);
           load();

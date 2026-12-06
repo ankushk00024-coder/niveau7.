@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 
 type Stage = "setup" | "prep" | "talk";
 
-export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMode = "exam", missionId = null, mockId = null, ghostOf = null, onDone }: { blueprintId: string; context: AttemptContext; fixedScenarioId?: string; defaultMode?: SpeakingMode; missionId?: string | null; mockId?: string | null; ghostOf?: string | null; onDone?: (r: { sessionId: string; attemptId: string | null }) => void }) {
+export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMode = "exam", missionId = null, mockId = null, mockLevel = null, ghostOf = null, onDone }: { mockLevel?: number | null; blueprintId: string; context: AttemptContext; fixedScenarioId?: string; defaultMode?: SpeakingMode; missionId?: string | null; mockId?: string | null; ghostOf?: string | null; onDone?: (r: { sessionId: string; attemptId: string | null }) => void }) {
   const { t } = useI18n();
   const router = useRouter();
   const { profile, setProfile } = useAuth();
@@ -54,7 +54,13 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       setScenarios(list);
       const fixed = fixedScenarioId ? list.findIndex((s) => s.id === fixedScenarioId) : -1;
       // a scenario at the learner's level, and a gentler examiner for beginners (exam/story keep their own setting)
-      setIdx(fixed >= 0 ? fixed : pickIndexForLevel(list, (s) => s.level_target, level));
+      if (mockId && mockLevel != null && list.length && fixed < 0) {
+        // practice exam: the scenario nearest the level chosen for the paper, and a tougher examiner from C1 up
+        const best = Math.min(...list.map((x) => Math.abs(x.level_target - mockLevel)));
+        const near = list.map((x, k) => [x, k] as const).filter(([x]) => Math.abs(x.level_target - mockLevel) - best < 0.01).map(([, k]) => k);
+        setIdx(near[Math.floor(Math.random() * near.length)]);
+        setPressure(mockLevel >= 9 ? 5 : mockLevel <= 3.5 ? 2 : mockLevel <= 5.5 ? 3 : 4);
+      } else setIdx(fixed >= 0 ? fixed : pickIndexForLevel(list, (s) => s.level_target, level));
       if (!mockId && defaultMode !== "story" && defaultMode !== "confidence") setPressure(pressureForLevel(level));
     });
   }, [blueprintId, fixedScenarioId]);

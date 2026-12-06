@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   const accent = ACCENTS.includes(body?.accent as ListenAccent) ? (body!.accent as ListenAccent) : ACCENTS[seed % ACCENTS.length];
   const { system, user } = mockPrompt({ exam: exam as ExamId, skill, level, count: AI_BATCH, seed });
   try {
-    const r = await generate<unknown>({ system, user, schema: MOCK_SCHEMA, temperature: 0.8, maxTokens: 9000, budgetMs: 50_000, timeoutMs: 40_000, models: ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"] });
+    const r = await generate<unknown>({ system, user, schema: MOCK_SCHEMA, temperature: 0.8, maxTokens: level >= 9 ? 14000 : 10000, budgetMs: 50_000, timeoutMs: 40_000, models: ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"] });
     const out = cleanBatch(r.data, { skill, level, uid: () => crypto.randomUUID(), accent });
     if (!out.items.length) return json({ error: "ai_failed" }, 502);
     return json({ ...out, model: r.model });

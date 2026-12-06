@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Clock, Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { dailyUse, FEATURE_LABEL, FREE_TRY_MINUTES, isFree, isProOnly, type Feature } from "@/lib/billing/features";
-import { billingErrorText, loadBilling, startTrial, useBilling } from "@/lib/billing/useBilling";
+import { billingErrorText, isComplimentary, loadBilling, startTrial, useBilling } from "@/lib/billing/useBilling";
 import { PlanCards } from "./PlanCards";
 
 /** "6 h 12 min" until the next free use (start of tomorrow, learner's time zone). */
@@ -159,7 +159,7 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
       </div>
       {kind !== "error" && (
         <div className="mt-6">
-          <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight={kind === "pro" ? "pro" : "premium"} compact />
+          <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight={kind === "pro" ? "pro" : "premium"} compact complimentary={isComplimentary(billing)} />
         </div>
       )}
       {kind === "error" && (

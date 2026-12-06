@@ -19,7 +19,7 @@ import { deviceProfile } from "./course-store";
 import { band, pAtTarget, readinessDetail, weeksToReadiness } from "@/lib/core/readiness";
 import { logEffort, recordObservations, scoringAllowance, todayIso } from "./mock-plan";
 import { isoAdd } from "@/lib/plan/planner";
-import { FULL_MCQ, orderSection, sectionSeconds } from "@/lib/mock/full";
+import { EXAM_TASKS, FULL_MCQ, orderSection, sectionSeconds } from "@/lib/mock/full";
 
 const K = {
   session: "n7.mock.session",
@@ -178,7 +178,11 @@ function finish(set: McqSet): McqSet {
   if (result.total > 0) {
     // time actually spent on the questions (capped per question so a tab left open doesn't count)
     const onTask = responses.reduce((a, r) => a + Math.min(r.ms ?? 0, 3 * 60_000), 0) / 60_000;
-    applyLevel(set.skill, result.nclc, result.nclc_sd, set.context, Math.max(1, onTask));
+    // an easy paper can't show a level far above it: a learner who chose an A2 paper and aced it keeps their higher estimate
+    const paper = set.mock_id ? (mocks().find((x) => x.id === set.mock_id)?.level ?? null) : null;
+    const prevMean = levels()[set.skill]?.nclc_mean ?? null;
+    const ceiling = paper != null && result.nclc >= paper + 1 && prevMean != null && prevMean > result.nclc;
+    if (!ceiling) applyLevel(set.skill, result.nclc, result.nclc_sd, set.context, Math.max(1, onTask));
     // BKT evidence (+ accent / speed / noise micro-skills for Listening practice)
     const obs: { micro: string; correct: boolean }[] = [];
     for (const r of responses) {
@@ -197,15 +201,20 @@ function finish(set: McqSet): McqSet {
 }
 
 // ── Practice exams ──
-const MOCK_SPEC = {
-  TEF_CANADA: { writing: "TEF_EE_B", speaking: "TEF_EO_B", writingSec: 35 * 60, speakingSec: 10 * 60 },
-  TCF_CANADA: { writing: "TCF_EE_T3", speaking: "TCF_EO_T3", writingSec: 30 * 60, speakingSec: 4 * 60 + 30 },
-} as const;
-
-function pickFixedItems(skill: McqSkill, target = MOCK_MCQ_SIZE, exclude: string[] = []): string[] {
-  // exam-like: whole texts (all their questions together), a spread of difficulties, least-seen texts first
+function pickFixedItems(skill: McqSkill, target = MOCK_MCQ_SIZE, exclude: string[] = [], level: number | null = null): string[] {
+  // exam-like: whole texts (all their questions together), a spread of difficulties, least-seen texts first;
+  // with a chosen level, only texts within about a level of it (widened if the bank is too thin there)
   const seen = seenCounts();
-  const pool = bank().filter((i) => i.skill === skill && i.status === "live" && !exclude.includes(i.id));
+  let pool = bank().filter((i) => i.skill === skill && i.status === "live" && !exclude.includes(i.id));
+  if (level != null) {
+    for (const w of [1, 1.5, 2.5, 99]) {
+      const near = pool.filter((i) => Math.abs(i.level_target - level) <= w);
+      if (near.length >= Math.min(target, 12) || w === 99) {
+        pool = near;
+        break;
+      }
+    }
+  }
   const by = new Map<string, McqItem[]>();
   for (const it of pool) by.set(it.stimulus_id, [...(by.get(it.stimulus_id) ?? []), it]);
   const texts = [...by.values()].map((xs) => ({ xs, seen: Math.max(...xs.map((i) => seen[i.id] ?? 0)), level: xs.reduce((a, i) => a + i.level_target, 0) / xs.length }));
@@ -231,7 +240,10 @@ function pickFixedItems(skill: McqSkill, target = MOCK_MCQ_SIZE, exclude: string
 function markMockSection(mockId: string, skill: Skill, nclc: number | null, refId?: string) {
   const m = mocks().find((x) => x.id === mockId);
   if (!m) return;
-  const s = m.sections.find((x) => x.skill === skill);
+  // a paper can have several writing/speaking tasks: the current one if it matches, else the first unfinished one
+  const open = (x: MockSection) => x.skill === skill && x.status !== "done" && x.status !== "submitted";
+  const cur = m.sections[m.current];
+  const s = (cur && open(cur) ? cur : null) ?? m.sections.find(open) ?? m.sections.find((x) => x.skill === skill && x.ref_id === refId);
   if (!s) return;
   if (refId) s.ref_id = refId;
   if (nclc != null) {
@@ -278,7 +290,10 @@ const SK_FR: Record<Skill, string> = { listening: "écoute", reading: "lecture",
 function debrief(m: Mock, atts: Attempt[]): Mock["result"] {
   const t = targets();
   const per: Partial<Record<Skill, number>> = {};
-  for (const s of m.sections) if (s.nclc != null) per[s.skill] = s.nclc;
+  // several tasks of one skill (e.g. TCF writing tasks 1–3) → their average
+  const acc: Partial<Record<Skill, number[]>> = {};
+  for (const s of m.sections) if (s.nclc != null) (acc[s.skill] ??= []).push(s.nclc);
+  for (const [k, xs] of Object.entries(acc)) per[k as Skill] = Math.round((xs!.reduce((a, b) => a + b, 0) / xs!.length) * 10) / 10;
   const rel = m.sections.map((s) => ({ s, d: (s.nclc ?? 0) - t[s.skill] }));
   const best = rel.reduce((a, b) => (b.d > a.d ? b : a)).s;
   const worst = rel.reduce((a, b) => (b.d < a.d ? b : a)).s;
@@ -543,20 +558,19 @@ export const mcqMock: Pick<
   async getIrtReport() {
     return read<IrtReport>(K.irtReport);
   },
-  async createMock({ exam, kind, missionId }) {
+  async createMock({ exam, kind, level, missionId }) {
     await wait(300);
     const u = me();
     if (!u) throw new Error("UNAUTHENTICATED");
     // the writing and speaking sections are scored attempts: a free learner needs 2 left this week
     const al = scoringAllowance("mock");
     if (al.limit != null && al.limit - al.used < 2) throw new Error("ENTITLEMENT_REQUIRED");
-    const spec = MOCK_SPEC[exam];
     const sec = (skill: Skill, limit: number, bp: string | null): MockSection => ({ skill, status: "todo", time_limit_sec: limit, started_at: null, ref_id: null, blueprint_id: bp, nclc: null });
-    const sections: MockSection[] =
-      kind === "full"
-        ? [sec("listening", FULL_MCQ[exam].listening.minutes * 60, null), sec("reading", FULL_MCQ[exam].reading.minutes * 60, null), sec("writing", spec.writingSec, spec.writing), sec("speaking", spec.speakingSec, spec.speaking)]
-        : [sec("writing", spec.writingSec, spec.writing), sec("speaking", spec.speakingSec, spec.speaking)];
-    const m: Mock = { id: uuid(), user_id: u.userId, exam, kind, persona_id: exam === "TEF_CANADA" ? "marc" : "nadia", sections, current: 0, started_at: new Date().toISOString(), finished_at: null, result: null, mission_id: missionId ?? null };
+    // the paper's real order: listening, reading, then every writing task, then every speaking task
+    const tasks = EXAM_TASKS[exam].map((t) => sec(t.skill, t.seconds, t.blueprint));
+    const sections: MockSection[] = kind === "full" ? [sec("listening", FULL_MCQ[exam].listening.minutes * 60, null), sec("reading", FULL_MCQ[exam].reading.minutes * 60, null), ...tasks] : tasks;
+    const lv = typeof level === "number" && Number.isFinite(level) ? Math.max(1, Math.min(12, level)) : null;
+    const m: Mock = { id: uuid(), user_id: u.userId, exam, kind, level: lv, persona_id: exam === "TEF_CANADA" ? "marc" : "nadia", sections, current: 0, started_at: new Date().toISOString(), finished_at: null, result: null, mission_id: missionId ?? null };
     saveMock(m);
     return m;
   },
@@ -591,7 +605,7 @@ export const mcqMock: Pick<
           const cut = itemMap.get(aiAll[target])?.stimulus_id;
           if (cut) ai = ai.filter((id) => itemMap.get(id)?.stimulus_id !== cut);
         }
-        const ids = [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai) : [])];
+        const ids = [...ai, ...(ai.length < target ? pickFixedItems(s.skill, target - ai.length, ai, m.level ?? null) : [])];
         const { items } = maps();
         const fixed = groupByStimulus(ids.map((id) => items.get(id)).filter((x): x is McqItem => !!x)).map((i) => i.id);
         s.time_limit_sec = m.kind === "full" ? sectionSeconds(m.exam, s.skill, fixed.length) : s.time_limit_sec;

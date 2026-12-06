@@ -15,7 +15,7 @@ const startIso = (day: string) => (day === today() ? null : new Date(`${day}T00:
 export function GrantForm({ user, canLifetime, onDone, onCancel }: { user: { id: string; email: string; name?: string | null }; canLifetime: boolean; onDone: () => void; onCancel?: () => void }) {
   const toast = useToast();
   const [days, setDays] = useState<number | null>(30);
-  const [plan, setPlan] = useState<"premium" | "pro">("premium");
+  const plan = "pro" as const; // complimentary access opens everything (Premium + Pro)
   const [start, setStart] = useState(today());
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export function GrantForm({ user, canLifetime, onDone, onCancel }: { user: { id:
         setErr(null);
         try {
           await data.admin.grantPremium(user.id, days, startIso(start), reason.trim(), plan);
-          toast(`${plan === "pro" ? "Pro" : "Premium"} granted to ${user.email} (${durationLabel(days)}).`);
+          toast(`Free access to everything granted to ${user.email} (${durationLabel(days)}).`);
           onDone();
         } catch (x) {
           setErr((x as Error).message);
@@ -40,16 +40,9 @@ export function GrantForm({ user, canLifetime, onDone, onCancel }: { user: { id:
         }
       }}
     >
-      <div>
-        <p className="mb-1.5 text-[13px] font-semibold text-navy">Plan</p>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Plan">
-          {(["premium", "pro"] as const).map((p) => (
-            <button key={p} type="button" role="radio" aria-checked={plan === p} onClick={() => setPlan(p)} data-testid={`grant-plan-${p}`} className={plan === p ? "rounded-xl bg-ink-900 px-3.5 py-2 text-[13.5px] font-semibold text-white" : "rounded-xl border border-navy/15 bg-white px-3.5 py-2 text-[13.5px] font-semibold text-navy hover:border-navy/35"}>
-              {p === "pro" ? "Pro (+ mock tests, PDF packs)" : "Premium"}
-            </button>
-          ))}
-        </div>
-      </div>
+      <p className="rounded-xl bg-light px-3.5 py-2.5 text-[13.5px] leading-relaxed text-navy" data-testid="grant-everything">
+        Free access opens <b>everything</b>: every Premium ($29) and Pro ($59) feature, including full mock tests and PDF packs. No payment is taken.
+      </p>
       <div>
         <p className="mb-1.5 text-[13px] font-semibold text-navy">Duration</p>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Duration">
@@ -77,7 +70,7 @@ export function GrantForm({ user, canLifetime, onDone, onCancel }: { user: { id:
       <div className="flex justify-end gap-2">
         {onCancel && <button type="button" onClick={onCancel} className={btnGhost}>Cancel</button>}
         <button type="submit" disabled={busy || reason.trim().length < 3} className={btnPrimary} data-testid="grant-confirm">
-          {busy && <Spinner />} Grant {plan === "pro" ? "Pro" : "Premium"}
+          {busy && <Spinner />} Grant free access
         </button>
       </div>
     </form>
@@ -86,7 +79,7 @@ export function GrantForm({ user, canLifetime, onDone, onCancel }: { user: { id:
 
 export function GrantDialog({ open, onClose, user, canLifetime, onDone }: { open: boolean; onClose: () => void; user: { id: string; email: string; name?: string | null }; canLifetime: boolean; onDone: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} title={`Grant Premium to ${user.name || user.email}`}>
+    <Dialog open={open} onClose={onClose} title={`Give free access to ${user.name || user.email}`}>
       <GrantForm user={user} canLifetime={canLifetime} onCancel={onClose} onDone={() => (onDone(), onClose())} />
     </Dialog>
   );

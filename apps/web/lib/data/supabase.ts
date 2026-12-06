@@ -849,7 +849,8 @@ export const supabaseSource: DataSource = {
     const m = await mockSource.getMock(mockId);
     const s = m?.sections[idx];
     if (m && s && m.kind === "full" && s.status === "todo" && (s.skill === "listening" || s.skill === "reading") && !m.ai_items?.[s.skill]?.length) {
-      const level = await supabaseSource.getLearnerLevel().catch(() => null);
+      // the level the learner chose for this paper; older mocks fall back to their measured level
+      const level = m.level ?? (await supabaseSource.getLearnerLevel().catch(() => null));
       const seed = Math.floor(Math.random() * 10_000);
       const batches = await Promise.all(
         batchLevels(level).map((lv, i) =>

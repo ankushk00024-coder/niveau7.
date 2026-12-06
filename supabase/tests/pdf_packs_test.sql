@@ -29,7 +29,11 @@ begin
   execute 'reset role';
 
   -- Premium: still no PDFs (Pro only)
-  insert into public.billing_entitlements (user_id, product_id, entitlement_type, status, starts_at, expires_at) values (u, 'premium_complimentary', 'manual', 'active', now(), now() + interval '30 days');
+  -- a paying Premium subscriber (a complimentary grant would open Pro too)
+  insert into public.billing_subscriptions (id, user_id, stripe_subscription_id, stripe_customer_id, status, currency, livemode, plan_id, synced_at)
+  values (gen_random_uuid(), u, 'sub_test_' || replace(u::text, '-', ''), 'cus_test_' || replace(u::text, '-', ''), 'active', 'cad', false, 'premium_monthly', now());
+  insert into public.billing_entitlements (user_id, product_id, entitlement_type, source_subscription_id, status, starts_at, expires_at)
+  values (u, 'premium_monthly', 'subscription', (select id from public.billing_subscriptions where user_id = u order by created_at desc limit 1), 'active', now(), now() + interval '30 days');
   perform private.billing_refresh_summary(u);
   assert not public.pdf_access(), 'premium: no PDF access'; n := n + 1;
 

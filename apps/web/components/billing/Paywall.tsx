@@ -8,7 +8,7 @@ import { data } from "@/lib/data";
 import { useI18n, type Bi } from "@/lib/i18n";
 import type { PaywallTrigger } from "@/lib/types";
 import { formatMoney, type Currency } from "@/lib/billing/guarantee";
-import { useBilling } from "@/lib/billing/useBilling";
+import { isComplimentary, useBilling } from "@/lib/billing/useBilling";
 import { PREMIUM_LIST } from "@/lib/billing/plans-copy";
 import { PlanCards } from "./PlanCards";
 
@@ -66,7 +66,7 @@ export function Paywall({ open, trigger, onClose }: { open: boolean; trigger: Pa
               {t(COPY[trigger])}
             </h2>
             <div className="mt-4">
-              <PlanCards current={billing?.plan ?? "free"} currentPlan={billing?.subscription?.plan_id} highlight={trigger === "mock" ? "pro" : "premium"} compact />
+              <PlanCards current={billing?.plan ?? "free"} currentPlan={billing?.subscription?.plan_id} highlight={trigger === "mock" ? "pro" : "premium"} compact complimentary={isComplimentary(billing)} />
             </div>
             <p className="mt-4 text-center text-[13.5px] leading-relaxed text-slate-ink">
               {t({

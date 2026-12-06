@@ -71,7 +71,15 @@ export function patchAttemptResult(id: string, fn: (r: WritingResult) => Writing
 // ── content ──
 function items(): ContentItem[] {
   const stored = read<ContentItem[]>(K.items);
-  if (stored) return stored;
+  if (stored) {
+    // prompts added in a later release reach devices that already have a copy
+    const have = new Set(stored.map((i) => i.id));
+    const fresh = SEED_ITEMS.filter((i) => !have.has(i.id));
+    if (!fresh.length) return stored;
+    const merged = [...stored, ...fresh];
+    write(K.items, merged);
+    return merged;
+  }
   const seeded = [...SEED_ITEMS, ...seedDrafts()];
   write(K.items, seeded);
   return seeded;

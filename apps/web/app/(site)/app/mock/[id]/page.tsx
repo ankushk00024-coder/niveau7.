@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Check, Ear, GraduationCap, Loader2, Mic, PenLine, Play, Sparkles, Target, Trophy, Wrench } from "lucide-react";
 import { data } from "@/lib/data";
-import { FULL_MCQ } from "@/lib/mock/full";
+import { FULL_MCQ, MOCK_LEVELS, mockLevelId, taskOf } from "@/lib/mock/full";
 import { MOCK_MCQ_SIZE } from "@/lib/mcq/engine";
 import { useI18n } from "@/lib/i18n";
 import { PERSONAS } from "@/lib/speaking/content";
@@ -70,8 +70,10 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
     const idx = mock.current;
     const m = await data.startMockSection(mock.id, idx);
     const s = m.sections[idx];
-    if (s.skill === "writing") return router.push(`/app/write/${s.blueprint_id}?mock=${m.id}`);
-    if (s.skill === "speaking") return router.push(`/app/speak/${s.blueprint_id}?mock=${m.id}`);
+    // writing/speaking tasks are served at the level chosen for this paper
+    const lv = m.level != null ? `&level=${m.level}` : "";
+    if (s.skill === "writing") return router.push(`/app/write/${s.blueprint_id}?mock=${m.id}${lv}`);
+    if (s.skill === "speaking") return router.push(`/app/speak/${s.blueprint_id}?mock=${m.id}${lv}`);
     setMock(m);
     if (s.ref_id) setSet(await data.getMcqSet(s.ref_id));
     setBusy(false);
@@ -98,6 +100,8 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
   const boss = PERSONAS.find((p) => p.id === mock.persona_id) ?? PERSONAS[0];
   const cur = mock.sections[mock.current];
   const examName = mock.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada";
+  const curTask = cur ? taskOf(mock.exam, cur.blueprint_id) : null;
+  const levelInfo = mock.level != null ? MOCK_LEVELS.find((l) => l.id === mockLevelId(mock.level)) : null;
   const mcqCount = cur && (cur.skill === "listening" || cur.skill === "reading") ? (mock.kind === "full" ? FULL_MCQ[mock.exam][cur.skill].questions : MOCK_MCQ_SIZE) : 0;
 
   return (
@@ -113,7 +117,10 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
           <div className="text-[13.5px] font-semibold">
             {examName} · {mock.kind === "full" ? t({ en: "full mock", fr: "examen complet" }) : t({ en: "output-only mock", fr: "mini examen" })}
           </div>
-          <div className="text-[11.5px] text-white/55">{t({ en: `with ${boss.name}`, fr: `avec ${boss.name}` })}</div>
+          <div className="text-[11.5px] text-white/55">
+            {levelInfo ? `${t({ en: "Level", fr: "Niveau" })} ${levelInfo.id} · ` : ""}
+            {t({ en: `with ${boss.name}`, fr: `avec ${boss.name}` })}
+          </div>
         </div>
         <ol className="ml-auto flex items-center gap-1.5" aria-label="sections">
           {mock.sections.map((s, i) => {
@@ -121,8 +128,8 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
             const done = s.status === "done" || s.status === "submitted";
             const on = i === mock.current && !mock.finished_at;
             return (
-              <li key={s.skill} className="flex items-center gap-1.5">
-                <motion.span animate={on ? { scale: [1, 1.08, 1] } : {}} transition={{ duration: 1.8, repeat: Infinity }} className={cn("grid h-9 w-9 place-items-center rounded-xl", done ? "bg-mint text-white" : on ? "bg-white text-ink-900" : "bg-white/10 text-white/60")} title={t(SKILL_LABEL[s.skill])}>
+              <li key={i} className="flex items-center gap-1.5">
+                <motion.span animate={on ? { scale: [1, 1.08, 1] } : {}} transition={{ duration: 1.8, repeat: Infinity }} className={cn("grid h-9 w-9 place-items-center rounded-xl", done ? "bg-mint text-white" : on ? "bg-white text-ink-900" : "bg-white/10 text-white/60")} title={taskOf(mock.exam, s.blueprint_id) ? t(taskOf(mock.exam, s.blueprint_id)!) : t(SKILL_LABEL[s.skill])}>
                   {done ? <Check size={16} strokeWidth={3} /> : <Icon size={16} />}
                 </motion.span>
                 {i < mock.sections.length - 1 && <span className={cn("h-0.5 w-4 rounded-full", done ? "bg-mint" : "bg-white/15")} />}
@@ -144,7 +151,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
         <SetRunner initial={set} onFinished={sectionFinished} showEstimate={false} />
       ) : cur ? (
         <AnimatePresence mode="wait">
-          <motion.section key={cur.skill} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
+          <motion.section key={mock.current} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-7 text-white sm:p-10">
             <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
               <div>
                 {justDone && (
@@ -156,6 +163,7 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
                   {t({ en: `Section ${mock.current + 1} of ${mock.sections.length}`, fr: `Section ${mock.current + 1} sur ${mock.sections.length}` })}
                 </div>
                 <h1 className="mt-2 text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.03em]">{t(SKILL_LABEL[cur.skill])}</h1>
+                {curTask && <div className="mt-1 text-[15px] font-semibold text-white/85" data-testid="mock-task">{t(curTask)}</div>}
                 <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/65">
                   {mock.current === 0 && !justDone
                     ? t({ en: `${boss.name} doesn’t give hints. Each section is timed and starts when you press start — no pausing, no feedback until the debrief.`, fr: `${boss.name} ne donne pas d’indices. Chaque section est chronométrée et commence quand vous appuyez — pas de pause, pas de correction avant le bilan.` })
@@ -177,7 +185,9 @@ export default function MockRunPage({ params }: { params: Promise<{ id: string }
                       {t({ en: "Writing new questions at your level… this takes up to a minute.", fr: "Rédaction de nouvelles questions à votre niveau… jusqu’à une minute." })}
                     </p>
                   )}
-                  <span className="text-[12.5px] text-white/60">{cur.skill === "listening" || cur.skill === "reading" ? t({ en: `${mcqCount} questions`, fr: `${mcqCount} questions` }) : cur.blueprint_id?.replace(/_/g, " ")}</span>
+                  <span className="text-[12.5px] text-white/60">
+                    {cur.skill === "listening" || cur.skill === "reading" ? t({ en: `${mcqCount} questions`, fr: `${mcqCount} questions` }) : levelInfo ? t({ en: `Task at level ${levelInfo.id}`, fr: `Sujet de niveau ${levelInfo.id}` }) : ""}
+                  </span>
                 </div>
               </div>
               <ExaminerAvatar persona={boss} state="idle" size={140} className="mx-auto" />
@@ -221,13 +231,14 @@ function Debrief({ mock }: { mock: Mock }) {
             {t({ en: "You faced the boss.", fr: "Vous avez affronté le boss." })}{" "}
             {r.readiness != null && <span>{t({ en: `Readiness ${Math.round(r.readiness * 100)}%.`, fr: `Préparation ${Math.round(r.readiness * 100)} %.` })}</span>}
           </h1>
-          <div className="mt-6 grid gap-2.5 sm:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {mock.sections.map((s, i) => {
               const Icon = ICON[s.skill];
               return (
-                <motion.div key={s.skill} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.1 }} className={cn("rounded-2xl p-4 ring-1", s.skill === r.best.skill ? "bg-gold/15 ring-gold/40" : "bg-white/[0.06] ring-white/10")}>
+                <motion.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + i * 0.1 }} className={cn("rounded-2xl p-4 ring-1", s.skill === r.best.skill ? "bg-gold/15 ring-gold/40" : "bg-white/[0.06] ring-white/10")}>
                   <Icon size={16} className={s.skill === r.best.skill ? "text-gold" : "text-white/60"} />
                   <div className="mt-2 text-[12px] text-white/60">{t(SKILL_LABEL[s.skill])}</div>
+                  {taskOf(mock.exam, s.blueprint_id) && <div className="mb-1 text-[11px] leading-snug text-white/50">{t(taskOf(mock.exam, s.blueprint_id)!).split(" · ")[0]}</div>}
                   <div className="font-display text-3xl leading-none">{s.nclc?.toFixed(1) ?? "—"}</div>
                 </motion.div>
               );
@@ -260,9 +271,12 @@ function Debrief({ mock }: { mock: Mock }) {
         <section className="rounded-[24px] border border-navy/[0.06] bg-white p-5">
           <h3 className="font-semibold text-navy">{t({ en: "Section details", fr: "Détails des sections" })}</h3>
           <div className="mt-3 space-y-2">
-            {mock.sections.map((s) => (
-              <Link key={s.skill} href={s.skill === "listening" || s.skill === "reading" ? `/app/sets/${s.ref_id}?view=1` : `/app/attempts/${s.ref_id}`} className="flex items-center justify-between rounded-2xl bg-light/60 px-4 py-3 text-[13.5px] text-navy hover:bg-light">
-                <span>{t(SKILL_LABEL[s.skill])}</span>
+            {mock.sections.filter((s) => s.ref_id).map((s, i) => (
+              <Link key={i} href={s.skill === "listening" || s.skill === "reading" ? `/app/sets/${s.ref_id}?view=1` : `/app/attempts/${s.ref_id}`} className="flex items-center justify-between rounded-2xl bg-light/60 px-4 py-3 text-[13.5px] text-navy hover:bg-light">
+                <span>
+                  {t(SKILL_LABEL[s.skill])}
+                  {taskOf(mock.exam, s.blueprint_id) && <span className="text-slate-ink"> · {t(taskOf(mock.exam, s.blueprint_id)!).split(" · ")[0]}</span>}
+                </span>
                 <span className="inline-flex items-center gap-1 text-teal">
                   {t({ en: "Review", fr: "Revoir" })} <ArrowRight size={14} />
                 </span>

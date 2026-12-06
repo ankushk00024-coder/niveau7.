@@ -22,7 +22,10 @@ export function PlanCards({
   signedOut = false,
   highlight = "pro",
   compact = false,
+  complimentary = false,
 }: {
+  /** access given by the team: both plans are included, nothing to buy */
+  complimentary?: boolean;
   current?: Current;
   /** the learner's exact Stripe plan (tier + term), when they have a subscription */
   currentPlan?: string | null;
@@ -58,15 +61,17 @@ export function PlanCards({
     const id = idFor(tier, months);
     const plan = PLANS[id];
     const pro = tier === "pro";
-    const sameTier = have === planRank(id);
+    const sameTier = complimentary || have === planRank(id);
     // with a subscription, "mine" means the same plan and the same term; complimentary access has no term
-    const mine = sameTier && (haveMonths == null || haveMonths === months);
+    const mine = complimentary || (sameTier && (haveMonths == null || haveMonths === months));
     const switchTerm = !signedOut && sameTier && !mine; // same plan, another term
     const price = formatPrice(plan.amount, plan.currency, locale);
     const per = months === 1 ? t({ en: "/month", fr: "/mois" }) : months === 12 ? t({ en: "/year", fr: "/an" }) : t({ en: ` for ${months} months`, fr: ` pour ${months} mois` });
     const upgrade = !signedOut && have === 1 && pro; // already on Premium, looking at Pro
     const downgrade = !signedOut && have > planRank(id); // on Pro, looking at Premium
-    const label = mine
+    const label = complimentary
+      ? t({ en: "Included in your free access", fr: "Inclus dans votre accès offert" })
+      : mine
       ? pro
         ? t({ en: "You have Pro", fr: "Vous avez Pro" })
         : t({ en: "You already have Premium", fr: "Vous avez déjà Premium" })
@@ -106,7 +111,7 @@ export function PlanCards({
       >
         {mine && (
           <span className="absolute -top-3.5 right-6 inline-flex items-center gap-1.5 rounded-full bg-[#2b7a0b] px-3 py-1 text-[12.5px] font-bold text-white" data-testid="plan-active">
-            <BadgeCheck size={14} aria-hidden /> {t({ en: "Active", fr: "Actif" })}
+            <BadgeCheck size={14} aria-hidden /> {complimentary ? t({ en: "Included", fr: "Inclus" }) : t({ en: "Active", fr: "Actif" })}
           </span>
         )}
         {pro && (

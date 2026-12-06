@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchLevels, cleanBatch, FULL_MCQ, mockPrompt, orderSection, sectionSeconds } from "./full";
+import { batchLevels, cleanBatch, EXAM_TASKS, FULL_MCQ, MOCK_LEVELS, mockLevelId, mockPrompt, nclcOfLevel, orderSection, sectionSeconds, taskOf } from "./full";
 
 let n = 0;
 const uid = () => `id${++n}`;
@@ -25,16 +25,46 @@ describe("full mock structure", () => {
     expect(sectionSeconds("TCF_CANADA", "listening", 999)).toBe(35 * 60);
   });
   it("centres batches on the learner, easy to hard, one level above at the top", () => {
-    expect(batchLevels(6)).toEqual([4, 5, 6, 7]);
+    expect(batchLevels(6)).toEqual([5, 5.5, 6, 6.5]);
     expect(batchLevels(1)[0]).toBeGreaterThanOrEqual(1);
     expect(batchLevels(12).at(-1)).toBeLessThanOrEqual(12);
-    expect(batchLevels(null)).toEqual([3, 4, 5, 6]);
+    // the chosen level holds: an A1 paper stays at A1, a C2 paper stays at C1/C2
+    expect(Math.max(...batchLevels(2))).toBeLessThanOrEqual(2.5);
+    expect(Math.min(...batchLevels(11))).toBeGreaterThanOrEqual(10);
+    for (const l of MOCK_LEVELS) expect(batchLevels(l.nclc).every((x) => Math.abs(x - l.nclc) <= 1)).toBe(true);
   });
   it("prompt names the exam and level and forbids copying real questions", () => {
     const p = mockPrompt({ exam: "TCF_CANADA", skill: "listening", level: 7, count: 10, seed: 3 });
     expect(p.system).toMatch(/TCF Canada/);
     expect(p.system).toMatch(/Never copy/);
     expect(p.user).toMatch(/NCLC 7/);
+  });
+  it("prompt carries the real paper's structure and the CEFR level descriptors", () => {
+    const tcf = mockPrompt({ exam: "TCF_CANADA", skill: "reading", level: 2, count: 10, seed: 1 });
+    expect(tcf.system).toMatch(/39 questions, 60 minutes/);
+    expect(tcf.system).toMatch(/CEFR A1/);
+    expect(tcf.system).toMatch(/30–80 words/);
+    const tef = mockPrompt({ exam: "TEF_CANADA", skill: "listening", level: 11, count: 10, seed: 1 });
+    expect(tef.system).toMatch(/40 questions, 40 minutes/);
+    expect(tef.system).toMatch(/CEFR C2/);
+    expect(tef.system).toMatch(/irony/);
+    expect(tef.user).toMatch(/2 to 4 questions/);
+  });
+  it("levels A1 → C2 map to the NCLC scale and back", () => {
+    expect(MOCK_LEVELS.map((l) => l.id)).toEqual(["A1", "A2", "B1", "B2", "C1", "C2"]);
+    for (const l of MOCK_LEVELS) expect(mockLevelId(l.nclc)).toBe(l.id);
+    expect(nclcOfLevel("B2")).toBe(7.5);
+    expect(nclcOfLevel("Z9")).toBeNull();
+  });
+  it("papers follow the official task list and timing", () => {
+    expect(EXAM_TASKS.TEF_CANADA.map((t) => t.blueprint)).toEqual(["TEF_EE_A", "TEF_EE_B", "TEF_EO_A", "TEF_EO_B"]);
+    expect(EXAM_TASKS.TCF_CANADA.map((t) => t.blueprint)).toEqual(["TCF_EE_T1", "TCF_EE_T2", "TCF_EE_T3", "TCF_EO_T1", "TCF_EO_T2", "TCF_EO_T3"]);
+    const mins = (e: "TEF_CANADA" | "TCF_CANADA", k: string) => EXAM_TASKS[e].filter((t) => t.skill === k).reduce((a, t) => a + t.seconds, 0) / 60;
+    expect(mins("TEF_CANADA", "writing")).toBe(60);
+    expect(mins("TEF_CANADA", "speaking")).toBe(15);
+    expect(mins("TCF_CANADA", "writing")).toBe(60);
+    expect(mins("TCF_CANADA", "speaking")).toBe(12);
+    expect(taskOf("TCF_CANADA", "TCF_EO_T2")?.seconds).toBe(330);
   });
 });
 

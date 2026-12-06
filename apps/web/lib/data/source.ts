@@ -225,7 +225,7 @@ export interface DataSource {
   refitIrt(): Promise<IrtReportT>;
   getIrtReport(): Promise<IrtReportT | null>;
   // Practice exams — POST /mocks · POST /mocks/:id/finish
-  createMock(input: { exam: "TEF_CANADA" | "TCF_CANADA"; kind: MockKind; missionId?: string | null }): Promise<Mock>;
+  createMock(input: { exam: "TEF_CANADA" | "TCF_CANADA"; kind: MockKind; level?: number | null; missionId?: string | null }): Promise<Mock>;
   getMock(id: string): Promise<Mock | null>;
   listMocks(): Promise<Mock[]>;
   startMockSection(mockId: string, idx: number): Promise<Mock>;

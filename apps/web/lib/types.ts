@@ -764,6 +764,8 @@ export interface Mock {
   finished_at: string | null;
   result: MockResult | null;
   mission_id: string | null;
+  /** the level the learner chose for this paper (NCLC centre: A1 = 2 … C2 = 11); older mocks have none */
+  level?: number | null;
   /** full mock (Pro): ids of the AI-written questions per section */
   ai_items?: Partial<Record<McqSkill, string[]>>;
 }

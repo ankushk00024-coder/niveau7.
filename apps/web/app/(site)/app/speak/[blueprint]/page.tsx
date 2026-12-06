@@ -24,7 +24,7 @@ function WithMode({ blueprint }: { blueprint: string }) {
   const sp = useSearchParams();
   const mode = sp.get("mode") === "confidence" ? "confidence" : "exam";
   const mockId = sp.get("mock");
-  return <SpeakingFlow key={`${blueprint}-${mode}`} blueprintId={blueprint} context="practice" defaultMode={mockId ? "exam" : mode} missionId={sp.get("mission")} mockId={mockId} ghostOf={sp.get("ghost")} fixedScenarioId={sp.get("scenario") ?? undefined} />;
+  return <SpeakingFlow key={`${blueprint}-${mode}`} blueprintId={blueprint} context="practice" defaultMode={mockId ? "exam" : mode} missionId={sp.get("mission")} mockId={mockId} mockLevel={mockId && sp.get("level") ? Number(sp.get("level")) || null : null} ghostOf={sp.get("ghost")} fixedScenarioId={sp.get("scenario") ?? undefined} />;
 }
 
 function BackLink() {

@@ -265,6 +265,57 @@ export const SEED_ITEMS: ContentItem[] = [
       "Document 1 : « Changer souvent d’emploi permet d’apprendre plus vite. » Document 2 : « Rester longtemps dans la même entreprise apporte stabilité et reconnaissance. » Résumez les deux points de vue, puis donnez votre opinion (120 à 180 mots).",
     required_elements: ["Résumé du document 1", "Résumé du document 2", "Votre opinion justifiée"],
   }),
+  // ── advanced (C1 → C2): served in practice exams when a learner picks the top levels ──
+  item("w-tefa-c1", "TEF_EE_A", "work", 10, {
+    lead_fr: "Montréal, mercredi. Une entreprise de logiciels de la rue Saint-Laurent a annoncé qu’elle confiait désormais le recrutement de ses employés à un algorithme. Dès le premier mois, plusieurs candidats écartés ont décidé de contester publiquement cette décision…",
+    prompt_fr: "Rédigez la suite de cet article de presse (80 mots minimum). Variez les points de vue (entreprise, candidats, experts) et adoptez le style journalistique.",
+    required_elements: ["Les arguments des candidats", "La réponse de l’entreprise", "L’avis d’un expert ou d’une autorité", "Un dénouement crédible"],
+  }),
+  item("w-tefa-c2", "TEF_EE_A", "culture", 11.5, {
+    lead_fr: "Trois-Rivières, dimanche. Le manuscrit inédit d’un poète québécois disparu en 1962 a été retrouvé dans le grenier d’une maison promise à la démolition. Sa publication, annoncée en grande pompe, divise déjà les héritiers, l’éditeur et les spécialistes…",
+    prompt_fr: "Rédigez la suite de cet article (80 mots minimum) dans un registre soutenu : rapportez les positions en présence avec nuance, sans prendre parti.",
+    required_elements: ["Les enjeux juridiques ou moraux", "Les positions divergentes", "Un discours rapporté maîtrisé", "Une chute qui ouvre le débat"],
+  }),
+  item("w-tefb-c1", "TEF_EE_B", "society", 10, {
+    prompt_fr:
+      "« Le vote devrait être obligatoire au Canada, comme en Australie, avec une amende pour les abstentionnistes. » Vous réagissez dans une lettre ouverte au journal. Défendez une position nuancée, réfutez au moins un contre-argument et appuyez-vous sur des exemples précis (200 mots minimum).",
+    required_elements: ["Une thèse nuancée", "Trois arguments développés", "Une concession suivie d’une réfutation", "Des exemples précis", "Une conclusion qui élargit"],
+  }),
+  item("w-tefb-c2", "TEF_EE_B", "technology", 11.5, {
+    prompt_fr:
+      "« À l’ère de l’intelligence artificielle, apprendre une langue étrangère n’a plus aucune utilité. » Rédigez une tribune argumentée pour un grand quotidien. Votre texte doit montrer la complexité de la question, discuter les présupposés de cette affirmation et convaincre un lectorat exigeant (200 mots minimum).",
+    required_elements: ["Analyse des présupposés", "Argumentation dialectique", "Registre soutenu et lexique précis", "Exemples ou références pertinents", "Une conclusion percutante"],
+  }),
+  item("w-tcf1-c1", "TCF_EE_T1", "work", 10, {
+    prompt_fr:
+      "Vous êtes responsable d’une équipe. Un projet important a pris du retard à cause d’une erreur de votre service. Écrivez un courriel à votre client pour l’informer, reconnaître le problème sans l’exagérer et proposer des solutions concrètes (60 à 120 mots).",
+    required_elements: ["Un registre professionnel", "La situation expliquée avec tact", "Des solutions concrètes", "Une formule de clôture adaptée"],
+  }),
+  item("w-tcf1-c2", "TCF_EE_T1", "community", 11.5, {
+    prompt_fr:
+      "Votre association de quartier a reçu une lettre très critique d’un voisin influent au sujet du festival que vous organisez. Rédigez une réponse diplomatique qui apaise le conflit tout en défendant fermement le projet (60 à 120 mots).",
+    required_elements: ["Un ton diplomatique et ferme", "Une réponse aux critiques", "Une proposition de compromis", "Une concision maîtrisée"],
+  }),
+  item("w-tcf2-c1", "TCF_EE_T2", "environment", 10, {
+    prompt_fr:
+      "Votre municipalité a remplacé un stationnement du centre-ville par un parc urbain. Rédigez un article pour le journal local qui raconte la transformation et en analyse les effets, positifs et négatifs, sur la vie du quartier (120 à 150 mots).",
+    required_elements: ["Le récit de la transformation", "Des effets positifs et négatifs", "Des témoignages ou des faits", "Une conclusion analytique"],
+  }),
+  item("w-tcf2-c2", "TCF_EE_T2", "culture", 11.5, {
+    prompt_fr:
+      "Vous avez assisté à une pièce de théâtre très controversée. Rédigez une critique pour un blogue culturel exigeant : évoquez la mise en scène, les réactions du public et votre jugement personnel, argumenté et nuancé (120 à 150 mots).",
+    required_elements: ["Une présentation de l’œuvre", "Une analyse de la mise en scène", "Les réactions du public", "Un jugement argumenté et nuancé"],
+  }),
+  item("w-tcf3-c1", "TCF_EE_T3", "health", 10, {
+    prompt_fr:
+      "Document 1 : « Taxer fortement les boissons sucrées est le moyen le plus efficace de lutter contre l’obésité : l’expérience de plusieurs pays le prouve. » Document 2 : « Ces taxes frappent d’abord les ménages modestes et infantilisent les citoyens ; seule l’éducation change durablement les habitudes. » Comparez ces deux positions, puis donnez votre point de vue argumenté (120 à 180 mots).",
+    required_elements: ["Synthèse du document 1", "Synthèse du document 2", "Mise en relation des deux positions", "Votre opinion argumentée"],
+  }),
+  item("w-tcf3-c2", "TCF_EE_T3", "society", 11.5, {
+    prompt_fr:
+      "Document 1 : « La méritocratie est le fondement d’une société juste : chacun est récompensé selon ses efforts et ses talents. » Document 2 : « La méritocratie est un mythe commode qui légitime des inégalités héritées dès la naissance. » Confrontez ces deux thèses, puis exposez votre position de manière nuancée et rigoureuse (120 à 180 mots).",
+    required_elements: ["Reformulation fidèle des deux thèses", "Analyse de leurs limites", "Position personnelle nuancée", "Registre soutenu"],
+  }),
 ];
 
 /** Short diagnostic task (Gap Radar writing part) — one per exam. */

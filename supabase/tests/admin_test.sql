@@ -95,8 +95,8 @@ select pg_temp.fails($$select public.admin_grant_premium('00000000-0000-4000-800
 select pg_temp.fails($$select public.admin_grant_premium('00000000-0000-4000-8000-0000000009ff', 30, null, 'nobody')$$, 'unknown user is refused (no account is created)');
 select public.admin_grant_premium('00000000-0000-4000-8000-0000000005b2', 30, null, 'Beta tester thank-you');
 reset role;
-select pg_temp.ok(private.billing_has_access('00000000-0000-4000-8000-0000000005b2') and private.plan_status('00000000-0000-4000-8000-0000000005b2') = 'premium_comp', 'complimentary grant gives Premium');
-select pg_temp.ok((select source = 'manual' and tier = 'premium' from public.entitlements where user_id = '00000000-0000-4000-8000-0000000005b2'), 'summary row says manual (not stripe)');
+select pg_temp.ok(private.billing_has_access('00000000-0000-4000-8000-0000000005b2') and private.plan_status('00000000-0000-4000-8000-0000000005b2') = 'pro_comp', 'complimentary grant opens everything (Premium + Pro)');
+select pg_temp.ok((select source = 'manual' and tier = 'pro' from public.entitlements where user_id = '00000000-0000-4000-8000-0000000005b2'), 'summary row says manual (not stripe)');
 select pg_temp.ok((select count(*) = 0 from public.billing_payments where user_id = '00000000-0000-4000-8000-0000000005b2')
                and (select count(*) = 0 from public.billing_invoices where user_id = '00000000-0000-4000-8000-0000000005b2'), 'no payment or invoice is created');
 -- a paid (Stripe-type) grant can't be revoked from the admin console

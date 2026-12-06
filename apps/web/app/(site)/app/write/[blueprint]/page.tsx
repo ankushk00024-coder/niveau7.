@@ -21,12 +21,22 @@ export default function WriteTaskPage({ params }: { params: Promise<{ blueprint:
   );
 }
 
+/** The prompt nearest the chosen level (ties → a random one, so two mocks at one level differ). */
+function closestIndex(its: ContentItem[], level: number | null) {
+  if (!its.length || level == null) return 0;
+  const best = Math.min(...its.map((i) => Math.abs(i.level_target - level)));
+  const near = its.map((i, k) => [i, k] as const).filter(([i]) => Math.abs(i.level_target - level) - best < 0.01).map(([, k]) => k);
+  return near[Math.floor(Math.random() * near.length)];
+}
+
 function WriteTask({ blueprintId }: { blueprintId: string }) {
   const sp = useSearchParams();
   const missionId = sp.get("mission");
   const mockId = sp.get("mock");
   const ghostOf = sp.get("ghost");
   const fixedItem = sp.get("item");
+  // a practice exam serves its tasks at the level the learner chose for that paper (A1 … C2)
+  const mockLevel = mockId && sp.get("level") ? Number(sp.get("level")) : null;
   const { t } = useI18n();
   const [bp, setBp] = useState<TaskBlueprint | null | undefined>(undefined);
   const [items, setItems] = useState<ContentItem[]>([]);
@@ -35,7 +45,7 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
   useEffect(() => {
     Promise.all([data.listBlueprints("writing"), data.listItems({ blueprintId, status: "live" }), data.getLearnerLevel(), data.getPracticeProfile().catch(() => null)]).then(async ([bps, its, level, prof]) => {
       // beginner mode: only the short A1 prompts until "French from zero" is done
-      if (prof?.beginner) its = capForBeginner(its, (i) => i.level_target, prof.maxLevel);
+      if (prof?.beginner && !mockId) its = capForBeginner(its, (i) => i.level_target, prof.maxLevel);
       setBp(bps.find((b) => b.id === blueprintId) ?? null);
       // Beat your score on an item that is no longer in the live list (e.g. the diagnostic prompt)
       if (fixedItem && !its.some((i) => i.id === fixedItem)) {
@@ -45,9 +55,10 @@ function WriteTask({ blueprintId }: { blueprintId: string }) {
       setItems(its);
       const fixed = fixedItem ? its.findIndex((i) => i.id === fixedItem) : -1;
       // serve a prompt at the learner's level (no level hike)
-      setIdx(fixed >= 0 ? fixed : pickIndexForLevel(its, (i) => i.level_target, level));
+      const target = mockLevel != null && Number.isFinite(mockLevel) ? mockLevel : level;
+      setIdx(fixed >= 0 ? fixed : mockLevel != null ? closestIndex(its, target) : pickIndexForLevel(its, (i) => i.level_target, target));
     });
-  }, [blueprintId, fixedItem]);
+  }, [blueprintId, fixedItem, mockLevel]);
 
   if (bp === undefined) return <div className="h-[520px] animate-pulse rounded-[24px] bg-white" />;
   if (!bp || !items.length)

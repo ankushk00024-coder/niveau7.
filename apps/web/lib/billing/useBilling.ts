@@ -52,6 +52,13 @@ export function useBilling() {
 }
 
 /** Plain-language messages for billing errors. */
+/** Access given by the team (a complimentary grant, no paid subscription): it opens every Premium and Pro feature. */
+export function isComplimentary(b: BillingState | null | undefined) {
+  if (!b || !b.has_access || b.plan === "free") return false;
+  const st = b.subscription?.status;
+  return !(st === "active" || st === "trialing" || st === "past_due");
+}
+
 export function billingErrorText(code: string | null, t: (b: { en: string; fr: string }) => string) {
   if (!code) return null;
   if (code === "billing_not_configured")

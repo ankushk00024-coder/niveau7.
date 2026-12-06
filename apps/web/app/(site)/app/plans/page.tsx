@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef } from "react";
 import { PlanCards } from "@/components/billing/PlanCards";
 import { PlanCompare } from "@/components/billing/PlanCompare";
 import { PlanFaq } from "@/components/billing/PlanFaq";
-import { goToCheckout, useBilling } from "@/lib/billing/useBilling";
+import { goToCheckout, isComplimentary, useBilling } from "@/lib/billing/useBilling";
 import { isPlanId, planRank } from "@/lib/billing/catalog";
 import { useI18n } from "@/lib/i18n";
 import { FEATURE_LABEL, FREE_TRY_MINUTES, type Feature } from "@/lib/billing/features";
@@ -26,6 +26,7 @@ function Plans() {
   const q = useSearchParams();
   const auto = useRef(false);
   const current = billing?.plan ?? null;
+  const comp = isComplimentary(billing);
   const ended = q.get("trial_over");
   const endedFeature = ended && ended in FEATURE_LABEL ? (ended as Feature) : null;
 
@@ -53,7 +54,9 @@ function Plans() {
       <header>
         <h1 className="text-[2rem] font-bold tracking-[-0.03em] text-navy">{t({ en: "Plans", fr: "Forfaits" })}</h1>
         <p className="mt-1 max-w-2xl text-[15.5px] text-slate-ink">
-          {current === "pro"
+          {comp
+            ? t({ en: "The Parlé 7 team gave you free access to everything: every Premium and Pro feature, including full mock tests and PDF packs. Nothing to pay.", fr: "L’équipe Parlé 7 vous a offert l’accès à tout : toutes les fonctions Premium et Pro, y compris les examens blancs complets et les recueils PDF. Rien à payer." })
+            : current === "pro"
             ? t({ en: "You’re on Pro: every feature, full mock tests and PDF packs.", fr: "Vous êtes sur Pro : toutes les fonctions, les examens blancs complets et les recueils PDF." })
             : current === "premium"
               ? t({ en: "You’re on Premium. Move up to Pro any time for full mock tests and PDF packs.", fr: "Vous êtes sur Premium. Passez à Pro quand vous voulez pour les examens blancs complets et les recueils PDF." })
@@ -61,7 +64,7 @@ function Plans() {
         </p>
       </header>
 
-      <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight="pro" />
+      <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight="pro" complimentary={comp} />
 
       <section aria-labelledby="compare-title">
         <h2 id="compare-title" className="mb-4 text-[1.4rem] font-bold text-navy">

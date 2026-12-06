@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/goals";
 import { cn } from "@/lib/cn";
 import { formatPrice, PLANS, termLabel, type PlanId } from "@/lib/billing/catalog";
-import { billingErrorText, goToPortal, loadBilling, useBilling } from "@/lib/billing/useBilling";
+import { billingErrorText, goToPortal, isComplimentary, loadBilling, useBilling } from "@/lib/billing/useBilling";
 import type { BillingState } from "@/lib/billing/types";
 
 export default function BillingPage() {
@@ -99,7 +99,7 @@ function Billing() {
       )}
 
       <PlanCard billing={billing} loading={!billing && !error} price={price} d={d} busy={busy} onPortal={portal} />
-      {billing && <PlanCards current={billing.plan} currentPlan={billing.subscription?.plan_id} highlight={billing.plan === "premium" ? "pro" : "premium"} />}
+      {billing && <PlanCards current={billing.plan} currentPlan={billing.subscription?.plan_id} highlight={billing.plan === "premium" ? "pro" : "premium"} complimentary={isComplimentary(billing)} />}
 
       {(err || (error && !billing)) && (
         <p role="alert" className="rounded-2xl bg-maple/[0.07] px-5 py-4 text-[15px] text-maple">
@@ -172,7 +172,8 @@ function PlanCard({
     );
   const sub = billing?.subscription;
   const paid = !!billing?.has_access;
-  const name = billing?.plan === "pro" ? "Pro" : "Premium";
+  const comp = isComplimentary(billing);
+  const name = comp ? t({ en: "Free access to everything", fr: "Accès offert à tout" }) : billing?.plan === "pro" ? "Pro" : "Premium";
   const pastDue = sub?.status === "past_due" || !!billing?.last_payment_failed;
   const canManage = billing?.mode === "stripe" && !!sub;
 
@@ -187,6 +188,10 @@ function PlanCard({
             ? /_(3m|6m|12m)$/.test(sub.plan_id ?? "")
               ? t({ en: `${price}. Renews ${d(sub.current_period_end)}.`, fr: `${price}. Renouvellement le ${d(sub.current_period_end)}.` })
               : t({ en: `${price} a month. Renews ${d(sub.current_period_end)}.`, fr: `${price} par mois. Renouvellement le ${d(sub.current_period_end)}.` })
+            : paid && comp
+              ? billing?.access_until
+                ? t({ en: `Given by the Parlé 7 team: every Premium and Pro feature is open until ${d(billing.access_until)}. Nothing to pay.`, fr: `Offert par l’équipe Parlé 7 : toutes les fonctions Premium et Pro sont ouvertes jusqu’au ${d(billing.access_until)}. Rien à payer.` })
+                : t({ en: "Given by the Parlé 7 team: every Premium and Pro feature is open. Nothing to pay.", fr: "Offert par l’équipe Parlé 7 : toutes les fonctions Premium et Pro sont ouvertes. Rien à payer." })
             : paid
               ? t({ en: `Access until ${d(billing?.access_until)}.`, fr: `Accès jusqu’au ${d(billing?.access_until)}.` })
               : t({ en: "Writing, listening, vocabulary and the score tools are free, always. Every other feature can be tried for 5 minutes a day.", fr: "L’écrit, l’écoute, le vocabulaire et les outils de score sont gratuits, toujours. Les autres fonctions s’essaient 5 minutes par jour." })}

@@ -538,6 +538,22 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   "renews every 6 months". Admin (migration 20261206000100): `private.plan_months`, MRR spreads multi-month payments, subscriptions list shows
   plan + term and "Paid so far"; user profile shows billing term and paid so far.
 
+- 2026-12-06: **Practice exam by level + exact paper** (team request). The lobby starts with a level picker A1 → C2 (`MOCK_LEVELS` in
+  `lib/mock/full.ts`: A1 = NCLC 2, A2 3.5, B1 5.5, B2 7.5, C1 9.5, C2 11; default = the learner's level), stored as `Mock.level`. Papers follow
+  the official task list (`EXAM_TASKS`): TEF = listening 40/40 min, reading 40/60, writing A (fait divers, 25 min) + B (argued letter, 35 min),
+  speaking A (phone call, 5 min) + B (convince, 10 min); TCF = 39/35, 39/60, writing T1/T2/T3 (10/20/30 min), speaking T1 2 min, T2 5:30,
+  T3 4:30. "Writing + speaking" = every production task. AI questions: `mockPrompt` carries the paper's structure per exam (TEF several questions
+  per document, TCF 1–2 per short document) and condensed CEFR descriptors per level (text length, speech, question style, distractor closeness);
+  batches stay within −1/+0.5 of the chosen level (`batchLevels`); bank top-up prefers texts near the level. Writing/speaking open with
+  `&level=` and serve the nearest prompt/scenario (C1/C2 and A2 items added for every blueprint; C1+ examiner pressure 5). Several sections of
+  one skill: `markMockSection` targets the current/first unfinished one; the debrief averages per skill. An easy paper aced by a stronger
+  learner doesn't lower their estimate (ceiling guard). Questions are original in the official format — never real past papers ("training" =
+  the exam spec and CEFR descriptors in the prompt, not fine-tuning).
+- 2026-12-06: **Complimentary access = everything** (migration 20261206000200): any active staff grant (`entitlement_type = 'manual'`) makes
+  `private.billing_tier` = 'pro' and the summary row tier 'pro', so it opens Premium and Pro features (full mocks, PDF packs, mock AI quota).
+  Paying learners are unchanged (tier from their Stripe price). UI: `isComplimentary(billing)` → PlanCards show both plans "Included",
+  billing/plans pages say "Given by the Parlé 7 team… Nothing to pay"; the admin grant dialog no longer asks Premium vs Pro.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

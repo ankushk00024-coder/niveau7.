@@ -13,7 +13,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
   "/admin/users": {
     title: "Users",
     about: "Every account on Parlé 7. Search by name or e-mail, filter by plan or status, and open a person to see their full profile.",
-    points: ["See each learner's plan, level, streak and last activity", "Open a profile to view progress, payments, sessions and history", "Give free Premium, suspend, reactivate or delete an account (every action is recorded in the audit log)"],
+    points: ["See each learner's plan, level, streak and last activity", "Open a profile to view progress, payments, sessions and history", "Give free access to everything, suspend, reactivate or delete an account (every action is recorded in the audit log)"],
   },
   "/admin/learning": {
     title: "Learning analytics",
@@ -52,8 +52,8 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
   },
   "/admin/premium": {
     title: "Premium access",
-    about: "Give a learner Premium or Pro for free (for example a partner, a tester or a support case), or remove access you gave before.",
-    points: ["Find the account by e-mail", "Choose the plan and how long it lasts", "Free access never touches Stripe and every change is recorded in the audit log"],
+    about: "Give a learner free access to everything (for example a partner, a tester or a support case), or remove access you gave before. Free access opens every Premium and Pro feature, including full mock tests and PDF packs.",
+    points: ["Find the account by e-mail", "Choose how long it lasts", "Free access never touches Stripe and every change is recorded in the audit log"],
   },
   "/admin/notifications": {
     title: "Notifications",

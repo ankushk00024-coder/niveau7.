@@ -12,16 +12,11 @@ import { PERSONAS } from "@/lib/speaking/content";
 import { ExaminerAvatar } from "@/components/speaking/Avatar";
 import { Paywall } from "@/components/billing/Paywall";
 import { SKILL_LABEL } from "@/lib/goals";
-import { FULL_MCQ } from "@/lib/mock/full";
+import { EXAM_TASKS, FULL_MCQ, MOCK_LEVELS, mockLevelId, type MockLevelId } from "@/lib/mock/full";
 import type { Mock, MockKind } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 type Exam = "TEF_CANADA" | "TCF_CANADA";
-
-const MOCK_TIMES: Record<Exam, { writing: number; speaking: number }> = {
-  TEF_CANADA: { writing: 35, speaking: 10 },
-  TCF_CANADA: { writing: 30, speaking: 4.5 },
-};
 
 export default function MockLobbyPage() {
   return (
@@ -41,32 +36,40 @@ function Lobby() {
   const [mocks, setMocks] = useState<Mock[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [paywall, setPaywall] = useState(false);
+  const [lvl, setLvl] = useState<MockLevelId>("B2");
+  const [lvlTouched, setLvlTouched] = useState(false);
 
   useEffect(() => {
     if (goal?.exam) setExam(goal.exam === "TCF_CANADA" || goal.exam === "TCF_QUEBEC" ? "TCF_CANADA" : "TEF_CANADA");
   }, [goal?.exam]);
   useEffect(() => {
     data.listMocks().then(setMocks);
+    // start on the learner's own level; they can pick any level from A1 to C2
+    data
+      .getLearnerLevel()
+      .then((l) => l != null && setLvl((cur) => (lvlTouched ? cur : mockLevelId(l))))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const boss = PERSONAS.find((p) => p.id === (exam === "TEF_CANADA" ? "marc" : "nadia"))!;
-  const times = MOCK_TIMES[exam];
+  const ICONS = { writing: PenLine, speaking: Mic } as const;
   const sections = [
     ...(kind === "full"
       ? [
           { icon: Ear, skill: "listening" as const, min: FULL_MCQ[exam].listening.minutes, what: t({ en: `${FULL_MCQ[exam].listening.questions} questions · one listen`, fr: `${FULL_MCQ[exam].listening.questions} questions · une écoute` }) },
-          { icon: BookOpen, skill: "reading" as const, min: FULL_MCQ[exam].reading.minutes, what: t({ en: `${FULL_MCQ[exam].reading.questions} questions, easy → hard`, fr: `${FULL_MCQ[exam].reading.questions} questions, du facile au difficile` }) },
+          { icon: BookOpen, skill: "reading" as const, min: FULL_MCQ[exam].reading.minutes, what: t({ en: `${FULL_MCQ[exam].reading.questions} questions · 4 choices each`, fr: `${FULL_MCQ[exam].reading.questions} questions · 4 choix chacune` }) },
         ]
       : []),
-    { icon: PenLine, skill: "writing" as const, min: times.writing, what: exam === "TEF_CANADA" ? t({ en: "Section B · argued letter", fr: "Section B · lettre argumentée" }) : t({ en: "Task 3 · opinion text", fr: "Tâche 3 · texte d’opinion" }) },
-    { icon: Mic, skill: "speaking" as const, min: times.speaking, what: exam === "TEF_CANADA" ? t({ en: "Section B · convince the boss", fr: "Section B · convaincre le boss" }) : t({ en: "Task 3 · defend your view", fr: "Tâche 3 · défendre votre avis" }) },
+    ...EXAM_TASKS[exam].map((task) => ({ icon: ICONS[task.skill], skill: task.skill, min: Math.round((task.seconds / 60) * 10) / 10, what: t(task) })),
   ];
+  const level = MOCK_LEVELS.find((l) => l.id === lvl)!;
   const total = Math.round(sections.reduce((a, s) => a + s.min, 0));
 
   async function start() {
     setBusy(true);
     try {
-      const m = await data.createMock({ exam, kind, missionId });
+      const m = await data.createMock({ exam, kind, level: level.nclc, missionId });
       router.push(`/app/mock/${m.id}`);
     } catch (e) {
       setBusy(false);
@@ -101,6 +104,46 @@ function Lobby() {
         </div>
       </section>
 
+      <section className="rounded-[24px] border border-navy/[0.06] bg-white p-4 sm:p-5" data-testid="mock-level">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-navy">{t({ en: "Choose the level of your paper", fr: "Choisissez le niveau de votre épreuve" })}</h2>
+          <span className="text-[12px] text-slate-ink">{t({ en: "A1 is the easiest · C2 the hardest", fr: "A1 est le plus facile · C2 le plus difficile" })}</span>
+        </div>
+        <div role="radiogroup" aria-label={t({ en: "Paper level", fr: "Niveau de l’épreuve" })} className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {MOCK_LEVELS.map((l, i) => {
+            const on = l.id === lvl;
+            return (
+              <button
+                key={l.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => (setLvl(l.id), setLvlTouched(true))}
+                data-testid={`level-${l.id}`}
+                className={cn("relative rounded-2xl border-2 px-3 py-2.5 text-left transition", on ? "border-navy bg-navy text-white" : "border-navy/[0.08] text-navy hover:border-navy/25")}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="text-[19px] font-bold leading-none">{l.id}</span>
+                  <span aria-hidden className="flex gap-[2px]">
+                    {Array.from({ length: 6 }).map((_, k) => (
+                      <span key={k} className={cn("h-2.5 w-[3px] rounded-full", k <= i ? (on ? "bg-white" : "bg-maple-400") : on ? "bg-white/25" : "bg-navy/10")} />
+                    ))}
+                  </span>
+                </span>
+                <span className={cn("mt-1 block text-[11.5px] leading-tight", on ? "text-white/75" : "text-slate-ink")}>{t({ en: l.en, fr: l.fr })}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[13px] leading-relaxed text-slate-ink" aria-live="polite">
+          <span className="font-semibold text-navy">{level.id}:</span> {t({ en: level.hint_en, fr: level.hint_fr })}.{" "}
+          {t({
+            en: "Every question, writing task and speaking topic in this paper is set at this level.",
+            fr: "Chaque question, sujet d’écrit et sujet d’oral de l’épreuve est à ce niveau.",
+          })}
+        </p>
+      </section>
+
       <div className="grid gap-4 md:grid-cols-2">
         <div className="rounded-[22px] border border-navy/[0.06] bg-white p-4">
           <div className="mb-3 text-[12px] font-semibold text-slate-ink">{t({ en: "Exam format", fr: "Format d’examen" })}</div>
@@ -118,7 +161,7 @@ function Lobby() {
             {(
               [
                 ["full", t({ en: "Full mock", fr: "Examen complet" }), t({ en: "All 4 skills", fr: "Les 4 compétences" })],
-                ["output", t({ en: "Output-only", fr: "Production seule" }), t({ en: "Writing + speaking", fr: "Écrit + oral" })],
+                ["output", t({ en: "Writing + speaking", fr: "Écrit + oral" }), t({ en: "Every writing and speaking task", fr: "Toutes les tâches d’écrit et d’oral" })],
               ] as [MockKind, string, string][]
             ).map(([k, l, s]) => (
               <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={cn("rounded-2xl border-2 px-4 py-2.5 text-left transition", kind === k ? "border-navy bg-navy text-white" : "border-navy/[0.08] text-navy hover:border-navy/25")}>
@@ -139,7 +182,7 @@ function Lobby() {
         </div>
         <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {sections.map((s, i) => (
-            <motion.li key={s.skill} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className="relative rounded-2xl bg-light/70 p-4">
+            <motion.li key={`${exam}-${kind}-${i}`} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className="relative rounded-2xl bg-light/70 p-4">
               <span className="absolute right-3 top-3 font-mono text-[11px] text-slate-ink">{i + 1}</span>
               <s.icon size={18} className="text-teal" />
               <div className="mt-2 font-semibold text-navy">{t(SKILL_LABEL[s.skill])}</div>
@@ -150,8 +193,11 @@ function Lobby() {
         </ol>
         <p className="mt-4 text-[12px] leading-relaxed text-slate-ink">
           {kind === "full"
-            ? t({ en: "Listening and reading are the exam’s full length and timing, with new questions written for your level each time (if a few can’t be written in time, we use questions from our bank). Writing and speaking use the exam’s main task with real timing.", fr: "L’écoute et la lecture ont la longueur et le minutage de l’examen, avec de nouvelles questions écrites à votre niveau à chaque fois (s’il en manque, nous complétons avec notre banque). L’écrit et l’oral reprennent la tâche principale de l’examen, avec le vrai minutage." })
-            : t({ en: "The mini mock covers the two scored production tasks with real timing.", fr: "Le mini examen couvre les deux tâches de production notées, avec le minutage réel." })}
+            ? t({
+                en: `The same pattern as the real ${exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada"} paper: every section and every task, with the real number of questions and timing. New listening and reading questions are written for level ${level.id} each time (if a few can’t be written in time, we use questions from our bank). All questions are original, in the official format, never copied from real papers.`,
+                fr: `Le même déroulement que la vraie épreuve ${exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada"} : toutes les sections et toutes les tâches, avec le vrai nombre de questions et le vrai minutage. De nouvelles questions d’écoute et de lecture sont écrites au niveau ${level.id} à chaque fois (s’il en manque, nous complétons avec notre banque). Les questions sont originales, au format officiel, jamais copiées de vraies épreuves.`,
+              })
+            : t({ en: `Every writing and speaking task of the real paper, with real timing, at level ${level.id}.`, fr: `Toutes les tâches d’écrit et d’oral de la vraie épreuve, avec le vrai minutage, au niveau ${level.id}.` })}
         </p>
       </section>
 
@@ -170,10 +216,17 @@ function Lobby() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="font-medium text-navy">{m.exam === "TEF_CANADA" ? "TEF Canada" : "TCF Canada"}</span>
-                  <span className="text-slate-ink"> · {m.kind === "full" ? t({ en: "full", fr: "complet" }) : t({ en: "output-only", fr: "production" })}</span>
+                  <span className="text-slate-ink">
+                    {" "}
+                    · {m.kind === "full" ? t({ en: "full", fr: "complet" }) : t({ en: "writing + speaking", fr: "écrit + oral" })}
+                    {m.level != null ? ` · ${mockLevelId(m.level)}` : ""}
+                  </span>
                   <span className="block text-[12px] text-slate-ink">
                     {m.finished_at
-                      ? m.sections.map((s) => `${SKILL_LABEL[s.skill].code} ${s.nclc?.toFixed(1) ?? "—"}`).join(" · ")
+                      ? (["listening", "reading", "writing", "speaking"] as const)
+                          .filter((k) => m.sections.some((s) => s.skill === k))
+                          .map((k) => `${SKILL_LABEL[k].code} ${m.result?.per_skill[k]?.toFixed(1) ?? "—"}`)
+                          .join(" · ")
                       : t({ en: `In progress · section ${Math.min(m.sections.length, m.current + 1)} of ${m.sections.length}`, fr: `En cours · section ${Math.min(m.sections.length, m.current + 1)} sur ${m.sections.length}` })}
                   </span>
                 </span>
