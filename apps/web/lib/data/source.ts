@@ -175,6 +175,14 @@ export interface DataSource {
   enablePush(): Promise<"granted" | "denied" | "unsupported" | "error">;
   /** A natural-voice recording of a listening clip (made once on the server, shared), or null to use the device voice. */
   naturalClip(stim: Stimulus): Promise<Blob | null>;
+  /** Soya AI, the French tutor: availability, conversations, messages, one turn, preferences. */
+  soyaStatus(): Promise<{ enabled: boolean }>;
+  soyaConversations(): Promise<SoyaConversation[]>;
+  soyaMessages(conversationId: string): Promise<SoyaMessage[]>;
+  soyaSend(input: { conversationId: string | null; text?: string; regenerate?: boolean }): Promise<SoyaSendResult>;
+  soyaDelete(conversationId: string): Promise<void>;
+  soyaGetPrefs(): Promise<SoyaPrefsRow>;
+  soyaSetPrefs(p: Partial<SoyaPrefsRow>): Promise<void>;
   /** What the learner said, transcribed on the server from their recording (null = couldn't). */
   transcribeSpeech(recording: Blob): Promise<string | null>;
   /** Send one test notification to this learner's browsers (server: at most one a minute). */
@@ -380,6 +388,26 @@ export interface DataSource {
   // Demo only — lets us preview role-gated screens before real auth exists.
   setDemoRole?(role: Profile["role"]): Promise<void>;
 }
+
+/** Soya AI (the French tutor) */
+export interface SoyaConversation {
+  id: string;
+  title: string;
+  updated_at: string;
+}
+export interface SoyaMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  created_at: string;
+}
+export interface SoyaPrefsRow {
+  french_level: string | null;
+  preferred_explanation_language: "hinglish" | "hindi" | "english" | "french";
+  exam_target: string | null;
+}
+/** Error codes thrown by soyaSend: daily_limit, ai_busy, ai_failed, soya_disabled, not_found, offline, unauthenticated */
+export type SoyaSendResult = { conversationId: string; reply: string; messageId: string };
 
 export interface PracticeRecord {
   kind: "practice" | "exam" | "diagnostic";

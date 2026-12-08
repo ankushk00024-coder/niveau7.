@@ -20,6 +20,7 @@ import { FeedbackButton } from "@/components/support/FeedbackButton";
 import { ADMIN_ROLES } from "@/lib/types";
 import { FeatureGate } from "@/components/billing/FeatureGate";
 import { FeatureIntro } from "@/components/app/FeatureIntro";
+import { Soya } from "@/components/soya/Soya";
 import { featureForPath } from "@/lib/billing/features";
 import { useActiveTime } from "@/lib/engage/useActiveTime";
 import { AccountBlocked } from "@/components/app/AccountBlocked";
@@ -239,6 +240,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </nav>
       )}
+
+      {/* Soya AI, the French tutor — never inside a test, an exam or a lesson */}
+      {!focus && <Soya />}
 
       <MenuSheet open={menu} onClose={closeMenu} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} tier={tier} />
     </div>

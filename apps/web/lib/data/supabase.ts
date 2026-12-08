@@ -23,7 +23,7 @@ import { batchLevels } from "@/lib/mock/full";
 import type { McqItem, PdfPack, Stimulus, ReminderPrefs, ReviewState, StreakInfo } from "@/lib/types";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
-import type { AccountState, PracticeRecord } from "./source";
+import type { AccountState, PracticeRecord, SoyaConversation, SoyaMessage, SoyaPrefsRow } from "./source";
 import { EMPTY_BILLING, type BillingState, type CheckoutConfirmation, type CheckoutStart, type PortalStart, type TrialResult } from "@/lib/billing/types";
 import { read, write } from "./store";
 import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
@@ -965,6 +965,68 @@ export const supabaseSource: DataSource = {
     }
   },
 
+  // ── Soya AI (the French tutor) ──
+  async soyaStatus() {
+    const r = await fetch("/api/soya/status").catch(() => null);
+    const j = r && r.ok ? ((await r.json().catch(() => null)) as { enabled?: boolean } | null) : null;
+    return { enabled: !!j?.enabled };
+  },
+  async soyaConversations() {
+    const { data, error } = await supabase().from("soya_conversations").select("id, title, updated_at").order("updated_at", { ascending: false }).limit(50);
+    if (error) throw new Error("LOAD_FAILED");
+    return (data ?? []) as SoyaConversation[];
+  },
+  async soyaMessages(conversationId) {
+    const { data, error } = await supabase().from("soya_messages").select("id, role, content, created_at").eq("conversation_id", conversationId).order("id").limit(200);
+    if (error) throw new Error("LOAD_FAILED");
+    return (data ?? []).map((m) => ({ ...m, id: String(m.id) })) as SoyaMessage[];
+  },
+  async soyaSend({ conversationId, text, regenerate }) {
+    const token = await accessToken();
+    if (!token) throw new Error("unauthenticated");
+    // what the app already knows, so Soya never asks again (validated again on the server)
+    const profile = read<Profile>(KEY_PROFILE);
+    const goal = read<Goal>(KEY_GOAL);
+    const nclc = await supabaseSource.getLearnerLevel().catch(() => null);
+    const context = { firstName: (profile?.display_name ?? "").trim().split(/\s+/)[0] || null, nclc, exam: goal?.exam ?? null, l1: profile?.l1 ?? null };
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 58_000);
+    try {
+      const r = await fetch("/api/soya/chat", {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify({ conversationId, text, regenerate: !!regenerate, context }),
+      });
+      const j = (await r.json().catch(() => null)) as { conversationId?: string; reply?: string; messageId?: number | string; error?: string } | null;
+      if (!r.ok || !j?.reply || !j.conversationId) {
+        const e = new Error(j?.error ?? (r.status === 429 ? "daily_limit" : "ai_failed")) as Error & { conversationId?: string };
+        e.conversationId = j?.conversationId;
+        throw e;
+      }
+      return { conversationId: j.conversationId, reply: j.reply, messageId: String(j.messageId ?? "") };
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") throw new Error("ai_busy");
+      if (e instanceof TypeError) throw new Error("offline");
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+  async soyaDelete(conversationId) {
+    const { error } = await supabase().from("soya_conversations").delete().eq("id", conversationId);
+    if (error) throw new Error("DELETE_FAILED");
+  },
+  async soyaGetPrefs() {
+    const { data } = await supabase().from("soya_user_preferences").select("french_level, preferred_explanation_language, exam_target").maybeSingle();
+    return (data as SoyaPrefsRow | null) ?? { french_level: null, preferred_explanation_language: "hinglish", exam_target: null };
+  },
+  async soyaSetPrefs(p) {
+    const s = await currentSession();
+    if (!s) throw new Error("unauthenticated");
+    const { error } = await supabase().from("soya_user_preferences").upsert({ user_id: s.userId, ...p, updated_at: new Date().toISOString() });
+    if (error) throw new Error("SAVE_FAILED");
+  },
   async transcribeSpeech(recording) {
     const token = await accessToken();
     if (!token) return null;

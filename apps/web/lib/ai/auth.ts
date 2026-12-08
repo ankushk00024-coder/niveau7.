@@ -5,7 +5,7 @@
 const URL_ = () => process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = () => process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
-export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content" | "pronunciation" | "mock" | "stt";
+export type QuotaKind = "writing" | "examiner" | "speaking" | "coach" | "content" | "pronunciation" | "mock" | "stt" | "soya";
 
 /** Which quota kinds belong to a Premium feature (writing stays free). */
 const PAID_FEATURE: Partial<Record<QuotaKind, string>> = { examiner: "speaking", speaking: "speaking", pronunciation: "pronunciation", stt: "speaking" };
