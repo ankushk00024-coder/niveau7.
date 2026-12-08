@@ -2,7 +2,7 @@
  * Soya AI on the server: one function that turns (system prompt + learner context + conversation) into an answer with
  * the Model Gateway. Used by the chat route and by the staff self-test. Server only (reads GEMINI_* env through gemini.ts).
  */
-import { DEFAULT_MODELS, generate } from "@/lib/ai/gemini";
+import { DEFAULT_MODELS, FAST_MODELS, generate } from "@/lib/ai/gemini";
 import { cleanReply, learnerBlock, SOYA_SYSTEM, type SoyaContext, type SoyaPrefs, type SoyaTurn } from "./prompt";
 
 export function soyaEnabled() {
@@ -15,9 +15,11 @@ export function soyaDailyCap(): number | null {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
 }
 
+/** Fast models first (they answer in 1–3 s and teach well); the bigger ones only if those are busy. GEMINI_MODEL pins one. */
 function models() {
+  const chain = [...FAST_MODELS, ...DEFAULT_MODELS.filter((m) => !FAST_MODELS.includes(m))];
   const pinned = process.env.GEMINI_MODEL?.trim();
-  return pinned ? [pinned, ...DEFAULT_MODELS.filter((m) => m !== pinned)] : DEFAULT_MODELS;
+  return pinned ? [pinned, ...chain.filter((m) => m !== pinned)] : chain;
 }
 
 export async function soyaAnswer(turns: SoyaTurn[], ctx: SoyaContext, prefs: SoyaPrefs) {

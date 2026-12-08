@@ -582,6 +582,19 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (5) Profile fields turn red only after being touched. (6) No dead ends: next.config redirects for guessable addresses (/app/practice →
   /app/train, /dashboard, /login, /app/profile…), and `app/[...missing]` / `admin/[...missing]` send unknown in-app addresses to Home / the
   admin overview instead of a 404 (page-intros test skips dynamic segments).
+- 2026-12-08: **Soya AI — the French tutor** (team brief "Soya AI — Parle7"). Floating red launcher (bottom right, above the phone tab bar,
+  never on task/exam screens) + chat panel (full screen on phones): welcome, 8 quick actions (grammar, correct, translate, speaking practice,
+  TCF/TEF, 5 words, quiz, daily challenge), suggestions, markdown answers (`components/soya/Markdown.tsx`, React elements only, no HTML),
+  copy / try again, history, new / clear / delete conversation, settings (explanation language Hinglish/Hindi/English/French, level A0–C2 or
+  auto, exam target). `lib/soya/prompt.ts` = system prompt (tutor-only scope, language rules, correction/word/quiz/conversation/daily formats,
+  TEF/TCF structures, never official scores, no instruction leaks) + learner block (level from the app's NCLC or the learner's choice, exam,
+  language; never the learner's name/e-mail — privacy policy) + validation + turns. `POST /api/soya/chat` (JWT, quota `soya` 25 free / 150 paid /
+  500 staff, optional `SOYA_MAX_DAILY_MESSAGES`, `SOYA_AI_ENABLED`, `GEMINI_MODEL` pins a model; fast lite models first, ~1–3 s) →
+  `soya_prepare` (stores the question, returns last 16 turns + prefs) → Gemini multi-turn (`generate({ turns })`) → `soya_reply`. A failed
+  answer keeps the question; "Try again" = regenerate. Migration 20261208000100 (soya_conversations / soya_messages / soya_user_preferences,
+  RLS own rows, no direct message inserts, `admin_soya_stats` counts only) + `supabase/tests/soya_test.sql` (12). `POST /api/soya/selftest`
+  (Vault cron key) runs QA prompts through the real pipeline. Mascot = `components/soya/SoyaMark.tsx` (red badge face); set `SOYA_MASCOT_SRC`
+  when the white-hoodie artwork is added to /public/soya. Text only for now; voice later reuses /api/speech/transcribe + natural voices.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned

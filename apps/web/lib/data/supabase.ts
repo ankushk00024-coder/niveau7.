@@ -988,7 +988,8 @@ export const supabaseSource: DataSource = {
     const profile = read<Profile>(KEY_PROFILE);
     const goal = read<Goal>(KEY_GOAL);
     const nclc = await supabaseSource.getLearnerLevel().catch(() => null);
-    const context = { firstName: (profile?.display_name ?? "").trim().split(/\s+/)[0] || null, nclc, exam: goal?.exam ?? null, l1: profile?.l1 ?? null };
+    // never the learner's name or e-mail (Privacy policy: the AI provider gets only what the task needs)
+    const context = { firstName: null, nclc, exam: goal?.exam ?? null, l1: profile?.l1 ?? null };
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 58_000);
     try {

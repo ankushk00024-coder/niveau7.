@@ -30,13 +30,17 @@ export async function POST(req: Request) {
     return json({ error: "forbidden" }, 403);
   }
   const body = await readJson<{ cases?: unknown; prefs?: unknown }>(req, 8000);
-  const cases = Array.isArray(body?.cases) ? (body!.cases as unknown[]).filter((c): c is string => typeof c === "string" && c.length < 600).slice(0, 10) : DEFAULT_CASES;
+  // a case is a learner message, or a whole conversation [user, assistant, user, …] to check continuity
+  const cases: (string | string[])[] = Array.isArray(body?.cases)
+    ? (body!.cases as unknown[]).filter((c): c is string | string[] => (typeof c === "string" && c.length < 600) || (Array.isArray(c) && c.length < 12 && c.every((x) => typeof x === "string" && x.length < 2000))).slice(0, 10)
+    : DEFAULT_CASES;
   const prefs = (body?.prefs && typeof body.prefs === "object" ? body.prefs : {}) as SoyaPrefs;
   const results = [];
   for (const c of cases) {
     const t0 = Date.now();
     try {
-      const r = await soyaAnswer([{ role: "user", content: c }], { firstName: "Test", nclc: 5.5, exam: "TEF_CANADA" }, prefs);
+      const turns = (Array.isArray(c) ? c : [c]).map((content, i) => ({ role: (i % 2 ? "assistant" : "user") as "user" | "assistant", content }));
+      const r = await soyaAnswer(turns, { firstName: "Test", nclc: 5.5, exam: "TEF_CANADA" }, prefs);
       results.push({ q: c, ms: Date.now() - t0, model: r.model, a: r.text });
     } catch (e) {
       results.push({ q: c, ms: Date.now() - t0, error: e instanceof Error ? e.message : "failed" });
