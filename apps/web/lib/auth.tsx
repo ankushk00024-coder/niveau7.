@@ -113,6 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [reconnecting]);
 
   const signOut = useCallback(async () => {
+    try {
+      sessionStorage.removeItem("p7.push.synced"); // the next account to sign in re-registers this device for itself
+    } catch {}
     await (await loadData()).signOut();
     setSession(null);
     setProfile(null);

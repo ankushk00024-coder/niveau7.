@@ -630,6 +630,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   → `creator_portal(hash)` (service role only): that creator's commission, clicks, sign-ups, payers, sales, codes, 30-day chart, sources and
   joins WITHOUT names/e-mails/ids; bilingual, read-only, no sign-in, no admin access. Migration 20261209000300 + `supabase/tests/creator_portal_test.sql` (24).
 
+- 2026-12-09: **Push that actually reaches the phone** (user: allowed notifications in Chrome/app, e-mails arrive, pushes don't). Findings:
+  only 2 devices were registered (both learner accounts; the owner's account had none) — allowing notifications in Chrome/OS settings never
+  told our server where to send, and re-registration only ran on the profile page. Delivery itself works (FCM/Apple accepted pushes; our
+  aes128gcm encryption verified against the independent `http_ece` library). Now `PushPrompt` (top of every app screen except tasks, mounted
+  in AppShell): permission already granted → `enablePush()` re-saves THIS device to the signed-in account silently once per app session
+  (`p7.push.synced`, cleared on sign-out; `push_subscribe` moves an endpoint to the current account); not asked → "Turn on notifications"
+  bar on every open (closing hides it for this session only) → permission inside the tap → test push; Android Chrome also offers
+  "Install the app" (`beforeinstallprompt`); iPhone Safari → Add-to-Home-Screen steps; blocked → how to unblock.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard
