@@ -101,3 +101,26 @@ export async function syncCodes(): Promise<{ checked: number; changed: number; f
   }
   return { checked: rows?.length ?? 0, changed, failed };
 }
+
+/**
+ * Checks that the Stripe key can make creator codes: a 1% coupon and an inactive promotion code that expires within the hour,
+ * then the code is switched off and the coupon deleted. Nobody can ever use them. Cron key only.
+ */
+export async function stripeSelfTest(): Promise<{ ok: boolean; live: boolean; step?: string; error?: string }> {
+  const s = stripe();
+  const live = livemode();
+  let step = "coupon";
+  try {
+    const coupon = await s.coupons.create({ percent_off: 1, duration: "once", name: "Parle7 self-test (deleted)", redeem_by: Math.floor(Date.now() / 1000) + 3600, metadata: { parle7_selftest: "1" } });
+    step = "promotion_code";
+    const code = `P7TEST${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const promo = await s.promotionCodes.create({ promotion: { type: "coupon", coupon: coupon.id }, code, active: false, expires_at: Math.floor(Date.now() / 1000) + 3600, max_redemptions: 1, metadata: { parle7_selftest: "1" } });
+    step = "update";
+    await s.promotionCodes.update(promo.id, { active: false });
+    step = "cleanup";
+    await s.coupons.del(coupon.id);
+    return { ok: true, live };
+  } catch (e) {
+    return { ok: false, live, step, error: errText(e).slice(0, 200) };
+  }
+}
