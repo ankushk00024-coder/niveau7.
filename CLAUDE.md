@@ -638,6 +638,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (`p7.push.synced`, cleared on sign-out; `push_subscribe` moves an endpoint to the current account); not asked → "Turn on notifications"
   bar on every open (closing hides it for this session only) → permission inside the tap → test push; Android Chrome also offers
   "Install the app" (`beforeinstallprompt`); iPhone Safari → Add-to-Home-Screen steps; blocked → how to unblock.
+  Admin user profile → "Send test notification" (`/api/admin/account` `test_push`, users.manage) sends a real server push to that
+  account's registered devices so staff can check delivery with the app closed.
 
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
