@@ -1,4 +1,4 @@
-import type { AppliesTo, CodeInput, CodeState, CodeStatus, DiscountType, Duration } from "@/lib/referral/shared";
+import type { AppliesTo, CodeInput, CommissionType, CodeState, CodeStatus, DiscountType, Duration } from "@/lib/referral/shared";
 /** Shapes returned by the admin_* database functions (see supabase/migrations/20261201000400_admin_center.sql). */
 import type { ModuleKey } from "./modules";
 
@@ -368,6 +368,10 @@ export interface AdminApi {
   saveCreator(creator: CreatorFields & { id: string; status?: "active" | "paused" | "archived" }): Promise<void>;
   addCode(code: CodeInput): Promise<void>;
   setCodeStatus(codeId: string, status: "active" | "paused" | "ended"): Promise<void>;
+  /** Creator dashboard: e-mail a new private link, or just make one to copy, or switch access off. */
+  portalSend(creatorId: string, email: string, commission: string | null): Promise<{ sent_to: string }>;
+  portalLink(creatorId: string): Promise<{ link: string }>;
+  portalRevoke(creatorId: string): Promise<void>;
 }
 
 // ── Creators (referral links + promo codes) ──
@@ -379,6 +383,9 @@ export interface CreatorFields {
   handle?: string | null;
   email?: string | null;
   notes?: string | null;
+  commission_type?: CommissionType | null;
+  commission_percent?: number | null;
+  commission_flat_cents?: number | null;
 }
 
 export interface CreatorStats {
@@ -452,8 +459,20 @@ export interface AdminCreatorLearner {
 }
 
 export interface AdminCreatorDetail {
-  creator: CreatorFields & { id: string; status: "active" | "paused" | "archived"; created_at: string; updated_at: string };
+  creator: CreatorFields & {
+    id: string;
+    status: "active" | "paused" | "archived";
+    created_at: string;
+    updated_at: string;
+    portal_active: boolean;
+    portal_sent_at: string | null;
+    portal_sent_to: string | null;
+    portal_seen_at: string | null;
+    portal_views: number;
+  };
   stats: CreatorStats;
+  /** commission earned so far in cents (null = no commission set) */
+  commission: number | null;
   codes: AdminCodeRow[];
   daily: { day: string; clicks: number; signups: number; paid: number }[];
   sources: { source: string; clicks: number }[];

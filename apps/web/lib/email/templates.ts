@@ -19,7 +19,8 @@ export type EmailKind =
   | "sign_in"
   | "streak_practice"
   | "streak_at_risk"
-  | "review_request";
+  | "review_request"
+  | "creator_dashboard";
 
 export interface EmailVars {
   locale: Locale;
@@ -45,6 +46,9 @@ export interface EmailVars {
   /** streak reminders */
   streak?: number | null;
   freezesLeft?: number | null;
+  /** creator dashboard e-mail: the private link and what they earn */
+  url?: string | null;
+  commission?: string | null;
 }
 
 export interface RenderedEmail {
@@ -104,6 +108,7 @@ interface Block {
   rows?: [string, string][];
   cta?: { label: string; url: string };
   note?: string;
+  footer?: string;
 }
 
 function content(kind: EmailKind, v: EmailVars): Block {
@@ -278,6 +283,32 @@ function content(kind: EmailKind, v: EmailVars): Block {
         note: settings,
       };
     }
+    case "creator_dashboard":
+      return {
+        subject: tr(l, { en: "Your Parlé 7 creator dashboard", fr: "Votre tableau de bord créateur Parlé 7" }),
+        preheader: tr(l, { en: "See who joined through your link, who paid and your commission.", fr: "Voyez qui s’est inscrit grâce à votre lien, qui a payé et votre commission." }),
+        heading: tr(l, { en: "Your creator dashboard is ready", fr: "Votre tableau de bord créateur est prêt" }),
+        paras: [
+          tr(l, {
+            en: "Thank you for sharing Parlé 7. Your private dashboard shows, in real time, how many people opened your link, how many signed up, how many paid, and your commission.",
+            fr: "Merci de faire connaître Parlé 7. Votre tableau de bord privé montre en temps réel combien de personnes ont ouvert votre lien, combien se sont inscrites, combien ont payé, et votre commission.",
+          }),
+          tr(l, {
+            en: "It only shows your own numbers. For everyone’s privacy, it never shows learners’ names or e-mail addresses.",
+            fr: "Il ne montre que vos propres chiffres. Par respect de la vie privée, il n’affiche jamais le nom ni l’adresse courriel des personnes.",
+          }),
+        ],
+        rows: v.commission ? [[tr(l, { en: "Your commission", fr: "Votre commission" }), v.commission]] : [],
+        cta: { label: tr(l, { en: "Open my dashboard", fr: "Ouvrir mon tableau de bord" }), url: v.url || v.appUrl },
+        note: tr(l, {
+          en: "This link is personal: anyone who has it can see your dashboard, so please don’t share it. Bookmark it to come back any time. If it stops working, ask us for a new one.",
+          fr: "Ce lien est personnel : toute personne qui l’a peut voir votre tableau de bord, ne le partagez donc pas. Ajoutez-le à vos favoris pour y revenir. S’il ne fonctionne plus, demandez-nous-en un nouveau.",
+        }),
+        footer: tr(l, {
+          en: "You’re getting this because the Parlé 7 team set up a creator dashboard for you. Parlé 7 · hello@parle7.com",
+          fr: "Vous recevez ce courriel parce que l’équipe Parlé 7 a créé un tableau de bord créateur pour vous. Parlé 7 · hello@parle7.com",
+        }),
+      };
     case "review_request": {
       const hi = v.name ? tr(l, { en: `Hi ${v.name},`, fr: `Bonjour ${v.name},` }) : tr(l, { en: "Hi,", fr: "Bonjour," });
       return {
@@ -346,7 +377,7 @@ export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
   const hello = name ? tr(l, { en: `Hi ${name},`, fr: `Bonjour ${name},` }) : tr(l, { en: "Hi,", fr: "Bonjour," });
   const test = v.livemode === false ? tr(l, { en: "Test mode: no real money moved.", fr: "Mode test : aucun argent réel n’a été déplacé." }) : "";
   const subject = v.livemode === false && kind !== "sign_in" ? `[Test] ${b.subject}` : b.subject;
-  const footer = tr(l, {
+  const footer = b.footer ?? tr(l, {
     en: "You’re getting this because it’s about your Parlé 7 account. Parlé 7 · hello@parle7.com",
     fr: "Vous recevez ce courriel parce qu’il concerne votre compte Parlé 7. Parlé 7 · hello@parle7.com",
   });

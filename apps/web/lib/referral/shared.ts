@@ -171,6 +171,11 @@ export const ERRORS: Record<string, string> = {
   forbidden: "You don't have permission to manage creators.",
   rate_limited: "Too many changes in a short time. Wait a minute.",
   not_found: "That creator or code no longer exists.",
+  no_email: "Add the creator's e-mail first (Edit), then send the link.",
+  bad_email: "That e-mail address doesn't look right.",
+  bad_commission: "Enter a commission between 0% and 100%, or between $0 and $1,000 per paying learner.",
+  email_not_configured: "E-mail isn't set up on this server, so the link can't be sent. Copy it instead.",
+  email_failed: "The e-mail couldn't be sent. The new link is below; copy it and send it yourself.",
 };
 
 export const errorText = (k: string | null | undefined) => (k && ERRORS[k]) || "Something went wrong. Try again.";
@@ -189,4 +194,42 @@ export function parseRefCookie(v: string | null | undefined): { slug: string; so
   if (!slug || !SLUG_RE.test(slug)) return null;
   const s = cleanSource(source);
   return { slug, source: s || null };
+}
+
+// ── creator dashboard (what a creator sees about themselves; never anyone's name or e-mail) ──
+
+export type CommissionType = "percent" | "flat";
+
+export interface CreatorPortal {
+  creator: { name: string; handle: string | null; slug: string; status: string; since: string };
+  commission: { type: CommissionType | null; percent: number | null; flat_cents: number | null; earned: number | null };
+  stats: { clicks: number; visitors: number; signups: number; joined: number; paid: number; revenue: number; discount_given: number; code_uses: number; updated_at: string };
+  codes: (Pick<Offer, "code" | "discount_type" | "percent_off" | "amount_off_cents" | "currency" | "applies_to" | "duration" | "duration_months" | "expires_at" | "first_time_only"> & {
+    state: CodeState;
+    uses: number;
+    max_redemptions: number | null;
+    starts_at: string;
+    discount_given: number;
+    created_at: string;
+  })[];
+  daily: { day: string; clicks: number; signups: number; paid: number }[];
+  sources: { source: string; clicks: number }[];
+  joins: { day: string; via: "link" | "code"; source: string | null; new_account: boolean; plan_id: string | null; paid_total: number }[];
+}
+
+/** "20% of what your learners pay" / "$10 CAD per paying learner" (null when no commission is set). */
+export function commissionText(c: { type: CommissionType | null; percent: number | null; flat_cents: number | null }, fr = false): string | null {
+  if (c.type === "percent" && c.percent != null) return fr ? `${Number(c.percent)} % de ce que paient vos apprenants` : `${Number(c.percent)}% of what your learners pay`;
+  if (c.type === "flat" && c.flat_cents != null) {
+    const v = c.flat_cents / 100;
+    const n = Number.isInteger(v) ? String(v) : v.toFixed(2);
+    return fr ? `${n.replace(".", ",")} $ CA par apprenant qui paie` : `$${n} CAD per paying learner`;
+  }
+  return null;
+}
+
+/** Key from the dashboard link's #k=… fragment. */
+export function keyFromHash(hash: string): string | null {
+  const m = /(?:^#|&)k=([A-Za-z0-9_-]{43})(?:&|$)/.exec(hash);
+  return m ? m[1] : null;
 }

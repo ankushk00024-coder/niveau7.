@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Download, Pause, Pencil, Play, Plus, Square, Users } from "lucide-react";
+import { ArrowLeft, Copy, Download, Eye, LayoutDashboard, Mail, Pause, Pencil, Play, Plus, Power, Square, Users } from "lucide-react";
 import { data } from "@/lib/data";
 import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, Card, CardHead, Dialog, Empty, ErrorBox, Segmented, Skeleton, btnDanger, btnGhost, btnPrimary, inputCls, useToast } from "@/components/admin/control/ui";
 import { BarList, CHART, LineChart } from "@/components/admin/control/charts";
-import { CreatorForm } from "@/components/admin/creators/CreatorForm";
-import { LinkCard } from "@/components/admin/creators/LinkCard";
+import { CommissionInput, CreatorForm, commissionFields, commissionOk } from "@/components/admin/creators/CreatorForm";
+import { CopyButton, LinkCard } from "@/components/admin/creators/LinkCard";
 import { Avatar, StateBadge, offerLine } from "@/components/admin/creators/bits";
 import { downloadCsv, toCsv } from "@/lib/admin/csv";
 import { fmtAgo, fmtDate, fmtMoney, fmtNum, planLabel, PLAN_LABEL } from "@/lib/admin/format";
 import type { AdminCodeRow, AdminCreatorDetail } from "@/lib/admin/types";
-import { errorText, pct, SOURCES } from "@/lib/referral/shared";
+import { commissionText, errorText, pct, SOURCES, type CommissionType } from "@/lib/referral/shared";
 import { cn } from "@/lib/cn";
 
 export default function CreatorPage() {
@@ -140,6 +140,8 @@ function Creator() {
       {cr.bio && <p className="max-w-3xl text-[14.5px] leading-relaxed text-navy">{cr.bio}</p>}
 
       <LinkCard slug={cr.slug} code={live?.code} />
+
+      <PortalCard creator={cr} commission={d.commission} manage={manage} onChanged={load} onEdit={() => setEditOpen(true)} />
 
       {/* funnel */}
       <div className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
@@ -381,19 +383,29 @@ function EditDialog({ open, onClose, creator, onSaved }: { open: boolean; onClos
   const [f, setF] = useState(creator);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [ctype, setCtype] = useState<"none" | CommissionType>("none");
+  const [cvalue, setCvalue] = useState("");
   useEffect(() => {
     if (open) {
       setF(creator);
       setErr(null);
+      setCtype(creator.commission_type ?? "none");
+      setCvalue(
+        creator.commission_type === "percent" ? String(creator.commission_percent ?? "") : creator.commission_type === "flat" ? String((creator.commission_flat_cents ?? 0) / 100) : "",
+      );
     }
   }, [open, creator]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   async function save() {
+    if (!commissionOk(ctype, cvalue)) {
+      setErr("bad_commission");
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
-      await data.admin.saveCreator({ id: f.id, name: f.name, slug: f.slug, bio: f.bio, handle: f.handle, email: f.email, notes: f.notes, status: f.status });
+      await data.admin.saveCreator({ id: f.id, name: f.name, slug: f.slug, bio: f.bio, handle: f.handle, email: f.email, notes: f.notes, status: f.status, ...commissionFields(ctype, cvalue) });
       toast("Creator saved.");
       onSaved();
       onClose();
@@ -431,6 +443,11 @@ function EditDialog({ open, onClose, creator, onSaved }: { open: boolean; onClos
           <span className={lab}>E-mail</span>
           <input type="email" className={inputCls} value={f.email ?? ""} onChange={set("email")} maxLength={120} />
         </label>
+        <div className={row}>
+          <span className={lab}>Commission</span>
+          <CommissionInput type={ctype} value={cvalue} onType={setCtype} onValue={setCvalue} />
+          <p className="text-[12.5px] text-slate-ink">Shown on the creator&apos;s dashboard. Nothing is paid automatically.</p>
+        </div>
         <label className={row}>
           <span className={lab}>Private notes</span>
           <input className={inputCls} value={f.notes ?? ""} onChange={set("notes")} maxLength={300} />
@@ -465,5 +482,133 @@ function EditDialog({ open, onClose, creator, onSaved }: { open: boolean; onClos
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * The creator's own dashboard: a private link staff send by e-mail when they choose (never automatically). It shows only this
+ * creator's numbers and commission. A new link replaces the old one; "Switch off" closes it.
+ */
+function PortalCard({
+  creator: cr,
+  commission,
+  manage,
+  onChanged,
+  onEdit,
+}: {
+  creator: AdminCreatorDetail["creator"];
+  commission: number | null;
+  manage: boolean;
+  onChanged: () => void;
+  onEdit: () => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState<null | "send" | "link" | "off">(null);
+  const [confirm, setConfirm] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const rate = commissionText({ type: cr.commission_type ?? null, percent: cr.commission_percent ?? null, flat_cents: cr.commission_flat_cents ?? null });
+
+  async function run(kind: "send" | "link" | "off") {
+    setBusy(kind);
+    setErr(null);
+    setLink(null);
+    try {
+      if (kind === "send") {
+        const r = await data.admin.portalSend(cr.id, cr.email ?? "", rate);
+        toast(`Dashboard link sent to ${r.sent_to}.`);
+      } else if (kind === "link") {
+        const r = await data.admin.portalLink(cr.id);
+        setLink(r.link);
+        toast("New dashboard link made. The old one no longer works.");
+      } else {
+        await data.admin.portalRevoke(cr.id);
+        toast("Dashboard switched off. The link no longer opens.");
+      }
+      onChanged();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+      setConfirm(false);
+    }
+  }
+
+  return (
+    <Card className="overflow-hidden" data-testid="creator-portal">
+      <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-start">
+        <div className="flex min-w-0 flex-1 gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink-900 text-white">
+            <LayoutDashboard size={18} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-[15px] font-semibold text-navy">Creator dashboard</h2>
+              {cr.portal_active ? <Badge tone="mint">Link active</Badge> : <Badge tone="slate">Not shared</Badge>}
+            </div>
+            <p className="mt-0.5 text-[13.5px] text-slate-ink">
+              A private page where {cr.name.split(" ")[0]} sees only their own clicks, sign-ups, payers and commission. No admin access, no other creators,
+              no learner names or e-mails.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-slate-ink">
+              <span>
+                E-mail: {cr.email ? <span className="font-medium text-navy">{cr.email}</span> : <span className="font-medium text-maple">not added</span>}
+              </span>
+              <span>Commission: <span className="font-medium text-navy">{rate ?? "not set"}</span>{commission != null && <> · earned {fmtMoney(commission)}</>}</span>
+              {cr.portal_sent_at && <span>Last sent {fmtDate(cr.portal_sent_at, true)}{cr.portal_sent_to ? ` to ${cr.portal_sent_to}` : ""}</span>}
+              {cr.portal_active && (
+                <span className="inline-flex items-center gap-1">
+                  <Eye size={13} /> {cr.portal_views ? `Opened ${fmtNum(cr.portal_views)} ${cr.portal_views === 1 ? "time" : "times"} · last ${fmtAgo(cr.portal_seen_at)}` : "Not opened yet"}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+        {manage && cr.status !== "archived" && (
+          <div className="flex shrink-0 flex-wrap gap-2 lg:justify-end">
+            {cr.email ? (
+              <button type="button" className={btnPrimary} disabled={!!busy} onClick={() => run("send")} data-testid="portal-send">
+                <Mail size={16} /> {busy === "send" ? "Sending…" : cr.portal_active ? "Send a new link" : "Send dashboard link"}
+              </button>
+            ) : (
+              <button type="button" className={btnPrimary} onClick={onEdit}>
+                <Pencil size={15} /> Add e-mail
+              </button>
+            )}
+            <button type="button" className={btnGhost} disabled={!!busy} onClick={() => run("link")} data-testid="portal-link">
+              <Copy size={15} /> {busy === "link" ? "Making…" : "Get link"}
+            </button>
+            {cr.portal_active && (
+              <button type="button" className={cn(btnGhost, "text-maple hover:border-maple/40")} disabled={!!busy} onClick={() => setConfirm(true)}>
+                <Power size={15} /> Switch off
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {(link || err) && (
+        <div className="border-t border-navy/[0.06] bg-light/60 px-4 py-3 sm:px-5">
+          {err && <p className="text-[13.5px] font-medium text-maple" role="alert">{errorText(err)}</p>}
+          {link && (
+            <div className="mt-1 flex items-center gap-2 rounded-xl border border-navy/10 bg-white py-1.5 pl-3 pr-1.5">
+              <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-navy" data-testid="portal-link-url">{link}</span>
+              <CopyButton text={link} />
+            </div>
+          )}
+          {link && <p className="mt-1.5 text-[12.5px] text-slate-ink">Only share it with {cr.name.split(" ")[0]}: anyone with this link can see their dashboard. It replaces any link sent before.</p>}
+        </div>
+      )}
+      <Dialog open={confirm} onClose={() => setConfirm(false)} title="Switch off the dashboard?">
+        <p className="text-[14px] text-navy">The link stops working straight away. You can send a new one any time.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className={btnGhost} onClick={() => setConfirm(false)}>
+            Keep it
+          </button>
+          <button type="button" className={btnDanger} disabled={!!busy} onClick={() => run("off")}>
+            Switch off
+          </button>
+        </div>
+      </Dialog>
+    </Card>
   );
 }

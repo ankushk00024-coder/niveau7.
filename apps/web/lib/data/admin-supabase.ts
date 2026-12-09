@@ -12,7 +12,8 @@ function code(e: { message?: string; code?: string } | null | undefined): string
   const m = (e?.message ?? "").toLowerCase();
   for (const k of ["forbidden_target", "forbidden", "not signed in", "user_not_found", "reason_required", "invalid_duration", "lifetime_super_admin_only",
     "invalid_start", "invalid_end", "not_on_yourself", "not_complimentary", "already_inactive", "not_blocked", "confirmation_mismatch",
-    "active_subscription", "last_super_admin", "rate_limited", "validation"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
+    "active_subscription", "last_super_admin", "rate_limited", "validation", "name_required", "bad_slug", "slug_taken", "bad_code", "code_taken",
+    "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "no_email", "bad_email", "bad_commission"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
   if (e?.code === "42501") return "forbidden";
   return "admin_failed";
 }
@@ -94,5 +95,10 @@ export const supabaseAdmin: AdminApi = {
   },
   setCodeStatus: async (codeId, status) => {
     await server("/api/admin/referrals", { action: "status", code_id: codeId, status });
+  },
+  portalSend: (creatorId, email, commission) => server<{ sent_to: string }>("/api/admin/referrals", { action: "portal_send", creator_id: creatorId, email, commission }),
+  portalLink: (creatorId) => server<{ link: string }>("/api/admin/referrals", { action: "portal_link", creator_id: creatorId }),
+  portalRevoke: async (creatorId) => {
+    await server("/api/admin/referrals", { action: "portal_revoke", creator_id: creatorId });
   },
 };

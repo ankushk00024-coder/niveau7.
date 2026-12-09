@@ -46,7 +46,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     points: [
       "Press + to add a creator, choose their code and discount; the link and QR code appear straight away",
       "See clicks, sign-ups, paying learners, revenue and the discount given for each creator",
-      "Open a creator to see who joined through them and which plan they bought",
+      "Open a creator to see who joined and what they bought, set their commission and send them their private dashboard link",
       "Pause, resume or end a code at any time (Stripe follows within seconds)",
     ],
   },

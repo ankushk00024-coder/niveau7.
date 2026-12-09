@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Percent, Sparkles, Tag, User } from "lucide-react";
+import { CalendarClock, Percent, Sparkles, Tag, User, Wallet } from "lucide-react";
 import { data } from "@/lib/data";
 import { cn } from "@/lib/cn";
 import {
@@ -13,6 +13,7 @@ import {
   validateCode,
   SLUG_RE,
   type AppliesTo,
+  type CommissionType,
   type CodeInput,
   type DiscountType,
   type Duration,
@@ -82,6 +83,8 @@ export function CreatorForm({
   const [email, setEmail] = useState("");
   const [bio, setBio] = useState("");
   const [notes, setNotes] = useState("");
+  const [ctype, setCtype] = useState<"none" | CommissionType>("none");
+  const [cvalue, setCvalue] = useState("");
   const [slug, setSlug] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
 
@@ -128,7 +131,8 @@ export function CreatorForm({
   const codeErr = validateCode(input);
   const nameErr = mode === "create" && name.trim().length < 2 ? "name_required" : null;
   const slugErr = mode === "create" && !SLUG_RE.test(slug) ? "bad_slug" : null;
-  const blocking = nameErr ?? slugErr ?? codeErr;
+  const commErr = mode === "create" && ctype !== "none" && !commissionOk(ctype, cvalue) ? "bad_commission" : null;
+  const blocking = nameErr ?? slugErr ?? commErr ?? codeErr;
 
   const preview: Offer = useMemo(
     () => ({
@@ -164,7 +168,7 @@ export function CreatorForm({
       const { creator_id: _ignored, ...codeOnly } = input;
       void _ignored;
       if (mode === "create" && !savedId) {
-        const r = await data.admin.createCreator({ name: name.trim(), slug, bio, handle, email, notes }, codeOnly);
+        const r = await data.admin.createCreator({ name: name.trim(), slug, bio, handle, email, notes, ...commissionFields(ctype, cvalue) }, codeOnly);
         onDone(r.creator_id);
       } else {
         const id = savedId ?? creator!.id;
@@ -259,6 +263,13 @@ export function CreatorForm({
             </label>
             <input id="cr-notes" className={cn(inputCls, "mt-1.5 w-full")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Agreed on 15 Dec · 2 reels + 1 story" maxLength={300} />
           </div>
+        </Section>
+      )}
+
+      {mode === "create" && (
+        <Section icon={<Wallet size={15} />} title="Commission">
+          <CommissionInput type={ctype} value={cvalue} onType={setCtype} onValue={setCvalue} />
+          {fieldErr(commErr) ?? <p className={hint}>Shown on the creator&apos;s own dashboard as what they have earned. Nothing is paid automatically.</p>}
         </Section>
       )}
 
@@ -436,5 +447,51 @@ export function CreatorForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/** Commission as the database wants it: percent, or cents per paying learner, or nothing. */
+export function commissionFields(type: "none" | CommissionType, value: string) {
+  const n = Number(value);
+  if (type === "percent") return { commission_type: "percent" as const, commission_percent: n, commission_flat_cents: null };
+  if (type === "flat") return { commission_type: "flat" as const, commission_percent: null, commission_flat_cents: Math.round(n * 100) };
+  return { commission_type: null, commission_percent: null, commission_flat_cents: null };
+}
+export function commissionOk(type: "none" | CommissionType, value: string) {
+  if (type === "none") return true;
+  const n = Number(value);
+  if (value.trim() === "" || !Number.isFinite(n) || n < 0) return false;
+  return type === "percent" ? n <= 100 : n <= 1000;
+}
+
+/** None / % of what their learners pay / $ per paying learner. */
+export function CommissionInput({ type, value, onType, onValue }: { type: "none" | CommissionType; value: string; onType: (t: "none" | CommissionType) => void; onValue: (v: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Seg
+        name="Commission"
+        value={type}
+        onChange={onType}
+        options={[
+          { value: "none", label: "None" },
+          { value: "percent", label: "% of sales" },
+          { value: "flat", label: "$ per paying learner" },
+        ]}
+      />
+      {type !== "none" && (
+        <div className="relative">
+          {type === "flat" && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-slate-ink">$</span>}
+          <input
+            aria-label={type === "percent" ? "Commission percent" : "Commission per paying learner, in CAD"}
+            inputMode="decimal"
+            className={cn(inputCls, "w-28", type === "flat" ? "pl-7 pr-12" : "pr-8")}
+            value={value}
+            onChange={(e) => onValue(e.target.value.replace(/[^0-9.]/g, "").slice(0, 7))}
+            placeholder={type === "percent" ? "20" : "10"}
+          />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] font-semibold text-slate-ink">{type === "percent" ? "%" : "CAD"}</span>
+        </div>
+      )}
+    </div>
   );
 }

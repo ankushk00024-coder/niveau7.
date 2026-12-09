@@ -3,7 +3,7 @@
  * messages, account deletion and the backend report go to Supabase (RLS-protected). Every other feature
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
-import type { Offer } from "@/lib/referral/shared";
+import type { CreatorPortal, Offer } from "@/lib/referral/shared";
 import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
 import { supabase, projectRef, supabaseEnabled, SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/client";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
@@ -976,6 +976,12 @@ export const supabaseSource: DataSource = {
     const { data, error } = await supabase().rpc("referral_attach", { p_slug: slug, p_source: source });
     if (error) throw new Error(error.message);
     return (data ?? null) as { slug: string; offer: Offer | null } | null;
+  },
+  async creatorPortal(key) {
+    const r = await fetch("/api/creator/portal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("unavailable");
+    return (await r.json()) as CreatorPortal;
   },
   async myReferralOffer() {
     const { data, error } = await supabase().rpc("referral_my_offer");

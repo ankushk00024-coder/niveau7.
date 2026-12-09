@@ -620,6 +620,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `Stat`/`Kpi`), `Segmented` scrolls sideways instead of wrapping, `SwipeRow` (ui.tsx) / overview's learning + plans cards swipe left-right,
   Users list is a card list with a sort picker (table from md up).
 
+- 2026-12-09: **Creator dashboard + commission** (team request). Per creator: commission = % of what their learners paid (after refunds) or
+  $ per paying learner (`creators.commission_*`, set in the + form or Edit; shown, never paid automatically). Creator page → "Creator dashboard"
+  card: Send dashboard link (only on click; needs the creator's e-mail; Brevo `creator_dashboard` EN/FR), Get link (copy instead), Switch off;
+  shows last sent / opened N times. The link is `/creator#k=<32-byte key>` (key only in the #fragment; DB keeps sha256 in
+  `creators.portal_token_hash`; a new link replaces the old; archiving closes it). `/creator` (noindex, robots-disallowed) → `POST /api/creator/portal`
+  → `creator_portal(hash)` (service role only): that creator's commission, clicks, sign-ups, payers, sales, codes, 30-day chart, sources and
+  joins WITHOUT names/e-mails/ids; bilingual, read-only, no sign-in, no admin access. Migration 20261209000300 + `supabase/tests/creator_portal_test.sql` (24).
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

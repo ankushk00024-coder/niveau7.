@@ -1,4 +1,4 @@
-import type { Offer } from "@/lib/referral/shared";
+import type { CreatorPortal, Offer } from "@/lib/referral/shared";
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
 import type { AccuracyReport, Certificate, HumanReview, ModelVersion, ResultPair, RewardChoice, ShadowEntry, TrustSettings, WallEntry } from "@/lib/types";
 import type { Prefill } from "@/lib/trust/ocr";
@@ -180,6 +180,8 @@ export interface DataSource {
   referralInfo(slug: string): Promise<{ slug: string; offer: Offer | null } | null>;
   referralAttach(slug: string, source: string | null): Promise<{ slug: string; offer: Offer | null } | null>;
   myReferralOffer(): Promise<Offer | null>;
+  /** A creator's own read-only dashboard from the key in their private link (null = link not valid any more). */
+  creatorPortal(key: string): Promise<CreatorPortal | null>;
   /** Soya AI, the French tutor: availability, conversations, messages, one turn, preferences. */
   soyaStatus(): Promise<{ enabled: boolean }>;
   soyaConversations(): Promise<SoyaConversation[]>;

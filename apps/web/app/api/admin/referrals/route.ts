@@ -11,17 +11,24 @@ import { json, requirePerm, rpcAs } from "@/lib/admin/server";
 import { serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { stripeConfigured } from "@/lib/billing/server/stripe";
+import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
+import { render } from "@/lib/email/templates";
+import { dashboardUrl, keyHash, newKey } from "@/lib/referral/portal";
 import { createInStripe, setStripeActive, syncCodes, type CodeRow } from "@/lib/referral/server";
 import { cleanCode, validateCode, type CodeInput } from "@/lib/referral/shared";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KNOWN = ["name_required", "bad_slug", "slug_taken", "bad_code", "code_taken", "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "rate_limited", "forbidden"];
+const KNOWN = ["no_email", "bad_email", "bad_commission", "name_required", "bad_slug", "slug_taken", "bad_code", "code_taken", "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "rate_limited", "forbidden"];
 const known = (e: string) => KNOWN.find((k) => e.includes(k)) ?? (e.includes("permission") ? "forbidden" : "failed");
 
 type Body = {
   action?: string;
+  creator_id?: string;
+  email?: string;
+  locale?: string;
+  commission?: string;
   creator?: Record<string, unknown>;
   code?: Partial<CodeInput>;
   code_id?: string;
@@ -98,6 +105,33 @@ export async function POST(req: Request) {
       }
     }
     return json({ ok: true });
+  }
+
+  // ── creator dashboard: send by e-mail, copy the link, or switch it off ──
+  if (b.action === "portal_send" || b.action === "portal_link" || b.action === "portal_revoke") {
+    const id = String(b.creator_id ?? "");
+    if (!UUID.test(id)) return json({ error: "validation" }, 400);
+    if (b.action === "portal_revoke") {
+      const r = await rpcAs(g.headers, "admin_creator_portal_revoke", { p_id: id });
+      return r.ok ? json({ ok: true }) : json({ error: known(r.error) }, 400);
+    }
+    const send = b.action === "portal_send";
+    const to = send ? String(b.email ?? "").trim().toLowerCase() : null;
+    if (send && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to ?? "")) return json({ error: "no_email" }, 400);
+    if (send && !emailConfigured()) return json({ error: "email_not_configured" }, 503);
+    const key = newKey();
+    const r = await rpcAs<{ name: string; email: string | null }>(g.headers, "admin_creator_portal_issue", { p_id: id, p_hash: await keyHash(key), p_sent_to: to });
+    if (!r.ok) return json({ error: known(r.error) }, 400);
+    const link = dashboardUrl(appUrl(), key);
+    if (!send) return json({ ok: true, link });
+    const commission = typeof b.commission === "string" ? b.commission.slice(0, 80) : null;
+    const mail = render("creator_dashboard", { locale: b.locale === "fr" ? "fr" : "en", name: r.data.name, appUrl: appUrl(), url: link, commission });
+    const sent = await sendEmail({ email: to!, name: r.data.name }, mail, "creator_dashboard");
+    if (!sent.ok) {
+      blog("error", "creator_dashboard_email_failed", { creator: id, error: sent.error ?? "" });
+      return json({ error: "email_failed", link }, 502);
+    }
+    return json({ ok: true, sent_to: to });
   }
 
   return json({ error: "validation" }, 400);
