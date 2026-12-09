@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Ban, CalendarDays, CheckCircle2, Clock, ExternalLink, Gift, Mail, RotateCcw, ShieldOff, Trash2, UserX } from "lucide-react";
+import { ArrowLeft, Ban, BellRing, CalendarDays, CheckCircle2, Clock, ExternalLink, Gift, Mail, RotateCcw, ShieldOff, Trash2, UserX } from "lucide-react";
 import { data } from "@/lib/data";
 import { useAdmin } from "./context";
-import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat, UserAvatar } from "./ui";
+import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, errorText, Segmented, Skeleton, Stat, UserAvatar, useToast } from "./ui";
 import { ActivityCalendar, BarList, CHART, LevelBar, LineChart } from "./charts";
 import { DeactivateDialog, DeleteDialog, GrantDialog, ReasonDialog, SuspendDialog } from "./actions";
 import { ACTION_LABEL, fmtAgo, fmtDate, fmtDuration, fmtHours, fmtMoney, PLAN_LABEL, planLabel, ROLE_LABEL } from "@/lib/admin/format";
@@ -82,6 +82,7 @@ export function UserProfile({ id }: { id: string }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-2" data-testid="quick-actions">
+            {can("users.manage") && <TestPushButton userId={id} />}
             {can("premium.grant") && (
               <button type="button" onClick={() => setDialog("grant")} className={btnPrimary} data-testid="action-grant">
                 <Gift size={16} /> Give free access
@@ -699,5 +700,34 @@ function ActionCard({ icon: Icon, title, body, button, onClick, danger, disabled
         {button}
       </button>
     </div>
+  );
+}
+
+/** Sends a real push from the server to this person's registered phones/browsers, so staff can check delivery with the app closed. */
+function TestPushButton({ userId }: { userId: string }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className={btnGhost}
+      disabled={busy}
+      data-testid="action-test-push"
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const r = await data.admin.testPush(userId);
+          if (!r.devices) toast("No phone or browser is registered for notifications on this account yet. Open Parlé 7 on the phone and tap Turn on.", "error");
+          else if (r.sent) toast(`Test notification sent to ${r.sent} of ${r.devices} device${r.devices === 1 ? "" : "s"}. Close the app and check the phone.`);
+          else toast("The phone didn't accept it. Notifications may be blocked or the registration expired; open Parlé 7 on the phone to renew it.", "error");
+        } catch (e) {
+          toast(errorText((e as Error).message) ?? "Couldn't send it. Try again.", "error");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <BellRing size={16} /> {busy ? "Sending…" : "Send test notification"}
+    </button>
   );
 }

@@ -354,6 +354,8 @@ export interface AdminApi {
   suspend(userId: string, kind: "suspension" | "deactivation", reason: string, notes: string | null, startsAt: string | null, endsAt: string | null): Promise<{ id: string; ban_synced: boolean }>;
   lift(userId: string, reason: string): Promise<{ ban_synced: boolean }>;
   deleteAccount(userId: string, confirmEmail: string, reason: string): Promise<{ files_deleted: number }>;
+  /** Sends one test push to every device registered to the account; devices = how many are registered. */
+  testPush(userId: string): Promise<{ sent: number; failed: number; devices: number }>;
   setRole(userId: string, role: AdminRole, reason: string): Promise<void>;
   notifications(limit: number): Promise<{ unread: number; kinds: AdminNotificationKind[]; rows: AdminNotification[] }>;
   markNotificationsRead(ids: number[] | null): Promise<void>;

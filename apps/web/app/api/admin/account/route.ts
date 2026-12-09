@@ -2,9 +2,11 @@
  * POST /api/admin/account — operations that need the server's secret key.
  *   { action: "sync_ban", user_id }  → match the Supabase Auth ban to the account's suspension (users.manage)
  *   { action: "delete", user_id, confirm_email, reason } → permanent deletion (users.delete, super admins only)
+ *   { action: "test_push", user_id } → one test notification to every phone/browser registered to that account (users.manage)
  * The permission is checked in the database as the caller first; the deletion is audited before anything is removed.
  */
 import { readJson } from "@/lib/ai/auth";
+import { pushToUser } from "@/lib/push/server/send";
 import { adminServerConfigured, banDuration, blockState, deleteAuthUser, deleteUserFiles, json, requirePerm, rpcAs, setBan } from "@/lib/admin/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +24,18 @@ export async function POST(req: Request) {
     if (!st) return json({ error: "state_failed" }, 503);
     const ok = await setBan(b.user_id, banDuration(st));
     return ok ? json({ ok: true, blocked: st.blocked }) : json({ error: "ban_failed" }, 502);
+  }
+
+  if (b.action === "test_push") {
+    const g = await requirePerm(req, "users.manage");
+    if (g instanceof Response) return g;
+    const r = await pushToUser(b.user_id, {
+      title: "Parlé 7",
+      body: "Test from the Parlé 7 team: notifications reach this phone even when the app is closed. ✓",
+      url: "/app",
+      tag: "test",
+    });
+    return json({ ok: true, ...r });
   }
 
   if (b.action === "delete") {

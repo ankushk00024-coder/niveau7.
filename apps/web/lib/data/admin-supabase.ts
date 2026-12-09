@@ -70,6 +70,7 @@ export const supabaseAdmin: AdminApi = {
     await rpc("admin_lift", { p_user: userId, p_reason: reason });
     return { ban_synced: await syncBan(userId) };
   },
+  testPush: (userId) => server("/api/admin/account", { action: "test_push", user_id: userId }),
   deleteAccount: (userId, confirmEmail, reason) => server("/api/admin/account", { action: "delete", user_id: userId, confirm_email: confirmEmail, reason }),
   setRole: async (userId, role, reason) => {
     await rpc("admin_set_staff_role", { p_user: userId, p_role: role, p_reason: reason });
