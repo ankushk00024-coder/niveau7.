@@ -37,15 +37,15 @@ function Subs() {
   return (
     <div className="space-y-6" data-testid="admin-subscriptions">
       <div>
-        <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Subscriptions</h1>
+        <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Subscriptions</h1>
         <p className="mt-1 text-[14px] text-slate-ink">Paid subscriptions come from Stripe webhooks (Stripe is the source of truth). Complimentary access is granted by staff.</p>
       </div>
       {err && <ErrorBox code={err} onRetry={load} />}
       {!st ? (
-        !err && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+        !err && <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <Stat label="Paying subscribers" value={fmtNum(st.paying)} sub={live ? `${st.paying_live} live` : st.paying ? "all in Stripe test mode" : undefined} />
             <Stat label="Complimentary" value={fmtNum(st.complimentary)} sub="Granted by staff" tone="gold" />
             <Stat label="MRR" value={st.mrr == null ? "—" : fmtMoney(live ? st.mrr : st.mrr_test ?? 0)} sub={st.mrr == null ? "Finance access needed" : live ? "Live subscriptions" : "Test mode"} tone="navy" />

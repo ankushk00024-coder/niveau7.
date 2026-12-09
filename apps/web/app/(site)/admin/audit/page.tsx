@@ -50,7 +50,7 @@ function Audit() {
   return (
     <div className="space-y-5" data-testid="admin-audit">
       <div>
-        <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Audit logs</h1>
+        <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Audit logs</h1>
         <p className="mt-1 text-[14px] text-slate-ink">
           Every administrative action, append-only. {can("audit.view") ? "You see all staff." : "You see your own actions."}
         </p>

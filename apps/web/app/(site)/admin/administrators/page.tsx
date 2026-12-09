@@ -47,7 +47,7 @@ function Admins() {
     <div className="space-y-6" data-testid="admin-administrators">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Administrators</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Administrators</h1>
           <p className="mt-1 text-[14px] text-slate-ink">Staff accounts and what each role can do. Roles are checked by the database on every action.</p>
         </div>
         {manage && <button type="button" onClick={() => setAdd(true)} className={btnPrimary} data-testid="add-staff"><ShieldCheck size={16} /> Add staff member</button>}

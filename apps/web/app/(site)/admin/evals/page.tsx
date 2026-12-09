@@ -44,7 +44,7 @@ export default function EvalsPage() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-4">
         {(report?.gates ?? Array.from({ length: 5 }).map(() => null)).map((g, i) =>
           g ? (
             <motion.div key={g.name} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className={cn("rounded-2xl border bg-white p-5", g.pass === false ? "border-maple/30" : g.pass ? "border-mint/40" : "border-navy/[0.06]")}>

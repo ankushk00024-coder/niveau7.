@@ -49,7 +49,7 @@ function Learning() {
     <div className="space-y-6" data-testid="admin-learning">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Learning analytics</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Learning analytics</h1>
           <p className="mt-1 text-[14px] text-slate-ink">How much French people practise, where, and whether they come back.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -63,10 +63,10 @@ function Learning() {
       </div>
       {err && <ErrorBox code={err} onRetry={load} />}
       {!l && !err ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
       ) : l ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <Stat label="Hours learned" value={fmtHours(l.totals.seconds)} sub={`${fmtNum(l.totals.sessions)} sessions`} />
             <Stat label="Learners" value={fmtNum(l.totals.learners)} sub={`Avg ${l.totals.learners ? fmtHours(l.totals.seconds / l.totals.learners) : "—"} each`} tone="mint" />
             <Stat label="Daily / weekly / monthly" value={`${l.totals.dau} / ${l.totals.wau} / ${l.totals.mau}`} sub="Active learners now" tone="gold" />

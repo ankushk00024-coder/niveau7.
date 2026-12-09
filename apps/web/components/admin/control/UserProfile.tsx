@@ -249,7 +249,7 @@ function Activity({ a }: { a: AdminUserActivity }) {
   const shown = picked ? sessionsByDay.filter(([d]) => d === picked) : sessionsByDay.slice(0, 7);
   return (
     <div className="space-y-4" data-testid="tab-activity">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <Stat label="Total learning" value={fmtHours(a.totals.seconds)} sub={`${Math.round(a.totals.seconds / 60)} minutes in all`} testId="total-learning" />
         <Stat label="Today" value={fmtDuration(sumSince(a.days, today))} sub={`This week ${fmtDuration(sumSince(a.days, weekStart))}`} tone="mint" />
         <Stat label="This month" value={fmtDuration(sumSince(a.days, monthStart))} sub={`Avg ${fmtDuration(a.totals.seconds / spanDays)} per day since first visit`} tone="gold" />
@@ -318,7 +318,7 @@ function Daily({ a, goalMinutes }: { a: AdminUserActivity; goalMinutes: number |
       </div>
       <Card>
         <CardHead title={day === a.today ? "Today's learning activity" : `Learning on ${fmtDate(day)}`} />
-        <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 p-4 sm:gap-3 sm:p-5 lg:grid-cols-5">
           <Stat label="Active learning" value={fmtDuration(r.seconds)} sub={`${fmtDuration(split.study)} studying`} />
           <Stat label="Practice sessions" value={r.sessions.length} tone="mint" />
           <Stat label="Exercises completed" value={r.completed} tone="gold" />
@@ -397,7 +397,7 @@ function Exams({ a, u, goal }: { a: AdminUserActivity; u: AdminUserDetail; goal:
   return (
     <div className="space-y-4" data-testid="tab-exams">
       <p className="rounded-xl bg-light/80 px-4 py-2.5 text-[13px] text-slate-ink">Scores and activity only. Exam questions and the learner's answers are never shown here.</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <Stat label="Exam selected" value={goal?.exam ? EXAM_NAME[goal.exam] ?? goal.exam : "—"} sub={goal?.exam_date ? `Exam month ${new Date(goal.exam_date).toLocaleDateString("en-CA", { month: "long", year: "numeric" })}` : "No exam month"} />
         <Stat label="Attempts" value={exams.length} sub={`${fmtHours(prepSecs)} exam preparation`} tone="navy" />
         <Stat label="Average score" value={scored.length ? `NCLC ${(scored.reduce((x, y) => x + y, 0) / scored.length).toFixed(1)}` : "—"} sub={scored.length ? `Highest ${Math.max(...scored).toFixed(1)} · latest ${scored[0]?.toFixed(1)}` : "No scored attempts"} tone="gold" />
@@ -468,7 +468,7 @@ function Behaviour({ a, u }: { a: AdminUserActivity; u: AdminUserDetail }) {
           {e.reasons.map((r) => <li key={r}>{r}</li>)}
         </ul>
       </Card>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <Stat label="App opens (30 days)" value={u.opens.last_30d} sub={`${u.opens.sign_ins_30d} sign-ins · on ${u.opens.days_30d} days`} />
         <Stat label="Active days (30 days)" value={activeDays30} sub={`${sessionsPerActiveDay} sessions per active day`} tone="mint" />
         <Stat label="Weekly active time" value={fmtDuration(last7)} sub={`Daily average ${fmtDuration(last7 / 7)}`} tone="gold" />
@@ -504,7 +504,7 @@ function Progress({ u, a }: { u: AdminUserDetail; a: AdminUserActivity | null })
   for (const r of a?.results ?? []) if (r.completed) completedByModule.set(r.module, (completedByModule.get(r.module) ?? 0) + 1);
   return (
     <div className="space-y-4" data-testid="tab-progress">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         <Stat label="Current level" value={overall != null ? `NCLC ${overall.toFixed(1)}` : "Not measured"} sub={measured.length ? `${measured.length} of 4 skills measured` : "Only the starting estimate so far"} />
         <Stat label="Starting level" value={firstOverall != null ? `NCLC ${firstOverall.toFixed(1)}` : "—"} sub="First recorded estimate" tone="slate" />
         <Stat label="Progress to NCLC 7" value={`${Math.round(pctToTarget)}%`} sub="From first level to target" tone="gold" />

@@ -59,7 +59,7 @@ export default function SpeakingAdminPage() {
 
       {tab === "latency" ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
             <Kpi i={0} tone={stats && stats.p50 <= TARGET_MS ? "mint" : "maple"} label="Reply latency p50" value={stats ? `${(stats.p50 / 1000).toFixed(2)}s` : "—"} hint="target < 2.5 s (PRD M4)" />
             <Kpi i={1} tone="gold" label="p95" value={stats ? `${(stats.p95 / 1000).toFixed(2)}s` : "—"} hint="long tail to watch" />
             <Kpi i={2} tone="teal" label="Turns under target" value={stats ? `${Math.round(stats.under * 100)}%` : "—"} hint={`${logs?.length ?? 0} turns`} />

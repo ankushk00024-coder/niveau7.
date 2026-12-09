@@ -16,7 +16,7 @@ export function Card({ children, className, ...rest }: { children: ReactNode; cl
 }
 export function CardHead({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-navy/[0.06] px-5 py-4">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-navy/[0.06] px-4 py-3.5 sm:px-5 sm:py-4">
       <div className="min-w-0">
         <h2 className="text-[15px] font-semibold text-navy">{title}</h2>
         {sub && <p className="mt-0.5 text-[13px] text-slate-ink">{sub}</p>}
@@ -26,15 +26,36 @@ export function CardHead({ title, sub, right }: { title: string; sub?: string; r
   );
 }
 
+/**
+ * Cards side by side on a laptop; on a phone they become one row you swipe left and right (the next card peeks in),
+ * so the page stays short. `cols` = the laptop grid, e.g. "lg:grid-cols-3"; `item` = a card's width on phones.
+ */
+export function SwipeRow({ children, cols = "lg:grid-cols-3", item = "w-[86%] sm:w-[60%]", className, label }: { children: ReactNode[] | ReactNode; cols?: string; item?: string; className?: string; label?: string }) {
+  const list = (Array.isArray(children) ? children : [children]).filter(Boolean);
+  return (
+    <div
+      className={cn("no-scrollbar -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:snap-none lg:overflow-visible lg:px-0 lg:pb-0", cols, className)}
+      role={label ? "region" : undefined}
+      aria-label={label}
+    >
+      {list.map((c, i) => (
+        <div key={i} className={cn("shrink-0 snap-start lg:w-auto lg:min-w-0", item)}>
+          {c}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Stat({ label, value, sub, tone = "navy", testId }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "navy" | "maple" | "mint" | "gold" | "slate"; testId?: string }) {
   const dot = { navy: "bg-navy-600", maple: "bg-maple", mint: "bg-mint", gold: "bg-gold", slate: "bg-slate-ink/50" }[tone];
   return (
-    <div className="rounded-2xl border border-navy/[0.07] bg-white px-4 py-3.5" data-testid={testId}>
-      <div className="flex items-center gap-2 text-[12.5px] font-medium text-slate-ink">
+    <div className="min-w-0 rounded-2xl border border-navy/[0.07] bg-white px-3 py-3 sm:px-4 sm:py-3.5" data-testid={testId}>
+      <div className="flex items-center gap-2 text-[12px] font-medium leading-tight text-slate-ink sm:text-[12.5px]">
         <span className={cn("h-1.5 w-1.5 rounded-full", dot)} aria-hidden /> {label}
       </div>
-      <div className="mt-1.5 text-[1.55rem] font-semibold leading-tight tabular-nums text-navy">{value}</div>
-      {sub && <div className="mt-0.5 text-[12.5px] text-slate-ink">{sub}</div>}
+      <div className="mt-1 truncate text-[1.3rem] font-semibold leading-tight tabular-nums text-navy sm:mt-1.5 sm:text-[1.55rem]">{value}</div>
+      {sub && <div className="mt-0.5 text-[11.5px] leading-snug text-slate-ink sm:text-[12.5px]">{sub}</div>}
     </div>
   );
 }
@@ -106,7 +127,7 @@ export function ErrorBox({ code, onRetry }: { code: string; onRetry?: () => void
 // ── controls ──────────────────────────────────────────────────────────────────────────────────────
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="inline-flex flex-wrap gap-0.5 rounded-xl bg-navy/[0.05] p-0.5" role="radiogroup" aria-label={label}>
+    <div className="no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-xl bg-navy/[0.05] p-0.5" role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -114,7 +135,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn("rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition", value === o.value ? "bg-white text-navy shadow-sm" : "text-slate-ink hover:text-navy")}
+          className={cn("shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-[13px] font-semibold transition", value === o.value ? "bg-white text-navy shadow-sm" : "text-slate-ink hover:text-navy")}
         >
           {o.label}
         </button>

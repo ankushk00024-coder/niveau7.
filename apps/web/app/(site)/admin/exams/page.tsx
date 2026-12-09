@@ -35,7 +35,7 @@ function Exams() {
     <div className="space-y-6" data-testid="admin-exams">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Examinations</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Examinations</h1>
           <p className="mt-1 text-[14px] text-slate-ink">Exam goals, practice exams and level tests. Scores only, never exam content.</p>
         </div>
         <RangePicker value={range} onChange={setRange} />
@@ -45,7 +45,7 @@ function Exams() {
         <Skeleton className="h-80" />
       ) : x ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <Stat label="Exam attempts" value={fmtNum(x.totals.attempts)} sub={`${x.totals.learners} learners`} />
             <Stat label="Average score" value={x.totals.avg != null ? `NCLC ${x.totals.avg}` : "—"} tone="gold" />
             <Stat label="Exam preparation" value={fmtHours(x.prep_seconds)} sub="Practice exams, level tests, beat your score" tone="mint" />

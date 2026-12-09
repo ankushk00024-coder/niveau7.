@@ -613,6 +613,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (every 15 min → `/api/referral/sync`) switches it on/off. Migrations 20261209000100–0200, `supabase/tests/creators_test.sql` (36 checks),
   `lib/referral/shared.test.ts`. Privacy page lists the two cookies.
 
+- 2026-12-09: **Admin layout pass** (user: ☰ menu, everything on one screen, comfortable on phones, cards side by side, swipe sideways).
+  `AdminShell`: ☰ button top-left on every size — laptops: pinned sidebar (w-60, compact items, scrolls inside the screen, "Content & AI"
+  folds away; ☰ hides/shows it, remembered in `p7.admin.nav`); phones/tablets: left drawer (swipe left / backdrop / Esc / navigating closes it).
+  "About this page" folds (open on laptops, closed on phones). Phones: stat tiles two per row (`grid-cols-2` on every stat grid, smaller
+  `Stat`/`Kpi`), `Segmented` scrolls sideways instead of wrapping, `SwipeRow` (ui.tsx) / overview's learning + plans cards swipe left-right,
+  Users list is a card list with a sort picker (table from md up).
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

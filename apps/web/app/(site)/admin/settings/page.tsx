@@ -29,7 +29,7 @@ function Settings() {
   return (
     <div className="space-y-6" data-testid="admin-settings">
       <div>
-        <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Settings</h1>
+        <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Settings</h1>
         <p className="mt-1 text-[14px] text-slate-ink">Your notification choices and how the platform is configured.</p>
       </div>
       {err && <ErrorBox code={err} />}

@@ -60,7 +60,7 @@ function Creators() {
     <div className="space-y-6" data-testid="admin-creators">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Creators</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Creators</h1>
           <p className="mt-1 text-[14px] text-slate-ink">Tracking links and promo codes for the people who promote Parlé 7.</p>
         </div>
         {manage && (
@@ -73,7 +73,7 @@ function Creators() {
       {err && <ErrorBox code={err} onRetry={load} />}
 
       {!t ? (
-        !err && <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+        !err && <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Creators" value={fmtNum(t.creators)} tone="navy" />

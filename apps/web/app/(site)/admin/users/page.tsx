@@ -79,7 +79,7 @@ function Users() {
     <div className="space-y-5" data-testid="admin-users">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Users</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Users</h1>
           <p className="mt-1 text-[14px] text-slate-ink">{res ? `${fmtNum(res.total)} ${res.total === 1 ? "account" : "accounts"}` : "Loading…"}</p>
         </div>
         <div className="relative w-full sm:w-80">
@@ -100,8 +100,61 @@ function Users() {
         />
       </div>
       {err && <ErrorBox code={err} onRetry={load} />}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* phones: one compact card per person, sorted with a small picker */}
+      <div className="md:hidden" data-testid="users-cards">
+        <div className="mb-2 flex items-center justify-end gap-2 text-[13px] text-slate-ink">
+          <label htmlFor="user-sort">Sort</label>
+          <select
+            id="user-sort"
+            value={`${sort}:${dir}`}
+            onChange={(e) => {
+              const [s2, d2] = e.target.value.split(":") as [UserSort, "asc" | "desc"];
+              setSort(s2);
+              setDir(d2);
+              setPage(0);
+            }}
+            className="h-9 rounded-lg border border-navy/15 bg-white px-2 text-[14px] text-navy"
+          >
+            <option value="created:desc">Newest</option>
+            <option value="last_active:desc">Recently active</option>
+            <option value="hours:desc">Most learning</option>
+            <option value="exams:desc">Most exams</option>
+            <option value="expiry:asc">Premium ending soon</option>
+          </select>
+        </div>
+        <ul className="space-y-2">
+          {!res
+            ? Array.from({ length: 5 }, (_, i) => (
+                <li key={i}>
+                  <Skeleton className="h-[74px]" />
+                </li>
+              ))
+            : res.rows.map((u) => (
+                <li key={u.id}>
+                  <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3 rounded-2xl border border-navy/[0.07] bg-white px-3.5 py-3 active:bg-light">
+                    <UserAvatar name={u.name} email={u.email} src={u.avatar} size={38} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate text-[14.5px] font-semibold text-navy">{u.name || u.email.split("@")[0]}</span>
+                        {u.role !== "learner" && <Badge tone="ink">{ROLE_LABEL[u.role] ?? u.role}</Badge>}
+                      </span>
+                      <span className="block truncate text-[12.5px] text-slate-ink">{u.email}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-slate-ink">
+                        <Badge tone={u.plan.startsWith("pro") ? (u.plan === "pro_comp" ? "gold" : "mint") : u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
+                        {u.status !== "active" && <Badge tone="maple">{u.status}</Badge>}
+                        <span>{u.hours.toFixed(1)} h</span>
+                        <span>· {u.last_active ? fmtAgo(u.last_active) : "never active"}</span>
+                      </span>
+                    </span>
+                    <ChevronRight size={17} className="shrink-0 text-slate-ink" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+        </ul>
+      </div>
+
+      <Card className="overflow-hidden max-md:border-0 max-md:bg-transparent">
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[1080px] text-left text-[13.5px]" data-testid="users-table">
             <thead className="border-b border-navy/[0.07] bg-light/60 text-[12.5px] text-slate-ink">
               <tr>

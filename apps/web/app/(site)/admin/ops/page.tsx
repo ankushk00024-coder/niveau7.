@@ -58,7 +58,7 @@ export default function AdminOverview() {
           <span className="text-[12px] font-semibold underline">View</span>
         </Link>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         <Kpi i={0} label="AI calls" value={runs.length || "—"} hint="logged in agent_runs" />
         <Kpi i={1} tone="gold" label="AI cost" value={stats ? `$${(stats.cost / 100).toFixed(2)}` : "—"} hint="sum of cost_cents" />
         <Kpi i={2} tone="teal" label="Latency p50" value={stats ? `${(stats.p50 / 1000).toFixed(1)}s` : "—"} hint={stats ? `p95 ${(stats.p95 / 1000).toFixed(1)}s` : undefined} />

@@ -97,7 +97,7 @@ export default function McqBankAdminPage() {
   return (
     <div>
       <PageHead title="Reading & listening bank" sub="MCQ items for Canada Ear and Reading Speed Lab — QA, generation, human audio and Rasch calibration." />
-      <div className="mb-6 grid gap-3 sm:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <Kpi label="Live reading" value={`${live("reading")} / ${LAUNCH_TARGET}`} hint="launch target" tone="navy" i={0} />
         <Kpi label="Live listening" value={`${live("listening")} / ${LAUNCH_TARGET}`} hint="launch target" tone="teal" i={1} />
         <Kpi label="In QA" value={queue.length} hint="drafts awaiting review" tone="gold" i={2} />

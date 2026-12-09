@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   AudioLines,
+  ChevronDown,
   Info,
+  Menu,
+  X,
   Activity, ArrowLeft, Award, Boxes, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileStack, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
   Languages, Layers, Library, LineChart, ListChecks, Megaphone, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
 } from "lucide-react";
@@ -116,49 +119,110 @@ function Frame({ role, path, children }: { role: string; path: string; children:
     };
   }, [can]);
 
-  const link = (n: Nav) => (
-    <Link key={n.href} href={n.href} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] transition", on(n.href) ? "text-white" : "text-white/70 hover:text-white")}>
-      {on(n.href) && <motion.span layoutId="admin-pill" className="absolute inset-0 rounded-xl bg-white/10 ring-1 ring-white/10" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
-      <n.icon size={17} className="relative shrink-0" />
-      <span className="relative flex-1">{n.label}</span>
+  // ☰ menu: on laptops the sidebar is pinned (☰ hides/shows it, remembered); on phones and tablets it slides in from the left
+  const [pinned, setPinned] = useState(true);
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("p7.admin.nav") === "closed") setPinned(false);
+    } catch {}
+  }, []);
+  useEffect(() => setDrawer(false), [path]);
+  useEffect(() => {
+    if (!drawer) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    window.addEventListener("keydown", k);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", k);
+      document.body.style.overflow = prev;
+    };
+  }, [drawer]);
+  const toggle = () => {
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      setPinned((v) => {
+        try {
+          localStorage.setItem("p7.admin.nav", v ? "closed" : "open");
+        } catch {}
+        return !v;
+      });
+    } else setDrawer((v) => !v);
+  };
+
+  const link = (n: Nav, id: string) => (
+    <Link
+      key={n.href}
+      href={n.href}
+      aria-current={on(n.href) ? "page" : undefined}
+      className={cn("relative flex items-center gap-3 rounded-lg px-3 py-[7px] text-[13.5px] transition", on(n.href) ? "font-semibold text-white" : "text-white/70 hover:bg-white/[0.06] hover:text-white")}
+    >
+      {on(n.href) && <motion.span layoutId={`admin-pill-${id}`} className="absolute inset-0 rounded-lg bg-white/[0.12] ring-1 ring-white/10" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+      {on(n.href) && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-maple-400" aria-hidden />}
+      <n.icon size={16} className="relative shrink-0" />
+      <span className="relative flex-1 truncate">{n.label}</span>
       {n.href === "/admin/notifications" && unread > 0 && <span className="relative rounded-full bg-maple px-1.5 text-[11px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
     </Link>
   );
 
+  const navBody = (id: string) => (
+    <NavBody id={id} control={control} content={content} link={link} contentOpenByDefault={content.some((n) => on(n.href))} />
+  );
+
   return (
     <div className="min-h-dvh bg-[#f4f6fa]">
-      <aside className="no-scrollbar fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-y-auto bg-ink-900 p-4 text-white lg:flex" aria-label="Admin navigation">
-        <Link href="/admin" className="flex items-center gap-2 px-2 py-2">
-          <Logo dark />
-        </Link>
-        <span className="ml-2 mt-1 w-fit rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white/80">Admin control center</span>
-        {control.length > 0 && (
-          <nav className="mt-6 space-y-0.5" aria-label="Control center">
-            {control.map(link)}
-          </nav>
-        )}
-        {content.length > 0 && (
-          <>
-            <p className="mt-6 px-3 text-[12px] font-semibold text-white/60">Content &amp; AI</p>
-            <nav className="mt-1.5 space-y-0.5" aria-label="Content and AI">
-              {content.map(link)}
-            </nav>
-          </>
-        )}
-        <div className="mt-auto space-y-1 pt-6">
-          <Link href="/b2b" className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-white/70 transition hover:bg-white/5 hover:text-white">
-            <Briefcase size={15} /> B2B console
-          </Link>
-          <Link href="/app" className="flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] text-white/70 transition hover:bg-white/5 hover:text-white">
-            <ArrowLeft size={15} /> Learner app
-          </Link>
-        </div>
+      {/* laptop: pinned sidebar, always fits the screen (its list scrolls on short screens) */}
+      <aside
+        className={cn("fixed inset-y-0 left-0 z-40 hidden w-60 flex-col bg-ink-900 text-white transition-transform duration-300 lg:flex", pinned ? "translate-x-0" : "-translate-x-full")}
+        aria-label="Admin navigation"
+        aria-hidden={!pinned}
+        inert={!pinned}
+      >
+        <SideHead />
+        {navBody("side")}
       </aside>
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white">
-          <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
-            <Link href="/admin" className="lg:hidden" aria-label="Admin home">
+      {/* phones / tablets: drawer */}
+      <AnimatePresence>
+        {drawer && (
+          <motion.div className="fixed inset-0 z-[55] lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <button type="button" aria-label="Close menu" className="absolute inset-0 bg-ink/45" onClick={() => setDrawer(false)} />
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Admin navigation"
+              className="absolute inset-y-0 left-0 flex w-[min(300px,86vw)] flex-col bg-ink-900 text-white shadow-2xl"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 38 }}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.4, right: 0 }}
+              onDragEnd={(_, i) => (i.offset.x < -70 || i.velocity.x < -400) && setDrawer(false)}
+              data-testid="admin-drawer"
+            >
+              <SideHead onClose={() => setDrawer(false)} />
+              {navBody("drawer")}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className={cn("transition-[padding] duration-300", pinned ? "lg:pl-60" : "lg:pl-0")}>
+        <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
+            <button
+              type="button"
+              onClick={toggle}
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-navy transition hover:bg-light"
+              aria-label="Menu"
+              aria-expanded={drawer || undefined}
+              data-testid="admin-menu"
+            >
+              <Menu size={21} />
+            </button>
+            <Link href="/admin" className={cn("shrink-0", pinned ? "lg:hidden" : "")} aria-label="Admin home">
               <LogoMark className="h-8 w-8" />
             </Link>
             {can("users.view") ? <GlobalSearch /> : <div className="flex-1" />}
@@ -168,24 +232,17 @@ function Frame({ role, path, children }: { role: string; path: string; children:
                 {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-maple" />}
               </Link>
             )}
-            <Link href="/admin/profile" className="flex shrink-0 items-center gap-2.5 rounded-xl py-1 pl-1 pr-2 hover:bg-light" data-testid="admin-profile-chip" aria-label="Your admin profile">
+            <Link href="/admin/profile" className="flex shrink-0 items-center gap-2.5 rounded-xl py-1 pl-1 pr-1 hover:bg-light sm:pr-2" data-testid="admin-profile-chip" aria-label="Your admin profile">
               <UserAvatar name={me?.name} email={me?.email} src={me?.avatar} size={32} />
-              <span className="hidden text-left leading-tight sm:block">
+              <span className="hidden text-left leading-tight md:block">
                 <span className="block max-w-[160px] truncate text-[13.5px] font-semibold text-navy">{me?.name || me?.email || "…"}</span>
                 <span className="block text-[12px] text-slate-ink">{ROLE_LABEL[me?.role ?? role] ?? role}</span>
               </span>
             </Link>
           </div>
-          <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden" aria-label="Admin sections">
-            {[...control, ...content].map((n) => (
-              <Link key={n.href} href={n.href} className={cn("shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium", on(n.href) ? "bg-ink-900 text-white" : "text-slate-ink hover:text-navy")}>
-                {n.label}
-              </Link>
-            ))}
-          </nav>
         </header>
         <main>
-          <motion.div key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+          <motion.div key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:py-8">
             <PageAbout path={path} />
             {children}
           </motion.div>
@@ -195,25 +252,108 @@ function Frame({ role, path, children }: { role: string; path: string; children:
   );
 }
 
-/** "What this page is for", in plain English, at the top of every admin page. */
+function SideHead({ onClose }: { onClose?: () => void }) {
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-4">
+      <Link href="/admin" className="flex min-w-0 flex-col gap-2 pt-1">
+        <Logo dark />
+        <span className="ml-0.5 w-fit rounded-full bg-white/10 px-2 py-px text-[10.5px] font-semibold text-white/80">Admin control center</span>
+      </Link>
+      {onClose && (
+        <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white" aria-label="Close menu">
+          <X size={19} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The list itself: control center, then Content & AI (folds away), then the way back to the app. Scrolls inside the screen. */
+function NavBody({
+  id,
+  control,
+  content,
+  link,
+  contentOpenByDefault,
+}: {
+  id: string;
+  control: Nav[];
+  content: Nav[];
+  link: (n: Nav, id: string) => ReactNode;
+  contentOpenByDefault: boolean;
+}) {
+  const [open, setOpen] = useState(contentOpenByDefault);
+  useEffect(() => {
+    if (contentOpenByDefault) setOpen(true);
+  }, [contentOpenByDefault]);
+  return (
+    <>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2">
+        {control.length > 0 && (
+          <nav className="space-y-px" aria-label="Control center">
+            {control.map((n) => link(n, id))}
+          </nav>
+        )}
+        {content.length > 0 && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-[12px] font-semibold text-white/60 hover:text-white"
+            >
+              Content &amp; AI
+              <ChevronDown size={15} className={cn("transition-transform", open && "rotate-180")} />
+            </button>
+            {open && (
+              <nav className="mt-1 space-y-px" aria-label="Content and AI">
+                {content.map((n) => link(n, id))}
+              </nav>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="flex shrink-0 gap-1 border-t border-white/10 p-3">
+        <Link href="/app" className="flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/75 transition hover:bg-white/[0.06] hover:text-white">
+          <ArrowLeft size={15} /> Learner app
+        </Link>
+        <Link href="/b2b" className="flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-white/75 transition hover:bg-white/[0.06] hover:text-white">
+          <Briefcase size={15} /> B2B
+        </Link>
+      </div>
+    </>
+  );
+}
+
+/** "What this page is for", in plain English, at the top of every admin page. Open on laptops, folded on phones (tap to read). */
 function PageAbout({ path }: { path: string }) {
   const intro = introFor(path);
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    setOpen(window.matchMedia("(min-width: 1024px)").matches);
+  }, [path]);
   if (!intro) return null;
   return (
-    <section className="mb-6 rounded-2xl border border-navy/[0.08] bg-white px-5 py-4" aria-label={`About ${intro.title}`} data-testid="admin-page-intro">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-ink">
-        <Info size={15} aria-hidden /> About this page · {intro.title}
-      </p>
-      <p className="mt-1.5 text-[15px] leading-relaxed text-navy">{intro.about}</p>
-      {intro.points.length > 0 && (
-        <ul className="mt-2 grid gap-x-6 gap-y-1 text-[14px] leading-relaxed text-slate-ink sm:grid-cols-2">
-          {intro.points.map((p) => (
-            <li key={p} className="flex gap-2">
-              <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-navy/40" aria-hidden />
-              {p}
-            </li>
-          ))}
-        </ul>
+    <section className="mb-4 rounded-2xl border border-navy/[0.08] bg-white sm:mb-6" aria-label={`About ${intro.title}`} data-testid="admin-page-intro">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-3 text-left text-[13px] font-semibold text-slate-ink sm:px-5">
+        <Info size={15} aria-hidden className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate">About this page · {intro.title}</span>
+        <ChevronDown size={16} className={cn("shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && (
+        <div className="-mt-1 px-4 pb-4 sm:px-5">
+          <p className="text-[14.5px] leading-relaxed text-navy sm:text-[15px]">{intro.about}</p>
+          {intro.points.length > 0 && (
+            <ul className="mt-2 grid gap-x-6 gap-y-1 text-[13.5px] leading-relaxed text-slate-ink sm:grid-cols-2 sm:text-[14px]">
+              {intro.points.map((p) => (
+                <li key={p} className="flex gap-2">
+                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-navy/40" aria-hidden />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </section>
   );

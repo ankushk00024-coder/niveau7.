@@ -114,7 +114,7 @@ function Creator() {
         <div className="flex min-w-0 items-center gap-4">
           <Avatar name={cr.name} size={56} />
           <div className="min-w-0">
-            <h1 className="truncate text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">{cr.name}</h1>
+            <h1 className="truncate text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">{cr.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-[13.5px] text-slate-ink">
               {cr.handle && <span className="font-medium text-navy">{cr.handle}</span>}
               {cr.status === "active" ? <Badge tone="mint">Active</Badge> : cr.status === "paused" ? <Badge tone="gold">Paused</Badge> : <Badge tone="slate">Archived</Badge>}

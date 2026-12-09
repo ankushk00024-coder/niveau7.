@@ -50,7 +50,7 @@ function Premium() {
   return (
     <div className="space-y-6" data-testid="admin-premium">
       <div>
-        <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Give free access</h1>
+        <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Give free access</h1>
         <p className="mt-1 text-[14px] text-slate-ink">Give complimentary Premium to an existing Parlé 7 account. No payment or invoice is created, and paid subscriptions are never changed.</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">

@@ -58,7 +58,7 @@ function Notifications() {
     <div className="space-y-6" data-testid="admin-notifications">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Notifications</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Notifications</h1>
           <p className="mt-1 text-[14px] text-slate-ink">{n ? `${n.unread} unread` : "Loading…"} · choose what you receive in Settings.</p>
         </div>
         <div className="flex gap-2">

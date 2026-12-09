@@ -55,7 +55,7 @@ function Product() {
 
       <Card>
         <CardHead title="Plans" sub={`${fmtNum(learners)} learners`} right={<Link href="/admin/users?filter=pro" className="text-[13.5px] font-semibold text-navy underline-offset-4 hover:underline">See Pro learners</Link>} />
-        <div className="grid gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           <Stat label="Free" value={fmtNum(p.free)} tone="slate" />
           <Stat label="Premium · paying" value={fmtNum(p.premium_paid)} sub={r.subs.premium ? `${fmtMoney(r.subs.premium.mrr)} MRR` : r.subs.premium_test ? `test mode · ${fmtMoney(r.subs.premium_test.mrr)}` : "$29 / month"} />
           <Stat label="Premium · complimentary" value={fmtNum(p.premium_comp)} tone="gold" />
@@ -102,7 +102,7 @@ function Product() {
 
       <Card>
         <CardHead title="Vocabulary" sub="Picture decks · spaced review" />
-        <div className="grid gap-3 p-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
           <Stat label="Learners" value={fmtNum(r.vocab.learners)} />
           <Stat label="Words learned" value={fmtNum(r.vocab.words)} />
           <Stat label="Strong words" value={fmtNum(r.vocab.strong)} tone="mint" sub="next review ≥ 7 days" />

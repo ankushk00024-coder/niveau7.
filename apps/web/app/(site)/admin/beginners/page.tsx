@@ -77,7 +77,7 @@ function Beginners() {
     <div className="space-y-6" data-testid="admin-beginners">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">French from zero</h1>
+          <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">French from zero</h1>
           <p className="mt-1 text-[14px] text-slate-ink">
             Learners who chose “I’m starting from zero”, or took any beginner lesson: how far they are on the {LESSON_COUNT}-lesson path, their accuracy and the final checkpoint.
           </p>
@@ -89,7 +89,7 @@ function Beginners() {
       {err && <ErrorBox code={err} onRetry={load} />}
 
       {!st ? (
-        !err && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+        !err && <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-[1fr_1.1fr]">
           <div className="grid grid-cols-2 gap-3">

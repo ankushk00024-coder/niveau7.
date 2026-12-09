@@ -42,7 +42,7 @@ export default function CommunityAdminPage() {
   return (
     <div>
       <PageHead title="Community & motivation" sub="Squad chat moderation, the Motivation agent’s bandit and nudge log, and the squad-vs-solo experiment." />
-      <div className="mb-6 grid gap-3 sm:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <Kpi label="Moderation queue" value={queue?.length ?? "—"} hint="hidden, flagged or reported" tone="maple" i={0} />
         <Kpi label="Nudges sent" value={log.length} hint="this learner (preview)" tone="navy" i={1} />
         <Kpi label="Open rate" value={log.length ? `${Math.round((opened / log.length) * 100)}%` : "—"} hint="opened ÷ sent" tone="teal" i={2} />

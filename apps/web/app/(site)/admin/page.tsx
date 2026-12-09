@@ -45,9 +45,9 @@ export default function AdminOverviewPage() {
 
   return (
     <div className="space-y-6" data-testid="admin-overview">
-      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+      <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-[1.75rem] font-semibold tracking-[-0.02em] text-navy">Overview</h1>
+          <h1 className="text-[1.5rem] font-semibold tracking-[-0.02em] text-navy sm:text-[1.75rem]">Overview</h1>
           <p className="mt-1 text-[14px] text-slate-ink">Users, revenue and learning on Parlé 7. All figures come from live records.</p>
         </div>
         <RangePicker value={range} onChange={setRange} />
@@ -55,10 +55,10 @@ export default function AdminOverviewPage() {
 
       {err && <ErrorBox code={err} onRetry={load} />}
       {!o && !err ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
       ) : o ? (
         <>
-          <section aria-label="Users" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-label="Users" className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
             <Stat label="Registered users" value={fmtNum(o.users.total)} sub={`+${o.users.new_today} today · +${o.users.new_week} this week`} testId="kpi-users" />
             <Stat label="Active users" value={fmtNum(o.users.active_in_range)} sub={`DAU ${o.users.dau} · WAU ${o.users.wau} · MAU ${o.users.mau}`} tone="mint" />
             <Stat label="Premium" value={fmtNum(o.users.premium)} sub={`${o.users.paid} paying · ${o.users.complimentary} complimentary`} tone="gold" />
@@ -101,10 +101,11 @@ export default function AdminOverviewPage() {
             </div>
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
+          {/* phones: swipe between learning and plans; laptops: side by side */}
+          <div className="no-scrollbar -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0" aria-label="Learning and plans">
+            <Card className="w-[90%] shrink-0 snap-start sm:w-[75%] lg:col-span-2 lg:w-auto">
               <CardHead title="Learning" sub="Real active time (idle tabs don't count)" right={<Link href="/admin/learning" className="inline-flex items-center gap-1 text-[13px] font-semibold text-navy-600 hover:underline">Details <ArrowUpRight size={14} /></Link>} />
-              <div className="grid gap-3 p-4 sm:grid-cols-4 sm:p-5">
+              <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-4 sm:gap-3 sm:p-5">
                 <Mini label="Hours in period" value={fmtHours(o.learning.seconds_range)} />
                 <Mini label="All-time hours" value={fmtHours(o.learning.seconds_all)} />
                 <Mini label="Sessions" value={fmtNum(o.learning.sessions_range)} />
@@ -114,7 +115,7 @@ export default function AdminOverviewPage() {
                 <Mini label="Avg exam score" value={o.learning.avg_exam_score != null ? `NCLC ${o.learning.avg_exam_score}` : "—"} />
                 <Mini label="7-day retention" value={o.learning.retention_7d != null ? `${o.learning.retention_7d}%` : "—"} />
               </div>
-              <div className="grid gap-6 border-t border-navy/[0.06] p-4 sm:grid-cols-2 sm:p-5">
+              <div className="grid gap-5 border-t border-navy/[0.06] p-4 sm:grid-cols-2 sm:gap-6 sm:p-5">
                 <div>
                   <h3 className="mb-3 text-[13.5px] font-semibold text-navy">Most used modules</h3>
                   <BarList testId="top-modules" rows={o.learning.modules.slice(0, 6).map((m) => ({ label: moduleName(m.module), value: m.seconds, sub: `${m.users} learners` }))} format={(v) => fmtHours(v)} />
@@ -125,7 +126,7 @@ export default function AdminOverviewPage() {
                 </div>
               </div>
             </Card>
-            <Card>
+            <Card className="w-[90%] shrink-0 snap-start sm:w-[60%] lg:w-auto">
               <CardHead title="Premium vs free" />
               <div className="p-5">
                 <Donut
