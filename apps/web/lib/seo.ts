@@ -3,7 +3,8 @@ import { abs, routeByKey, type Locale } from "./routes";
 
 export const BRAND = "Parlé 7";
 export const BRAND_DESCRIPTOR = "Parlé 7, French exam prep for TEF & TCF Canada";
-export const DEFAULT_OG_IMAGE = "/opengraph-image.png";
+/** A file name never shared before, so WhatsApp/Facebook don't reuse an old "no preview" cache. */
+export const DEFAULT_OG_IMAGE = "/share/parle7-card.png";
 
 type Opts = {
   locale: Locale;
@@ -47,7 +48,7 @@ export function buildMetadata(o: Opts): Metadata {
       description: o.description,
       locale: o.locale === "fr" ? "fr_CA" : "en_CA",
       alternateLocale: [o.locale === "fr" ? "en_CA" : "fr_CA"],
-      images: [{ url: image, width: 1200, height: 630, alt: fullTitle }],
+      images: [{ url: image, ...(image.endsWith(".png") ? { type: "image/png" } : {}), width: 1200, height: 630, alt: fullTitle }],
     },
     twitter: { card: "summary_large_image", title: fullTitle, description: o.description, images: [image] },
   };

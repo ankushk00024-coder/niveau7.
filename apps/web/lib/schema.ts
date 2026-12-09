@@ -168,7 +168,7 @@ export function article(o: { route: string; locale: Locale; headline: string; de
     dateModified: o.modified ?? r.updated,
     author: { "@id": ORG_ID },
     publisher: { "@id": ORG_ID },
-    image: `${SITE}/opengraph-image.png`,
+    image: `${SITE}/share/parle7-card.png`,
     about: (o.about ?? ["TEF Canada", "TCF Canada"]).map((name) => ({ "@type": "Thing", name })),
   };
 }

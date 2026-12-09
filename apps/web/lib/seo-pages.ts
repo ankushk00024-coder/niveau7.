@@ -12,12 +12,12 @@ export const PAGE_COPY: Record<string, { en: Copy; fr: Copy; image?: string }> =
     en: {
       title: "Parlé 7: TEF & TCF Canada prep, the shortest path to NCLC 7",
       absoluteTitle: true,
-      description: "Prepare for TEF Canada and TCF Canada with an AI examiner. Find your French level in 2 minutes and reach NCLC 7 for Canadian PR. Start free.",
+      description: "The shortest path to NCLC 7 and Canadian PR. Practise TEF & TCF Canada with an AI examiner and find your French level in 2 minutes. Start free.",
     },
     fr: {
       title: "Parlé 7 : préparation TEF et TCF Canada, le chemin vers le NCLC 7",
       absoluteTitle: true,
-      description: "Préparez le TEF Canada et le TCF Canada avec un examinateur IA. Trouvez votre niveau en 2 minutes et visez le NCLC 7 pour la RP. Gratuit.",
+      description: "Le chemin le plus court vers le NCLC 7 et la RP au Canada. Pratiquez le TEF et le TCF Canada avec un examinateur IA. Gratuit pour commencer.",
     },
   },
   crs: {
