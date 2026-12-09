@@ -252,7 +252,7 @@ function Detail({ m, busy, msg, onStatus }: { m: ModelVersion; busy: string | nu
       {m.metrics ? (
         <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0 space-y-4">
-            <table className="w-full text-[13px]" data-testid="gates">
+            <table className="w-full text-[13px]" data-testid="gates" data-keep-table>
               <thead>
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-ink">
                   <th className="pb-2 font-medium">Gate</th>

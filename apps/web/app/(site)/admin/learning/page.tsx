@@ -102,7 +102,7 @@ function Learning() {
               <CardHead title="Retention by sign-up week" sub="Share of each week's new learners active in week 1, 2 and 4 after joining" />
               {l.cohorts.length ? (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[420px] text-left text-[13.5px]" data-testid="cohorts">
+                  <table className="w-full min-w-[360px] text-left text-[13.5px]" data-testid="cohorts" data-keep-table>
                     <thead className="bg-light/60 text-[12.5px] text-slate-ink">
                       <tr><th className="px-5 py-2.5 font-semibold">Week of</th><th className="px-3 py-2.5 font-semibold">New</th><th className="px-3 py-2.5 font-semibold">Week 1</th><th className="px-3 py-2.5 font-semibold">Week 2</th><th className="px-3 py-2.5 font-semibold">Week 4</th></tr>
                     </thead>

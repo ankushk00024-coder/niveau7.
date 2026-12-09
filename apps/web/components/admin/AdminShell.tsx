@@ -119,6 +119,41 @@ function Frame({ role, path, children }: { role: string; path: string; children:
     };
   }, [can]);
 
+  // phones: every admin table shows each row as a card (CSS in globals.css). Each cell gets its column name as data-label.
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+    let queued = false;
+    const label = () => {
+      queued = false;
+      root.querySelectorAll<HTMLTableElement>("table:not([data-keep-table])").forEach((table) => {
+        const head = table.tHead?.rows[table.tHead.rows.length - 1];
+        if (!head) return;
+        const names: string[] = [];
+        for (const th of Array.from(head.cells)) for (let i = 0; i < (th.colSpan || 1); i++) names.push((th.textContent ?? "").trim());
+        for (const body of Array.from(table.tBodies))
+          for (const row of Array.from(body.rows)) {
+            let col = 0;
+            for (const cell of Array.from(row.cells)) {
+              const name = cell.colSpan > 1 ? "" : (names[col] ?? "");
+              if (cell.getAttribute("data-label") !== name) cell.setAttribute("data-label", name);
+              col += cell.colSpan || 1;
+            }
+          }
+      });
+    };
+    label();
+    const mo = new MutationObserver(() => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(label);
+      }
+    });
+    mo.observe(root, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+
   // ☰ menu: on laptops the sidebar is pinned (☰ hides/shows it, remembered); on phones and tablets it slides in from the left
   const [pinned, setPinned] = useState(true);
   const [drawer, setDrawer] = useState(false);
@@ -241,7 +276,7 @@ function Frame({ role, path, children }: { role: string; path: string; children:
             </Link>
           </div>
         </header>
-        <main>
+        <main ref={mainRef} className="admin-cards">
           <motion.div key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:py-8">
             <PageAbout path={path} />
             {children}

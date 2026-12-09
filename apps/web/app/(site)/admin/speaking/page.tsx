@@ -106,7 +106,7 @@ export default function SpeakingAdminPage() {
           </section>
 
           <section className="mt-5 overflow-hidden rounded-2xl border border-navy/[0.06] bg-white">
-            <table className="w-full text-left text-[13px]">
+            <table className="w-full text-left text-[13px]" data-keep-table>
               <thead className="border-b border-navy/[0.06] bg-light/60 text-[11.5px] uppercase tracking-wider text-slate-ink">
                 <tr>
                   {["Task", "Turns", "p50", "p95", ""].map((h) => (

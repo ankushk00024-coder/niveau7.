@@ -129,7 +129,7 @@ export default function CertificatesAdminPage() {
                       {EXAM_NAME[c.exam]} · {c.test_date}
                     </h2>
                   </div>
-                  <table className="w-full text-[13px]">
+                  <table className="w-full text-[13px]" data-keep-table>
                     <thead>
                       <tr className="text-left text-[11px] uppercase tracking-wider text-slate-ink">
                         <th className="pb-1.5 font-medium">Skill</th>

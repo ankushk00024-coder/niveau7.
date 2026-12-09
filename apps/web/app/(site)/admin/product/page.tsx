@@ -111,7 +111,7 @@ function Product() {
         </div>
         {r.vocab.decks.length > 0 && (
           <div className="overflow-x-auto border-t border-navy/[0.06]">
-            <table className="w-full min-w-[420px] text-left text-[14px]">
+            <table className="w-full text-left text-[14px]" data-keep-table>
               <thead className="text-[12.5px] text-slate-ink">
                 <tr>
                   <th className="px-5 py-2 font-semibold">Theme</th>

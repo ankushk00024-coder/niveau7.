@@ -228,3 +228,77 @@ html {
     transform: none;
   }
 }
+
+/* Admin tables on phones: each row becomes a card. The first cell is the card title; the other cells show their column name
+   (data-label, set by AdminShell) on the left and the value on the right. Tables with data-keep-table stay as tables. */
+@media (max-width: 767.98px) {
+  .admin-cards table:not([data-keep-table]) {
+    display: block;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .admin-cards table:not([data-keep-table]) > thead {
+    display: none;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody {
+    display: block;
+    padding: 6px 10px 10px;
+    background: #f4f6fa;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr {
+    display: block;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid rgba(0, 38, 84, 0.08) !important;
+    border-radius: 16px;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 4px 0 !important;
+    border: 0 !important;
+    text-align: right !important;
+    white-space: normal;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5b6b85;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td:first-child,
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td[colspan],
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td[data-label=""] {
+    display: block;
+    text-align: left !important;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td:first-child {
+    padding-bottom: 8px !important;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(0, 38, 84, 0.07) !important;
+    font-size: 14px;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td:first-child:last-child {
+    border-bottom: 0 !important;
+    margin-bottom: 0;
+    padding-bottom: 4px !important;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td:first-child::before,
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td[colspan]::before,
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td[data-label=""]::before {
+    content: none;
+  }
+  .admin-cards table:not([data-keep-table]) > tbody > tr > td > * {
+    min-width: 0;
+  }
+  .admin-cards table:not([data-keep-table]) > tfoot {
+    display: block;
+  }
+}

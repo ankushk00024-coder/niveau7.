@@ -619,6 +619,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   "About this page" folds (open on laptops, closed on phones). Phones: stat tiles two per row (`grid-cols-2` on every stat grid, smaller
   `Stat`/`Kpi`), `Segmented` scrolls sideways instead of wrapping, `SwipeRow` (ui.tsx) / overview's learning + plans cards swipe left-right,
   Users list is a card list with a sort picker (table from md up).
+  Every other admin table becomes cards on phones too: AdminShell labels each cell with its column (`data-label`, MutationObserver) and
+  `.admin-cards` CSS in globals.css stacks rows below md (first cell = card title); short tables opt out with `data-keep-table`.
 
 - 2026-12-09: **Creator dashboard + commission** (team request). Per creator: commission = % of what their learners paid (after refunds) or
   $ per paying learner (`creators.commission_*`, set in the + form or Edit; shown, never paid automatically). Creator page → "Creator dashboard"
