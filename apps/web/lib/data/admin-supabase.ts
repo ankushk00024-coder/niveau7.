@@ -83,4 +83,16 @@ export const supabaseAdmin: AdminApi = {
   product: (tz) => rpc("admin_product", { p_tz: tz }),
   reviews: (rating, limit, offset) => rpc("admin_reviews", { p_rating: rating, p_limit: limit, p_offset: offset }),
   beginners: (filter, search, limit, offset) => rpc("admin_beginners", { p_filter: filter, p_search: search, p_limit: limit, p_offset: offset }),
+  creators: () => rpc("admin_creators_list"),
+  creator: (id) => rpc("admin_creator_detail", { p_id: id }),
+  createCreator: (creator, code) => server<{ creator_id: string }>("/api/admin/referrals", { action: "create", creator, code }),
+  saveCreator: async (creator) => {
+    await rpc("admin_creator_save", { p: creator });
+  },
+  addCode: async (code) => {
+    await server("/api/admin/referrals", { action: "add_code", code });
+  },
+  setCodeStatus: async (codeId, status) => {
+    await server("/api/admin/referrals", { action: "status", code_id: codeId, status });
+  },
 };

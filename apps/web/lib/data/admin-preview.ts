@@ -8,4 +8,5 @@ export const previewAdmin: AdminApi = {
   me: need, overview: need, learning: need, exams: need, users: need, findUser: need, userDetail: need, userActivity: need, subscriptions: need,
   audit: need, staff: need, grantPremium: need, revokeGrant: need, suspend: need, lift: need, deleteAccount: need, setRole: need,
   notifications: need, markNotificationsRead: need, setNotificationPrefs: need, reviews: need, beginners: need, product: need,
+  creators: need, creator: need, createCreator: need, saveCreator: need, addCode: need, setCodeStatus: need,
 };

@@ -1,3 +1,4 @@
+import type { Offer } from "@/lib/referral/shared";
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
 import type { AccuracyReport, Certificate, HumanReview, ModelVersion, ResultPair, RewardChoice, ShadowEntry, TrustSettings, WallEntry } from "@/lib/types";
 import type { Prefill } from "@/lib/trust/ocr";
@@ -175,6 +176,10 @@ export interface DataSource {
   enablePush(): Promise<"granted" | "denied" | "unsupported" | "error">;
   /** A natural-voice recording of a listening clip (made once on the server, shared), or null to use the device voice. */
   naturalClip(stim: Stimulus): Promise<Blob | null>;
+  /** Creator referrals: the public offer behind a link, crediting the signed-in learner, and their own offer. */
+  referralInfo(slug: string): Promise<{ slug: string; offer: Offer | null } | null>;
+  referralAttach(slug: string, source: string | null): Promise<{ slug: string; offer: Offer | null } | null>;
+  myReferralOffer(): Promise<Offer | null>;
   /** Soya AI, the French tutor: availability, conversations, messages, one turn, preferences. */
   soyaStatus(): Promise<{ enabled: boolean }>;
   soyaConversations(): Promise<SoyaConversation[]>;

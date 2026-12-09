@@ -596,6 +596,23 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (Vault cron key) runs QA prompts through the real pipeline. Mascot = `components/soya/SoyaMark.tsx` (red badge face); set `SOYA_MASCOT_SRC`
   when the white-hoodie artwork is added to /public/soya. Text only for now; voice later reuses /api/speech/transcribe + natural voices.
 
+- 2026-12-09: **Creators (referral links + promo codes)** (team request; no commission maths). Admin → Creators (`/admin/creators`, perm
+  `analytics.view` to see, `premium.grant` to manage): "New creator" form (name, about, handle, e-mail, notes, link name, % or $ off, plans,
+  first payment / N months / every payment, code, use limit, start/end date, new subscribers only, live "what learners see" preview) → the
+  server (`/api/admin/referrals`) stores the code as pending, creates a Stripe Coupon + Promotion Code (`lib/referral/server.ts`), switches it on
+  and the dialog shows the link `parle7.com/r/<slug>` with Copy, per-platform links (`?s=insta|yt|tiktok|wa`) and a QR code (PNG download).
+  Creator page: funnel (clicks → sign-ups → paying), revenue after refunds, discount given, 30-day chart, sources, codes (pause / resume / end,
+  mirrored in Stripe, reverted if Stripe refuses), people who joined (name, e-mail, link or typed code, plan bought, paid, discount, CSV).
+  Coupons can't be edited in Stripe: to change a discount, end the code and make a new one (an ended code's name can be reused).
+  Tracking: `/r/<slug>` (`app/(site)/r/[slug]/route.ts`) counts one click per visitor per day (bots/link previews skipped), sets `p7_ref`
+  (slug|source, 30 days, readable) + `p7_vid` (HttpOnly) and opens `/?ref=<slug>`; the landing/pricing show the offer (`ReferralBanner`),
+  AppShell calls `referral_attach` once after sign-in (first creator wins; "new account" = created within 2 days) and clears the cookie.
+  Checkout: `referral_checkout_promo` → `discounts: [{promotion_code}]` for linked learners (right plan, right Stripe mode, first-payment rule),
+  else `allow_promotion_codes: true` so anyone can type a code. Webhook `checkout.session.completed` → `referral_checkout_record` (redemption +
+  credits the creator when the code was typed). Start dates: a scheduled code is created switched off in Stripe and pg_cron `referral-sync`
+  (every 15 min → `/api/referral/sync`) switches it on/off. Migrations 20261209000100–0200, `supabase/tests/creators_test.sql` (36 checks),
+  `lib/referral/shared.test.ts`. Privacy page lists the two cookies.
+
 ## Deployment
 - Vercel (public, https://niveau7-eight.vercel.app), auto-deploys `main`; root `apps/web`. Cloudflare Workers (OpenNext) is the planned
   target — keep code Cloudflare-compatible per docs/DEPLOY.md (no Node-only APIs on the server, Web-standard

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
+import { ReferralBanner } from "@/components/referral/ReferralBanner";
 import { Footer } from "@/components/marketing/Sections";
 import { PlanCards } from "@/components/billing/PlanCards";
 import { PlanCompare } from "@/components/billing/PlanCompare";
@@ -15,6 +16,7 @@ export default function PricingPage() {
   return (
     <main className="overflow-x-clip bg-paper">
       <Nav />
+      <ReferralBanner />
       <section className="bg-ink-900 text-white">
         <div className="mx-auto max-w-6xl px-4 pb-14 pt-32 sm:px-6 sm:pb-16 sm:pt-40">
           <h1 className="max-w-3xl text-[clamp(2.3rem,6.5vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.035em]">

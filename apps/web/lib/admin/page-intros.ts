@@ -40,6 +40,16 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "How the Free, Premium and Pro plans are being used, and the monthly revenue each plan brings in.",
     points: ["Number of learners on each plan and monthly revenue", "Free learners using their 5 free minutes a day", "Use of vocabulary, full mock tests, PDF packs and AI today"],
   },
+  "/admin/creators": {
+    title: "Creators",
+    about: "Creators who promote Parlé 7. Each one gets a tracking link and a promo code that gives a real discount at checkout (it works in Stripe).",
+    points: [
+      "Press + to add a creator, choose their code and discount; the link and QR code appear straight away",
+      "See clicks, sign-ups, paying learners, revenue and the discount given for each creator",
+      "Open a creator to see who joined through them and which plan they bought",
+      "Pause, resume or end a code at any time (Stripe follows within seconds)",
+    ],
+  },
   "/admin/voices": {
     title: "Listening voices",
     about: "Every listening clip in the app is read by a natural AI voice, recorded once and shared by all learners. This page shows which clips already have their recording.",

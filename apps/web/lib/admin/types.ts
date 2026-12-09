@@ -1,3 +1,4 @@
+import type { AppliesTo, CodeInput, CodeState, CodeStatus, DiscountType, Duration } from "@/lib/referral/shared";
 /** Shapes returned by the admin_* database functions (see supabase/migrations/20261201000400_admin_center.sql). */
 import type { ModuleKey } from "./modules";
 
@@ -360,6 +361,103 @@ export interface AdminApi {
   reviews(rating: number | null, limit: number, offset: number): Promise<AdminReviews>;
   beginners(filter: BeginnerFilter, search: string | null, limit: number, offset: number): Promise<AdminBeginners>;
   product(tz: string): Promise<AdminProduct>;
+  creators(): Promise<AdminCreators>;
+  creator(id: string): Promise<AdminCreatorDetail>;
+  /** New creator + first code (Stripe coupon + promotion code made by the server). */
+  createCreator(creator: CreatorFields, code: Omit<CodeInput, "creator_id">): Promise<{ creator_id: string }>;
+  saveCreator(creator: CreatorFields & { id: string; status?: "active" | "paused" | "archived" }): Promise<void>;
+  addCode(code: CodeInput): Promise<void>;
+  setCodeStatus(codeId: string, status: "active" | "paused" | "ended"): Promise<void>;
+}
+
+// ── Creators (referral links + promo codes) ──
+
+export interface CreatorFields {
+  name: string;
+  slug: string;
+  bio?: string | null;
+  handle?: string | null;
+  email?: string | null;
+  notes?: string | null;
+}
+
+export interface CreatorStats {
+  clicks: number;
+  visitors: number;
+  signups: number;
+  joined: number;
+  paid: number;
+  revenue: number;
+  discount_given: number;
+  code_uses: number;
+  last_activity: string | null;
+}
+
+export interface AdminCodeRow {
+  id: string;
+  creator_id: string;
+  code: string;
+  discount_type: DiscountType;
+  percent_off: number | null;
+  amount_off_cents: number | null;
+  currency: string;
+  applies_to: AppliesTo;
+  duration: Duration;
+  duration_months: number | null;
+  starts_at: string;
+  expires_at: string | null;
+  max_redemptions: number | null;
+  first_time_only: boolean;
+  status: CodeStatus;
+  state: CodeState;
+  livemode: boolean | null;
+  last_error: string | null;
+  uses: number;
+  discount_given: number;
+  created_at: string;
+}
+
+export interface AdminCreatorRow {
+  id: string;
+  name: string;
+  slug: string;
+  handle: string | null;
+  status: "active" | "paused" | "archived";
+  created_at: string;
+  code: AdminCodeRow | null;
+  stats: CreatorStats;
+}
+
+export interface AdminCreators {
+  creators: AdminCreatorRow[];
+  totals: { creators: number; clicks: number; signups: number; paid: number; revenue: number; discount_given: number };
+}
+
+export interface AdminCreatorLearner {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  joined_at: string;
+  account_created: string | null;
+  via: "link" | "code";
+  source: string | null;
+  new_account: boolean;
+  code: string | null;
+  plan_status: string | null;
+  plan_id: string | null;
+  subscription_status: string | null;
+  paid_total: number;
+  discount: number;
+  first_paid_at: string | null;
+}
+
+export interface AdminCreatorDetail {
+  creator: CreatorFields & { id: string; status: "active" | "paused" | "archived"; created_at: string; updated_at: string };
+  stats: CreatorStats;
+  codes: AdminCodeRow[];
+  daily: { day: string; clicks: number; signups: number; paid: number }[];
+  sources: { source: string; clicks: number }[];
+  learners: AdminCreatorLearner[];
 }
 
 /** /admin/product — plans, daily free uses, vocabulary, full mocks, PDF packs, AI use today. */

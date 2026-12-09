@@ -171,6 +171,10 @@ export const mockSource: DataSource = {
   ...planMock,
   ...basicsMock,
   ...soyaMock,
+  // the browser preview has no creators: links show no offer
+  referralInfo: async () => null,
+  referralAttach: async () => null,
+  myReferralOffer: async () => null,
   ...vocabMock,
   ...pdfMock,
   ...mcqMock,

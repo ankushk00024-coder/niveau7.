@@ -1,5 +1,6 @@
 "use client";
 
+import { MyOfferNote } from "@/components/referral/ReferralBanner";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
@@ -40,6 +41,7 @@ function Plans() {
 
   return (
     <div className="space-y-10" data-testid="plans-page">
+      {current === "free" && <MyOfferNote />}
       {endedFeature && current === "free" && (
         <div className="rounded-[24px] bg-ink-900 p-6 text-white sm:p-8" role="status" data-testid="trial-over">
           <h2 className="text-[clamp(1.4rem,4vw,1.9rem)] font-bold leading-tight">{t({ en: "Your free trial for today is over", fr: "Votre essai gratuit du jour est terminé" })}</h2>

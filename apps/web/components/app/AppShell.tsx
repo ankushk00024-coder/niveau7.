@@ -27,6 +27,7 @@ import { AccountBlocked } from "@/components/app/AccountBlocked";
 import { ReviewPrompt } from "@/components/review/ReviewPrompt";
 import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
+import { clearRef, readRef } from "@/lib/referral/client";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -58,6 +59,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     } catch {}
     const id = setInterval(check, 5 * 60_000);
     return () => clearInterval(id);
+  }, [status]);
+
+  // came through a creator's link (/r/<slug>)? credit that creator once, then forget the link
+  useEffect(() => {
+    if (status !== "signed_in") return;
+    const ref = readRef();
+    if (!ref) return;
+    data
+      .referralAttach(ref.slug, ref.source)
+      .then(() => clearRef())
+      .catch(() => {});
   }, [status]);
 
   // audio retention (PRD M4 cron): drop recordings older than the learner's retention setting

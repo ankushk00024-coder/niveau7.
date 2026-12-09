@@ -1,3 +1,4 @@
+import { ReferralBanner } from "@/components/referral/ReferralBanner";
 import { Nav } from "@/components/marketing/Nav";
 import { FrenchPoints, Hero, MobileCta, Steps } from "@/components/marketing/Hero";
 import { Footer } from "@/components/marketing/Sections";
@@ -7,6 +8,7 @@ export default function LandingPage() {
   return (
     <main className="overflow-x-clip">
       <SignedInRedirect />
+      <ReferralBanner />
       <Nav tone="light" />
       <Hero />
       <Steps />

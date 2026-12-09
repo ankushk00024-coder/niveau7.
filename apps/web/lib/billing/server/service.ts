@@ -23,7 +23,7 @@ import {
   refundSnapshot,
   subscriptionSnapshot,
 } from "../normalize";
-import { billingRpc } from "./db";
+import { billingRpc, serviceRpc } from "./db";
 import { blog, errText } from "./log";
 import { livemode, modeEnv, stripe } from "./stripe";
 
@@ -79,7 +79,7 @@ async function createPlanPrice(planId: PlanId) {
 }
 
 /** The Stripe Product of a plan: the one its monthly price already uses, else created once. */
-async function productFor(tier: "premium" | "pro", mode: string): Promise<string> {
+export async function productFor(tier: "premium" | "pro", mode: string): Promise<string> {
   const monthly = PLANS[tier === "pro" ? "pro_monthly" : "premium_monthly"];
   const existing = (await stripe().prices.list({ lookup_keys: [monthly.lookupKey], limit: 1 })).data[0];
   if (existing) return typeof existing.product === "string" ? existing.product : existing.product.id;
@@ -173,6 +173,8 @@ export async function createCheckout(opts: { userId: string; email: string | nul
     const price = await priceFor(planId);
     const customer = await customerFor(userId, opts.email);
     const taxOn = process.env.STRIPE_TAX_ENABLED === "true";
+    // a learner who came through a creator's link gets that creator's code applied; everyone else may type a code
+    const promo = await billingRpcSafe<string | null>("referral_checkout_promo", { p_user: userId, p_plan: planId, p_livemode: live });
     const fr = opts.locale === "fr";
     const session = await stripe().checkout.sessions.create(
       {
@@ -189,7 +191,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
         customer_update: { address: "auto", name: "auto" },
         automatic_tax: { enabled: taxOn },
         payment_method_collection: "always",
-        allow_promotion_codes: false,
+        ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
         locale: fr ? "fr-CA" : "en",
         // fixed by the claim (not by this request's clock), so a retried call sends identical parameters
         expires_at: (b.claimed_at ?? Math.floor(Date.now() / 1000)) + 31 * 60,
@@ -201,7 +203,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
           },
         },
       },
-      { idempotencyKey: `parle7:checkout:${attemptId}:${b.claim_no ?? 1}` },
+      { idempotencyKey: `parle7:checkout:${attemptId}:${b.claim_no ?? 1}${promo ? `:${promo}` : ""}` },
     );
     await billingRpc("billing_checkout_opened", {
       p_attempt: attemptId,
@@ -403,6 +405,7 @@ async function apply(event: Stripe.Event): Promise<boolean> {
       const r = await billingRpc<{ user_id?: string }>("billing_apply_checkout", { p: checkoutSnapshot(session) });
       if (session.mode === "subscription" && session.subscription) await syncSubscription(session.subscription as string);
       if (session.invoice) await syncInvoice(session.invoice as string, "invoice.paid");
+      if (event.type === "checkout.session.completed") await recordReferral(session);
       blog("info", "checkout_applied", { session: session.id, status: session.status ?? "", payment: session.payment_status, user: r?.user_id ?? null });
       return true;
     }
@@ -445,6 +448,41 @@ async function apply(event: Stripe.Event): Promise<boolean> {
     }
   }
   return false;
+}
+
+/** A checkout that used one of our creator codes (applied from a link or typed): credit the creator. Never blocks billing. */
+async function recordReferral(session: Stripe.Checkout.Session) {
+  const promos = (session.discounts ?? []).map((d) => (typeof d.promotion_code === "string" ? d.promotion_code : d.promotion_code?.id)).filter(Boolean) as string[];
+  if (!promos.length) return;
+  const user = session.client_reference_id ?? (session.metadata?.user_id as string | undefined) ?? null;
+  for (const promo of promos) {
+    try {
+      const hit = await serviceRpc<boolean>("referral_checkout_record", {
+        p_user: user,
+        p_promotion_code: promo,
+        p_session: session.id,
+        p_subscription: typeof session.subscription === "string" ? session.subscription : (session.subscription?.id ?? null),
+        p_plan: (session.metadata?.plan_id as string | undefined) ?? null,
+        p_amount_total: session.amount_total ?? 0,
+        p_amount_discount: session.total_details?.amount_discount ?? 0,
+        p_currency: session.currency ?? "cad",
+        p_livemode: session.livemode,
+      });
+      if (hit) blog("info", "referral_redeemed", { session: session.id, promo, user });
+    } catch (e) {
+      blog("error", "referral_record_failed", { session: session.id, promo, error: errText(e) });
+    }
+  }
+}
+
+/** Referral lookups must never stop a payment: on any error, checkout simply goes ahead without the code. */
+async function billingRpcSafe<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
+  try {
+    return await serviceRpc<T>(fn, args);
+  } catch (e) {
+    blog("warn", "referral_lookup_failed", { fn, error: errText(e) });
+    return null;
+  }
 }
 
 export async function syncSubscription(id: string) {

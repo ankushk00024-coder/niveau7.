@@ -3,6 +3,7 @@
  * messages, account deletion and the backend report go to Supabase (RLS-protected). Every other feature
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
+import type { Offer } from "@/lib/referral/shared";
 import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
 import { supabase, projectRef, supabaseEnabled, SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/client";
 import { isAuthRetryableFetchError } from "@supabase/supabase-js";
@@ -963,6 +964,23 @@ export const supabaseSource: DataSource = {
     } catch {
       return "error";
     }
+  },
+
+  // ── creator referrals ──
+  async referralInfo(slug) {
+    const { data, error } = await supabase().rpc("referral_info", { p_slug: slug });
+    if (error) return null;
+    return (data ?? null) as { slug: string; offer: Offer | null } | null;
+  },
+  async referralAttach(slug, source) {
+    const { data, error } = await supabase().rpc("referral_attach", { p_slug: slug, p_source: source });
+    if (error) throw new Error(error.message);
+    return (data ?? null) as { slug: string; offer: Offer | null } | null;
+  },
+  async myReferralOffer() {
+    const { data, error } = await supabase().rpc("referral_my_offer");
+    if (error) return null;
+    return (data ?? null) as Offer | null;
   },
 
   // ── Soya AI (the French tutor) ──
