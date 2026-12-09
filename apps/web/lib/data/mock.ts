@@ -223,6 +223,10 @@ export const mockSource: DataSource = {
     if (!/^\d{6}$/.test(code)) throw new Error("invalid_code");
     return startSession(email);
   },
+  async verifyEmailLink() {
+    await wait(300);
+    return startSession("demo.learner@gmail.com");
+  },
   async signInWithProvider() {
     await wait(1100);
     return startSession("demo.learner@gmail.com");

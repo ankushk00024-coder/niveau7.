@@ -42,3 +42,10 @@ export function isHomeScreenApp(): boolean {
     return false;
   }
 }
+
+/** Inside an app's own browser (Instagram, Facebook, LinkedIn, Snapchat, TikTok, Android WebView…), where Google blocks sign-in. */
+export function isInAppBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  return /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|musical_ly|BytedanceWebview|TikTok|Line\/|; wv\)/i.test(ua);
+}

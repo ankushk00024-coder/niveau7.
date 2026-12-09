@@ -20,7 +20,8 @@ export type EmailKind =
   | "streak_practice"
   | "streak_at_risk"
   | "review_request"
-  | "creator_dashboard";
+  | "creator_dashboard"
+  | "sign_in_code";
 
 export interface EmailVars {
   locale: Locale;
@@ -49,6 +50,8 @@ export interface EmailVars {
   /** creator dashboard e-mail: the private link and what they earn */
   url?: string | null;
   commission?: string | null;
+  /** sign-in code e-mail: the one-time code (url = the one-tap sign-in link) */
+  code?: string | null;
 }
 
 export interface RenderedEmail {
@@ -109,6 +112,8 @@ interface Block {
   cta?: { label: string; url: string };
   note?: string;
   footer?: string;
+  /** shown big, spaced and easy to copy (sign-in code) */
+  code?: string;
 }
 
 function content(kind: EmailKind, v: EmailVars): Block {
@@ -330,6 +335,20 @@ function content(kind: EmailKind, v: EmailVars): Block {
         note: tr(l, { en: "We ask only once. You can also just reply to this e-mail.", fr: "Nous ne le demandons qu’une fois. Vous pouvez aussi répondre à ce courriel." }),
       };
     }
+    case "sign_in_code":
+      return {
+        subject: v.code ? tr(l, { en: `${v.code} is your Parlé 7 code`, fr: `${v.code} est votre code Parlé 7` }) : tr(l, { en: "Your Parlé 7 code", fr: "Votre code Parlé 7" }),
+        preheader: tr(l, { en: "Enter this code to sign in. It works for 1 hour.", fr: "Saisissez ce code pour vous connecter. Il est valable 1 heure." }),
+        heading: tr(l, { en: "Your sign-in code", fr: "Votre code de connexion" }),
+        paras: [tr(l, { en: "Enter this code in Parlé 7 to sign in:", fr: "Saisissez ce code dans Parlé 7 pour vous connecter :" })],
+        code: v.code ?? "",
+        cta: v.url ? { label: tr(l, { en: "Or sign in with one tap", fr: "Ou connectez-vous en un geste" }), url: v.url } : undefined,
+        note: tr(l, {
+          en: "The code and the button work for 1 hour. If you didn’t ask to sign in, you can ignore this e-mail: nobody can get in without the code.",
+          fr: "Le code et le bouton sont valables 1 heure. Si vous n’avez pas demandé à vous connecter, ignorez ce courriel : personne ne peut entrer sans le code.",
+        }),
+        footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
+      };
     case "sign_in": {
       const when = longDate(v.date, l, v.timezone, true);
       const rows: [string, string][] = [];
@@ -395,6 +414,11 @@ export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
 ${b.paras.map((p) => `<p style="margin:0 0 12px 0;font-size:16px;line-height:1.55;">${esc(p)}</p>`).join("\n")}
 </td></tr>
 ${
+  b.code
+    ? `<tr><td style="padding:8px 32px 0 32px;"><div style="background:${C.light};border-radius:14px;padding:18px 12px;text-align:center;font-family:${FONT};font-size:36px;font-weight:700;letter-spacing:10px;color:${C.blue};">${esc(b.code)}</div></td></tr>`
+    : ""
+}
+${
   rows.length
     ? `<tr><td style="padding:8px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.light};border-radius:12px;">
 ${rows.map(([k, val]) => `<tr><td style="padding:10px 16px;font-family:${FONT};font-size:14px;color:${C.slate};">${esc(k)}</td><td align="right" style="padding:10px 16px;font-family:${FONT};font-size:14px;font-weight:700;color:${C.ink};">${esc(val)}</td></tr>`).join("\n")}
@@ -418,6 +442,7 @@ ${test ? `<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:
     "",
     hello,
     ...b.paras,
+    ...(b.code ? ["", b.code, ""] : []),
     ...(rows.length ? ["", ...rows.map(([k, val]) => `${k}: ${val}`)] : []),
     ...(b.cta ? ["", `${b.cta.label}: ${b.cta.url}`] : []),
     ...(b.note ? ["", b.note] : []),

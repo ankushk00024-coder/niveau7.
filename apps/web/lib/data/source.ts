@@ -52,8 +52,11 @@ export interface AgentRunFilter {
 export interface DataSource {
   // Auth (PRD M0)
   getSession(): Promise<Session | null>;
-  sendEmailOtp(email: string): Promise<void>;
+  /** sends a sign-in code (+ one-tap link) from hello@parle7.com; locale picks the e-mail language */
+  sendEmailOtp(email: string, locale?: "en" | "fr"): Promise<void>;
   verifyEmailOtp(email: string, code: string): Promise<Session>;
+  /** the one-tap button in the sign-in e-mail (/auth/callback?token_hash=…&type=…) */
+  verifyEmailLink(tokenHash: string, type: "magiclink" | "signup"): Promise<Session>;
   signInWithProvider(provider: "google"): Promise<Session>;
   signOut(): Promise<void>;
   getBackendStatus(): Promise<BackendStatus>;

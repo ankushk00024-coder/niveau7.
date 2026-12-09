@@ -9,7 +9,8 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
 
-/** Where Google / magic links return. The Supabase client exchanges the one-time code on load (PKCE). */
+/** Where Google / magic links return. The Supabase client exchanges the one-time code on load (PKCE); our own e-mail's
+ *  one-tap button carries ?token_hash=…&type=… and is verified here. */
 export default function AuthCallbackPage() {
   const { t } = useI18n();
   const router = useRouter();
@@ -25,7 +26,11 @@ export default function AuthCallbackPage() {
       if (err) return setFailed(err);
       const raw = url.searchParams.get("next");
       const next = raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.includes("\\") ? raw : "/app";
+      const tokenHash = url.searchParams.get("token_hash");
+      const type = url.searchParams.get("type") === "signup" ? "signup" : "magiclink";
       try {
+        // one-tap button in our sign-in e-mail: works in any browser (no PKCE verifier needed)
+        if (tokenHash && /^[A-Za-z0-9_-]{10,200}$/.test(tokenHash)) await data.verifyEmailLink(tokenHash, type);
         const s = await data.getSession();
         if (!alive) return;
         if (!s) return setFailed("no_session");

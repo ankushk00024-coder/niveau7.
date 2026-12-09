@@ -94,7 +94,7 @@ export function PushPrompt() {
       setState("on");
       const sent = await data.sendTestPush(locale).catch(() => "error" as const);
       setDone(sent === "sent" ? "sent" : "on");
-      setTimeout(close, 6000);
+      setTimeout(close, 5000);
     } else if (r === "denied") setState("denied");
     else if (r === "unsupported") setState("unsupported");
     else setFailed(true);
@@ -111,82 +111,121 @@ export function PushPrompt() {
 
   const show = !hidden && state !== null && (done !== null || state === "off" || state === "denied" || state === "ios_home");
 
+  useEffect(() => {
+    if (hidden) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hidden, busy]);
+
+  const modal = state === "off" || state === "ios_home" || done !== null;
+
   return (
     <AnimatePresence>
-      {show && (
+      {show && modal && (
         <motion.div
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: "auto", opacity: 1 }}
-          exit={{ height: 0, opacity: 0 }}
-          className="overflow-hidden"
+          key="push-modal"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-3 sm:items-center sm:p-6"
+          onClick={(e) => e.target === e.currentTarget && !busy && close()}
           data-testid="push-prompt"
         >
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="push-title"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 320, damping: 30 }}
+            className="w-full max-w-[400px] rounded-[26px] bg-white p-6 text-center shadow-xl"
+            style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+          >
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-maple-400 text-white">
+              {done ? <Check size={26} /> : state === "ios_home" ? <Share size={24} /> : <BellRing size={26} />}
+            </span>
+            {done ? (
+              <>
+                <h2 id="push-title" className="mt-4 text-[20px] font-bold text-navy">{t({ en: "Notifications are on", fr: "Notifications activées" })}</h2>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-slate-ink">
+                  {done === "sent"
+                    ? t({ en: "We just sent a test. It should pop up on this device in a few seconds.", fr: "Nous venons d’envoyer un test. Il devrait apparaître sur cet appareil dans quelques secondes." })
+                    : t({ en: "You’ll get your streak reminders and payment confirmations here.", fr: "Vous recevrez ici vos rappels de série et confirmations de paiement." })}
+                </p>
+                <button type="button" onClick={close} className="mt-5 h-12 w-full rounded-2xl bg-ink-900 text-[16px] font-bold text-white transition hover:bg-navy">
+                  {t({ en: "Done", fr: "OK" })}
+                </button>
+              </>
+            ) : state === "ios_home" ? (
+              <>
+                <h2 id="push-title" className="mt-4 text-[20px] font-bold text-navy">{t({ en: "Get notifications on your iPhone", fr: "Recevez les notifications sur votre iPhone" })}</h2>
+                <ol className="mt-3 space-y-1.5 text-left text-[14.5px] leading-relaxed text-slate-ink">
+                  <li>1. {t({ en: "Tap Share (the square with an arrow) in Safari.", fr: "Touchez Partager (le carré avec une flèche) dans Safari." })}</li>
+                  <li>2. {t({ en: "Choose “Add to Home Screen”.", fr: "Choisissez « Sur l’écran d’accueil »." })}</li>
+                  <li>3. {t({ en: "Open Parlé 7 from your Home Screen and tap Allow.", fr: "Ouvrez Parlé 7 depuis l’écran d’accueil et touchez Autoriser." })}</li>
+                </ol>
+                <p className="mt-2 text-left text-[12.5px] text-slate-ink/80">
+                  {t({ en: "iPhone only delivers web notifications to apps on the Home Screen.", fr: "L’iPhone n’envoie les notifications web qu’aux apps de l’écran d’accueil." })}
+                </p>
+                <button type="button" onClick={close} className="mt-5 h-12 w-full rounded-2xl bg-ink-900 text-[16px] font-bold text-white transition hover:bg-navy">
+                  {t({ en: "Later", fr: "Plus tard" })}
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 id="push-title" className="mt-4 text-[20px] font-bold text-navy">{t({ en: "Allow notifications?", fr: "Autoriser les notifications ?" })}</h2>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-slate-ink">
+                  {t({ en: "Get your daily practice reminder, streak alerts and payment confirmations on this device, even when Parlé 7 is closed.", fr: "Recevez votre rappel quotidien, vos alertes de série et vos confirmations de paiement sur cet appareil, même quand Parlé 7 est fermé." })}
+                </p>
+                {failed && (
+                  <p className="mt-2 text-[13px] font-semibold text-maple" role="alert">
+                    {t({ en: "That didn’t work. Check your connection and try again.", fr: "Ça n’a pas fonctionné. Vérifiez votre connexion et réessayez." })}
+                  </p>
+                )}
+                <div className="mt-5 grid gap-2">
+                  <button
+                    type="button"
+                    onClick={turnOn}
+                    disabled={busy}
+                    data-testid="push-prompt-allow"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-maple-400 text-[16px] font-bold text-white transition hover:bg-maple disabled:opacity-70"
+                  >
+                    {busy ? <Loader2 size={17} className="animate-spin" /> : <BellRing size={17} />}
+                    {t({ en: "Allow", fr: "Autoriser" })}
+                  </button>
+                  <button type="button" onClick={close} disabled={busy} data-testid="push-prompt-later" className="h-12 w-full rounded-2xl text-[15px] font-bold text-slate-ink transition hover:bg-light">
+                    {t({ en: "Later", fr: "Plus tard" })}
+                  </button>
+                  {canInstall && (
+                    <button type="button" onClick={install} className="inline-flex h-10 items-center justify-center gap-2 text-[14px] font-bold text-navy underline-offset-4 hover:underline">
+                      <Download size={15} /> {t({ en: "Install the app on this phone", fr: "Installer l’app sur ce téléphone" })}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+      {show && !modal && (
+        <motion.div key="push-blocked" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden" data-testid="push-prompt">
           <div className="mx-auto mb-4 flex max-w-5xl items-start gap-3 rounded-2xl bg-ink-900 p-3.5 text-white sm:p-4" role="region" aria-label={t({ en: "Notifications", fr: "Notifications" })}>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-maple-400 text-white">
-              {done ? <Check size={19} /> : state === "ios_home" ? <Share size={18} /> : <BellRing size={19} />}
+              <BellRing size={19} />
             </span>
             <div className="min-w-0 flex-1">
-              {done ? (
-                <>
-                  <p className="text-[14.5px] font-bold">{t({ en: "Notifications are on", fr: "Notifications activées" })}</p>
-                  <p className="mt-0.5 text-[13px] text-white/80">
-                    {done === "sent"
-                      ? t({ en: "We just sent a test. It should pop up on this device in a few seconds.", fr: "Nous venons d’envoyer un test. Il devrait apparaître sur cet appareil dans quelques secondes." })
-                      : t({ en: "You’ll get your streak reminders and payment confirmations here.", fr: "Vous recevrez ici vos rappels de série et confirmations de paiement." })}
-                  </p>
-                </>
-              ) : state === "ios_home" ? (
-                <>
-                  <p className="text-[14.5px] font-bold">{t({ en: "Get notifications on your iPhone", fr: "Recevez les notifications sur votre iPhone" })}</p>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">
-                    {t({
-                      en: "iPhone shows notifications only from the Parlé 7 app on your Home Screen. Tap Share (the square with an arrow), then “Add to Home Screen”, open Parlé 7 from there and tap Turn on.",
-                      fr: "L’iPhone n’affiche les notifications que depuis l’app Parlé 7 de l’écran d’accueil. Touchez Partager (le carré avec une flèche), puis « Sur l’écran d’accueil », ouvrez Parlé 7 depuis là et touchez Activer.",
-                    })}
-                  </p>
-                </>
-              ) : state === "denied" ? (
-                <>
-                  <p className="text-[14.5px] font-bold">{t({ en: "Notifications are blocked", fr: "Les notifications sont bloquées" })}</p>
-                  <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">
-                    {t({
-                      en: "Tap the lock or ⓘ next to the address (or long-press the Parlé 7 icon › App info › Notifications), allow notifications, then reopen Parlé 7.",
-                      fr: "Touchez le cadenas ou ⓘ à côté de l’adresse (ou appui long sur l’icône Parlé 7 › Infos sur l’app › Notifications), autorisez les notifications, puis rouvrez Parlé 7.",
-                    })}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-[14.5px] font-bold">{t({ en: "Turn on notifications", fr: "Activez les notifications" })}</p>
-                  <p className="mt-0.5 text-[13px] text-white/80">
-                    {t({ en: "Get your daily streak reminder and payment confirmations right on this device.", fr: "Recevez votre rappel quotidien et vos confirmations de paiement directement sur cet appareil." })}
-                  </p>
-                  {failed && (
-                    <p className="mt-1 text-[13px] font-semibold text-maple-300" role="alert">
-                      {t({ en: "That didn’t work. Check your connection and try again.", fr: "Ça n’a pas fonctionné. Vérifiez votre connexion et réessayez." })}
-                    </p>
-                  )}
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={turnOn}
-                      disabled={busy}
-                      data-testid="push-prompt-allow"
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-[14px] font-bold text-ink-900 transition hover:bg-white/90 disabled:opacity-70"
-                    >
-                      {busy ? <Loader2 size={15} className="animate-spin" /> : <BellRing size={15} />}
-                      {t({ en: "Turn on", fr: "Activer" })}
-                    </button>
-                    {canInstall && (
-                      <button type="button" onClick={install} className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/25 px-4 text-[14px] font-bold text-white hover:bg-white/10">
-                        <Download size={15} /> {t({ en: "Install the app", fr: "Installer l’app" })}
-                      </button>
-                    )}
-                  </div>
-                </>
-              )}
+              <p className="text-[14.5px] font-bold">{t({ en: "Notifications are blocked", fr: "Les notifications sont bloquées" })}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">
+                {t({
+                  en: "Tap the lock or ⓘ next to the address (or long-press the Parlé 7 icon › App info › Notifications), allow notifications, then reopen Parlé 7.",
+                  fr: "Touchez le cadenas ou ⓘ à côté de l’adresse (ou appui long sur l’icône Parlé 7 › Infos sur l’app › Notifications), autorisez les notifications, puis rouvrez Parlé 7.",
+                })}
+              </p>
             </div>
-            <button type="button" onClick={close} className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white" aria-label={t({ en: "Not now", fr: "Plus tard" })}>
+            <button type="button" onClick={close} className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white" aria-label={t({ en: "Later", fr: "Plus tard" })}>
               <X size={17} />
             </button>
           </div>

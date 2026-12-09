@@ -561,8 +561,18 @@ export const supabaseSource: DataSource = {
   async getSession() {
     return currentSession();
   },
-  async sendEmailOtp(email) {
+  async sendEmailOtp(email, locale) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("invalid_email");
+    // our own branded e-mail from hello@parle7.com; Supabase's mailer only if our route is unavailable
+    try {
+      const r = await fetch("/api/auth/email-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, locale }) });
+      if (r.ok) return;
+      const j = (await r.json().catch(() => ({}))) as { error?: string; fallback?: boolean };
+      if (j.error === "rate_limited") throw new Error("rate_limited");
+      if (j.error === "invalid_email") throw new Error("invalid_email");
+    } catch (e) {
+      if (e instanceof Error && (e.message === "rate_limited" || e.message === "invalid_email")) throw e;
+    }
     const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: callbackUrl() } });
     if (error) fail(error, "invalid_email");
   },
@@ -570,6 +580,13 @@ export const supabaseSource: DataSource = {
     const { data, error } = await supabase().auth.verifyOtp({ email, token: code.trim(), type: "email" });
     if (error || !data.user) fail(error, "invalid_code");
     const s = { userId: data.user.id, email: data.user.email ?? email };
+    mirrorSession(s);
+    return s;
+  },
+  async verifyEmailLink(tokenHash, type) {
+    const { data, error } = await supabase().auth.verifyOtp({ token_hash: tokenHash, type });
+    if (error || !data.user) fail(error, "invalid_code");
+    const s = { userId: data.user.id, email: data.user.email ?? "" };
     mirrorSession(s);
     return s;
   },

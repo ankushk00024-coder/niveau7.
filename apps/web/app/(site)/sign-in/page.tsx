@@ -10,7 +10,7 @@ import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { data } from "@/lib/data";
-import { hasStoredSession, isHomeScreenApp, lastAccountHint } from "@/lib/auth-hint";
+import { hasStoredSession, isHomeScreenApp, isInAppBrowser, lastAccountHint } from "@/lib/auth-hint";
 import { cn } from "@/lib/cn";
 
 type Step = "email" | "code" | "done";
@@ -24,7 +24,7 @@ export default function SignInPage() {
 }
 
 function SignIn() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const isSignup = params.get("mode") === "signup";
@@ -46,6 +46,28 @@ function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [storedSession, setStoredSession] = useState(false);
   useEffect(() => setStoredSession(hasStoredSession()), []);
+  // in-app browsers (Instagram, Facebook, LinkedIn…): Google refuses to sign in there ("disallowed_useragent")
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(isInAppBrowser()), []);
+  // Back from Google (back button, cancelled, or the phone restored this page from memory): never leave a spinner running
+  useEffect(() => {
+    const reset = (e?: PageTransitionEvent) => {
+      if (!e || e.persisted || document.visibilityState === "visible") setBusy((b) => (b === "google" ? null : b));
+    };
+    const onShow = (e: PageTransitionEvent) => reset(e);
+    const onVis = () => document.visibilityState === "visible" && setTimeout(() => setBusy((b) => (b === "google" ? null : b)), 1500);
+    window.addEventListener("pageshow", onShow);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
+  useEffect(() => {
+    if (busy !== "google") return;
+    const id = setTimeout(() => setBusy((b) => (b === "google" ? null : b)), 12000);
+    return () => clearTimeout(id);
+  }, [busy]);
 
   // New learners go through onboarding first (PRD M2); returning ones land where they were headed.
   async function destination() {
@@ -74,7 +96,7 @@ function SignIn() {
     setError(null);
     setBusy("email");
     try {
-      await data.sendEmailOtp(email.trim());
+      await data.sendEmailOtp(email.trim(), locale === "fr" ? "fr" : "en");
       setStep("code");
     } catch (err) {
       setError(
@@ -175,7 +197,15 @@ function SignIn() {
                 </p>
 
                 <div className="mt-8 grid gap-3">
-                  <ProviderButton onClick={() => provider("google")} loading={busy === "google"} disabled={!!busy}>
+                  {inApp && (
+                    <p className="rounded-2xl bg-maple/[0.07] px-4 py-3 text-[13.5px] leading-relaxed text-navy" data-testid="inapp-note">
+                      {t({
+                        en: "Google sign-in doesn’t work inside this app’s browser. Use your email below, or tap ⋮ and “Open in Chrome” (or your browser).",
+                        fr: "La connexion Google ne fonctionne pas dans le navigateur de cette app. Utilisez votre courriel ci-dessous, ou touchez ⋮ puis « Ouvrir dans Chrome » (ou votre navigateur).",
+                      })}
+                    </p>
+                  )}
+                  <ProviderButton onClick={() => provider("google")} loading={busy === "google"} disabled={busy === "email" || busy === "code"}>
                     <GoogleIcon /> {t({ en: "Continue with Google", fr: "Continuer avec Google" })}
                   </ProviderButton>
                   {knownAccount && (
@@ -219,7 +249,7 @@ function SignIn() {
                   </div>
                   <button
                     type="submit"
-                    disabled={!!busy || !email}
+                    disabled={busy === "email" || busy === "code" || !email}
                     className="group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-maple-400 text-[19px] font-bold text-white transition hover:bg-maple disabled:opacity-50"
                   >
                     {busy === "email" ? <Loader2 size={18} className="animate-spin" /> : <>{t({ en: "Email me a code", fr: "Recevoir un code" })}</>}
@@ -271,7 +301,12 @@ function SignIn() {
                     {t({ en: "Send again", fr: "Renvoyer" })}
                   </button>
                 </p>
-                <p className="mt-3 text-center text-[11.5px] text-slate-ink/70">{t({ en: "Preview mode: any 6 digits work.", fr: "Mode aperçu : n’importe quels 6 chiffres fonctionnent." })}</p>
+                {process.env.NEXT_PUBLIC_DATA_SOURCE === "mock" && (
+                  <p className="mt-3 text-center text-[11.5px] text-slate-ink/70">{t({ en: "Preview mode: any 6 digits work.", fr: "Mode aperçu : n’importe quels 6 chiffres fonctionnent." })}</p>
+                )}
+                <p className="mt-3 text-center text-[12.5px] text-slate-ink/80">
+                  {t({ en: "It comes from hello@parle7.com. Not there? Check Spam or Promotions.", fr: "Il vient de hello@parle7.com. Introuvable ? Regardez dans Spam ou Promotions." })}
+                </p>
               </motion.div>
             )}
 

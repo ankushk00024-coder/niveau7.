@@ -649,3 +649,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 ## Tooling
 - gstack skills are installed globally. For each module: /plan-eng-review before building, /review on the
   finished diff, /qa (or Playwright scripts) on the running app, /cso before launch.
+
+- 2026-12-10: **Sign-in codes from hello@parle7.com** (user: codes came from noreply@mail.app.supabase.io, unbranded, Supabase's default
+  mailer allows only a few e-mails an hour). `POST /api/auth/email-code` (same-origin) → `sign_in_code_take` (sha256 of e-mail/IP; 1 per 45 s
+  and 6/hour per e-mail, 25/hour per IP; migration 20261210000100) → Auth admin `generate_link` (magiclink; creates the user first if new) →
+  Brevo e-mail `sign_in_code` (big code + "sign in with one tap" button → `/auth/callback?token_hash=…&type=…` → `data.verifyEmailLink`).
+  Any server failure answers `fallback` and the browser uses Supabase's own e-mail. Sign-in page: the Google spinner resets when the person
+  comes back (pageshow / tab visible / 12 s) and never blocks the e-mail form; in-app browsers (Instagram, Facebook, WebView…) get a note
+  that Google won't sign in there. **Push pop-up**: every app open until notifications work, a dialog "Allow notifications?" with Allow /
+  Later (Later = this session); iPhone Safari gets the Add-to-Home-Screen steps + Later; blocked keeps the small banner.

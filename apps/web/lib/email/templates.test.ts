@@ -5,7 +5,7 @@ const APP = "https://www.parle7.com";
 const row = (kind: string, data: Record<string, unknown> = {}, extra: Partial<OutboxRow> = {}): OutboxRow => ({
   id: "1", kind, ref: "r", data, email: "a@b.co", name: "Asha Patel", locale: "en", timezone: "America/Toronto", livemode: true, invoice: null, subscription: null, ...extra,
 });
-const KINDS: EmailKind[] = ["receipt", "subscription_started", "payment_failed", "payment_action", "cancel_scheduled", "subscription_ended", "refund", "sign_in"];
+const KINDS: EmailKind[] = ["receipt", "subscription_started", "payment_failed", "payment_action", "cancel_scheduled", "subscription_ended", "refund", "sign_in", "sign_in_code"];
 
 describe("email templates", () => {
   it("renders every kind in EN and FR with subject, html and text", () => {
@@ -130,5 +130,18 @@ describe("payment congratulations e-mail", () => {
     expect(m.vars.plan).toBe("pro");
     expect(m.vars.upgraded).toBe(true);
     expect(render(m.kind, m.vars).subject).toMatch(/Pro/);
+  });
+});
+
+describe("sign-in code e-mail", () => {
+  it("shows the code big, in the subject and in the text part, with the one-tap link", () => {
+    const m = render("sign_in_code", { locale: "en", appUrl: "https://www.parle7.com", code: "482913", url: "https://www.parle7.com/auth/callback?token_hash=abc&type=magiclink" });
+    expect(m.subject).toBe("482913 is your Parlé 7 code");
+    expect(m.html).toContain("letter-spacing:10px");
+    expect(m.html).toContain("482913");
+    expect(m.text).toContain("482913");
+    expect(m.html).toContain("token_hash=abc");
+    const fr = render("sign_in_code", { locale: "fr", appUrl: "https://www.parle7.com", code: "111222" });
+    expect(fr.subject).toContain("votre code Parlé 7");
   });
 });
