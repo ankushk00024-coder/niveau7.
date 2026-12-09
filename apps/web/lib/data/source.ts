@@ -53,7 +53,7 @@ export interface DataSource {
   // Auth (PRD M0)
   getSession(): Promise<Session | null>;
   /** sends a sign-in code (+ one-tap link) from hello@parle7.com; locale picks the e-mail language */
-  sendEmailOtp(email: string, locale?: "en" | "fr"): Promise<void>;
+  sendEmailOtp(email: string, locale?: "en" | "fr"): Promise<number>; // resolves with the code length (Supabase uses 8 digits)
   verifyEmailOtp(email: string, code: string): Promise<Session>;
   /** the one-tap button in the sign-in e-mail (/auth/callback?token_hash=…&type=…) */
   verifyEmailLink(tokenHash: string, type: "magiclink" | "signup"): Promise<Session>;

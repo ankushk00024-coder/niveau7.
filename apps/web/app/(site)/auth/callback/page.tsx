@@ -64,8 +64,8 @@ export default function AuthCallbackPage() {
             <h1 className="mt-3 text-lg font-semibold text-navy">{t({ en: "That sign-in link didn’t work", fr: "Ce lien de connexion n’a pas fonctionné" })}</h1>
             <p className="mt-2 text-[14px] leading-relaxed text-slate-ink">
               {t({
-                en: "Links expire after an hour and only work in the browser where you asked for them. You can use the 6-digit code from the same email instead, or ask for a new one.",
-                fr: "Les liens expirent après une heure et ne fonctionnent que dans le navigateur où vous les avez demandés. Vous pouvez utiliser le code à 6 chiffres du même courriel, ou en demander un nouveau.",
+                en: "Links expire after an hour and only work in the browser where you asked for them. You can use the code from the same email instead, or ask for a new one.",
+                fr: "Les liens expirent après une heure et ne fonctionnent que dans le navigateur où vous les avez demandés. Vous pouvez utiliser le code du même courriel, ou en demander un nouveau.",
               })}
             </p>
             <Link href="/sign-in" className="mt-5 inline-flex h-11 items-center rounded-full bg-navy px-5 text-sm font-medium text-white transition hover:bg-ink-900">

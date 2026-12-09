@@ -145,7 +145,7 @@ export default function BackendPage() {
             </Step>
             <Step n={5} title="Supabase → Authentication → Emails → Magic Link (optional but recommended)">
               <p className="text-[13.5px] text-slate-ink">
-                Add the 6-digit code to the email so people can type it on their phone: put <code className="font-mono">{"{{ .Token }}"}</code> in the template body, and keep the email OTP length at 6. Built-in email is rate-limited — connect Resend SMTP before launch.
+                Add the 6-digit code to the email so people can type it on their phone: put <code className="font-mono">{"{{ .Token }}"}</code> in the template body, and keep the email OTP length at 8 (the sign-in screen reads the length from /api/auth/email-code). Built-in email is rate-limited — connect Resend SMTP before launch.
               </p>
             </Step>
           </ol>

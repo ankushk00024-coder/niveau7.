@@ -44,6 +44,7 @@ function SignIn() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<null | "email" | "google" | "code">(null);
   const [error, setError] = useState<string | null>(null);
+  const [codeLen, setCodeLen] = useState(8);
   const [storedSession, setStoredSession] = useState(false);
   useEffect(() => setStoredSession(hasStoredSession()), []);
   // in-app browsers (Instagram, Facebook, LinkedIn…): Google refuses to sign in there ("disallowed_useragent")
@@ -96,7 +97,7 @@ function SignIn() {
     setError(null);
     setBusy("email");
     try {
-      await data.sendEmailOtp(email.trim(), locale === "fr" ? "fr" : "en");
+      setCodeLen(await data.sendEmailOtp(email.trim(), locale === "fr" ? "fr" : "en"));
       setStep("code");
     } catch (err) {
       setError(
@@ -290,9 +291,9 @@ function SignIn() {
                 </motion.div>
                 <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.03em] text-navy">{t({ en: "Check your inbox", fr: "Consultez vos courriels" })}</h1>
                 <p className="mt-2 text-[15px] text-slate-ink">
-                  {t({ en: "We sent a 6-digit code and a magic link to", fr: "Nous avons envoyé un code à 6 chiffres et un lien magique à" })} <span className="font-medium text-navy">{email}</span>.
+                  {t({ en: `We sent a ${codeLen}-digit code and a sign-in button to`, fr: `Nous avons envoyé un code à ${codeLen} chiffres et un bouton de connexion à` })} <span className="font-medium text-navy">{email}</span>.
                 </p>
-                <OtpInput disabled={busy === "code"} onComplete={verify} />
+                <OtpInput key={codeLen} length={codeLen} disabled={busy === "code"} onComplete={verify} />
                 <div className="mt-4 flex h-6 items-center justify-center">{busy === "code" && <Loader2 size={18} className="animate-spin text-slate-ink" />}</div>
                 <ErrorLine error={error} />
                 <p className="mt-6 text-center text-[13px] text-slate-ink">
@@ -302,7 +303,7 @@ function SignIn() {
                   </button>
                 </p>
                 {process.env.NEXT_PUBLIC_DATA_SOURCE === "mock" && (
-                  <p className="mt-3 text-center text-[11.5px] text-slate-ink/70">{t({ en: "Preview mode: any 6 digits work.", fr: "Mode aperçu : n’importe quels 6 chiffres fonctionnent." })}</p>
+                  <p className="mt-3 text-center text-[11.5px] text-slate-ink/70">{t({ en: `Preview mode: any ${codeLen} digits work.`, fr: `Mode aperçu : n’importe quels ${codeLen} chiffres fonctionnent.` })}</p>
                 )}
                 <p className="mt-3 text-center text-[12.5px] text-slate-ink/80">
                   {t({ en: "It comes from hello@parle7.com. Not there? Check Spam or Promotions.", fr: "Il vient de hello@parle7.com. Introuvable ? Regardez dans Spam ou Promotions." })}
@@ -358,8 +359,8 @@ function ProviderButton({ children, onClick, loading, disabled, dark }: { childr
   );
 }
 
-function OtpInput({ onComplete, disabled }: { onComplete: (code: string) => void; disabled?: boolean }) {
-  const [vals, setVals] = useState<string[]>(Array(6).fill(""));
+function OtpInput({ onComplete, disabled, length = 8 }: { onComplete: (code: string) => void; disabled?: boolean; length?: number }) {
+  const [vals, setVals] = useState<string[]>(Array(length).fill(""));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => refs.current[0]?.focus(), []);
 
@@ -372,15 +373,15 @@ function OtpInput({ onComplete, disabled }: { onComplete: (code: string) => void
       return;
     }
     const n = [...vals];
-    for (let k = 0; k < digits.length && i + k < 6; k++) n[i + k] = digits[k];
+    for (let k = 0; k < digits.length && i + k < length; k++) n[i + k] = digits[k];
     setVals(n);
-    const nextIdx = Math.min(5, i + digits.length);
+    const nextIdx = Math.min(length - 1, i + digits.length);
     refs.current[nextIdx]?.focus();
     if (n.every(Boolean)) onComplete(n.join(""));
   }
 
   return (
-    <div className="mt-8 flex justify-between gap-2">
+    <div className={cn("mt-8 flex justify-between", length > 6 ? "gap-1.5" : "gap-2")}>
       {vals.map((v, i) => (
         <motion.input
           key={i}
@@ -393,7 +394,7 @@ function OtpInput({ onComplete, disabled }: { onComplete: (code: string) => void
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
           aria-label={`Digit ${i + 1}`}
-          maxLength={6}
+          maxLength={length}
           disabled={disabled}
           value={v}
           onChange={(e) => set(i, e.target.value)}
@@ -401,7 +402,8 @@ function OtpInput({ onComplete, disabled }: { onComplete: (code: string) => void
             if (e.key === "Backspace" && !vals[i] && i > 0) refs.current[i - 1]?.focus();
           }}
           className={cn(
-            "h-16 w-full min-w-0 rounded-2xl border bg-white text-center font-mono text-2xl font-semibold text-navy outline-none transition focus:border-maple/60 focus:ring-4 focus:ring-maple/10",
+            length > 6 ? "h-14 rounded-xl text-xl" : "h-16 rounded-2xl text-2xl",
+            "w-full min-w-0 border bg-white px-0 text-center font-mono font-semibold text-navy outline-none transition focus:border-maple/60 focus:ring-4 focus:ring-maple/10",
             v ? "border-navy/30" : "border-navy/10",
           )}
         />

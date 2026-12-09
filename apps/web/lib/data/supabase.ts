@@ -566,7 +566,10 @@ export const supabaseSource: DataSource = {
     // our own branded e-mail from hello@parle7.com; Supabase's mailer only if our route is unavailable
     try {
       const r = await fetch("/api/auth/email-code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, locale }) });
-      if (r.ok) return;
+      if (r.ok) {
+        const j = (await r.json().catch(() => ({}))) as { length?: number };
+        return j.length && j.length >= 6 && j.length <= 10 ? j.length : 8;
+      }
       const j = (await r.json().catch(() => ({}))) as { error?: string; fallback?: boolean };
       if (j.error === "rate_limited") throw new Error("rate_limited");
       if (j.error === "invalid_email") throw new Error("invalid_email");
@@ -575,6 +578,7 @@ export const supabaseSource: DataSource = {
     }
     const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: callbackUrl() } });
     if (error) fail(error, "invalid_email");
+    return 8; // project setting: 8-digit e-mail codes
   },
   async verifyEmailOtp(email, code) {
     const { data, error } = await supabase().auth.verifyOtp({ email, token: code.trim(), type: "email" });

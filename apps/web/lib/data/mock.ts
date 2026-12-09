@@ -217,10 +217,11 @@ export const mockSource: DataSource = {
   async sendEmailOtp(email) {
     await wait(900);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("invalid_email");
+    return 6;
   },
   async verifyEmailOtp(email, code) {
     await wait(800);
-    if (!/^\d{6}$/.test(code)) throw new Error("invalid_code");
+    if (!/^\d{6,8}$/.test(code)) throw new Error("invalid_code");
     return startSession(email);
   },
   async verifyEmailLink() {
