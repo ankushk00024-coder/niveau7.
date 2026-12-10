@@ -658,3 +658,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   comes back (pageshow / tab visible / 12 s) and never blocks the e-mail form; in-app browsers (Instagram, Facebook, WebView…) get a note
   that Google won't sign in there. **Push pop-up**: every app open until notifications work, a dialog "Allow notifications?" with Allow /
   Later (Later = this session); iPhone Safari gets the Add-to-Home-Screen steps + Later; blocked keeps the small banner.
+- 2026-12-10: **Creator attribution = last link wins until payment** (user clicked Garima's link but saw Ankush's offer: the account had been
+  linked to Ankush by an earlier test and the rule was "first creator wins forever"). Now `referral_attach` moves a learner to the creator
+  whose link they opened last, unless they already paid while linked (`private.referral_locked`: a payment since the link, or any earlier
+  code redemption); a code typed at checkout always credits that code's creator. Every move is logged in `referral_attribution_changes`
+  (migration 20261210000200). The in-app offer refreshes after the switch (`p7:referral` event). Tests: `supabase/tests/referral_last_click_test.sql`
+  (20 checks, rolls back). Live Stripe proof: `POST /api/referral/sync {"verify":true}` (Vault cron key) compares every code with Stripe and
+  opens + expires a real Checkout per plan to read the discounted price (`auditCodes` in `lib/referral/server.ts`).

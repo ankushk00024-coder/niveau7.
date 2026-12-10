@@ -62,14 +62,17 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => clearInterval(id);
   }, [status]);
 
-  // came through a creator's link (/r/<slug>)? credit that creator once, then forget the link
+  // came through a creator's link (/r/<slug>)? link this learner to that creator (the last link wins until they pay), then forget it
   useEffect(() => {
     if (status !== "signed_in") return;
     const ref = readRef();
     if (!ref) return;
     data
       .referralAttach(ref.slug, ref.source)
-      .then(() => clearRef())
+      .then(() => {
+        clearRef();
+        window.dispatchEvent(new Event("p7:referral"));
+      })
       .catch(() => {});
   }, [status]);
 

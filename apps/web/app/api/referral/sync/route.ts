@@ -1,13 +1,14 @@
 /**
  * POST /api/referral/sync — every 15 minutes (pg_cron `referral-sync`, Vault key in `x-p7-cron`): switches creator codes on
  * in Stripe when their start date comes, and off when they were paused, ended or expired.
+ * Body {"verify": true}: compares every creator code with Stripe and opens (then cancels) a real Checkout per plan to read the discounted price.
  * Body {"selftest": true}: checks that the Stripe key may create coupons and promotion codes (both are removed / switched off at once).
  */
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { stripeConfigured } from "@/lib/billing/server/stripe";
 import { json } from "@/lib/billing/server/user";
-import { stripeSelfTest, syncCodes } from "@/lib/referral/server";
+import { auditCodes, stripeSelfTest, syncCodes } from "@/lib/referral/server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +22,9 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   if (!stripeConfigured()) return json({ ok: true, skipped: "stripe_not_configured" });
-  const body = (await req.json().catch(() => ({}))) as { selftest?: boolean };
+  const body = (await req.json().catch(() => ({}))) as { selftest?: boolean; verify?: boolean };
   if (body.selftest) return json(await stripeSelfTest());
+  if (body.verify) return json(await auditCodes().catch((e) => ({ ok: false, error: errText(e).slice(0, 200) })));
   try {
     return json({ ok: true, ...(await syncCodes()) });
   } catch (e) {

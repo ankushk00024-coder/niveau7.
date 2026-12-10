@@ -91,12 +91,17 @@ export function MyOfferNote() {
   const [offer, setOffer] = useState<Offer | null>(null);
   useEffect(() => {
     let alive = true;
-    loadData()
-      .then((d) => d.myReferralOffer())
-      .then((o) => alive && setOffer(o))
-      .catch(() => {});
+    const load = () =>
+      loadData()
+        .then((d) => d.myReferralOffer())
+        .then((o) => alive && setOffer(o))
+        .catch(() => {});
+    load();
+    // a creator link opened while signed in can change whose offer this is (AppShell fires this after attaching)
+    window.addEventListener("p7:referral", load);
     return () => {
       alive = false;
+      window.removeEventListener("p7:referral", load);
     };
   }, []);
   if (!offer) return null;

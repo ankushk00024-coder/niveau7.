@@ -6,7 +6,7 @@
  */
 import { serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
-import { productFor } from "@/lib/billing/server/service";
+import { priceFor, productFor } from "@/lib/billing/server/service";
 import { livemode, stripe } from "@/lib/billing/server/stripe";
 import { couponName, type AppliesTo, type DiscountType, type Duration } from "./shared";
 
@@ -123,4 +123,74 @@ export async function stripeSelfTest(): Promise<{ ok: boolean; live: boolean; st
   } catch (e) {
     return { ok: false, live, step, error: errText(e).slice(0, 200) };
   }
+}
+
+type AuditRow = {
+  id: string; code: string; creator: string; discount_type: DiscountType; percent_off: number | null; amount_off_cents: number | null;
+  currency: string; applies_to: AppliesTo; duration: Duration; duration_months: number | null; livemode: boolean; promotion_code: string; should_work: boolean;
+};
+
+/**
+ * Live proof that every creator code gives exactly what the admin panel says: reads the promotion code + coupon from Stripe and
+ * compares them with our database, then opens a real Checkout page per plan with that code applied, reads the price Stripe would
+ * charge, and cancels (expires) it at once. Nobody is charged. Never throws.
+ */
+export async function auditCodes() {
+  const s = stripe();
+  const live = livemode();
+  const rows = (await serviceRpc<AuditRow[]>("referral_codes_audit", {})) ?? [];
+  const report: Record<string, unknown>[] = [];
+  for (const c of rows) {
+    if (c.livemode !== live) continue;
+    const problems: string[] = [];
+    const checkouts: Record<string, unknown>[] = [];
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const promo: any = await s.promotionCodes.retrieve(c.promotion_code);
+      const couponId = typeof promo.promotion?.coupon === "string" ? promo.promotion.coupon : promo.promotion?.coupon?.id ?? promo.coupon?.id;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const coupon: any = await s.coupons.retrieve(couponId, { expand: ["applies_to"] });
+      if (promo.code !== c.code) problems.push(`code is ${promo.code} in Stripe`);
+      if (promo.active !== c.should_work) problems.push(`Stripe active=${promo.active}, expected ${c.should_work}`);
+      if (c.discount_type === "percent" ? Number(coupon.percent_off) !== Number(c.percent_off) : coupon.amount_off !== c.amount_off_cents)
+        problems.push(`discount differs (Stripe ${coupon.percent_off ?? ""}% / ${coupon.amount_off ?? ""} cents)`);
+      if (coupon.duration !== c.duration) problems.push(`duration ${coupon.duration} in Stripe`);
+      const plans = c.applies_to === "both" ? (["premium_monthly", "pro_monthly"] as const) : ([`${c.applies_to}_monthly`] as const);
+      const other = c.applies_to === "premium" ? "pro_monthly" : c.applies_to === "pro" ? "premium_monthly" : null;
+      if (promo.active) {
+        for (const plan of [...plans, ...(other ? [other] : [])]) {
+          const price = await priceFor(plan as "premium_monthly");
+          try {
+            const sess = await s.checkout.sessions.create({
+              mode: "subscription",
+              line_items: [{ price, quantity: 1 }],
+              discounts: [{ promotion_code: c.promotion_code }],
+              success_url: "https://www.parle7.com/app",
+              cancel_url: "https://www.parle7.com/app",
+              metadata: { parle7_audit: "1" },
+            });
+            const sub = sess.amount_subtotal ?? 0;
+            const total = sess.amount_total ?? 0;
+            const off = sess.total_details?.amount_discount ?? sub - total;
+            const expected = plan === other ? 0 : c.discount_type === "percent" ? Math.round((sub * Number(c.percent_off)) / 100) : Math.min(sub, c.amount_off_cents ?? 0);
+            if (off !== expected) problems.push(`${plan}: Stripe takes ${off} cents off, expected ${expected}`);
+            checkouts.push({ plan, price_cents: sub, discount_cents: off, pays_cents: total, ok: off === expected });
+            await s.checkout.sessions.expire(sess.id).catch(() => {});
+          } catch (e) {
+            const msg = errText(e).slice(0, 160);
+            // a code limited to the other plan can't be applied to it at all: that's the correct result
+            if (plan === other) checkouts.push({ plan, refused_by_stripe: true, ok: true });
+            else {
+              problems.push(`${plan}: ${msg}`);
+              checkouts.push({ plan, error: msg, ok: false });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      problems.push(errText(e).slice(0, 200));
+    }
+    report.push({ creator: c.creator, code: c.code, should_work: c.should_work, ok: problems.length === 0, problems, checkouts });
+  }
+  return { live, codes: report.length, ok: report.every((r) => r.ok), report };
 }
