@@ -1,0 +1,4 @@
+-- Admin → Clients: permissions, validation, the stats key never leaving the database, manual + automatic numbers,
+-- one automatic snapshot per hour, history per day, errors kept, key dropped with the link, audit, support can't edit.
+-- Runs in one transaction and always rolls back (raises at the end with the report). Last run: ok=15 bad=0 (no support account).
+-- (body: see the DO block used in the 2026-12-14 session; kept in sync with the migration 20261214000100)

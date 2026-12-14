@@ -1,3 +1,4 @@
+import type { AdminClient, AdminClientDetail, ClientFields } from "@/lib/clients/shared";
 import type { AppliesTo, CodeInput, CommissionType, CodeState, CodeStatus, DiscountType, Duration } from "@/lib/referral/shared";
 /** Shapes returned by the admin_* database functions (see supabase/migrations/20261201000400_admin_center.sql). */
 import type { ModuleKey } from "./modules";
@@ -374,6 +375,13 @@ export interface AdminApi {
   portalSend(creatorId: string, email: string, commission: string | null): Promise<{ sent_to: string }>;
   portalLink(creatorId: string): Promise<{ link: string }>;
   portalRevoke(creatorId: string): Promise<void>;
+  /** B2B clients: their admin panel link + summary numbers (typed by staff or fetched from the client platform's stats link). */
+  clients(): Promise<AdminClient[]>;
+  client(id: string): Promise<AdminClientDetail>;
+  saveClient(fields: ClientFields): Promise<{ id: string }>;
+  clientNumbers(id: string, users: number, paying: number, active7d: number, note: string | null): Promise<void>;
+  /** Fetches the client's live numbers now; `error_text` explains a failure in plain words. */
+  refreshClient(id: string): Promise<{ ok: boolean; error_text?: string }>;
 }
 
 // ── Creators (referral links + promo codes) ──

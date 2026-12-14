@@ -40,6 +40,16 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "How the Free, Premium and Pro plans are being used, and the monthly revenue each plan brings in.",
     points: ["Number of learners on each plan and monthly revenue", "Free learners using their 5 free minutes a day", "Use of vocabulary, full mock tests, PDF packs and AI today"],
   },
+  "/admin/clients": {
+    title: "Clients",
+    about: "The businesses that buy Parlé 7 (B2B). Each client has its own platform and admin panel; here you see their key numbers at a glance and open their full admin panel in one tap.",
+    points: [
+      "Press + to add a client: name, website and the link to their admin panel",
+      "Each client is a tab: users, paying users, active this week and learning progress, with a graph",
+      "Numbers update by themselves every 6 hours once a stats link is connected, or you can type them in",
+      "\"Open admin panel\" shows everything else in the client's own admin (signed in with the Parlé 7 Google account)",
+    ],
+  },
   "/admin/creators": {
     title: "Creators",
     about: "Creators who promote Parlé 7. Each one gets a tracking link and a promo code that gives a real discount at checkout (it works in Stripe).",

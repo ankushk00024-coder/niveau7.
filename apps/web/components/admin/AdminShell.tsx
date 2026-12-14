@@ -11,7 +11,7 @@ import {
   Menu,
   X,
   Activity, ArrowLeft, Award, Boxes, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileStack, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
-  Languages, Layers, Library, LineChart, ListChecks, Megaphone, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
+  Building2, Languages, Layers, Library, LineChart, ListChecks, Megaphone, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, Users, Vote,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
@@ -28,6 +28,7 @@ type Nav = { href: string; label: string; icon: typeof Gauge; perm?: AdminPerm }
 const CONTROL: Nav[] = [
   { href: "/admin", label: "Overview", icon: Gauge, perm: "analytics.view" },
   { href: "/admin/users", label: "Users", icon: Users, perm: "users.view" },
+  { href: "/admin/clients", label: "Clients", icon: Building2, perm: "analytics.view" },
   { href: "/admin/learning", label: "Learning analytics", icon: LineChart, perm: "analytics.view" },
   { href: "/admin/exams", label: "Examinations", icon: GraduationCap, perm: "analytics.view" },
   { href: "/admin/beginners", label: "French from zero", icon: Sprout, perm: "users.view" },

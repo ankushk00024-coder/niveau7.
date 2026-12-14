@@ -665,3 +665,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (migration 20261210000200). The in-app offer refreshes after the switch (`p7:referral` event). Tests: `supabase/tests/referral_last_click_test.sql`
   (20 checks, rolls back). Live Stripe proof: `POST /api/referral/sync {"verify":true}` (Vault cron key) compares every code with Stripe and
   opens + expires a real Checkout per plan to read the discounted price (`auditCodes` in `lib/referral/server.ts`).
+- 2026-12-14: **Admin → Clients (B2B)** (team request): sidebar item under Users (`/admin/clients`, perm `analytics.view` to see,
+  `users.manage` to add/edit). One tab per client (initials, users count); the selected client shows status, website, contact, a big
+  **Open admin panel** button (their own admin, new tab — signed in with the Parlé 7 Google account; embedding another site's admin in a
+  frame isn't reliable: Google sign-in refuses frames), and 4 tiles: users (+new in 30 days), paying (% of users), active last 7 days
+  (+today), learning progress (average NCLC, at NCLC 7, minutes this week) + revenue line + graph (their daily active users / sign-ups for
+  30 days, or users/paying over time from saved numbers). Totals across clients on top. Numbers come two ways: **typed by staff** ("Enter
+  numbers", saved per day so the graph builds up) or **live**: a client platform built from this code serves `GET /api/platform/stats`
+  (format `parle7-stats/1`, counts only, `platform_stats()` SQL) once its deployment has `PLATFORM_STATS_KEY`; staff paste the stats link +
+  the same key in Edit (key stored in `private.b2b_client_keys`, never returned to a browser); our server fetches it (public https only, 12 s,
+  no redirects, `cleanStats`) on "Refresh" (`/api/admin/clients`) and every 6 hours (pg_cron `b2b-clients-sync` → `/api/clients/sync`).
+  Migration 20261214000100 (`b2b_clients`, `b2b_client_snapshots`, admin RPCs audited), `lib/clients/{shared,server}.ts` (+ tests).

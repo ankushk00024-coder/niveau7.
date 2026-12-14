@@ -13,7 +13,7 @@ function code(e: { message?: string; code?: string } | null | undefined): string
   for (const k of ["forbidden_target", "forbidden", "not signed in", "user_not_found", "reason_required", "invalid_duration", "lifetime_super_admin_only",
     "invalid_start", "invalid_end", "not_on_yourself", "not_complimentary", "already_inactive", "not_blocked", "confirmation_mismatch",
     "active_subscription", "last_super_admin", "rate_limited", "validation", "name_required", "bad_slug", "slug_taken", "bad_code", "code_taken",
-    "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "no_email", "bad_email", "bad_commission"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
+    "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "no_email", "bad_email", "bad_commission", "bad_admin_url", "bad_website", "bad_stats_url", "bad_key", "bad_numbers", "no_stats_link"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
   if (e?.code === "42501") return "forbidden";
   return "admin_failed";
 }
@@ -102,4 +102,11 @@ export const supabaseAdmin: AdminApi = {
   portalRevoke: async (creatorId) => {
     await server("/api/admin/referrals", { action: "portal_revoke", creator_id: creatorId });
   },
+  clients: () => rpc("admin_clients_list"),
+  client: (id) => rpc("admin_client_detail", { p_id: id }),
+  saveClient: async (fields) => ({ id: await rpc<string>("admin_client_save", { p: fields }) }),
+  clientNumbers: async (id, users, paying, active7d, note) => {
+    await rpc("admin_client_manual_snapshot", { p_id: id, p_users: users, p_paying: paying, p_active_7d: active7d, p_note: note });
+  },
+  refreshClient: (id) => server<{ ok: boolean; error_text?: string }>("/api/admin/clients", { action: "refresh", client_id: id }),
 };
