@@ -20,13 +20,16 @@ if (typeof window !== "undefined") {
 }
 
 const SYNCED = "p7.push.synced"; // this device was re-saved for this account during this app session
-const HIDE = "p7.push.prompt.hidden"; // per session: the bar comes back the next time the app is opened
+const HIDE = "p7.push.prompt.hidden"; // this app session (set when shown or closed)
+const LATER = "p7.push.later"; // device: "Later" (or closing it) hides the pop-up for a week
+const WEEK = 7 * 24 * 3600_000;
 
 /**
  * Top of the app, every time it opens until notifications work on this device:
  *  - already allowed (from the phone/Chrome settings or earlier) → this device is re-registered to the signed-in account silently
  *    (that step was missing: permission alone never told our server where to send);
- *  - not asked yet → "Turn on notifications" (the permission prompt must come from a tap), then a test notification arrives;
+ *  - not asked yet → a pop-up with Allow / Later ("Later" hides it on this device for a week, then it asks once more)
+ *  - (old) "Turn on notifications" (the permission prompt must come from a tap), then a test notification arrives;
  *  - iPhone in Safari → how to add Parlé 7 to the Home Screen (iOS only delivers web notifications there);
  *  - blocked → how to unblock it.
  */
@@ -42,7 +45,8 @@ export function PushPrompt() {
   useEffect(() => {
     let live = true;
     try {
-      setHidden(sessionStorage.getItem(HIDE) === "1");
+      const later = Number(localStorage.getItem(LATER) || 0);
+      setHidden(sessionStorage.getItem(HIDE) === "1" || (later > 0 && Date.now() - later < WEEK));
     } catch {
       setHidden(false);
     }
@@ -76,10 +80,12 @@ export function PushPrompt() {
     };
   }, []);
 
+  /** "Later" / ✕ / tap outside: hidden on this device for a week, then asked once again. */
   const close = () => {
     setHidden(true);
     try {
       sessionStorage.setItem(HIDE, "1");
+      if (!done) localStorage.setItem(LATER, String(Date.now()));
     } catch {}
   };
 

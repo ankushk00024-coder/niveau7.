@@ -977,7 +977,7 @@ export interface ShadowWord {
 }
 /** Acoustic pronunciation scores from the speech provider (Lingolix) — per word and syllable. */
 export interface AcousticScore {
-  provider: "lingolix";
+  provider: "lingolix" | "ai";
   model_version: string | null;
   accuracy: number; // 0–1
   completeness: number; // 0–1

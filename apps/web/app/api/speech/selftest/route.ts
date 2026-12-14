@@ -1,0 +1,36 @@
+/**
+ * POST /api/speech/selftest — staff check (Vault cron key in `x-p7-cron`): records a French sentence with our natural voice,
+ * then scores it with Lingolix and with the AI listener, and reports what each said. Nothing is stored.
+ */
+import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
+import { json } from "@/lib/billing/server/user";
+import { synthesize } from "@/lib/ai/tts";
+import { scoreAi, scoreLingolix } from "@/lib/speech/server/score";
+import { errText } from "@/lib/billing/server/log";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  if (!billingDbConfigured()) return json({ error: "not_configured" }, 503);
+  const key = req.headers.get("x-p7-cron") ?? "";
+  if (!/^[0-9a-f]{64}$/.test(key)) return json({ error: "forbidden" }, 403);
+  try {
+    if (!(await serviceRpc<boolean>("cron_key_ok", { k: key }))) return json({ error: "forbidden" }, 403);
+  } catch {
+    return json({ error: "unavailable" }, 503);
+  }
+  const sentence = "Je voudrais un café, s'il vous plaît.";
+  let wav: Uint8Array;
+  try {
+    wav = (await synthesize([{ speaker: "A", gender: "f", text: sentence }], "fr_eu")).wav;
+  } catch (e) {
+    return json({ error: "tts_failed", detail: errText(e).slice(0, 160) }, 503);
+  }
+  const t0 = Date.now();
+  const lx = await scoreLingolix(wav, "audio/wav", sentence);
+  const t1 = Date.now();
+  const ai = await scoreAi(wav, sentence);
+  const t2 = Date.now();
+  const sum = (r: Awaited<ReturnType<typeof scoreAi>>) => ("score" in r ? { ok: true, accuracy: Math.round(r.score.accuracy * 100), words: r.score.words.map((w) => `${w.word} ${Math.round(w.accuracy * 100)}`), heard: r.score.text } : { ok: false, ...r });
+  return json({ sentence, bytes: wav.length, lingolix: { ms: t1 - t0, ...sum(lx) }, ai: { ms: t2 - t1, ...sum(ai) } });
+}

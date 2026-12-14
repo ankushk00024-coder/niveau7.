@@ -683,3 +683,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the same key in Edit (key stored in `private.b2b_client_keys`, never returned to a browser); our server fetches it (public https only, 12 s,
   no redirects, `cleanStats`) on "Refresh" (`/api/admin/clients`) and every 6 hours (pg_cron `b2b-clients-sync` → `/api/clients/sync`).
   Migration 20261214000100 (`b2b_clients`, `b2b_client_snapshots`, admin RPCs audited), `lib/clients/{shared,server}.ts` (+ tests).
+- 2026-12-14: **Pronunciation that always scores + notification pop-up once a week** (user: pronunciation "not working"; pop-up every open).
+  Findings: Lingolix free tier = 15 audio minutes/month for the whole app (21 checks on 1 Dec alone), so it runs out and the old fallback
+  was the browser's recogniser (often empty on iPhone → "type what you said" or a fake 0%); 7 of 31 learners had no voice consent and were
+  silently forced to typing (link pointed to the old /app/me). Now `/api/speech/pronunciation` (`lib/speech/server/score.ts`) tries
+  Lingolix, pauses it 30 min after 402/403/429, and otherwise has Gemini listen to the browser's 16 kHz WAV copy and score each target word
+  strictly (`lib/speech/ai-pronunciation.ts`, `provider: "ai"`, one chip per word, tested); failures are logged. A recording nobody could
+  score shows "We couldn't score that recording…" instead of saving 0%. The page has a one-tap "Allow the microphone" (consent_voice).
+  `POST /api/speech/selftest` (Vault cron key) records a sentence with our natural voice and scores it with both. PushPrompt: "Later"/✕
+  hides it on this device for 7 days (`p7.push.later` timestamp), then it asks once more.

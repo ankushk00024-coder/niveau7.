@@ -29,7 +29,8 @@ export default function ShadowPage() {
 
 function Studio() {
   const { t } = useI18n();
-  const { profile } = useAuth();
+  const { profile, setProfile } = useAuth();
+  const [failed, setFailed] = useState(false);
   const mission = useSearchParams().get("mission");
   const missionUsed = useRef(false);
   const [list, setList] = useState<ShadowSentence[] | null>(null);
@@ -45,10 +46,6 @@ function Studio() {
   const [needTypeAfterRec, setNeedTypeAfterRec] = useState<number | null>(null);
   const rec = useRecorder({ lang: "fr-CA" });
   const canVoice = !!profile?.consent_voice;
-  const [speech, setSpeech] = useState(false);
-  useEffect(() => {
-    void data.getAiStatus().then((s) => setSpeech(s.speech));
-  }, []);
 
   useEffect(() => {
     Promise.all([data.listShadowSentences(), data.listShadowResults(), data.getLearnerLevel()]).then(([raw, r, level]) => {
@@ -87,7 +84,16 @@ function Studio() {
   async function submit(heard: string, durationMs: number, input: "voice" | "typed", audio: Blob | null = null) {
     if (!cur) return;
     setBusy(true);
-    const r = await data.submitShadow({ sentenceId: cur.id, heard, durationMs, input, audio, missionId: mission && !missionUsed.current ? mission : null });
+    setFailed(false);
+    let r: ShadowResult;
+    try {
+      r = await data.submitShadow({ sentenceId: cur.id, heard, durationMs, input, audio, missionId: mission && !missionUsed.current ? mission : null });
+    } catch {
+      // couldn't score this recording (no connection, too quiet, scorer busy): say so, never show a fake 0%
+      setFailed(true);
+      setBusy(false);
+      return;
+    }
     missionUsed.current = true;
     data.track({ name: "shadow_attempt", props: { accuracy: r.accuracy, input } });
     setRes(r);
@@ -98,8 +104,8 @@ function Studio() {
     if (rec.recording) {
       const out = await rec.stop();
       if (!out) return;
-      // with sound-based scoring the recording itself is enough — no typing needed even without speech recognition
-      if (out.transcript.trim() || (speech && out.blob)) await submit(out.transcript, out.durationMs, "voice", out.blob);
+      // the recording itself is scored on the server (sound by sound, or our AI listening): no typing needed
+      if (out.blob || out.transcript.trim()) await submit(out.transcript, out.durationMs, "voice", out.blob);
       else setNeedTypeAfterRec(out.durationMs);
       return;
     }
@@ -223,11 +229,26 @@ function Studio() {
                 </div>
               </div>
               {!canVoice && (
-                <p className="mt-2 text-[12px] text-slate-ink">
-                  {t({ en: "Voice recording needs your consent.", fr: "L’enregistrement vocal demande votre accord." })}{" "}
-                  <Link href="/app/me" className="font-medium text-teal hover:underline">
-                    {t({ en: "Allow in settings", fr: "Autoriser dans les réglages" })}
-                  </Link>
+                <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-light px-4 py-3" data-testid="voice-consent">
+                  <p className="min-w-0 flex-1 text-[13px] text-navy">
+                    {t({ en: "To check your pronunciation we need to hear you. Your recording is scored once and not kept.", fr: "Pour vérifier votre prononciation, nous devons vous entendre. L’enregistrement est noté une fois et n’est pas conservé." })}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const p = await data.updateMe({ consent_voice: true });
+                      setProfile(p);
+                      setMode("voice");
+                    }}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy px-4 text-[13.5px] font-semibold text-white"
+                  >
+                    <Mic size={15} /> {t({ en: "Allow the microphone", fr: "Autoriser le micro" })}
+                  </button>
+                </div>
+              )}
+              {failed && (
+                <p role="alert" className="mt-3 rounded-2xl bg-maple/[0.07] px-4 py-3 text-[13.5px] text-maple" data-testid="shadow-failed">
+                  {t({ en: "We couldn’t score that recording. Check your connection, speak a little louder and try again.", fr: "Impossible de noter cet enregistrement. Vérifiez votre connexion, parlez un peu plus fort et réessayez." })}
                 </p>
               )}
               <div className="mt-4">
@@ -266,9 +287,7 @@ function Studio() {
             }} />}</AnimatePresence>
             <p className="flex items-start gap-2 text-[12px] text-slate-ink">
               <Info size={13} className="mt-0.5 shrink-0" />{" "}
-              {speech
-                ? t({ en: "Recordings are scored from the sound itself, syllable by syllable (standard French model). Typed answers and busy moments fall back to what the speech recogniser heard. Audio is processed once and not stored by the scorer.", fr: "Les enregistrements sont notés à partir du son, syllabe par syllabe (modèle de français standard). Les réponses écrites, ou en cas d’indisponibilité, utilisent ce que la reconnaissance vocale a entendu. L’audio est traité une fois et n’est pas conservé par le service de notation." })
-                : t({ en: "Preview: we estimate which sounds landed from what the speech recogniser heard. Try again in a moment for a sound-by-sound check.", fr: "Aperçu : nous estimons les sons réussis à partir de ce que la reconnaissance vocale a entendu. Réessayez dans un instant pour une analyse son par son." })}
+              {t({ en: "Recordings are scored from the sound itself: syllable by syllable when available, otherwise word by word. Typed answers are compared with the sentence. Audio is processed once and not stored.", fr: "Les enregistrements sont notés à partir du son : syllabe par syllabe quand c’est possible, sinon mot par mot. Les réponses écrites sont comparées à la phrase. L’audio est traité une fois et n’est pas conservé." })}
             </p>
           </div>
         )}
@@ -353,7 +372,9 @@ function SyllableView({ a }: { a: NonNullable<ShadowResult["acoustic"]> }) {
   return (
     <div className="rounded-2xl bg-light/60 p-4" data-testid="syllables">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[12px] font-semibold text-slate-ink">{t({ en: "How it sounded, syllable by syllable", fr: "Comment ça sonnait, syllabe par syllabe" })}</span>
+        <span className="text-[12px] font-semibold text-slate-ink">
+          {a.provider === "ai" ? t({ en: "How each word sounded", fr: "Comment sonnait chaque mot" }) : t({ en: "How it sounded, syllable by syllable", fr: "Comment ça sonnait, syllabe par syllabe" })}
+        </span>
         <span className="text-[11.5px] text-slate-ink">{t({ en: "Scored from your audio", fr: "Noté à partir de votre audio" })}</span>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-2">
@@ -362,7 +383,7 @@ function SyllableView({ a }: { a: NonNullable<ShadowResult["acoustic"]> }) {
             {w.syllables.map((sy, j) => {
               const id = `${i}-${j}`;
               return (
-                <button key={id} type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className={cn("rounded-md px-1 py-0.5 text-[16px] transition", col(sy.accuracy), sy.missing && "line-through")} title={`/${sy.expected}/ → /${sy.heard || "—"}/`}>
+                <button key={id} type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className={cn("rounded-md px-1 py-0.5 text-[16px] transition", col(sy.accuracy), sy.missing && "line-through")} title={sy.expected ? `/${sy.expected}/ → /${sy.heard || "—"}/` : sy.heard || undefined}>
                   {sy.text.replace(/[.,!?;:]+$/, "")}
                 </button>
               );
@@ -377,7 +398,17 @@ function SyllableView({ a }: { a: NonNullable<ShadowResult["acoustic"]> }) {
           if (!sy) return null;
           return (
             <p className="mt-3 text-[13px] text-navy" aria-live="polite">
-              <b>{sy.text}</b> · {t({ en: "expected", fr: "attendu" })} <span className="font-mono">/{sy.expected}/</span> · {t({ en: "we heard", fr: "entendu" })} <span className="font-mono">/{sy.heard || "—"}/</span> · {Math.round(sy.accuracy * 100)}%
+              <b>{sy.text}</b>
+              {sy.expected ? (
+                <>
+                  {" "}· {t({ en: "expected", fr: "attendu" })} <span className="font-mono">/{sy.expected}/</span> · {t({ en: "we heard", fr: "entendu" })} <span className="font-mono">/{sy.heard || "—"}/</span>
+                </>
+              ) : (
+                <>
+                  {" "}· {t({ en: "we heard", fr: "entendu" })} <span className="font-mono">{sy.heard || "—"}</span>
+                </>
+              )}{" "}
+              · {Math.round(sy.accuracy * 100)}%
             </p>
           );
         })()}

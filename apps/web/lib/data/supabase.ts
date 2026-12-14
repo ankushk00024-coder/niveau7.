@@ -258,11 +258,16 @@ export function speechAvailable() {
 
 /** Sound-based pronunciation scores for one recording (null → fall back to the transcript-based score). */
 async function scorePronunciation(audio: Blob, sentence: string): Promise<AcousticScore | null> {
-  if (!(await speechAvailable()) || audio.size < 1000) return null;
+  if (audio.size < 1000) return null;
+  const st = await gatewayStatus();
+  if (!st.speech && !st.configured) return null;
   const token = await accessToken();
   if (!token) return null;
+  // a WAV copy lets the AI listener score it when the sound-by-sound scorer can't (and works from every phone's format)
+  const wav = await import("@/lib/speaking/wav").then((m) => m.toWav16k(audio, 60)).catch(() => null);
   const form = new FormData();
   form.append("audio", audio, "speech");
+  if (wav) form.append("wav", wav, "speech.wav");
   form.append("sentence", sentence);
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 25_000);
@@ -772,6 +777,8 @@ export const supabaseSource: DataSource = {
       const sentence = (await mockSource.listShadowSentences()).find((x) => x.id === input.sentenceId);
       if (sentence) acoustic = await scorePronunciation(input.audio, sentence.fr);
     }
+    // a recording nobody could score (no sound score, nothing recognised) must not be saved as 0%
+    if (input.input === "voice" && !acoustic && !input.heard.trim()) throw new Error("unscored");
     const r = await mockSource.submitShadow({ ...input, audio: null, acoustic });
     void recordPracticeNow({ kind: "practice", module: "pronunciation", skill: "speaking", correct: Math.round(r.accuracy), total: 100, duration_s: Math.round(input.durationMs / 1000), ref: `sh:${r.id}` });
     return r;
