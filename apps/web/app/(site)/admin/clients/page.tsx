@@ -158,6 +158,8 @@ function Clients() {
             setAdding(false);
             await load();
             pick(id);
+            // fetch the new client's numbers straight away (quietly; the panel shows any problem)
+            data.admin.refreshClient(id).catch(() => null).then(() => load());
           }}
         />
       </Dialog>
@@ -183,7 +185,6 @@ function ClientPanel({ client, manage, onChanged }: { client: AdminClient; manag
   const l = client.latest;
   const s = l?.data ?? {};
   const before = d?.month_ago ?? null;
-  const connected = !!client.stats_url && client.has_key;
 
   async function refresh() {
     setRefreshing(true);
@@ -232,17 +233,9 @@ function ClientPanel({ client, manage, onChanged }: { client: AdminClient; manag
           <a href={client.admin_url} target="_blank" rel="noopener noreferrer" className={cn(btnPrimary, "flex-1 sm:flex-none")} data-testid="open-admin">
             Open admin panel <ExternalLink size={16} />
           </a>
-          {connected ? (
-            <button type="button" className={btnGhost} onClick={refresh} disabled={refreshing} aria-label="Refresh numbers">
-              {refreshing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} <span className="hidden sm:inline">Refresh</span>
-            </button>
-          ) : (
-            manage && (
-              <button type="button" className={btnGhost} onClick={() => setTyping(true)} aria-label="Enter numbers">
-                <SquarePen size={16} /> <span className="hidden sm:inline">Enter numbers</span>
-              </button>
-            )
-          )}
+          <button type="button" className={btnGhost} onClick={refresh} disabled={refreshing} aria-label="Refresh numbers">
+            {refreshing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} <span className="hidden sm:inline">Refresh</span>
+          </button>
           {manage && (
             <button type="button" className={btnGhost} onClick={() => setEditing(true)} aria-label="Edit client">
               <Pencil size={16} /> <span className="hidden sm:inline">Edit</span>
@@ -252,25 +245,25 @@ function ClientPanel({ client, manage, onChanged }: { client: AdminClient; manag
       </div>
 
       <div className="space-y-5 px-4 py-4 sm:px-5 sm:py-5">
-        {client.last_error && connected && (
-          <p className="flex items-start gap-2 rounded-xl bg-gold/10 px-3.5 py-2.5 text-[13px] text-navy" role="status">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-gold" /> Last refresh failed: {client.last_error}
-          </p>
+        {client.last_error && (
+          <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl bg-gold/10 px-3.5 py-2.5 text-[13px] text-navy" role="status">
+            <p className="flex min-w-0 items-start gap-2">
+              <AlertTriangle size={16} className="mt-0.5 shrink-0 text-gold" /> Couldn&apos;t fetch the numbers: {client.last_error}
+            </p>
+            {manage && (
+              <button type="button" onClick={() => setTyping(true)} className="inline-flex items-center gap-1 font-semibold underline-offset-4 hover:underline">
+                <SquarePen size={14} /> Enter them by hand
+              </button>
+            )}
+          </div>
         )}
 
         {!l ? (
           <div className="rounded-2xl bg-light px-4 py-6 text-center">
             <p className="text-[15px] font-semibold text-navy">No numbers yet</p>
             <p className="mx-auto mt-1 max-w-md text-[13.5px] text-slate-ink">
-              {connected
-                ? "Press Refresh to fetch them now (they also update by themselves every 6 hours)."
-                : "Type today's numbers from their admin panel, or connect live numbers in Edit so they update by themselves."}
+              Press Refresh to fetch them from {host(client.admin_url)} now. They also update by themselves every 6 hours.
             </p>
-            {manage && !connected && (
-              <button type="button" className={cn(btnGhost, "mt-4")} onClick={() => setTyping(true)}>
-                <SquarePen size={16} /> Enter numbers
-              </button>
-            )}
           </div>
         ) : (
           <>
@@ -289,7 +282,7 @@ function ClientPanel({ client, manage, onChanged }: { client: AdminClient; manag
                 sub={
                   s.learning
                     ? `${fmtNum(s.learning.at_nclc7 ?? 0)} at NCLC 7 · ${fmtNum(s.learning.minutes_7d ?? 0)} min this week`
-                    : "average level (live numbers only)"
+                    : "average level (comes with automatic numbers)"
                 }
                 tone="slate"
               />
@@ -341,14 +334,14 @@ function ClientPanel({ client, manage, onChanged }: { client: AdminClient; manag
           <span>
             {l ? (
               <>
-                Updated {fmtAgo(l.taken_at)} · {l.source === "auto" ? "automatically from their platform" : "entered by hand"}
+                Updated {fmtAgo(l.taken_at)} · {l.source === "auto" ? "automatically" : "entered by hand"}
                 {stale(l) && <span className="ml-1 font-semibold text-gold">(out of date)</span>}
               </>
             ) : (
               "Never updated"
             )}
           </span>
-          <span>{connected ? "Live numbers connected · every 6 hours" : "Live numbers not connected"}</span>
+          <span>Numbers from {host(client.admin_url)} · every 6 hours</span>
         </div>
 
         {client.notes && <p className="whitespace-pre-line rounded-xl bg-light px-4 py-3 text-[13.5px] text-navy">{client.notes}</p>}

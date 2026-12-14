@@ -665,6 +665,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (migration 20261210000200). The in-app offer refreshes after the switch (`p7:referral` event). Tests: `supabase/tests/referral_last_click_test.sql`
   (20 checks, rolls back). Live Stripe proof: `POST /api/referral/sync {"verify":true}` (Vault cron key) compares every code with Stripe and
   opens + expires a real Checkout per plan to read the discounted price (`auditCodes` in `lib/referral/server.ts`).
+- 2026-12-14: **Clients: no key to set up** (user: every client platform runs the Parlé 7 code; only the admin link should be needed).
+  The form asks name + admin link (+ optional website, contact, notes, status). Numbers come from `<admin link's site>/api/platform/stats`
+  with a request signed by the main server (ECDSA P-256, `lib/clients/signature.ts`; private key generated once and kept in Vault
+  `p7_stats_signer`, `lib/clients/signer.ts`; public key at `/api/platform/signer`). A client platform checks the signature against
+  www.parle7.com's public key (`PARLE7_MAIN_ORIGIN`), its own host and ±5 minutes; `PLATFORM_STATS_KEY` stays as an optional fallback.
+  A client platform needs the latest code + database (`platform_stats()`, migration 20261214000100); until then the panel says so and
+  "Enter them by hand" still works. Migration 20261214000200.
 - 2026-12-14: **Admin → Clients (B2B)** (team request): sidebar item under Users (`/admin/clients`, perm `analytics.view` to see,
   `users.manage` to add/edit). One tab per client (initials, users count); the selected client shows status, website, contact, a big
   **Open admin panel** button (their own admin, new tab — signed in with the Parlé 7 Google account; embedding another site's admin in a

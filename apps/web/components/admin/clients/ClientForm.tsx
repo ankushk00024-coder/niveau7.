@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, KeyRound, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { data } from "@/lib/data";
 import { Field, btnGhost, btnPrimary, inputCls } from "@/components/admin/control/ui";
 import { clientError, isHttps, type AdminClient, type ClientFields, type ClientStatus } from "@/lib/clients/shared";
@@ -27,13 +27,12 @@ export function ClientForm({ client, onSaved, onCancel }: { client?: AdminClient
     notes: client?.notes ?? "",
     status: client?.status ?? "active",
   });
-  const [live, setLive] = useState(!!client?.stats_url);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof ClientFields>(k: K, v: ClientFields[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const adminOk = isHttps(withHttps(f.admin_url));
-  const ok = f.name.trim().length >= 2 && adminOk && (!live || !f.stats_url.trim() || isHttps(withHttps(f.stats_url)));
+  const ok = f.name.trim().length >= 2 && adminOk;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -45,9 +44,10 @@ export function ClientForm({ client, onSaved, onCancel }: { client?: AdminClient
         ...f,
         website: withHttps(f.website),
         admin_url: withHttps(f.admin_url),
-        stats_url: live ? withHttps(f.stats_url) : "",
-        stats_key: live && f.stats_key?.trim() ? f.stats_key.trim() : undefined,
-        clear_key: !live,
+        // numbers come from the admin link's own site (same Parlé 7 code, signed request): nothing else to fill in
+        stats_url: "",
+        stats_key: undefined,
+        clear_key: true,
       };
       const r = await data.admin.saveClient(body);
       onSaved(r.id);
@@ -88,32 +88,9 @@ export function ClientForm({ client, onSaved, onCancel }: { client?: AdminClient
         <textarea id="cl-notes" className={cn(inputCls, "h-20 w-full py-2")} maxLength={2000} value={f.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Plan, seats, renewal date…" />
       </Field>
 
-      <div className="rounded-2xl border border-navy/10">
-        <button type="button" onClick={() => setLive((v) => !v)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left" aria-expanded={live}>
-          <span>
-            <span className="block text-[14px] font-semibold text-navy">Live numbers (optional)</span>
-            <span className="block text-[12.5px] text-slate-ink">Fetch users, paying and progress from their platform every 6 hours.</span>
-          </span>
-          <ChevronDown size={18} className={cn("shrink-0 text-slate-ink transition", live && "rotate-180")} />
-        </button>
-        {live && (
-          <div className="space-y-3 border-t border-navy/[0.06] px-4 py-3.5">
-            <Field label="Stats link" htmlFor="cl-stats" hint="For a platform built on Parlé 7: https://<their domain>/api/platform/stats">
-              <input id="cl-stats" className={cn(inputCls, "w-full")} value={f.stats_url} onChange={(e) => set("stats_url", e.target.value)} placeholder="https://client-site.com/api/platform/stats" inputMode="url" />
-            </Field>
-            <Field
-              label="Stats key"
-              htmlFor="cl-key"
-              hint={client?.has_key ? "A key is saved. Leave empty to keep it, or type a new one to replace it." : "The same value as PLATFORM_STATS_KEY on their platform (16+ characters)."}
-            >
-              <div className="relative">
-                <KeyRound size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-ink" />
-                <input id="cl-key" type="password" autoComplete="off" className={cn(inputCls, "w-full pl-9")} value={f.stats_key ?? ""} onChange={(e) => set("stats_key", e.target.value)} placeholder={client?.has_key ? "•••••••• saved" : ""} />
-              </div>
-            </Field>
-          </div>
-        )}
-      </div>
+      <p className="rounded-xl bg-light px-4 py-3 text-[13px] leading-relaxed text-slate-ink">
+        Users, paying users and progress come automatically from this platform (it runs on the Parlé 7 code), every 6 hours. Nothing else to set up.
+      </p>
 
       {err && (
         <p role="alert" className="rounded-xl bg-maple/[0.07] px-4 py-3 text-[13.5px] text-maple">
