@@ -31,6 +31,8 @@ export async function POST(req: Request) {
   const t1 = Date.now();
   const ai = await scoreAi(wav, sentence);
   const t2 = Date.now();
+  // strictness: the same recording scored against a DIFFERENT sentence must come out low
+  const mismatch = await scoreAi(wav, "Il pleut souvent à Vancouver en novembre.");
   const sum = (r: Awaited<ReturnType<typeof scoreAi>>) => ("score" in r ? { ok: true, accuracy: Math.round(r.score.accuracy * 100), words: r.score.words.map((w) => `${w.word} ${Math.round(w.accuracy * 100)}`), heard: r.score.text } : { ok: false, ...r });
-  return json({ sentence, bytes: wav.length, lingolix: { ms: t1 - t0, ...sum(lx) }, ai: { ms: t2 - t1, ...sum(ai) } });
+  return json({ sentence, bytes: wav.length, lingolix: { ms: t1 - t0, ...sum(lx) }, ai: { ms: t2 - t1, ...sum(ai) }, ai_wrong_sentence: sum(mismatch) });
 }

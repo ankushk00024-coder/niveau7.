@@ -692,3 +692,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   score shows "We couldn't score that recording…" instead of saving 0%. The page has a one-tap "Allow the microphone" (consent_voice).
   `POST /api/speech/selftest` (Vault cron key) records a sentence with our natural voice and scores it with both. PushPrompt: "Later"/✕
   hides it on this device for 7 days (`p7.push.later` timestamp), then it asks once more.
+- 2026-12-15: **Pronunciation scorer order flipped**: live self-test — Lingolix answered but scored a clear native recording 26% ("un", "s'il"
+  0%), the AI listener 91%. The AI listener (Gemini on the WAV) is now the main scorer; Lingolix is only the backup when the AI can't answer.
+  The self-test also scores the recording against a different sentence (must come out low).

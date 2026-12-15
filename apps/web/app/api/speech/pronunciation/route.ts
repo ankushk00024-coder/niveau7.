@@ -1,8 +1,8 @@
 /**
  * POST /api/speech/pronunciation — pronunciation scores for one recording of a target sentence.
  * multipart: audio (the browser's recording, ≤ 2 MB), wav (optional 16 kHz mono WAV copy made in the browser, ≤ 4 MB),
- * sentence. Signed-in learners only, daily quota `pronunciation`. Lingolix scores it sound by sound; when Lingolix is out of
- * free minutes, busy or down, our AI listens to the WAV and scores each word. Audio is processed once and never stored.
+ * sentence. Signed-in learners only, daily quota `pronunciation`. Our AI listens to the WAV and scores each word; Lingolix
+ * (sound by sound) is the backup when the AI can't answer. Audio is processed once and never stored.
  */
 import { guard, json } from "@/lib/ai/auth";
 import { scorePronunciation } from "@/lib/speech/server/score";

@@ -1,6 +1,6 @@
 /**
- * Pronunciation scoring on the server: Lingolix first (sound by sound, per syllable), then our AI listening to the
- * recording when Lingolix is out of free minutes, busy or down. Never throws; returns why it failed.
+ * Pronunciation scoring on the server: our AI listening to the recording first, Lingolix (per syllable) as the backup.
+ * Never throws; returns why it failed.
  * Web-standard only (Cloudflare-compatible).
  */
 import { AiUnavailable, FAST_MODELS, generate } from "@/lib/ai/gemini";
@@ -74,13 +74,19 @@ export async function scoreAi(wav: Uint8Array, sentence: string): Promise<{ scor
   }
 }
 
-/** Lingolix first; AI listening when Lingolix can't (needs the browser's WAV copy). */
+/**
+ * Our AI listener first (live check 15 Dec: it scored a clear native recording 91%, Lingolix 26% with "un" and "s'il" at 0;
+ * Lingolix also has only 15 free audio minutes a month), Lingolix as the backup when the AI can't answer.
+ */
 export async function scorePronunciation(input: { bytes: Uint8Array; mime: string; wav: Uint8Array | null; sentence: string }) {
+  const wav = input.wav ?? (isWav(input.bytes) ? input.bytes : null);
+  let aiError = "no_wav";
+  if (wav) {
+    const ai = await scoreAi(wav, input.sentence);
+    if ("score" in ai) return { score: ai.score, via: "ai" as const };
+    aiError = ai.error;
+  }
   const lx = await scoreLingolix(input.bytes, input.mime, input.sentence);
   if ("score" in lx) return { score: lx.score, via: "lingolix" as const };
-  const wav = input.wav ?? (isWav(input.bytes) ? input.bytes : null);
-  if (!wav) return { error: lx.error };
-  const ai = await scoreAi(wav, input.sentence);
-  if ("score" in ai) return { score: ai.score, via: "ai" as const, lingolix: lx.error };
-  return { error: `${lx.error}+${ai.error}` };
+  return { error: `${aiError}+${lx.error}` };
 }
