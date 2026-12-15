@@ -68,3 +68,52 @@ export function normaliseAiPron(raw: unknown, sentence: string): AcousticScore {
   const accuracy = Math.round(mean * Math.min(1, completeness + 0.15) * 1000) / 1000;
   return { provider: "ai", model_version: null, accuracy, completeness, fluency: null, speaking_rate: null, text: heardText, words };
 }
+
+/** lower-case, no accents/punctuation, for comparing what was said with the target */
+const fold = (w: string) => w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); // "s'il" → "sil", "l'eau" → "leau"
+function near(a: string, b: string) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  // one edit apart (accented speech is often written slightly differently)
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) (i++, j++);
+    else {
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else (i++, j++);
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/**
+ * Guard against the listener "hearing" the target because it was shown the target: a word only keeps its score when a blind
+ * transcript (made WITHOUT the target) contains it, in order. Missing words are capped at 25; completeness follows.
+ * Without a blind transcript the score is returned unchanged.
+ */
+export function checkAgainstBlind(a: AcousticScore, blind: string | null): AcousticScore {
+  if (blind == null) return a;
+  const heard = blind.split(/\s+/).map(fold).filter(Boolean);
+  if (!heard.length) return { ...a, accuracy: 0, completeness: 0, words: a.words.map((w) => ({ ...w, accuracy: 0, syllables: w.syllables.map((s) => ({ ...s, accuracy: 0, missing: true })) })) };
+  let j = 0;
+  let found = 0;
+  const words = a.words.map((w) => {
+    const t = fold(w.word);
+    let ok = false;
+    for (let k = j; k < Math.min(heard.length, j + 4); k++) {
+      if (near(heard[k], t)) {
+        ok = true;
+        j = k + 1;
+        break;
+      }
+    }
+    if (ok) found++;
+    const acc = ok ? w.accuracy : Math.min(w.accuracy, 0.25);
+    return { ...w, accuracy: acc, syllables: w.syllables.map((s) => ({ ...s, accuracy: Math.min(s.accuracy, acc), missing: acc === 0 })) };
+  });
+  const completeness = Math.min(a.completeness, found / Math.max(1, words.length));
+  const mean = words.length ? words.reduce((x, w) => x + w.accuracy, 0) / words.length : 0;
+  return { ...a, words, completeness, accuracy: Math.round(mean * Math.min(1, completeness + 0.15) * 1000) / 1000, text: blind.slice(0, 400) };
+}

@@ -29,3 +29,26 @@ describe("AI pronunciation scores", () => {
     expect(normaliseAiPron({ words: "x" }, S).words).toHaveLength(7);
   });
 });
+
+import { checkAgainstBlind } from "./ai-pronunciation";
+describe("blind-transcript check", () => {
+  const good = normaliseAiPron({ heard: "x", completeness: 100, words: S.split(/\s+/).map((w) => ({ word: w, score: 92 })) }, S);
+  it("keeps the scores when the blind transcript says the same sentence (accents and small spelling differences allowed)", () => {
+    const a = checkAgainstBlind(good, "je voudrai un cafe sil vous plait");
+    expect(a.accuracy).toBeGreaterThan(0.85);
+  });
+  it("caps the scores when a different sentence was said", () => {
+    const a = checkAgainstBlind(good, "Il pleut souvent à Vancouver en novembre");
+    expect(a.accuracy).toBeLessThan(0.2);
+    expect(a.words.every((w) => w.accuracy <= 0.25)).toBe(true);
+  });
+  it("half the sentence said → half the words keep their score", () => {
+    const a = checkAgainstBlind(good, "je voudrais un café");
+    expect(a.words.slice(0, 4).every((w) => w.accuracy > 0.9)).toBe(true);
+    expect(a.words.slice(4).every((w) => w.accuracy <= 0.25)).toBe(true);
+  });
+  it("silence → zero; no blind transcript → unchanged", () => {
+    expect(checkAgainstBlind(good, "").accuracy).toBe(0);
+    expect(checkAgainstBlind(good, null)).toBe(good);
+  });
+});

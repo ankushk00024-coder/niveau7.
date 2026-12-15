@@ -6,7 +6,7 @@
 import { AiUnavailable, FAST_MODELS, generate } from "@/lib/ai/gemini";
 import { blog, errText } from "@/lib/billing/server/log";
 import { normaliseLingolix, type LingolixResponse } from "@/lib/speech/acoustic";
-import { AI_PRON_SCHEMA, AI_PRON_SYSTEM, aiPronPrompt, normaliseAiPron } from "@/lib/speech/ai-pronunciation";
+import { AI_PRON_SCHEMA, AI_PRON_SYSTEM, aiPronPrompt, checkAgainstBlind, normaliseAiPron } from "@/lib/speech/ai-pronunciation";
 import type { AcousticScore } from "@/lib/types";
 
 if (typeof window !== "undefined") throw new Error("server-only");
@@ -51,21 +51,46 @@ export async function scoreLingolix(bytes: Uint8Array, mime: string, sentence: s
   }
 }
 
+/** What was said, transcribed WITHOUT seeing the target sentence (so it can't be imagined). null = couldn't tell. */
+async function blindTranscript(data: string): Promise<string | null> {
+  try {
+    const r = await generate<{ text?: string }>({
+      system: "Transcribe this short French recording exactly as spoken, keeping mistakes. Do not guess or complete words that were not clearly said. If there is no speech, return an empty text.",
+      user: "Transcribe.",
+      parts: [{ inlineData: { mimeType: "audio/wav", data } }],
+      schema: { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] },
+      temperature: 0,
+      maxTokens: 400,
+      budgetMs: 20_000,
+      timeoutMs: 15_000,
+      models: [...FAST_MODELS, "gemini-3.5-flash"],
+    });
+    return typeof r.data?.text === "string" ? r.data.text.replace(/\s+/g, " ").trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function scoreAi(wav: Uint8Array, sentence: string): Promise<{ score: AcousticScore } | { error: string }> {
   if (!isWav(wav)) return { error: "not_wav" };
+  const data = b64(wav);
   try {
-    const r = await generate<unknown>({
-      system: AI_PRON_SYSTEM,
-      user: aiPronPrompt(sentence),
-      parts: [{ inlineData: { mimeType: "audio/wav", data: b64(wav) } }],
-      schema: AI_PRON_SCHEMA,
-      temperature: 0,
-      maxTokens: 1500,
-      budgetMs: 22_000,
-      timeoutMs: 16_000,
-      models: ["gemini-3.5-flash", ...FAST_MODELS],
-    });
-    const score = normaliseAiPron(r.data, sentence);
+    // scored with the target, and checked against a blind transcript made at the same time
+    const [r, blind] = await Promise.all([
+      generate<unknown>({
+        system: AI_PRON_SYSTEM,
+        user: aiPronPrompt(sentence),
+        parts: [{ inlineData: { mimeType: "audio/wav", data } }],
+        schema: AI_PRON_SCHEMA,
+        temperature: 0,
+        maxTokens: 1500,
+        budgetMs: 22_000,
+        timeoutMs: 16_000,
+        models: ["gemini-3.5-flash", ...FAST_MODELS],
+      }),
+      blindTranscript(data),
+    ]);
+    const score = checkAgainstBlind(normaliseAiPron(r.data, sentence), blind);
     score.model_version = r.model;
     return { score };
   } catch (e) {

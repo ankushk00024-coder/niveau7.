@@ -703,3 +703,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (`transcribe(wav, "lesson")`: free, ≤ 8 s clips, `guard(…, { free })`), opinion practice and duels pass it. Pronunciation has no typing:
   record → WAV → AI listener; mic blocked/unsupported shows a clear message. Checked with a fake mic under Chrome/Safari/Firefox/iPhone UAs:
   WAV every time, no typing box, result shown. Dev-only `window.__p7LastRecording` probe.
+- 2026-12-15: **Pronunciation can't be fooled**: a live self-test showed the AI listener, given the target sentence, "heard" a different
+  sentence as the target (92%). `scoreAi` now also makes a blind transcript (no target shown, in parallel) and `checkAgainstBlind` caps any
+  target word not found in it, in order (accent-folded, one-letter tolerance for words ≥ 4 letters) at 25% and lowers completeness (tested).
