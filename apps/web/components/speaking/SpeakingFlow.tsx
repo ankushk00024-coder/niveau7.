@@ -351,7 +351,6 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
               {(mic.status === "denied" || mic.status === "unsupported") && (
                 <p className="text-[12px] text-maple">{mic.status === "denied" ? t({ en: "Mic blocked. Allow it in your browser, or type instead.", fr: "Micro bloqué. Autorisez-le ou écrivez plutôt." }) : t({ en: "This browser can’t record. Type instead.", fr: "Ce navigateur ne peut pas enregistrer. Écrivez plutôt." })}</p>
               )}
-              {!mic.sttSupported && <p className="text-[12px] text-slate-ink">{t({ en: "This browser can’t transcribe. You’ll check each answer as text.", fr: "Ce navigateur ne transcrit pas. Vous vérifierez chaque réponse en texte." })}</p>}
               <button type="button" onClick={() => setInputMode("typed")} className="text-[12px] text-slate-ink underline-offset-4 hover:text-navy hover:underline">
                 {t({ en: "Can’t speak right now? Type instead", fr: "Impossible de parler ? Écrivez plutôt" })}
               </button>

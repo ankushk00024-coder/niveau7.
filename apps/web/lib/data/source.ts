@@ -194,7 +194,8 @@ export interface DataSource {
   soyaGetPrefs(): Promise<SoyaPrefsRow>;
   soyaSetPrefs(p: Partial<SoyaPrefsRow>): Promise<void>;
   /** What the learner said, transcribed on the server from their recording (null = couldn't). */
-  transcribeSpeech(recording: Blob): Promise<string | null>;
+  /** server transcription; "lesson" = a short sentence in the free course (no Premium needed) */
+  transcribeSpeech(recording: Blob, purpose?: "lesson"): Promise<string | null>;
   /** Send one test notification to this learner's browsers (server: at most one a minute). */
   sendTestPush(locale: "en" | "fr"): Promise<"sent" | "no_device" | "too_soon" | "error">;
   getRestWeekdays(): Promise<number[]>;
@@ -312,7 +313,7 @@ export interface DataSource {
   // Pronunciation
   listShadowSentences(): Promise<ShadowSentence[]>;
   /** `audio` (the learner's recording) is scored by the speech provider when it's connected; `acoustic` is set internally. */
-  submitShadow(input: { sentenceId: string; heard: string; durationMs: number; input: "voice" | "typed"; missionId?: string | null; audio?: Blob | null; acoustic?: import("@/lib/types").AcousticScore | null }): Promise<ShadowResult>;
+  submitShadow(input: { sentenceId: string; heard: string; durationMs: number; input: "voice" | "typed"; missionId?: string | null; audio?: Blob | null; wav?: Blob | null; acoustic?: import("@/lib/types").AcousticScore | null }): Promise<ShadowResult>;
   listShadowResults(): Promise<ShadowResult[]>;
   // L1 Coach glossary review + feature flags
   listGlossaryReviews(): Promise<GlossaryReview[]>;

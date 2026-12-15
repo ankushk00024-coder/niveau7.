@@ -695,3 +695,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-15: **Pronunciation scorer order flipped**: live self-test — Lingolix answered but scored a clear native recording 26% ("un", "s'il"
   0%), the AI listener 91%. The AI listener (Gemini on the WAV) is now the main scorer; Lingolix is only the backup when the AI can't answer.
   The self-test also scores the recording against a different sentence (must come out low).
+- 2026-12-15: **Mic that works in every browser + pronunciation voice-only** (user: speaking broken on desktop Safari; remove typing from
+  pronunciation). `useRecorder` now (1) captures raw mic sound with a ScriptProcessor and packs it as a 16 kHz WAV (`pcmToWav16k`, tested) —
+  no dependence on Safari's MP4 / Chrome's WebM or on decoding them; (2) uses the browser recogniser only on Chromium desktop/Android
+  (`sttAvailable`): Safari (Mac/iPhone) competes for the mic and often hears nothing, Firefox has none; (3) takes a `transcribe` option and
+  calls the server (`/api/speech/transcribe`) when the recogniser wasn't used / heard nothing / was unsure. Speaking (Conversation), lessons
+  (`transcribe(wav, "lesson")`: free, ≤ 8 s clips, `guard(…, { free })`), opinion practice and duels pass it. Pronunciation has no typing:
+  record → WAV → AI listener; mic blocked/unsupported shows a clear message. Checked with a fake mic under Chrome/Safari/Firefox/iPhone UAs:
+  WAV every time, no typing box, result shown. Dev-only `window.__p7LastRecording` probe.

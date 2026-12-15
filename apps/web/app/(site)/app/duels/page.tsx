@@ -147,7 +147,7 @@ function Answer({ speakSec, onDone }: { speakSec: number; onDone: () => void }) 
   const [ms, setMs] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const rec = useRecorder({ lang: "fr-CA" });
+  const rec = useRecorder({ lang: "fr-CA", transcribe: (wav) => data.transcribeSpeech(wav) });
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
 
   async function toggle() {

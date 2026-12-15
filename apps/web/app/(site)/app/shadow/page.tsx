@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, AudioLines, Gauge, Info, Keyboard, Loader2, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, Gauge, Info, Loader2, Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import { data } from "@/lib/data";
 import { orderByLevel } from "@/lib/core/level";
 import { useI18n } from "@/lib/i18n";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useAuth } from "@/lib/auth";
 import { speak } from "@/lib/speaking/tts";
-import { useRecorder } from "@/lib/speaking/useRecorder";
+import { micAvailable, useRecorder } from "@/lib/speaking/useRecorder";
 import { PHONEME_LABEL, PHONEME_TIP, soundsIn, words } from "@/lib/shadow/phonemes";
 import { L1Tip } from "@/components/coach/L1Hint";
 import type { PhonemeKey, ShadowResult, ShadowSentence } from "@/lib/types";
@@ -38,12 +38,11 @@ function Studio() {
   const [tab, setTab] = useState<ShadowSentence["source"]>("studio");
   const [cur, setCur] = useState<ShadowSentence | null>(null);
   const [res, setRes] = useState<ShadowResult | null>(null);
-  const [mode, setMode] = useState<"voice" | "typed">("voice");
-  const [typed, setTyped] = useState("");
   const [speed, setSpeed] = useState(0.9);
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [needTypeAfterRec, setNeedTypeAfterRec] = useState<number | null>(null);
+  const [micProblem, setMicProblem] = useState<null | "denied" | "unsupported">(null);
+  // no transcription needed: the recording itself is scored on the server
   const rec = useRecorder({ lang: "fr-CA" });
   const canVoice = !!profile?.consent_voice;
 
@@ -56,9 +55,6 @@ function Studio() {
       setCur(l.find((x) => x.source === "studio") ?? l[0] ?? null);
     });
   }, []);
-  useEffect(() => {
-    if (!canVoice) setMode("typed");
-  }, [canVoice]);
 
   const shown = (list ?? []).filter((s) => s.source === tab);
   const best = (id: string) => Math.max(-1, ...results.filter((r) => r.sentence_id === id).map((r) => r.accuracy));
@@ -72,8 +68,7 @@ function Studio() {
   function pick(s: ShadowSentence) {
     setCur(s);
     setRes(null);
-    setTyped("");
-    setNeedTypeAfterRec(null);
+    setFailed(false);
   }
   async function listen() {
     if (!cur) return;
@@ -81,13 +76,13 @@ function Studio() {
     await speak(cur.fr, { accent: "qc", style: "neutral", speed, gender: "f" }).done;
     setListening(false);
   }
-  async function submit(heard: string, durationMs: number, input: "voice" | "typed", audio: Blob | null = null) {
+  async function submit(heard: string, durationMs: number, audio: Blob | null, wav: Blob | null) {
     if (!cur) return;
     setBusy(true);
     setFailed(false);
     let r: ShadowResult;
     try {
-      r = await data.submitShadow({ sentenceId: cur.id, heard, durationMs, input, audio, missionId: mission && !missionUsed.current ? mission : null });
+      r = await data.submitShadow({ sentenceId: cur.id, heard, durationMs, input: "voice", audio, wav, missionId: mission && !missionUsed.current ? mission : null });
     } catch {
       // couldn't score this recording (no connection, too quiet, scorer busy): say so, never show a fake 0%
       setFailed(true);
@@ -95,7 +90,7 @@ function Studio() {
       return;
     }
     missionUsed.current = true;
-    data.track({ name: "shadow_attempt", props: { accuracy: r.accuracy, input } });
+    data.track({ name: "shadow_attempt", props: { accuracy: r.accuracy, input: "voice" } });
     setRes(r);
     setResults((x) => [r, ...x]);
     setBusy(false);
@@ -104,16 +99,23 @@ function Studio() {
     if (rec.recording) {
       const out = await rec.stop();
       if (!out) return;
-      // the recording itself is scored on the server (sound by sound, or our AI listening): no typing needed
-      if (out.blob || out.transcript.trim()) await submit(out.transcript, out.durationMs, "voice", out.blob);
-      else setNeedTypeAfterRec(out.durationMs);
+      if (out.durationMs < 600 || (!out.wav && !out.blob)) {
+        setFailed(true);
+        return;
+      }
+      // the recording itself is scored on the server (our AI listening, or sound by sound): no typing
+      await submit(out.transcript, out.durationMs, out.blob, out.wav);
       return;
     }
+    setMicProblem(null);
+    setFailed(false);
+    if (!micAvailable()) return setMicProblem("unsupported");
     if (rec.status !== "ready") {
       const ok = await rec.request();
-      if (!ok) return setMode("typed");
+      if (!ok) return setMicProblem("denied");
     }
-    rec.start();
+    const started = await rec.start();
+    if (!started) setMicProblem("denied");
   }
 
   return (
@@ -219,14 +221,6 @@ function Studio() {
                 <button onClick={listen} disabled={listening} className="inline-flex h-12 items-center gap-2 rounded-2xl bg-light px-5 text-[14.5px] font-semibold text-navy transition hover:bg-mist disabled:opacity-60">
                   {listening ? <Loader2 size={16} className="animate-spin" /> : <Volume2 size={16} />} {t({ en: "Listen", fr: "Écouter" })}
                 </button>
-                <div className="grid grid-cols-2 gap-1 rounded-xl bg-light p-1">
-                  <button onClick={() => canVoice && setMode("voice")} disabled={!canVoice} aria-pressed={mode === "voice"} className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium", mode === "voice" ? "bg-white text-navy shadow-sm" : "text-slate-ink", !canVoice && "opacity-40")}>
-                    <Mic size={13} /> {t({ en: "Speak", fr: "Parler" })}
-                  </button>
-                  <button onClick={() => setMode("typed")} aria-pressed={mode === "typed"} className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium", mode === "typed" ? "bg-white text-navy shadow-sm" : "text-slate-ink")}>
-                    <Keyboard size={13} /> {t({ en: "Type", fr: "Écrire" })}
-                  </button>
-                </div>
               </div>
               {!canVoice && (
                 <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-light px-4 py-3" data-testid="voice-consent">
@@ -238,7 +232,6 @@ function Studio() {
                     onClick={async () => {
                       const p = await data.updateMe({ consent_voice: true });
                       setProfile(p);
-                      setMode("voice");
                     }}
                     className="inline-flex h-10 items-center gap-2 rounded-xl bg-navy px-4 text-[13.5px] font-semibold text-white"
                   >
@@ -252,7 +245,7 @@ function Studio() {
                 </p>
               )}
               <div className="mt-4">
-                {mode === "voice" && needTypeAfterRec == null ? (
+                {canVoice ? (
                   <div className="flex items-center gap-4">
                     <motion.button onClick={toggleRec} disabled={busy} whileTap={{ scale: 0.94 }} className={cn("relative grid h-16 w-16 place-items-center rounded-full text-white shadow-lg", rec.recording ? "bg-maple" : "bg-navy")} aria-label={rec.recording ? t({ en: "Stop", fr: "Arrêter" }) : t({ en: "Record", fr: "Enregistrer" })}>
                       {rec.recording && <span className="absolute inset-0 animate-ping rounded-full bg-maple/40" />}
@@ -264,30 +257,29 @@ function Studio() {
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (typed.trim()) void submit(typed, needTypeAfterRec ?? 0, needTypeAfterRec != null ? "voice" : "typed");
-                    }}
-                    className="flex flex-col gap-2 sm:flex-row"
-                  >
-                    <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={needTypeAfterRec != null ? t({ en: "Your browser couldn’t transcribe — type what you said", fr: "Transcription indisponible — écrivez ce que vous avez dit" }) : t({ en: "Say it out loud, then type exactly what you said", fr: "Dites-la à voix haute, puis écrivez exactement ce que vous avez dit" })} aria-label="what you said" className="h-12 flex-1 rounded-2xl border border-navy/10 px-4 text-[15px] text-navy outline-none focus:border-teal" />
-                    <button type="submit" disabled={!typed.trim() || busy} className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-navy px-5 text-[14.5px] font-semibold text-white disabled:opacity-35">
-                      {busy ? <Loader2 size={16} className="animate-spin" /> : null} {t({ en: "Compare", fr: "Comparer" })}
-                    </button>
-                  </form>
+                ) : null}
+                {micProblem && (
+                  <p role="alert" className="mt-3 rounded-2xl bg-maple/[0.07] px-4 py-3 text-[13.5px] text-maple">
+                    {micProblem === "unsupported"
+                      ? t({ en: "This browser can’t use the microphone. Open Parlé 7 in Chrome, Safari or Edge to practise pronunciation.", fr: "Ce navigateur ne peut pas utiliser le micro. Ouvrez Parlé 7 dans Chrome, Safari ou Edge pour pratiquer la prononciation." })
+                      : t({ en: "The microphone is blocked. Allow it for parle7.com (the icon next to the address bar, or your browser’s settings), then tap the mic again.", fr: "Le micro est bloqué. Autorisez-le pour parle7.com (l’icône à côté de la barre d’adresse, ou les réglages du navigateur), puis touchez à nouveau le micro." })}
+                  </p>
+                )}
+                {busy && (
+                  <p className="mt-3 flex items-center gap-2 text-[13px] text-slate-ink" role="status">
+                    <Loader2 size={14} className="animate-spin" /> {t({ en: "Listening to your recording…", fr: "Nous écoutons votre enregistrement…" })}
+                  </p>
                 )}
               </div>
             </section>
 
-            <AnimatePresence mode="wait">{res && <ResultCard key={res.id} r={res} onRetry={() => (setRes(null), setTyped(""), setNeedTypeAfterRec(null))} onNext={() => {
+            <AnimatePresence mode="wait">{res && <ResultCard key={res.id} r={res} onRetry={() => (setRes(null), setFailed(false))} onNext={() => {
               const i = shown.findIndex((s) => s.id === cur.id);
               pick(shown[(i + 1) % shown.length]);
             }} />}</AnimatePresence>
             <p className="flex items-start gap-2 text-[12px] text-slate-ink">
               <Info size={13} className="mt-0.5 shrink-0" />{" "}
-              {t({ en: "Recordings are scored from the sound itself: syllable by syllable when available, otherwise word by word. Typed answers are compared with the sentence. Audio is processed once and not stored.", fr: "Les enregistrements sont notés à partir du son : syllabe par syllabe quand c’est possible, sinon mot par mot. Les réponses écrites sont comparées à la phrase. L’audio est traité une fois et n’est pas conservé." })}
+              {t({ en: "Your recording is scored from the sound itself, word by word. Audio is processed once and not stored.", fr: "Votre enregistrement est noté à partir du son, mot par mot. L’audio est traité une fois et n’est pas conservé." })}
             </p>
           </div>
         )}

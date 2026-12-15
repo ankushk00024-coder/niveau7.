@@ -20,8 +20,12 @@ function b64(bytes: Uint8Array) {
   return btoa(s);
 }
 
+/** A spoken sentence in the free "French from zero" lessons: short clips only (≤ 8 s), no Premium check, same daily quota. */
+const LESSON_MAX_BYTES = 44 + 16000 * 2 * 8;
+
 export async function POST(req: Request) {
-  const g = await guard(req, "stt");
+  const lesson = req.headers.get("x-p7-purpose") === "lesson";
+  const g = await guard(req, "stt", { free: lesson });
   if (g instanceof Response) return g;
   let form: FormData;
   try {
@@ -30,7 +34,7 @@ export async function POST(req: Request) {
     return json({ error: "validation" }, 400);
   }
   const audio = form.get("audio");
-  if (!(audio instanceof Blob) || audio.size < 2000 || audio.size > 4_000_000) return json({ error: "validation" }, 400);
+  if (!(audio instanceof Blob) || audio.size < 2000 || audio.size > (lesson ? LESSON_MAX_BYTES : 4_000_000)) return json({ error: "validation" }, 400);
   const bytes = new Uint8Array(await audio.arrayBuffer());
   // only our own WAV (RIFF....WAVE)
   if (String.fromCharCode(...bytes.subarray(0, 4)) !== "RIFF" || String.fromCharCode(...bytes.subarray(8, 12)) !== "WAVE") return json({ error: "validation" }, 400);

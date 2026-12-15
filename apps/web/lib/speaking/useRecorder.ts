@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { pcmToWav16k } from "./wav";
 
 /**
- * Microphone capture for the Examiner Twin:
+ * Microphone capture (speaking, pronunciation, lessons, opinion practice, duels) that works the same in every browser:
+ * - raw sound captured straight from the mic (Web Audio) and packed as a 16 kHz mono WAV — no dependence on each browser's
+ *   recording format (Safari MP4, Chrome WebM) or on decoding it afterwards;
+ * - the browser's own recogniser only where it is reliable next to a recording (Chromium on desktop/Android). Safari (Mac,
+ *   iPhone, iPad) and Firefox don't use it: Safari's recogniser competes with the recording for the mic and often hears
+ *   nothing. There the WAV is transcribed on our server (`transcribe` option).
+ * Older notes:
  * - MediaRecorder for the learner's own recording (tap-to-replay moments)
  * - AnalyserNode for a live level meter and simple voice-activity detection (auto-VAD mode)
  * - the browser's Web Speech API (fr-CA) for a live transcript where available.
@@ -29,13 +36,35 @@ function getSR(): (new () => SR) | null {
 }
 
 export type MicStatus = "idle" | "requesting" | "ready" | "denied" | "unsupported";
-export type Recording = { blob: Blob | null; durationMs: number; transcript: string; confidence: number | null };
+export type Recording = { blob: Blob | null; wav: Blob | null; durationMs: number; transcript: string; confidence: number | null };
 
+/** Chromium on desktop or Android: its recogniser runs fine next to a recording. Everything else uses the server. */
+function chromiumNonIos() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
+  return !ios && /(Chrome|Chromium|Edg)\//.test(ua) && !/OPR\/|SamsungBrowser/.test(ua);
+}
 export function sttAvailable() {
-  return !!getSR();
+  return !!getSR() && chromiumNonIos();
+}
+/** Can this browser record at all? (mic + Web Audio) */
+export function micAvailable() {
+  return typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof window !== "undefined" && !!(window.AudioContext ?? (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext);
 }
 
-export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?: string; vad?: boolean; onAutoStop?: () => void } = {}) {
+export function useRecorder({
+  lang = "fr-CA",
+  vad = false,
+  onAutoStop,
+  transcribe,
+}: {
+  lang?: string;
+  vad?: boolean;
+  onAutoStop?: () => void;
+  /** server transcription of the WAV, used when the browser's recogniser isn't used or heard nothing / wasn't sure */
+  transcribe?: (wav: Blob) => Promise<string | null>;
+} = {}) {
   const [status, setStatus] = useState<MicStatus>("idle");
   const [recording, setRecording] = useState(false);
   const [level, setLevel] = useState(0);
@@ -55,11 +84,15 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
   const smooth = useRef(0);
   const vadRef = useRef(vad);
   const autoStopRef = useRef(onAutoStop);
+  const transcribeRef = useRef(transcribe);
+  const pcm = useRef<Float32Array[]>([]);
+  const capturing = useRef(false);
   vadRef.current = vad;
   autoStopRef.current = onAutoStop;
+  transcribeRef.current = transcribe;
 
   const request = useCallback(async () => {
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    if (!micAvailable()) {
       setStatus("unsupported");
       return false;
     }
@@ -73,6 +106,13 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
       const an = ctx.createAnalyser();
       an.fftSize = 1024;
       src.connect(an);
+      // raw sound for the WAV copy (ScriptProcessor works in every browser incl. Safari; its output stays silent)
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      proc.onaudioprocess = (e) => {
+        if (capturing.current) pcm.current.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+      src.connect(proc);
+      proc.connect(ctx.destination);
       ctxRef.current = ctx;
       analyser.current = an;
       setStatus("ready");
@@ -122,7 +162,10 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
     heardVoice.current = false;
     startedAt.current = performance.now();
     lastVoice.current = performance.now();
-    const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((m) => MediaRecorder.isTypeSupported?.(m));
+    const hasMR = typeof MediaRecorder !== "undefined";
+    // Safari: its own MP4; others: WebM/Opus (smaller)
+    const order = chromiumNonIos() ? ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"] : ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+    const mime = hasMR ? order.find((m) => MediaRecorder.isTypeSupported?.(m)) : undefined;
     if (ctxRef.current?.state === "suspended") await ctxRef.current.resume().catch(() => {});
     // a stream that ended (device unplugged, permission revoked, tab slept): open the mic again
     if (stream.getAudioTracks().every((t) => t.readyState === "ended")) {
@@ -131,12 +174,20 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
       if (!(await request())) return false;
       return start();
     }
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
-    rec.start(250);
-    recRef.current = rec;
-    await ctxRef.current?.resume();
-    const SRC = getSR();
+    pcm.current = [];
+    capturing.current = true;
+    if (hasMR) {
+      try {
+        const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
+        rec.start(250);
+        recRef.current = rec;
+      } catch {
+        recRef.current = null; // the WAV copy still records
+      }
+    }
+    await ctxRef.current?.resume().catch(() => {});
+    const SRC = sttAvailable() ? getSR() : null;
     if (SRC) {
       try {
         const sr = new SRC();
@@ -192,8 +243,24 @@ export function useRecorder({ lang = "fr-CA", vad = false, onAutoStop }: { lang?
       rec.onstop = () => resolve(chunks.current.length ? new Blob(chunks.current, { type: rec.mimeType }) : null);
       rec.stop();
     });
-    const transcript = (finalText.current || interimRef.current).trim();
-    return { blob, durationMs, transcript, confidence: conf.current.length ? conf.current.reduce((a, b) => a + b, 0) / conf.current.length : null };
+    capturing.current = false;
+    const wav = pcmToWav16k(pcm.current, ctxRef.current?.sampleRate ?? 48000);
+    pcm.current = [];
+    let transcript = (finalText.current || interimRef.current).trim();
+    let confidence = conf.current.length ? conf.current.reduce((a, b) => a + b, 0) / conf.current.length : null;
+    // nothing (or too little) from the browser: our server listens to the WAV
+    const unsure = !transcript || (confidence != null && confidence > 0 && confidence < 0.6) || (durationMs > 4000 && transcript.split(/\s+/).length < 3);
+    const fn = transcribeRef.current;
+    if (unsure && fn && wav && durationMs > 700) {
+      const server = await fn(wav).catch(() => null);
+      if (server) {
+        transcript = server;
+        confidence = null;
+      }
+    }
+    if (process.env.NODE_ENV !== "production" && typeof window !== "undefined")
+      (window as unknown as { __p7LastRecording?: unknown }).__p7LastRecording = { wav: wav?.size ?? 0, blob: blob?.size ?? 0, blobType: blob?.type ?? null, durationMs, transcript, browserStt: sttAvailable() };
+    return { blob: blob ?? wav, wav, durationMs, transcript, confidence };
   }, []);
 
   const interimRef = useRef("");

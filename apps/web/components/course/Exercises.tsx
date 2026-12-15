@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Mic, Snail, Square, Volume2 } from "lucide-react";
 import type { Exercise } from "@/lib/course/engine";
 import { useI18n } from "@/lib/i18n";
-import { useRecorder, sttAvailable } from "@/lib/speaking/useRecorder";
+import { data } from "@/lib/data";
+import { micAvailable, useRecorder } from "@/lib/speaking/useRecorder";
 import { cn } from "@/lib/cn";
 import { primeSpeech, sayFr } from "./sound";
 
@@ -378,10 +379,10 @@ export function TypeEx({ ex, pick, setPick, locked, onEnter }: { ex: Extract<Exe
 
 export function SpeakEx({ ex, setPick, locked, onSkip }: { ex: Extract<Exercise, { kind: "speak" }>; setPick: (p: Pick) => void; locked: boolean; onSkip: () => void }) {
   const { t } = useI18n();
-  const rec = useRecorder({ lang: "fr-FR" });
+  const rec = useRecorder({ lang: "fr-FR", transcribe: (wav) => data.transcribeSpeech(wav, "lesson") });
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
-  const supported = typeof window !== "undefined" && sttAvailable() && !!navigator.mediaDevices;
+  const supported = typeof window !== "undefined" && micAvailable();
   useEffect(() => setHeard(""), [ex.key]);
 
   async function toggle() {

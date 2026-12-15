@@ -15,7 +15,7 @@ export function json(body: unknown, status = 200) {
 }
 
 /** Returns the user id, or a Response to send back (401/429/503). */
-export async function guard(req: Request, kind: QuotaKind): Promise<{ userId: string } | Response> {
+export async function guard(req: Request, kind: QuotaKind, opts: { free?: boolean } = {}): Promise<{ userId: string } | Response> {
   if (!URL_() || !KEY()) return json({ error: "backend_not_configured" }, 503);
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
@@ -26,7 +26,7 @@ export async function guard(req: Request, kind: QuotaKind): Promise<{ userId: st
   const user = (await u.json()) as { id?: string };
   if (!user.id) return json({ error: "unauthenticated" }, 401);
   // Premium features: subscribers, or the learner's one free try (checked in the database, before any quota is spent)
-  const feature = PAID_FEATURE[kind];
+  const feature = opts.free ? undefined : PAID_FEATURE[kind];
   if (feature) {
     const f = await fetch(`${URL_()}/rest/v1/rpc/feature_access`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ p_feature: feature }) }).catch(() => null);
     if (!f || !f.ok) return json({ error: "access_check_failed" }, 503);

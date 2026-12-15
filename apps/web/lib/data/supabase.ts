@@ -257,14 +257,14 @@ export function speechAvailable() {
 }
 
 /** Sound-based pronunciation scores for one recording (null → fall back to the transcript-based score). */
-async function scorePronunciation(audio: Blob, sentence: string): Promise<AcousticScore | null> {
+async function scorePronunciation(audio: Blob, sentence: string, givenWav: Blob | null = null): Promise<AcousticScore | null> {
   if (audio.size < 1000) return null;
   const st = await gatewayStatus();
   if (!st.speech && !st.configured) return null;
   const token = await accessToken();
   if (!token) return null;
   // a WAV copy lets the AI listener score it when the sound-by-sound scorer can't (and works from every phone's format)
-  const wav = await import("@/lib/speaking/wav").then((m) => m.toWav16k(audio, 60)).catch(() => null);
+  const wav = givenWav ?? (audio.type === "audio/wav" ? audio : await import("@/lib/speaking/wav").then((m) => m.toWav16k(audio, 60)).catch(() => null));
   const form = new FormData();
   form.append("audio", audio, "speech");
   if (wav) form.append("wav", wav, "speech.wav");
@@ -775,7 +775,7 @@ export const supabaseSource: DataSource = {
     let acoustic: AcousticScore | null = null;
     if (input.audio) {
       const sentence = (await mockSource.listShadowSentences()).find((x) => x.id === input.sentenceId);
-      if (sentence) acoustic = await scorePronunciation(input.audio, sentence.fr);
+      if (sentence) acoustic = await scorePronunciation(input.audio, sentence.fr, input.wav ?? null);
     }
     // a recording nobody could score (no sound score, nothing recognised) must not be saved as 0%
     if (input.input === "voice" && !acoustic && !input.heard.trim()) throw new Error("unscored");
@@ -1080,18 +1080,18 @@ export const supabaseSource: DataSource = {
     const { error } = await supabase().from("soya_user_preferences").upsert({ user_id: s.userId, ...p, updated_at: new Date().toISOString() });
     if (error) throw new Error("SAVE_FAILED");
   },
-  async transcribeSpeech(recording) {
+  async transcribeSpeech(recording, purpose) {
     const token = await accessToken();
     if (!token) return null;
-    const { toWav16k } = await import("@/lib/speaking/wav");
-    const wav = await toWav16k(recording);
+    // the recorder already gives a 16 kHz WAV; other recordings are converted here
+    const wav = recording.type === "audio/wav" ? recording : await import("@/lib/speaking/wav").then((m) => m.toWav16k(recording)).catch(() => null);
     if (!wav || wav.size > 4_000_000) return null;
     const form = new FormData();
     form.append("audio", wav, "answer.wav");
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 22_000);
     try {
-      const r = await fetch("/api/speech/transcribe", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: form, signal: ctl.signal });
+      const r = await fetch("/api/speech/transcribe", { method: "POST", headers: { authorization: `Bearer ${token}`, ...(purpose ? { "x-p7-purpose": purpose } : {}) }, body: form, signal: ctl.signal });
       if (!r.ok) return null;
       const j = (await r.json().catch(() => null)) as { text?: string } | null;
       return j?.text?.trim() || null;

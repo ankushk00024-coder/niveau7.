@@ -61,7 +61,7 @@ export function Conversation({
   const voice = voiceFor(persona.id, session.accent);
 
   const stopRef = useRef<() => void>(() => {});
-  const rec = useRecorder({ lang, vad: capture === "vad", onAutoStop: () => stopRef.current() });
+  const rec = useRecorder({ lang, vad: capture === "vad", onAutoStop: () => stopRef.current(), transcribe: (wav) => data.transcribeSpeech(wav) });
 
   const remaining = timed ? Math.max(0, blueprint.time_limit_sec - Math.floor((now - startedAt.current) / 1000)) : null;
   const learnerCount = session.turns.filter((x) => x.speaker === "learner").length;
@@ -183,20 +183,12 @@ export function Conversation({
   async function stopRec() {
     if (phase !== "recording") return;
     chime("stop");
+    setPhase("transcribing");
+    // the recorder uses the browser's recogniser where it's reliable (Chrome/Edge) and otherwise — Safari, Firefox,
+    // iPhone, or when it heard nothing — our server transcribes the recording
     const r = await rec.stop();
-    // the browser's recogniser is fast but often misses accented speech or isn't available (Firefox, some Edge/Brave
-    // builds, offline): then the recording itself is transcribed on the server
-    let text = r.transcript;
-    let conf = r.confidence;
-    const unsure = !text || (conf != null && conf > 0 && conf < 0.6) || (r.durationMs > 4000 && text.split(/\s+/).length < 3);
-    if (unsure && r.blob && r.durationMs > 700) {
-      setPhase("transcribing");
-      const server = await data.transcribeSpeech(r.blob).catch(() => null);
-      if (server) {
-        text = server;
-        conf = null;
-      }
-    }
+    const text = r.transcript;
+    const conf = r.confidence;
     if (text) return send(text, r.blob, r.durationMs, conf, "voice");
     if (!examMode) {
       // calm practice: the learner may type what they said (the recording is kept)

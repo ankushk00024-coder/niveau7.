@@ -139,7 +139,7 @@ function DrillRunner({ drill, missionId, onBack }: { drill: ArmourDrill; mission
   const [recState, setRecState] = useState<"idle" | "rec" | "review">("idle");
   const started = useRef(Date.now());
   const stopRef = useRef<() => void>(() => {});
-  const rec = useRecorder({ lang: "fr-CA", onAutoStop: () => stopRef.current() });
+  const rec = useRecorder({ lang: "fr-CA", onAutoStop: () => stopRef.current(), transcribe: (wav) => data.transcribeSpeech(wav) });
 
   useEffect(() => {
     if (recState !== "rec") return;
