@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     out.transactions = { error: errText(e).slice(0, 160) };
   }
   try {
-    const a = await s.accounts.retrieve();
+    const a = await s.accounts.retrieveCurrent();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const ext = (a.external_accounts?.data ?? []).map((b: any) => ({ type: b.object, bank: b.bank_name ?? b.brand ?? null, last4: b.last4, currency: b.currency, status: b.status ?? null, default: !!b.default_for_currency }));
     out.account = {
