@@ -40,7 +40,7 @@ export interface AdminUserRow {
   exams: number;
   expiry: string | null;
   /** browsers seen (null = never reported); installed = Parlé 7 is on a home screen / dock */
-  app: { installed: boolean; devices: number; os: string; browser: string } | null;
+  app: { installed: boolean; devices: number; os: string; browser: string; model: string | null } | null;
 }
 export interface AdminDevice {
   id: string;
@@ -49,6 +49,7 @@ export interface AdminDevice {
   form: "phone" | "tablet" | "desktop";
   method: string;
   browser_version: number | null;
+  model: string | null;
   installed: boolean;
   installed_at: string | null;
   opens: number;

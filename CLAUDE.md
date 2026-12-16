@@ -719,4 +719,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `user_devices` (kind, installed, opens, first/last seen; no UA string, no IP; ≤ 20 per user). Admin: user profile "Devices and app"
   card (`admin_user_devices`), Users list "Device · app" badge + filters "Has the app" / "No app yet". Reminder: 15-min cron route
   (`/api/streak/remind`) claims `install_reminders_claim` (joined ≥ 7 days, no device installed, once ever, 10:00–19:59 local) → push +
-  Brevo `install_app` e-mail with that browser's steps and `/app?install=1`. Migration 20261216000100. Privacy page lists device data.
+  Brevo `install_app` e-mail with that browser's steps and `/app?install=1`. Migration 20261216000100 (applied live). Android phone model
+  (`deviceModel()`: User-Agent Client Hints `model`, Chrome/Edge/Samsung only; iPhone/computers never share one) saved as `user_devices.model`,
+  shown in admin ("Pixel 8 · Android · Chrome"). Privacy (devices, use, retention) + Terms ("Your devices, the home-screen app and
+  reminders") updated 2026-12-16.

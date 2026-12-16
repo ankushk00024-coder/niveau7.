@@ -772,7 +772,8 @@ function Devices({ userId }: { userId: string }) {
             {d.devices.map((x) => (
               <li key={x.id} className="flex items-start justify-between gap-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-navy">{deviceName({ os: x.os as never, browser: x.browser as never, safari: x.browser_version })}</span>
+                  <span className="block text-[14px] font-semibold text-navy">{x.model ? `${x.model} · ` : ""}
+                    {deviceName({ os: x.os as never, browser: x.browser as never, safari: x.browser_version })}</span>
                   <span className="block text-[12.5px] text-slate-ink">
                     {x.form} · {x.opens} open{x.opens === 1 ? "" : "s"} · last {fmtAgo(x.last_seen)}
                     {!x.installed && METHOD_HOW[x.method] ? ` · ${METHOD_HOW[x.method]}` : ""}

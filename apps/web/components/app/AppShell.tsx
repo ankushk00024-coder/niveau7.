@@ -29,7 +29,7 @@ import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
 import { clearRef, readRef } from "@/lib/referral/client";
 import { PushPrompt } from "@/components/engage/PushPrompt";
-import { deviceId, INSTALLED, KEYS as INSTALL_KEYS, thisDevice } from "@/lib/install/client";
+import { deviceId, deviceModel, INSTALLED, KEYS as INSTALL_KEYS, thisDevice } from "@/lib/install/client";
 
 /** Tell the server about this browser once per app session (and again the moment it is installed). */
 function pingDevice(force = false) {
@@ -38,7 +38,9 @@ function pingDevice(force = false) {
     const d = thisDevice();
     if (!d) return;
     sessionStorage.setItem(INSTALL_KEYS.pinged, "1");
-    void data.devicePing(d, deviceId()).catch(() => sessionStorage.removeItem(INSTALL_KEYS.pinged));
+    void deviceModel()
+      .then((model) => data.devicePing(d, deviceId(), model))
+      .catch(() => sessionStorage.removeItem(INSTALL_KEYS.pinged));
   } catch {}
 }
 

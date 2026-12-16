@@ -252,6 +252,6 @@ const OS_LABEL: Record<string, string> = { ios: "iPhone", ipados: "iPad", androi
 /** "iPhone · app" (green) when Parlé 7 is on a home screen, "iPhone · no app" otherwise, "—" when never reported. */
 function AppBadge({ app }: { app: AdminUserRow["app"] }) {
   if (!app) return <span className="text-slate-ink">—</span>;
-  const os = OS_LABEL[app.os] ?? app.os;
+  const os = app.model ? `${OS_LABEL[app.os] ?? app.os} ${app.model}` : OS_LABEL[app.os] ?? app.os;
   return <Badge tone={app.installed ? "mint" : "slate"}>{`${os} · ${app.installed ? "app" : "no app"}`}</Badge>;
 }

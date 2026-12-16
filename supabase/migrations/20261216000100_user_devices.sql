@@ -16,6 +16,8 @@ create table if not exists public.user_devices (
   form text not null check (form in ('phone','tablet','desktop')),
   method text not null check (method ~ '^[a-z0-9_]{2,24}$'),
   browser_version int check (browser_version between 1 and 999),
+  -- Android phone/tablet model when the browser shares it (e.g. "Pixel 8", "SM-S918B"); iPhone and computers never do
+  model text check (model is null or model ~ '^[A-Za-z0-9 ._()+-]{1,60}$'),
   installed boolean not null default false,
   installed_at timestamptz,
   opens int not null default 1,
@@ -30,11 +32,12 @@ create policy "user_devices: own read" on public.user_devices for select to auth
 revoke insert, update, delete, truncate on public.user_devices from anon, authenticated;
 
 -- 2.
-create or replace function public.device_ping(p_key uuid, p_os text, p_browser text, p_form text, p_method text, p_version int, p_installed boolean)
+create or replace function public.device_ping(p_key uuid, p_os text, p_browser text, p_form text, p_method text, p_version int, p_installed boolean, p_model text default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare uid uuid := auth.uid();
+declare uid uuid := auth.uid(); m text := nullif(btrim(coalesce(p_model, '')), '');
 begin
   if uid is null then raise exception 'not signed in' using errcode = '42501'; end if;
+  if m is not null and m !~ '^[A-Za-z0-9 ._()+-]{1,60}$' then m := null; end if;
   if p_key is null or p_os is null or p_browser is null or p_form is null
      or p_os not in ('ios','ipados','android','mac','windows','linux','chromeos','other')
      or p_browser not in ('safari','chrome','edge','firefox','samsung','opera','inapp','other')
@@ -42,10 +45,11 @@ begin
      or (p_version is not null and (p_version < 1 or p_version > 999)) then
     raise exception 'validation' using errcode = '22023';
   end if;
-  insert into public.user_devices as d (user_id, device_key, os, browser, form, method, browser_version, installed, installed_at)
-  values (uid, p_key, p_os, p_browser, p_form, p_method, p_version, coalesce(p_installed, false), case when p_installed then now() end)
+  insert into public.user_devices as d (user_id, device_key, os, browser, form, method, browser_version, model, installed, installed_at)
+  values (uid, p_key, p_os, p_browser, p_form, p_method, p_version, m, coalesce(p_installed, false), case when p_installed then now() end)
   on conflict (user_id, device_key) do update set
     os = excluded.os, browser = excluded.browser, form = excluded.form, method = excluded.method, browser_version = excluded.browser_version,
+    model = coalesce(excluded.model, d.model),
     installed = d.installed or excluded.installed,
     installed_at = coalesce(d.installed_at, excluded.installed_at),
     opens = least(d.opens + 1, 1000000), last_seen = now();
@@ -106,7 +110,7 @@ begin
   perform private.admin_require('users.view');
   return jsonb_build_object(
     'devices', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'os', d.os, 'browser', d.browser, 'form', d.form, 'method', d.method,
-                  'browser_version', d.browser_version, 'installed', d.installed, 'installed_at', d.installed_at, 'opens', d.opens,
+                  'browser_version', d.browser_version, 'model', d.model, 'installed', d.installed, 'installed_at', d.installed_at, 'opens', d.opens,
                   'first_seen', d.first_seen, 'last_seen', d.last_seen) order by d.installed desc, d.last_seen desc)
                from public.user_devices d where d.user_id = p_user), '[]'::jsonb),
     'reminded_at', (select r.sent_at from public.install_reminders r where r.user_id = p_user),
@@ -134,7 +138,7 @@ begin
       left join lateral (select count(*) exams from public.practice_results r where r.user_id = p.id and r.kind in ('exam', 'diagnostic')) pr on true
       left join lateral (select case when count(*) = 0 then null else jsonb_build_object(
                                   'installed', bool_or(d.installed), 'devices', count(*),
-                                  'os', (array_agg(d.os order by d.last_seen desc))[1], 'browser', (array_agg(d.browser order by d.last_seen desc))[1]) end app
+                                  'os', (array_agg(d.os order by d.last_seen desc))[1], 'model', (array_agg(d.model order by d.last_seen desc))[1], 'browser', (array_agg(d.browser order by d.last_seen desc))[1]) end app
                            from public.user_devices d where d.user_id = p.id) dv on true
      where (q is null or p.display_name ilike '%' || q || '%' or u.email ilike '%' || q || '%' or p.id::text = q)
   ), f as (
@@ -187,5 +191,5 @@ end $$;
 
 revoke execute on function public.install_reminders_claim(int), public.install_reminder_done(uuid, jsonb) from public, anon, authenticated;
 grant execute on function public.install_reminders_claim(int), public.install_reminder_done(uuid, jsonb) to service_role;
-revoke execute on function public.device_ping(uuid, text, text, text, text, int, boolean), public.admin_user_devices(uuid) from public, anon;
-grant execute on function public.device_ping(uuid, text, text, text, text, int, boolean), public.admin_user_devices(uuid) to authenticated;
+revoke execute on function public.device_ping(uuid, text, text, text, text, int, boolean, text), public.admin_user_devices(uuid) from public, anon;
+grant execute on function public.device_ping(uuid, text, text, text, text, int, boolean, text), public.admin_user_devices(uuid) to authenticated;

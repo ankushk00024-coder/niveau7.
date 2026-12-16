@@ -91,6 +91,22 @@ export function snooze(key: string) {
   } catch {}
 }
 
+/**
+ * Android phone/tablet model ("Pixel 8", "SM-S918B") when the browser shares it (Chrome, Edge, Samsung Internet via
+ * User-Agent Client Hints). iPhone and computers never share a model → null. Never throws.
+ */
+export async function deviceModel(): Promise<string | null> {
+  try {
+    const uad = (navigator as Navigator & { userAgentData?: { mobile?: boolean; platform?: string; getHighEntropyValues?: (h: string[]) => Promise<{ model?: string }> } }).userAgentData;
+    if (!uad?.getHighEntropyValues || uad.platform !== "Android") return null;
+    const v = await uad.getHighEntropyValues(["model"]);
+    const m = (v.model ?? "").trim().slice(0, 60);
+    return /^[A-Za-z0-9 ._()+-]{1,60}$/.test(m) ? m : null;
+  } catch {
+    return null;
+  }
+}
+
 /** This device now (installed counts the "appinstalled" event too: Chrome fires it before the app is ever opened). */
 export function thisDevice(): DeviceInfo | null {
   const d = currentDevice();

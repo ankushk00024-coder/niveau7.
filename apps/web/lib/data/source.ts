@@ -148,7 +148,7 @@ export interface DataSource {
   recordPractice(p: PracticeRecord): Promise<void>;
   appOpened(via: "sign_in" | "open"): Promise<void>;
   /** This browser (kind + whether Parlé 7 is on its home screen), told to the server once per app session. */
-  devicePing(d: import("@/lib/install/device").DeviceInfo, key: string): Promise<void>;
+  devicePing(d: import("@/lib/install/device").DeviceInfo, key: string, model?: string | null): Promise<void>;
   getAccountState(): Promise<AccountState>;
   /** Staff console (Supabase only; the browser preview has no other accounts to administer). */
   admin: AdminApi;

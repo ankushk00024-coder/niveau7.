@@ -5,7 +5,7 @@ import { LegalPage, type LegalSection } from "@/components/marketing/LegalPage";
 import { useI18n, type Bi } from "@/lib/i18n";
 
 /** Terms of use. Billing rules must match the Stripe setup in docs/billing.md (Premium $29 / Pro $59 CAD a month, 7-day grace, refunds). */
-const UPDATED = "2026-12-01";
+const UPDATED = "2026-12-16";
 
 const SUMMARY: Bi[] = [
   { en: "Parlé 7 helps you practise for TEF Canada and TCF Canada. Our scores are practice estimates, not official results.", fr: "Parlé 7 vous aide à vous entraîner au TEF Canada et au TCF Canada. Nos scores sont des estimations d’entraînement, pas des résultats officiels." },
@@ -57,6 +57,15 @@ const S: LegalSection[] = [
   {
     h: { en: "Your account", fr: "Votre compte" },
     p: [{ en: "You can sign in with Google or with a code sent to your email. Keep access to your email and Google account secure, and tell us at hello@parle7.com if you think someone else has used your account. You are responsible for what happens in your account, unless it was caused by our mistake.", fr: "Vous pouvez vous connecter avec Google ou avec un code envoyé par courriel. Protégez l’accès à votre courriel et à votre compte Google, et prévenez-nous à hello@parle7.com si vous pensez que quelqu’un a utilisé votre compte. Vous êtes responsable de ce qui se passe dans votre compte, sauf si cela résulte de notre erreur." }],
+  },
+  {
+    h: { en: "Your devices, the home-screen app and reminders", fr: "Vos appareils, l’app sur l’écran d’accueil et les rappels" },
+    p: [
+      {
+        en: "Parlé 7 is a web app: you can use it in your browser or add it to your phone’s home screen or your computer’s Dock. Adding it is optional, free and can be undone at any time by removing the icon. To guide you, Parlé 7 detects which kind of device and browser you are using and shows the steps for it; these steps depend on Apple, Google, Samsung and other browser makers, who can change their menus at any time, so the guide may sometimes differ slightly from your screen. We record basic information about the devices you use (described in our Privacy policy), and may send you one reminder about adding the app. You can turn off e-mail reminders in your profile and notifications in your device’s settings at any time.",
+        fr: "Parlé 7 est une application web : vous pouvez l’utiliser dans votre navigateur ou l’ajouter à l’écran d’accueil de votre téléphone ou au Dock de votre ordinateur. Cet ajout est facultatif, gratuit et réversible à tout moment en retirant l’icône. Pour vous guider, Parlé 7 détecte le type d’appareil et de navigateur que vous utilisez et affiche les étapes correspondantes ; ces étapes dépendent d’Apple, de Google, de Samsung et d’autres éditeurs de navigateurs, qui peuvent modifier leurs menus à tout moment, de sorte que le guide peut parfois différer légèrement de votre écran. Nous enregistrons des renseignements de base sur les appareils que vous utilisez (décrits dans notre Politique de confidentialité) et pouvons vous envoyer un seul rappel au sujet de l’ajout de l’app. Vous pouvez désactiver les rappels par courriel dans votre profil et les notifications dans les réglages de votre appareil à tout moment.",
+      },
+    ],
   },
   {
     h: { en: "Free features, Premium, Pro and daily free use", fr: "Fonctions gratuites, Premium, Pro et utilisation gratuite quotidienne" },
