@@ -19,6 +19,7 @@ import { nextActivity } from "@/lib/plan/orchestrator";
 import { SKILL_LABEL } from "@/lib/goals";
 import { WeekRow } from "@/components/streak/bits";
 import { BasicsCard } from "@/components/course/BasicsCard";
+import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { progressToTarget, startingLevel, weakestOf } from "@/lib/core/progress";
@@ -127,6 +128,11 @@ export default function HomePage() {
           <GoalSummary goal={goal} week={week} level={currentLevel} progress={progressToTarget(start ?? currentLevel, currentLevel, goalTarget)} />
         </motion.div>
       )}
+
+      <motion.div variants={item}>
+        <InstallCard />
+      </motion.div>
+      <InstallCoach />
 
       <motion.div variants={item}>
         <BasicsCard />

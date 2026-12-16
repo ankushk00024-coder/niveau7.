@@ -29,6 +29,18 @@ import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
 import { clearRef, readRef } from "@/lib/referral/client";
 import { PushPrompt } from "@/components/engage/PushPrompt";
+import { deviceId, INSTALLED, KEYS as INSTALL_KEYS, thisDevice } from "@/lib/install/client";
+
+/** Tell the server about this browser once per app session (and again the moment it is installed). */
+function pingDevice(force = false) {
+  try {
+    if (!force && sessionStorage.getItem(INSTALL_KEYS.pinged)) return;
+    const d = thisDevice();
+    if (!d) return;
+    sessionStorage.setItem(INSTALL_KEYS.pinged, "1");
+    void data.devicePing(d, deviceId()).catch(() => sessionStorage.removeItem(INSTALL_KEYS.pinged));
+  } catch {}
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
@@ -57,9 +69,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         sessionStorage.setItem("n7.opened", "1");
         void data.appOpened(signedIn ? "sign_in" : "open").catch(() => {});
       }
+      pingDevice();
     } catch {}
+    const installed = () => pingDevice(true);
+    window.addEventListener(INSTALLED, installed);
     const id = setInterval(check, 5 * 60_000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener(INSTALLED, installed);
+    };
   }, [status]);
 
   // came through a creator's link (/r/<slug>)? link this learner to that creator (the last link wins until they pay), then forget it

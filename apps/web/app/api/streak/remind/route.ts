@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, install_reminders: 0 };
 
   await Promise.all(
     due.map(async (d) => {
@@ -93,6 +93,42 @@ export async function POST(req: Request) {
       blog("error", "review_emails_failed", { error: errText(e) });
     }
   }
-  if (due.length || rep.review_emails) blog("info", "streak_reminders_sent", rep);
+  // "put Parlé 7 on your home screen": once, a week after joining, when no device has it (push + e-mail)
+  try {
+    const asks = (await serviceRpc<{ user_id: string; email: string | null; name: string | null; locale: string | null; method: string | null }[]>("install_reminders_claim", { p_limit: 100 })) ?? [];
+    const vk = asks.length ? keys ?? (await vapidKeys().catch(() => null)) : null;
+    for (const a of asks) {
+      const locale = a.locale === "fr" ? "fr" : "en";
+      const result = { push_ok: 0, push_failed: 0, email: null as string | null };
+      if (vk) {
+        const targets = (await serviceRpc<{ id: string; endpoint: string; p256dh: string; auth: string }[]>("push_targets", { p_user: a.user_id }).catch(() => [])) ?? [];
+        for (const s of targets.slice(0, 5)) {
+          const r = await sendPush(
+            s,
+            {
+              title: locale === "fr" ? "Parlé 7 à un geste" : "Parlé 7, one tap away",
+              body: locale === "fr" ? "Ajoutez Parlé 7 à votre écran d’accueil : 10 secondes, on vous montre où toucher." : "Add Parlé 7 to your home screen: 10 seconds, we’ll show you where to tap.",
+              url: "/app?install=1",
+              tag: "install-app",
+            },
+            vk,
+            VAPID_SUBJECT(),
+          );
+          if (r.ok) result.push_ok++;
+          else result.push_failed++;
+          await serviceRpc("push_result", { p_id: s.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
+        }
+      }
+      if (a.email && emailConfigured()) {
+        const r = await sendEmail({ email: a.email, name: a.name }, render("install_app", { locale, name: a.name, appUrl: base, method: a.method }), "install_app");
+        result.email = r.ok ? "sent" : "failed";
+      }
+      rep.install_reminders++;
+      await serviceRpc("install_reminder_done", { p_user: a.user_id, p_result: result }).catch(() => {});
+    }
+  } catch (e) {
+    blog("error", "install_reminders_failed", { error: errText(e) });
+  }
+  if (due.length || rep.review_emails || rep.install_reminders) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

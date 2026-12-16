@@ -12,7 +12,8 @@ import { DeactivateDialog, DeleteDialog, GrantDialog, ReasonDialog, SuspendDialo
 import { ACTION_LABEL, fmtAgo, fmtDate, fmtDuration, fmtHours, fmtMoney, PLAN_LABEL, planLabel, ROLE_LABEL } from "@/lib/admin/format";
 import { byModule, currentStreak, dayReport, engagementFromDays, moduleName, scoreSeries, splitTime, sumSince } from "@/lib/admin/activity";
 import { STUDY_MODULES } from "@/lib/admin/modules";
-import type { AdminUserActivity, AdminUserDetail } from "@/lib/admin/types";
+import type { AdminDevice, AdminUserActivity, AdminUserDetail } from "@/lib/admin/types";
+import { deviceName } from "@/lib/install/device";
 import { cn } from "@/lib/cn";
 
 type Tab = "personal" | "activity" | "daily" | "exams" | "behaviour" | "progress" | "subscription" | "account";
@@ -219,6 +220,7 @@ function Personal({ u, goal }: { u: AdminUserDetail; goal: AdminUserDetail["goal
             ]}
           />
         </Card>
+        <Devices userId={p.id} />
       </div>
     </div>
   );
@@ -729,5 +731,65 @@ function TestPushButton({ userId }: { userId: string }) {
     >
       <BellRing size={16} /> {busy ? "Sending…" : "Send test notification"}
     </button>
+  );
+}
+
+const METHOD_HOW: Record<string, string> = {
+  ios_safari_26: "Safari ••• › Share › Add to Home Screen",
+  ios_safari: "Safari Share › Add to Home Screen",
+  ipad_safari: "Safari Share › Add to Home Screen",
+  ios_chrome: "Chrome Share › Add to Home Screen",
+  ios_other: "Must open in Safari first",
+  android_chrome: "⋮ › Add to home screen / Install app",
+  android_samsung: "≡ › Add page to › Home screen",
+  android_firefox: "⋮ › Add to Home screen",
+  desktop_chromium: "Install icon in the address bar",
+  mac_safari: "File › Add to Dock",
+  inapp: "In-app browser: must open in Safari/Chrome",
+  none: "This browser can't install apps",
+};
+
+/** Which phones / computers the learner uses and whether Parlé 7 is on the home screen of any of them. */
+function Devices({ userId }: { userId: string }) {
+  const [d, setD] = useState<{ devices: AdminDevice[]; reminded_at: string | null; push_devices: number } | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    data.admin.userDevices(userId).then(setD).catch(() => setErr(true));
+  }, [userId]);
+  const installed = d?.devices.some((x) => x.installed) ?? false;
+  return (
+    <Card data-testid="user-devices">
+      <CardHead
+        title="Devices and app"
+        sub={d ? (installed ? "Parlé 7 is on a home screen." : d.devices.length ? "Uses Parlé 7 in a browser only (not on a home screen yet)." : "No device reported yet.") : undefined}
+        right={d ? <Badge tone={installed ? "mint" : "slate"}>{installed ? "App on home screen" : "No app"}</Badge> : undefined}
+      />
+      {err && <p className="px-5 py-3 text-[13.5px] text-slate-ink">Couldn&apos;t load devices.</p>}
+      {!d && !err && <Skeleton className="m-5 h-20" />}
+      {d && (
+        <>
+          <ul className="divide-y divide-navy/[0.06] border-b border-navy/[0.06] px-5">
+            {d.devices.map((x) => (
+              <li key={x.id} className="flex items-start justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-semibold text-navy">{deviceName({ os: x.os as never, browser: x.browser as never, safari: x.browser_version })}</span>
+                  <span className="block text-[12.5px] text-slate-ink">
+                    {x.form} · {x.opens} open{x.opens === 1 ? "" : "s"} · last {fmtAgo(x.last_seen)}
+                    {!x.installed && METHOD_HOW[x.method] ? ` · ${METHOD_HOW[x.method]}` : ""}
+                  </span>
+                </span>
+                <Badge tone={x.installed ? "mint" : "slate"}>{x.installed ? `App${x.installed_at ? ` · ${fmtDate(x.installed_at)}` : ""}` : "Browser"}</Badge>
+              </li>
+            ))}
+          </ul>
+          <KV
+            rows={[
+              ["Push devices", String(d.push_devices)],
+              ["Home-screen reminder", d.reminded_at ? `Sent ${fmtDate(d.reminded_at, true)}` : installed ? "Not needed" : "Not sent (after 1 week without the app)"],
+            ]}
+          />
+        </>
+      )}
+    </Card>
   );
 }

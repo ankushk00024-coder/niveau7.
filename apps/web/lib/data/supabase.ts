@@ -1142,6 +1142,9 @@ export const supabaseSource: DataSource = {
   async recordPractice(p) {
     await recordPracticeNow(p);
   },
+  async devicePing(d, key) {
+    await supabase().rpc("device_ping", { p_key: key, p_os: d.os, p_browser: d.browser, p_form: d.form, p_method: d.method, p_version: d.safari, p_installed: d.installed });
+  },
   async appOpened(via) {
     await supabase().rpc("app_open", { p_via: via });
     if (via === "sign_in") {

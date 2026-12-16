@@ -53,6 +53,7 @@ export const supabaseAdmin: AdminApi = {
     rpc("admin_users", { p_q: q.search ?? null, p_filter: q.filter ?? "all", p_sort: q.sort ?? "created", p_dir: q.dir ?? "desc", p_limit: q.limit ?? 25, p_offset: q.offset ?? 0 }),
   findUser: (q) => rpc("admin_find_user", { p_q: q }),
   userDetail: (id) => rpc("admin_user_detail", { p_user: id }),
+  userDevices: (id) => rpc("admin_user_devices", { p_user: id }),
   userActivity: (id, from, to) => rpc("admin_user_activity", { p_user: id, p_from: from ?? null, p_to: to ?? null }),
   subscriptions: (status, limit, offset) => rpc("admin_subscriptions", { p_status: status, p_limit: limit, p_offset: offset }),
   audit: (q) =>

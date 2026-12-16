@@ -22,6 +22,8 @@ const FILTERS: { value: UserFilter; label: string }[] = [
   { value: "recent", label: "New (7 days)" },
   { value: "expired", label: "Expired" },
   { value: "staff", label: "Staff" },
+  { value: "app", label: "Has the app" },
+  { value: "no_app", label: "No app yet" },
 ];
 const PAGE = 25;
 
@@ -142,6 +144,7 @@ function Users() {
                       <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-slate-ink">
                         <Badge tone={u.plan.startsWith("pro") ? (u.plan === "pro_comp" ? "gold" : "mint") : u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
                         {u.status !== "active" && <Badge tone="maple">{u.status}</Badge>}
+                        <AppBadge app={u.app} />
                         <span>{u.hours.toFixed(1)} h</span>
                         <span>· {u.last_active ? fmtAgo(u.last_active) : "never active"}</span>
                       </span>
@@ -163,6 +166,7 @@ function Users() {
                 <Th label="Last active" s="last_active" sort={sort} dir={dir} onSort={sortBy} />
                 <th className="px-3 py-3 font-semibold">Status</th>
                 <th className="px-3 py-3 font-semibold">Plan</th>
+                <th className="px-3 py-3 font-semibold">Device · app</th>
                 <Th label="Learning" s="hours" sort={sort} dir={dir} onSort={sortBy} />
                 <th className="px-3 py-3 text-right font-semibold">Sessions</th>
                 <Th label="Exams" s="exams" sort={sort} dir={dir} onSort={sortBy} right />
@@ -173,7 +177,7 @@ function Users() {
               {!res
                 ? Array.from({ length: 6 }, (_, i) => (
                     <tr key={i}>
-                      <td colSpan={9} className="px-4 py-3">
+                      <td colSpan={10} className="px-4 py-3">
                         <Skeleton className="h-9" />
                       </td>
                     </tr>
@@ -199,6 +203,9 @@ function Users() {
                       </td>
                       <td className="px-3 py-3">
                         <Badge tone={u.plan.startsWith("pro") ? (u.plan === "pro_comp" ? "gold" : "mint") : u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
+                      </td>
+                      <td className="px-3 py-3">
+                        <AppBadge app={u.app} />
                       </td>
                       <td className="px-3 py-3 tabular-nums text-navy">{u.hours.toFixed(1)} h</td>
                       <td className="px-3 py-3 text-right tabular-nums text-navy">{fmtNum(u.sessions)}</td>
@@ -239,4 +246,12 @@ function Th({ label, s, sort, dir, onSort, right }: { label: string; s: UserSort
       </button>
     </th>
   );
+}
+
+const OS_LABEL: Record<string, string> = { ios: "iPhone", ipados: "iPad", android: "Android", mac: "Mac", windows: "Windows", linux: "Linux", chromeos: "Chromebook", other: "Other" };
+/** "iPhone · app" (green) when Parlé 7 is on a home screen, "iPhone · no app" otherwise, "—" when never reported. */
+function AppBadge({ app }: { app: AdminUserRow["app"] }) {
+  if (!app) return <span className="text-slate-ink">—</span>;
+  const os = OS_LABEL[app.os] ?? app.os;
+  return <Badge tone={app.installed ? "mint" : "slate"}>{`${os} · ${app.installed ? "app" : "no app"}`}</Badge>;
 }

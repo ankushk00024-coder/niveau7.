@@ -21,7 +21,8 @@ export type EmailKind =
   | "streak_at_risk"
   | "review_request"
   | "creator_dashboard"
-  | "sign_in_code";
+  | "sign_in_code"
+  | "install_app";
 
 export interface EmailVars {
   locale: Locale;
@@ -52,6 +53,8 @@ export interface EmailVars {
   commission?: string | null;
   /** sign-in code e-mail: the one-time code (url = the one-tap sign-in link) */
   code?: string | null;
+  /** install reminder: how this learner's browser adds Parlé 7 to the home screen (InstallMethod) */
+  method?: string | null;
 }
 
 export interface RenderedEmail {
@@ -335,6 +338,26 @@ function content(kind: EmailKind, v: EmailVars): Block {
         note: tr(l, { en: "We ask only once. You can also just reply to this e-mail.", fr: "Nous ne le demandons qu’une fois. Vous pouvez aussi répondre à ce courriel." }),
       };
     }
+    case "install_app": {
+      const steps = installSteps(v.method, l);
+      return {
+        subject: tr(l, { en: "Put Parlé 7 on your home screen", fr: "Mettez Parlé 7 sur votre écran d’accueil" }),
+        preheader: tr(l, { en: "One tap to practise, like an app. It takes 10 seconds.", fr: "Un geste pour pratiquer, comme une app. 10 secondes suffisent." }),
+        heading: tr(l, { en: "Practise in one tap", fr: "Pratiquez en un geste" }),
+        paras: [
+          tr(l, {
+            en: "Add Parlé 7 to your home screen and it opens like an app: full screen, one tap away, with your practice reminders.",
+            fr: "Ajoutez Parlé 7 à votre écran d’accueil et il s’ouvre comme une app : plein écran, à un geste, avec vos rappels de pratique.",
+          }),
+          ...steps.map((s, i) => `${i + 1}. ${s}`),
+        ],
+        cta: { label: tr(l, { en: "Show me how in Parlé 7", fr: "Me montrer dans Parlé 7" }), url: `${v.appUrl}/app?install=1` },
+        note: tr(l, {
+          en: "Open the button on the phone or computer you practise on: Parlé 7 points to the right spot for that device. We send this only once.",
+          fr: "Ouvrez le bouton sur le téléphone ou l’ordinateur où vous pratiquez : Parlé 7 vous montre le bon endroit pour cet appareil. Nous ne l’envoyons qu’une fois.",
+        }),
+      };
+    }
     case "sign_in_code":
       return {
         subject: v.code ? tr(l, { en: `${v.code} is your Parlé 7 code`, fr: `${v.code} est votre code Parlé 7` }) : tr(l, { en: "Your Parlé 7 code", fr: "Votre code Parlé 7" }),
@@ -528,4 +551,34 @@ export function deviceLabel(ua: string | null | undefined, l: Locale = "en") {
   const os = /iPhone|iPad|iPod/.test(s) ? (/iPad/.test(s) ? "iPad" : "iPhone") : /Android/.test(s) ? "Android" : /Windows/.test(s) ? "Windows" : /Mac OS X|Macintosh/.test(s) ? "Mac" : /CrOS/.test(s) ? "Chromebook" : /Linux/.test(s) ? "Linux" : "";
   if (browser && os) return l === "fr" ? `${browser} sur ${os}` : `${browser} on ${os}`;
   return browser || os;
+}
+
+/** The steps for the learner's last browser, in the e-mail (same words as the in-app guide, short). */
+export function installSteps(method: string | null | undefined, l: Locale): string[] {
+  const en: Record<string, string[]> = {
+    ios_safari_26: ["In Safari, tap ••• at the bottom right.", "Tap Share, then “Add to Home Screen”.", "Keep “Open as Web App” on and tap Add."],
+    ios_safari: ["In Safari, tap Share (the square with an arrow) at the bottom.", "Tap “Add to Home Screen”.", "Tap Add."],
+    ipad_safari: ["In Safari, tap Share at the top right.", "Tap “Add to Home Screen”.", "Tap Add."],
+    ios_chrome: ["In Chrome, tap Share in the address bar.", "Tap “Add to Home Screen”.", "Tap Add."],
+    android_chrome: ["In Chrome, tap ⋮ at the top right.", "Tap “Add to home screen” (or “Install app”).", "Tap Install."],
+    android_samsung: ["In Samsung Internet, tap ≡ at the bottom right.", "Tap “Add page to”, then “Home screen”.", "Tap Add."],
+    android_firefox: ["In Firefox, tap ⋮.", "Tap “Add to Home screen”.", "Tap Add."],
+    desktop_chromium: ["Open parle7.com in Chrome or Edge.", "Click the install icon at the right of the address bar.", "Click Install."],
+    mac_safari: ["Open parle7.com in Safari.", "Click File › Add to Dock.", "Click Add."],
+  };
+  const fr: Record<string, string[]> = {
+    ios_safari_26: ["Dans Safari, touchez ••• en bas à droite.", "Touchez Partager, puis « Sur l’écran d’accueil ».", "Gardez « Ouvrir comme app web » activé et touchez Ajouter."],
+    ios_safari: ["Dans Safari, touchez Partager (le carré avec une flèche) en bas.", "Touchez « Sur l’écran d’accueil ».", "Touchez Ajouter."],
+    ipad_safari: ["Dans Safari, touchez Partager en haut à droite.", "Touchez « Sur l’écran d’accueil ».", "Touchez Ajouter."],
+    ios_chrome: ["Dans Chrome, touchez Partager dans la barre d’adresse.", "Touchez « Sur l’écran d’accueil ».", "Touchez Ajouter."],
+    android_chrome: ["Dans Chrome, touchez ⋮ en haut à droite.", "Touchez « Ajouter à l’écran d’accueil » (ou « Installer l’application »).", "Touchez Installer."],
+    android_samsung: ["Dans Samsung Internet, touchez ≡ en bas à droite.", "Touchez « Ajouter la page à », puis « Écran d’accueil ».", "Touchez Ajouter."],
+    android_firefox: ["Dans Firefox, touchez ⋮.", "Touchez « Ajouter à l’écran d’accueil ».", "Touchez Ajouter."],
+    desktop_chromium: ["Ouvrez parle7.com dans Chrome ou Edge.", "Cliquez sur l’icône d’installation à droite de la barre d’adresse.", "Cliquez sur Installer."],
+    mac_safari: ["Ouvrez parle7.com dans Safari.", "Cliquez sur Fichier › Ajouter au Dock.", "Cliquez sur Ajouter."],
+  };
+  const table = l === "fr" ? fr : en;
+  return table[method ?? ""] ?? (l === "fr"
+    ? ["Ouvrez parle7.com dans Safari (iPhone) ou Chrome (Android).", "Ouvrez le menu de partage ou ⋮.", "Choisissez « Ajouter à l’écran d’accueil »."]
+    : ["Open parle7.com in Safari (iPhone) or Chrome (Android).", "Open the Share menu or ⋮.", "Choose “Add to Home Screen”."]);
 }

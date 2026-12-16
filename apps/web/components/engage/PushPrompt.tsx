@@ -7,17 +7,8 @@ import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { isHomeScreenApp } from "@/lib/auth-hint";
 import { pushHere, type PushHere } from "@/lib/push/client";
+import { canOneTap, oneTapInstall } from "@/lib/install/client";
 
-type Install = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-
-// Chrome on Android offers "install app" once; keep the event for our own button
-let installEvent: Install | null = null;
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    installEvent = e as Install;
-  });
-}
 
 const SYNCED = "p7.push.synced"; // this device was re-saved for this account during this app session
 const HIDE = "p7.push.prompt.hidden"; // this app session (set when shown or closed)
@@ -50,7 +41,7 @@ export function PushPrompt() {
     } catch {
       setHidden(false);
     }
-    setCanInstall(!!installEvent && !isHomeScreenApp());
+    setCanInstall(canOneTap() && !isHomeScreenApp());
     pushHere().then(async (s) => {
       if (!live) return;
       let synced = false;
@@ -108,14 +99,12 @@ export function PushPrompt() {
   }
 
   async function install() {
-    const e = installEvent;
-    if (!e) return;
-    installEvent = null;
     setCanInstall(false);
-    await e.prompt().catch(() => {});
+    await oneTapInstall();
   }
 
-  const show = !hidden && state !== null && (done !== null || state === "off" || state === "denied" || state === "ios_home");
+  // iPhone in Safari: the home-screen guide on the dashboard (InstallCoach) covers it, with arrows — no second pop-up here
+  const show = !hidden && state !== null && (done !== null || state === "off" || state === "denied");
 
   useEffect(() => {
     if (hidden) return;

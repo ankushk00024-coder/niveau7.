@@ -706,3 +706,17 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-15: **Pronunciation can't be fooled**: a live self-test showed the AI listener, given the target sentence, "heard" a different
   sentence as the target (92%). `scoreAi` now also makes a blind transcript (no target shown, in parallel) and `checkAgainstBlind` caps any
   target word not found in it, in order (accent-folded, one-letter tolerance for words ≥ 4 letters) at 25% and lowers completeness (tested).
+- 2026-12-16: **Home-screen app guide + device tracking** (user: arrows showing where to tap per device, admin sees device + whether
+  added, reminder after a week). `lib/install/device.ts` (pure, tested): os/browser/form, `method` (ios_safari_26 = ••• bottom right →
+  Share → Add to Home Screen — Safari 26 freezes the UA OS at 18_6 so the version comes from `Version/26`; ios_safari = Share bottom
+  middle; ipad/ios_chrome/android_chrome/firefox/desktop_chromium = top right; android_samsung = ≡ bottom right; mac_safari = File/Share
+  → Add to Dock; Firefox desktop = none; in-app browsers = open in Safari/Chrome) and arrow `spot`. `lib/install/steps.ts` EN/FR steps,
+  `lib/install/client.ts` (one-tap `beforeinstallprompt`/`appinstalled`, device id `p7.device.id`, snoozes). Dashboard: `InstallCard`
+  (looping mini animation: tap → menu → Parlé 7 icon lands on the home screen; "Show me how" / one-tap "Install"; ✕ = 3 days) +
+  `InstallCoach` (dimmed page, red/French-Blue arrow that draws itself and bounces at the browser's button with "Tap here", steps that
+  light up in turn; opens by itself once a day, never over another dialog, "Not now" = 7 days, `/app?install=1` always). PushPrompt no
+  longer shows its own iPhone Add-to-Home-Screen modal. Tracking: `device_ping` once per app session (+ on `appinstalled`) →
+  `user_devices` (kind, installed, opens, first/last seen; no UA string, no IP; ≤ 20 per user). Admin: user profile "Devices and app"
+  card (`admin_user_devices`), Users list "Device · app" badge + filters "Has the app" / "No app yet". Reminder: 15-min cron route
+  (`/api/streak/remind`) claims `install_reminders_claim` (joined ≥ 7 days, no device installed, once ever, 10:00–19:59 local) → push +
+  Brevo `install_app` e-mail with that browser's steps and `/app?install=1`. Migration 20261216000100. Privacy page lists device data.

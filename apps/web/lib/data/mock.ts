@@ -189,6 +189,7 @@ export const mockSource: DataSource = {
   async trackActivity() {},
   async recordPractice() {},
   async appOpened() {},
+  async devicePing() {},
   async getAccountState() {
     return read<{ blocked: boolean; kind?: "suspension" | "deactivation"; ends_at?: string | null; reason?: string | null }>("n7.mock.accountState") ?? { blocked: false };
   },

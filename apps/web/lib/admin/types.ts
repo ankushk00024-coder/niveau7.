@@ -39,8 +39,23 @@ export interface AdminUserRow {
   last_active: string | null;
   exams: number;
   expiry: string | null;
+  /** browsers seen (null = never reported); installed = Parlé 7 is on a home screen / dock */
+  app: { installed: boolean; devices: number; os: string; browser: string } | null;
 }
-export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff";
+export interface AdminDevice {
+  id: string;
+  os: string;
+  browser: string;
+  form: "phone" | "tablet" | "desktop";
+  method: string;
+  browser_version: number | null;
+  installed: boolean;
+  installed_at: string | null;
+  opens: number;
+  first_seen: string;
+  last_seen: string;
+}
+export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff" | "app" | "no_app";
 export type UserSort = "created" | "hours" | "last_active" | "expiry" | "exams";
 
 export interface Grant {
@@ -346,6 +361,7 @@ export interface AdminApi {
   users(q: { search?: string; filter?: UserFilter; sort?: UserSort; dir?: "asc" | "desc"; limit?: number; offset?: number }): Promise<{ total: number; rows: AdminUserRow[] }>;
   findUser(q: string): Promise<FoundUser[]>;
   userDetail(id: string): Promise<AdminUserDetail>;
+  userDevices(id: string): Promise<{ devices: AdminDevice[]; reminded_at: string | null; push_devices: number }>;
   userActivity(id: string, from?: string | null, to?: string | null): Promise<AdminUserActivity>;
   subscriptions(status: "all" | "paid" | "complimentary" | "cancelled" | "failed", limit: number, offset: number): Promise<AdminSubscriptions>;
   audit(q: { adminId?: string | null; userId?: string | null; action?: string | null; from?: string | null; to?: string | null; limit?: number; offset?: number }): Promise<{ total: number; rows: AuditRow[]; admins: { id: string | null; email: string | null }[] }>;
