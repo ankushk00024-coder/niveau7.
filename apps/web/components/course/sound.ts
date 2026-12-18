@@ -1,5 +1,6 @@
 /** Lesson audio: the device's French voice, normal or slow. Call from a tap the first time (phones need a gesture). */
 import { primeSpeech } from "@/lib/listening/player";
+import { cheer } from "@/lib/season/cheer";
 import { speak } from "@/lib/speaking/tts";
 
 let current: { cancel: () => void } | null = null;
@@ -19,6 +20,8 @@ export { primeSpeech };
 /** Short answer chimes (Web Audio, no files). Quiet; never on reduced-motion-only devices — sound is separate. */
 let ctx: AudioContext | null = null;
 export function chime(ok: boolean) {
+  // Christmas: a right answer throws a little burst of stars (ignored outside the season / with decorations off)
+  if (ok) cheer();
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;

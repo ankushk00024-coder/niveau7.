@@ -259,6 +259,9 @@ function speakOnce(text: string, voice: SpeechSynthesisVoice | null, lang: strin
     u.pitch = 1; // natural pitch only — shifting causes the "cracking" artefacts
     let started = false;
     let settled = false;
+    // declared before speak(): some engines fire onerror synchronously inside speak()
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
+    let endTimer: ReturnType<typeof setTimeout> | undefined;
     const finish = (v: boolean) => {
       if (settled) return;
       settled = true;
@@ -279,14 +282,15 @@ function speakOnce(text: string, voice: SpeechSynthesisVoice | null, lang: strin
     if (ss.paused) ss.resume(); // Android Chrome can stay paused after a cancel
     ss.speak(u);
     // never started within 4 s → the engine swallowed it: clear the queue and report failure
-    const startTimer = setTimeout(() => {
+    if (settled) return;
+    startTimer = setTimeout(() => {
       if (!started && !settled) {
         ss.cancel();
         finish(false);
       }
     }, 4000);
     // safety net: some engines never fire `end`
-    const endTimer = setTimeout(() => finish(started), estMs + 6000);
+    endTimer = setTimeout(() => finish(started), estMs + 6000);
   });
 }
 

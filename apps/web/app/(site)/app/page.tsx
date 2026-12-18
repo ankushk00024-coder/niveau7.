@@ -20,6 +20,7 @@ import { SKILL_LABEL } from "@/lib/goals";
 import { WeekRow } from "@/components/streak/bits";
 import { BasicsCard } from "@/components/course/BasicsCard";
 import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
+import { AdventCard } from "@/components/season/Advent";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { progressToTarget, startingLevel, weakestOf } from "@/lib/core/progress";
@@ -116,6 +117,10 @@ export default function HomePage() {
             </span>
           </Link>
         )}
+      </motion.div>
+
+      <motion.div variants={item}>
+        <AdventCard />
       </motion.div>
 
       {goal === null && (

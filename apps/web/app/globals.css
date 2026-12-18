@@ -302,3 +302,64 @@ html {
     display: block;
   }
 }
+
+/* ───────────── Noël en français (1 Dec – 6 Jan, html.xmas set by components/season/ChristmasLayer) ───────────── */
+.xmas-hat { display: none; }
+html.xmas .xmas-hat { display: inline; }
+html.xmas .xmas-only { display: block; }
+.xmas-only { display: none; }
+
+.xmas-bulb { width: 12px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 0; animation: xmas-sway 3.2s ease-in-out infinite; }
+.xmas-bulb .xmas-cap { position: absolute; left: 3px; top: 0; width: 6px; height: 5px; border-radius: 1.5px; background: #0A1A50; }
+.xmas-bulb .xmas-glass {
+  position: absolute; left: 1px; top: 4px; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: var(--bulb); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--bulb) 55%, transparent), inset -2px -3px 0 rgba(0,0,0,0.12), inset 2px 2px 0 rgba(255,255,255,0.45);
+  animation: xmas-twinkle 2.2s ease-in-out infinite; animation-delay: inherit;
+}
+.xmas-bulb[style*="#ffffff"] .xmas-glass { box-shadow: 0 0 9px 2px rgba(245,184,46,0.45), inset 0 0 0 1px rgba(10,26,80,0.25), inset 2px 2px 0 rgba(255,255,255,0.6); }
+.xmas-bulb.xmas-pop .xmas-glass { animation: xmas-bulb-pop 0.6s ease-out; }
+@keyframes xmas-twinkle { 0%, 100% { opacity: 1; filter: brightness(1.15); } 45% { opacity: 0.55; filter: brightness(0.8); } }
+@keyframes xmas-sway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes xmas-bulb-pop { 0% { transform: scale(1); filter: brightness(2.2); } 40% { transform: scale(1.7); } 100% { transform: scale(1); } }
+
+.xmas-gallop { animation: xmas-gallop 0.42s ease-in-out infinite alternate; transform-box: fill-box; }
+@keyframes xmas-gallop { from { rotate: -14deg; } to { rotate: 16deg; } }
+
+/* gold sparkle trail behind the sleigh */
+.xmas-trail { position: absolute; right: 100%; top: 58%; width: 160px; height: 6px; pointer-events: none;
+  background-image: radial-gradient(circle, #F5B82E 1.6px, transparent 2px), radial-gradient(circle, #ffffff 1.2px, transparent 1.6px);
+  background-size: 16px 6px, 11px 6px; background-position: 0 0, 5px 2px; animation: xmas-trail 0.6s linear infinite; opacity: 0.9;
+  -webkit-mask-image: linear-gradient(to left, #000, transparent); mask-image: linear-gradient(to left, #000, transparent); }
+@keyframes xmas-trail { to { background-position: 16px 0, 16px 2px; } }
+
+.xmas-wordflake { width: 92px; height: 92px; margin-left: -46px; }
+.xmas-wordflake:hover span, .xmas-wordflake:focus-visible span { transform: scale(1.08); }
+.xmas-spin { animation: xmas-spin 9s linear infinite; }
+@keyframes xmas-spin { to { rotate: 360deg; } }
+
+/* a cap of snow sitting on top of a card (add to a relative, overflow-hidden parent) */
+.xmas-snowcap { display: none; }
+html.xmas .xmas-snowcap { display: block; position: absolute; inset: 0 0 auto 0; height: 14px; pointer-events: none;
+  background:
+    radial-gradient(14px 9px at 8% 0, #fff 98%, transparent) ,
+    radial-gradient(22px 11px at 24% 0, #fff 98%, transparent),
+    radial-gradient(16px 8px at 41% 0, #fff 98%, transparent),
+    radial-gradient(26px 12px at 60% 0, #fff 98%, transparent),
+    radial-gradient(15px 9px at 78% 0, #fff 98%, transparent),
+    radial-gradient(22px 10px at 94% 0, #fff 98%, transparent),
+    linear-gradient(#fff, #fff) top / 100% 4px no-repeat; opacity: 0.95; }
+
+/* festive frame used by Christmas cards: candy-cane stripe in brand red + white */
+.xmas-ribbon { background: repeating-linear-gradient(-45deg, #F91D27 0 10px, #ffffff 10px 20px); }
+
+@keyframes xmas-wiggle { 0%, 100% { rotate: 0deg; } 20% { rotate: -6deg; } 40% { rotate: 5deg; } 60% { rotate: -3deg; } 80% { rotate: 2deg; } }
+.xmas-wiggle { animation: xmas-wiggle 1.6s ease-in-out infinite; }
+@keyframes xmas-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+.xmas-float { animation: xmas-float 3s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb, .xmas-bulb .xmas-glass, .xmas-gallop, .xmas-trail, .xmas-spin, .xmas-wiggle, .xmas-float { animation: none !important; }
+}
+.xmas-bauble { transform-origin: 50% 0; animation: xmas-sway 3.6s ease-in-out infinite; }
+html.xmas .xmas-only.w-fit { display: block; }
+@media (prefers-reduced-motion: reduce) { .xmas-bauble { animation: none !important; } }

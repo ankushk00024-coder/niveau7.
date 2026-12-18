@@ -12,6 +12,7 @@ import type { McqItem, McqSet, Stimulus } from "@/lib/types";
 import { ClipPlayer } from "./ClipPlayer";
 import { Transcript } from "./Transcript";
 import { cn } from "@/lib/cn";
+import { cheer } from "@/lib/season/cheer";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -110,6 +111,7 @@ export function SetRunner({ initial, onFinished, showEstimate = true }: { initia
         setSet(r.set);
       } else {
         setFeedback({ correct: r.correct, item: r.item });
+        if (r.correct) cheer();
         setPending(r.set);
       }
     } finally {

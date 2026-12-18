@@ -9,6 +9,7 @@ import { cn } from "@/lib/cn";
 import { JourneyCard } from "./landing/JourneyCard";
 import { LogoAssemble } from "./landing/LogoAssemble";
 import { MapleLeaf } from "./landing/MapleLeaf";
+import { Baubles, NoelRibbon } from "@/components/season/HeroNoel";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -69,9 +70,11 @@ export function Hero() {
   const reduce = useReducedMotion();
   return (
     <section className="relative overflow-hidden bg-white text-ink" data-testid="hero">
+      <Baubles />
       <div className="mx-auto grid max-w-6xl gap-7 px-4 pb-14 pt-24 sm:gap-9 sm:px-6 sm:pb-24 sm:pt-32 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-14 lg:gap-y-0">
         {/* phones: brand + promise, buttons, the live card, then the detail; laptops: text left, card right */}
         <div className="lg:col-start-1 lg:row-start-1">
+          <NoelRibbon />
           <FadeIn delay={0} className="flex items-center gap-3">
             <LogoAssemble className="h-11" />
             <span className="text-[15px] font-semibold text-ink-900/80">{t({ en: "French for TEF and TCF Canada", fr: "Le français pour le TEF et le TCF Canada" })}</span>

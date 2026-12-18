@@ -723,3 +723,16 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (`deviceModel()`: User-Agent Client Hints `model`, Chrome/Edge/Samsung only; iPhone/computers never share one) saved as `user_devices.model`,
   shown in admin ("Pixel 8 · Android · Chrome"). Privacy (devices, use, retention) + Terms ("Your devices, the home-screen app and
   reminders") updated 2026-12-16.
+- 2026-12-18: **Christmas UI "Noël en français"** (user: world-class Christmas look everywhere, Santa, stars, lights, motion). Research takeaways
+  (advent calendars + micro-interactions convert best; heavy effects must not cost speed or readability) → one lazy layer for the whole site,
+  tied to learning French. `lib/season/christmas.ts` (season 1 Dec – 6 Jan, doors open on their local day, all open in January; 24 advent
+  doors = French word + audio + example + true France/Québec fact, fact-checked; 20 catchable snow words; tested) + `lib/season/cheer.ts`.
+  `components/season/ChristmasLayer.tsx` (mounted in `app/providers.tsx` via `next/dynamic` ssr:false, so no server-HTML/SEO change; sets
+  `html.xmas`): canvas snow + twinkling 4-point stars (`Snow.tsx`, cursor wind, `p7:cheer` bursts on right answers in lessons/sets, DPR ≤ 2,
+  paused when hidden), string lights across the top (`Lights.tsx`, tap = bell note + stars), Santa's sleigh with galloping reindeer every
+  40–75 s (`SantaArt.tsx`, original flat SVG in brand colours; tap = jingle + "Ho ho ho" + a present that opens into today's advent word),
+  word flakes (tap to catch, hear and learn), ❄ toggle (`p7.xmas.off`), Santa hat on every logo (`SantaHat` in Logo/LogoAssemble, CSS
+  `.xmas-hat`). Calm mode on task screens and /admin (lights + light snow only); reduced motion = still stars, nothing moves. Landing:
+  `NoelRibbon` + swinging baubles (`HeroNoel.tsx`, `.xmas-only`). App: `AdventCard` on Home, `/app/advent` calendar (3D flip, wiggling
+  today's door, snow caps `.xmas-snowcap`, candy-cane `.xmas-ribbon`). `?xmas=1` previews outside the season. Also fixed a crash in
+  `speakOnce` (timers used before declaration when a voice errors synchronously).

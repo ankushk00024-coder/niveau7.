@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { BRAND, BRAND_TRANSFORM, ICON_VIEWBOX, PATHS } from "@/lib/brand/artwork";
 import { cn } from "@/lib/cn";
+import { SantaHat } from "@/components/brand/Logo";
 
 /**
  * The Parlé 7 mark assembling itself: the blue bubble and the red bubble meet, the overlap lights up and the 7 lands.
@@ -31,6 +32,7 @@ export function LogoAssemble({ className, delay = 0.1 }: { className?: string; d
       >
         <path transform={BRAND_TRANSFORM} fill={BRAND.inkNavy} d={PATHS.seven} />
       </motion.g>
+      <SantaHat />
     </svg>
   );
 }
