@@ -586,6 +586,8 @@ export interface ReconcileReport {
   retried_ok: number;
   replayed: number;
   subscriptions: number;
+  /** subscriptions Stripe doesn't know with this key (made in the other mode, e.g. the 4 Dec sandbox test) */
+  skipped: number;
   errors: number;
 }
 
@@ -595,7 +597,7 @@ export interface ReconcileReport {
  */
 export async function reconcile(opts: { lookbackHours?: number } = {}): Promise<ReconcileReport> {
   const s = stripe();
-  const rep: ReconcileReport = { retried: 0, retried_ok: 0, replayed: 0, subscriptions: 0, errors: 0 };
+  const rep: ReconcileReport = { retried: 0, retried_ok: 0, replayed: 0, subscriptions: 0, skipped: 0, errors: 0 };
   const targets = await billingRpc<{ events: string[]; subscriptions: string[] }>("billing_reconcile_targets", {});
 
   for (const id of targets.events) {
@@ -625,6 +627,12 @@ export async function reconcile(opts: { lookbackHours?: number } = {}): Promise<
       await syncSubscription(id);
       rep.subscriptions++;
     } catch (e) {
+      // made with the other Stripe mode (sandbox vs live): this key can't read it; its access still ends at its own end date
+      if ((e as { code?: string } | null)?.code === "resource_missing") {
+        rep.skipped++;
+        blog("warn", "reconcile_subscription_not_in_this_mode", { subscription: id });
+        continue;
+      }
       rep.errors++;
       blog("error", "reconcile_subscription_error", { subscription: id, error: errText(e) });
     }
