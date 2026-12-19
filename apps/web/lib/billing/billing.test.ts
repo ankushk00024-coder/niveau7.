@@ -142,6 +142,12 @@ describe("subscription snapshot (API 2026-11-18.endive)", () => {
     expect(s.cancel_at_period_end).toBe(true);
     expect(s.collection_paused).toBe(true);
   });
+  it("treats a portal cancellation scheduled with cancel_at (newer API) as not renewing", () => {
+    const s = subscriptionSnapshot(sub({ cancel_at_period_end: false, cancel_at: 1_802_592_000 }), 1);
+    expect(s.cancel_at_period_end).toBe(true);
+    expect(s.cancel_at).toBe(1_802_592_000);
+    expect(subscriptionSnapshot(sub({ cancel_at_period_end: false, cancel_at: null }), 1).cancel_at_period_end).toBe(false);
+  });
   it("accepts an expanded customer object", () => {
     expect(subscriptionSnapshot(sub({ customer: { id: "cus_9" } as Stripe.Customer }), 1).customer).toBe("cus_9");
   });

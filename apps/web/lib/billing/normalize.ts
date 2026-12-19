@@ -63,7 +63,9 @@ export function subscriptionSnapshot(s: Stripe.Subscription, syncedAtMs: number)
     interval: price?.recurring ? ((price.recurring.interval_count ?? 1) > 1 ? `${price.recurring.interval_count} ${price.recurring.interval}s` : price.recurring.interval) : null,
     current_period_start: cps,
     current_period_end: cpe,
-    cancel_at_period_end: !!s.cancel_at_period_end,
+    // newer Stripe API versions schedule a portal cancellation with `cancel_at` (a date) and leave `cancel_at_period_end`
+    // false — both mean "won't renew", so access ends at that date and nothing more is charged
+    cancel_at_period_end: !!s.cancel_at_period_end || (s.cancel_at != null && s.ended_at == null),
     cancel_at: s.cancel_at ?? null,
     canceled_at: s.canceled_at ?? null,
     ended_at: s.ended_at ?? null,
