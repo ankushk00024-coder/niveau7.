@@ -26,6 +26,9 @@ const FILTERS: { value: UserFilter; label: string }[] = [
   { value: "no_app", label: "No app yet" },
   { value: "push_on", label: "Notifications on" },
   { value: "push_off", label: "Notifications off" },
+  { value: "cancelled_any", label: "Cancelled or auto-pay off" },
+  { value: "autopay_off", label: "Auto-pay off" },
+  { value: "cancelled", label: "Cancelled" },
 ];
 const PAGE = 25;
 
@@ -89,7 +92,7 @@ function Users() {
         <div className="relative w-full sm:w-80">
           <label htmlFor="user-search" className="sr-only">Search by name, e-mail or user ID</label>
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-ink" />
-          <input id="user-search" data-testid="user-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, e-mail or user ID" className="h-10 w-full rounded-xl border border-navy/15 bg-white pl-9 pr-3 text-[14px] text-navy outline-none focus:border-navy-600" />
+          <input id="user-search" data-testid="user-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, e-mail, user ID, or “cancelled” / “auto-pay off”" className="h-10 w-full rounded-xl border border-navy/15 bg-white pl-9 pr-3 text-[14px] text-navy outline-none focus:border-navy-600" />
         </div>
       </div>
       <div className="overflow-x-auto">
@@ -148,6 +151,7 @@ function Users() {
                         {u.status !== "active" && <Badge tone="maple">{u.status}</Badge>}
                         <AppBadge app={u.app} />
                         <PushBadge n={u.push} />
+                        <CancelBadge c={u.cancel} />
                         <span>{u.hours.toFixed(1)} h</span>
                         <span>· {u.last_active ? fmtAgo(u.last_active) : "never active"}</span>
                       </span>
@@ -211,6 +215,7 @@ function Users() {
                         <span className="flex flex-wrap gap-1">
                           <AppBadge app={u.app} />
                           <PushBadge n={u.push} />
+                          <CancelBadge c={u.cancel} />
                         </span>
                       </td>
                       <td className="px-3 py-3 tabular-nums text-navy">{u.hours.toFixed(1)} h</td>
@@ -260,6 +265,17 @@ function AppBadge({ app }: { app: AdminUserRow["app"] }) {
   if (!app) return <span className="text-slate-ink">—</span>;
   const os = app.model ? `${OS_LABEL[app.os] ?? app.os} ${app.model}` : OS_LABEL[app.os] ?? app.os;
   return <Badge tone={app.installed ? "mint" : "slate"}>{`${os} · ${app.installed ? "app" : "no app"}`}</Badge>;
+}
+
+/** Red "Auto-pay off · ends 5 Jan" (still has access) or "Cancelled 3 Jan" (paid subscription ended). */
+function CancelBadge({ c }: { c?: AdminUserRow["cancel"] }) {
+  if (!c) return null;
+  const test = c.live ? "" : " (test)";
+  return c.state === "autopay_off" ? (
+    <Badge tone="maple">{`Auto-pay off${c.ends_at ? ` · ends ${fmtDate(c.ends_at)}` : ""}${test}`}</Badge>
+  ) : (
+    <Badge tone="maple">{`Cancelled${c.at ? ` ${fmtDate(c.at)}` : ""}${test}`}</Badge>
+  );
 }
 
 /** Bell: notifications on (how many devices) or off. Unknown until the server reports it. */

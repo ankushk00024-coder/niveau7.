@@ -62,6 +62,9 @@ export interface EmailVars {
   sessions?: number | null;
   idleDays?: number | null;
   paying?: boolean | null;
+  /** cancellation e-mails: "autopay_off" (still has access until `date`) or "cancelled" (paid subscription ended); nth = 1, 2, 3 */
+  stage?: "autopay_off" | "cancelled" | null;
+  nth?: number | null;
 }
 
 export interface RenderedEmail {
@@ -413,25 +416,66 @@ function content(kind: EmailKind, v: EmailVars): Block {
         }),
       };
     }
-    case "cancel_why":
+    case "cancel_why": {
+      const nth = Math.max(1, Math.min(3, v.nth ?? 1));
+      const until = longDate(v.date, l, v.timezone);
+      const foot = tr(l, {
+        en: "You get this because practice e-mails are on in your Parlé 7 profile; you can turn them off there any time. Parlé 7 · hello@parle7.com",
+        fr: "Vous recevez ce courriel parce que les courriels de pratique sont activés dans votre profil Parlé 7 ; vous pouvez les désactiver à tout moment. Parlé 7 · hello@parle7.com",
+      });
+      if (v.stage === "cancelled") {
+        const subj: L[] = [
+          { en: "💔 We miss you. Is NCLC 7 still your goal?", fr: "💔 Vous nous manquez. Le NCLC 7 est-il toujours votre objectif ?" },
+          { en: "🍁 Still dreaming of Canada? Your progress is saved", fr: "🍁 Vous rêvez toujours du Canada ? Vos progrès sont gardés" },
+          { en: "🇨🇦 Your PR dream is still waiting for you", fr: "🇨🇦 Votre rêve de RP vous attend toujours" },
+        ];
+        return {
+          subject: tr(l, subj[nth - 1]),
+          preheader: tr(l, { en: "Your Premium has ended, but your goal hasn’t. Come back whenever you’re ready.", fr: "Votre Premium est terminé, mais pas votre objectif. Revenez quand vous voulez." }),
+          heading: tr(l, { en: "Your Premium has ended. Your dream hasn’t 🇨🇦", fr: "Votre Premium est terminé. Pas votre rêve 🇨🇦" }),
+          paras: [
+            tr(l, {
+              en: "You started Parlé 7 for a reason: NCLC 7, more CRS points, and a life in Canada. Don’t you still want your PR? That goal is still within reach, and your level and progress are saved exactly where you left them.",
+              fr: "Vous avez commencé Parlé 7 pour une raison : le NCLC 7, plus de points CRS et une vie au Canada. Vous voulez toujours votre RP ? Cet objectif reste à portée de main, et votre niveau et vos progrès sont gardés exactement où vous les avez laissés.",
+            }),
+            tr(l, {
+              en: "Up to 50 CRS points depend on your French. The speaking examiner, the full feedback and every practice are one tap away.",
+              fr: "Jusqu’à 50 points CRS dépendent de votre français. L’examinateur oral, la correction complète et toutes les pratiques sont à un geste.",
+            }),
+            tr(l, { en: "Writing, listening and vocabulary stay free in the meantime.", fr: "En attendant, l’écrit, l’écoute et le vocabulaire restent gratuits." }),
+          ],
+          cta: { label: tr(l, { en: "Come back to Premium 🍁", fr: "Revenir au Premium 🍁" }), url: `${v.appUrl}/app/plans` },
+          note: tr(l, { en: "Something didn’t work for you? Just reply to this e-mail. We read every answer.", fr: "Quelque chose ne vous a pas convenu ? Répondez simplement à ce courriel. Nous lisons chaque réponse." }),
+          footer: foot,
+        };
+      }
+      const subj: L[] = [
+        { en: "💔 You turned off auto-pay. Don’t you want your NCLC 7?", fr: "💔 Vous avez désactivé le paiement automatique. Vous ne voulez plus votre NCLC 7 ?" },
+        { en: "🇨🇦 Don’t give up on your PR now", fr: "🇨🇦 N’abandonnez pas votre RP maintenant" },
+        { en: `⏳ Your Premium stops${until ? ` on ${until}` : " soon"}`, fr: `⏳ Votre Premium s’arrête${until ? ` le ${until}` : " bientôt"}` },
+      ];
       return {
-        subject: tr(l, { en: "💔 We’ll miss you. Can we ask why?", fr: "💔 Vous allez nous manquer. Pouvons-nous savoir pourquoi ?" }),
-        preheader: tr(l, { en: "One tap tells us what didn’t work. Your Premium stays on until the end of your paid period.", fr: "Un geste nous dit ce qui n’a pas marché. Votre Premium reste actif jusqu’à la fin de la période payée." }),
-        heading: tr(l, { en: "We saw you turned off renewal", fr: "Vous avez désactivé le renouvellement" }),
+        subject: tr(l, subj[nth - 1]),
+        preheader: tr(l, { en: "Your Premium stays open until the end of your paid period. One tap keeps it going.", fr: "Votre Premium reste ouvert jusqu’à la fin de la période payée. Un geste le garde actif." }),
+        heading: tr(l, { en: "Is NCLC 7 still the dream? 🍁", fr: "Le NCLC 7 est-il toujours votre rêve ? 🍁" }),
         paras: [
           tr(l, {
-            en: "Thank you for trying Parlé 7 Premium. You keep everything until the end of the period you paid for. And your NCLC 7 goal? It’s still right there waiting for you 🍁",
-            fr: "Merci d’avoir essayé Parlé 7 Premium. Vous gardez tout jusqu’à la fin de la période payée. Et votre objectif NCLC 7 ? Il vous attend toujours 🍁",
+            en: `We saw you turned off auto-pay. Your Premium stays open${until ? ` until ${until}` : " until the end of the period you paid for"}, then it stops.`,
+            fr: `Nous avons vu que vous avez désactivé le paiement automatique. Votre Premium reste ouvert${until ? ` jusqu’au ${until}` : " jusqu’à la fin de la période payée"}, puis il s’arrête.`,
           }),
           tr(l, {
-            en: "Could you tell us why? Too expensive, not enough time, exam done, something missing… One tap in the app is enough, and our team reads every answer.",
-            fr: "Pourriez-vous nous dire pourquoi ? Trop cher, pas assez de temps, examen passé, quelque chose qui manque… Un geste dans l’app suffit, et notre équipe lit chaque réponse.",
+            en: "But think about why you started: NCLC 7, more CRS points, and your PR in Canada. You’ve already done the hardest part, which is starting. Don’t let your plan stop halfway.",
+            fr: "Mais pensez à la raison pour laquelle vous avez commencé : le NCLC 7, plus de points CRS et votre RP au Canada. Vous avez déjà fait le plus dur : commencer. Ne laissez pas votre plan s’arrêter à mi-chemin.",
           }),
-          tr(l, { en: "Changed your mind? You can switch renewal back on in Billing before your period ends.", fr: "Vous avez changé d’avis ? Vous pouvez réactiver le renouvellement dans Facturation avant la fin de la période." }),
+          tr(l, {
+            en: "Turning auto-pay back on takes one tap in Billing, and nothing changes in your plan or price. If something isn’t working for you, tell us why in the app, or simply reply to this e-mail.",
+            fr: "Réactiver le paiement automatique prend un geste dans Facturation, et rien ne change dans votre forfait ni votre prix. Si quelque chose ne vous convient pas, dites-nous pourquoi dans l’app, ou répondez simplement à ce courriel.",
+          }),
         ],
-        cta: { label: tr(l, { en: "Tell us in one tap", fr: "Nous le dire en un geste" }), url: `${v.appUrl}/app` },
-        note: tr(l, { en: "You can also just reply to this e-mail.", fr: "Vous pouvez aussi répondre à ce courriel." }),
+        cta: { label: tr(l, { en: "Keep my Premium 🇨🇦", fr: "Garder mon Premium 🇨🇦" }), url: `${v.appUrl}/app/billing` },
+        footer: foot,
       };
+    }
     case "sign_in_code":
       return {
         subject: v.code ? tr(l, { en: `${v.code} is your Parlé 7 code`, fr: `${v.code} est votre code Parlé 7` }) : tr(l, { en: "Your Parlé 7 code", fr: "Votre code Parlé 7" }),

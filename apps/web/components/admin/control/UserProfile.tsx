@@ -101,6 +101,7 @@ export function UserProfile({ id }: { id: string }) {
             ))}
           </div>
         </div>
+        <CancelBanner subs={u.subscriptions} />
         {u.block && (
           <div className="mt-4 rounded-xl bg-maple/[0.06] px-4 py-3 text-[13.5px] text-navy" data-testid="block-banner">
             <span className="font-semibold">{u.block.kind === "deactivation" ? "Deactivated" : "Suspended"}</span>
@@ -536,6 +537,36 @@ function Progress({ u, a }: { u: AdminUserDetail; a: AdminUserActivity | null })
   );
 }
 
+/** Who stopped paying: auto-pay turned off (still has access until the period ends) or the paid subscription ended. */
+function cancelOf(subs: AdminUserDetail["subscriptions"]) {
+  const live = subs.find((x) => ["active", "trialing", "past_due"].includes(x.status));
+  if (live) return live.cancel_at_period_end ? { state: "autopay_off" as const, sub: live } : null;
+  const ended = subs.find((x) => ["canceled", "unpaid", "incomplete_expired"].includes(x.status) && (x.ended_at || x.canceled_at));
+  return ended ? { state: "cancelled" as const, sub: ended } : null;
+}
+
+function CancelBanner({ subs }: { subs: AdminUserDetail["subscriptions"] }) {
+  const c = cancelOf(subs);
+  if (!c) return null;
+  const test = c.sub.livemode ? "" : " (Stripe test mode)";
+  return (
+    <div className="mt-4 rounded-xl border border-maple/25 bg-maple/[0.06] px-4 py-3 text-[13.5px] text-navy" data-testid="cancel-banner">
+      {c.state === "autopay_off" ? (
+        <>
+          <span className="font-semibold text-maple">Auto-pay turned off</span>
+          {c.sub.canceled_at ? ` on ${fmtDate(c.sub.canceled_at, true)}` : ""} · still has access until {fmtDate(c.sub.current_period_end)}, then it stops{test}.
+        </>
+      ) : (
+        <>
+          <span className="font-semibold text-maple">Cancelled</span> · paid subscription ended
+          {c.sub.ended_at ? ` on ${fmtDate(c.sub.ended_at, true)}` : c.sub.canceled_at ? ` on ${fmtDate(c.sub.canceled_at, true)}` : ""}{test}.
+        </>
+      )}{" "}
+      The win-back e-mails and notifications go out by themselves (see the Engagement card).
+    </div>
+  );
+}
+
 function Subscription({ u, onRevoke }: { u: AdminUserDetail; onRevoke: (grantId: string) => void }) {
   const { can } = useAdmin();
   const sub = u.subscriptions[0] ?? null;
@@ -554,8 +585,9 @@ function Subscription({ u, onRevoke }: { u: AdminUserDetail; onRevoke: (grantId:
               ["Status", sub ? sub.status : "—"],
               ["Purchased", fmtDate(sub?.created_at)],
               ["Current period", sub ? `${fmtDate(sub.current_period_start)} – ${fmtDate(sub.current_period_end)}` : "—"],
-              ["Renews", sub ? (sub.cancel_at_period_end ? `No · ends ${fmtDate(sub.current_period_end)}` : sub.status === "active" ? `Yes · ${fmtDate(sub.current_period_end)}` : "—") : "—"],
-              ["Cancelled", sub?.canceled_at ? fmtDate(sub.canceled_at) : "—"],
+              ["Auto-pay", sub ? (["active", "trialing", "past_due"].includes(sub.status) ? (sub.cancel_at_period_end ? `Off · access ends ${fmtDate(sub.current_period_end)}` : `On · renews ${fmtDate(sub.current_period_end)}`) : "Off · subscription ended") : "—"],
+              ["Auto-pay turned off", sub?.canceled_at ? fmtDate(sub.canceled_at, true) : "—"],
+              ["Subscription ended", sub?.ended_at ? fmtDate(sub.ended_at, true) : "—"],
               ["Customer", u.customer_id ? <span key="c" className="font-mono text-[12.5px]">{u.customer_id}</span> : "—"],
               ["Subscription", sub ? <span key="s" className="font-mono text-[12.5px]">{sub.stripe_subscription_id}</span> : "—"],
             ]}

@@ -96,7 +96,8 @@ export async function POST(req: Request) {
   }
   // engagement intelligence (public.engage_messages_claim decides who, what and when, in each learner's own time zone):
   // install the app (every 3 days, at most 6), "you use Parlé 7 a lot" → Premium (every 5 days, at most 4), come back
-  // after 1–30 days without practice (push morning + evening, e-mail on days 2/4/7/14/21/30), and "why did you cancel?".
+  // after 1–30 days without practice (push morning + evening, e-mail on days 2/4/7/14/21/30), and win-back for people who turned
+  // auto-pay off (day 1, then every 3 days, at most 3, while they still have access) or whose subscription ended (days 1, 7, 21).
   // It replaces the old one-time install reminder (its sends still count, so nobody gets a double).
   try {
     const msgs =
@@ -128,6 +129,9 @@ export async function POST(req: Request) {
           sessions: (m.data.free_sessions as number | undefined) ?? null,
           idleDays: (m.data.idle_days as number | undefined) ?? null,
           paying: (m.data.paying as boolean | undefined) ?? null,
+          stage: (m.data.stage as "autopay_off" | "cancelled" | undefined) ?? null,
+          nth: (m.data.nth as number | undefined) ?? null,
+          date: (m.data.ends_at as string | undefined) ?? null,
         } as const;
         const r = await sendEmail({ email: m.email, name: m.name }, render(kind, vars), kind);
         result.email = r.ok ? "sent" : "failed";

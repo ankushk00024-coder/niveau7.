@@ -43,6 +43,29 @@ export interface AdminUserRow {
   app: { installed: boolean; devices: number; os: string; browser: string; model: string | null } | null;
   /** browsers/phones registered for notifications (0 = notifications off) */
   push?: number;
+  /** auto-pay turned off (still has access until ends_at) or cancelled (paid subscription ended, not paying again) */
+  cancel?: CancelState | null;
+}
+export interface CancelState {
+  state: "autopay_off" | "cancelled";
+  sub: string;
+  plan: string | null;
+  live: boolean;
+  /** when auto-pay was turned off / when the subscription ended */
+  at: string | null;
+  ends_at?: string | null;
+  turned_off_at?: string | null;
+}
+export interface AdminCancellation {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  plan_now: PlanStatus;
+  cancel: CancelState;
+  at: string | null;
+  reason: { reason: string; details: string | null } | null;
+  messages: number;
+  paid: number;
 }
 export interface AdminDevice {
   id: string;
@@ -58,7 +81,7 @@ export interface AdminDevice {
   first_seen: string;
   last_seen: string;
 }
-export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff" | "app" | "no_app" | "push_on" | "push_off";
+export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff" | "app" | "no_app" | "push_on" | "push_off" | "autopay_off" | "cancelled" | "cancelled_any";
 export type UserSort = "created" | "hours" | "last_active" | "expiry" | "exams";
 
 export interface Grant {
@@ -365,6 +388,7 @@ export interface AdminApi {
   findUser(q: string): Promise<FoundUser[]>;
   userDetail(id: string): Promise<AdminUserDetail>;
   growth(segment: EngageSegment | null, limit: number): Promise<AdminGrowth>;
+  cancellations(): Promise<AdminCancellation[]>;
   userEngagement(id: string): Promise<AdminUserEngagement>;
   squads(): Promise<AdminSquadRow[]>;
   squad(id: string): Promise<AdminSquad>;

@@ -763,3 +763,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   push_on/push_off, no "at risk" streak push on a day the practice reminder went out. UI: `components/squad/GlobalLeaderboard.tsx` on the
   Squad page for every plan (podium, scrolling list, your rank pinned, This week / All time, "Show me on the leaderboard"); sample squad
   removed. Admin: bell badge "on/off" + filters in Users, "Notifications on/off" badge on the profile's Devices card. Privacy lists the leaderboard.
+- 2026-12-20: **Cancellations in admin + win-back** (user: see who cancelled / turned off auto-pay, find them by search, message them).
+  `private.cancel_state(user, live_only)` (migration 20261220000100): `autopay_off` = paid subscription still active but not renewing
+  (when it was turned off, access end date) or `cancelled` = paid subscription ended and not paying again. Admin: red badge in Users
+  ("Auto-pay off · ends …" / "Cancelled …"), filters "Cancelled or auto-pay off" / "Auto-pay off" / "Cancelled" (`?filter=cancelled_any`),
+  typing "cancelled" or "auto-pay off" in the search box finds them; user profile banner + Subscription tab rows (Auto-pay on/off, turned off,
+  ended); Subscriptions page "Cancellations" card (`admin_cancellations`: when, plan, paid, their reason, win-back messages sent).
+  Messages (`engage_messages_claim` (a), live Stripe only, 10:00–20:59 local, e-mail + push per prefs): auto-pay off → from day 1 after
+  turning it off, every 3 days, at most 3, only while access lasts (→ /app/billing to turn it back on); cancelled → days 1, 7, 21 after it
+  ended (→ /app/plans). Copy in `lib/engage/messages.ts` + `cancel_why` template (stage + nth), warm, never shaming. The same migration fixes
+  `engage_messages_claim` failing since 19 Dec (`kind` variable vs column → `#variable_conflict use_column`): no engagement message had been sent.

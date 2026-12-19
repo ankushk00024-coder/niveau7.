@@ -7,7 +7,9 @@ describe("engagement notifications", () => {
     expect(engagePush("msg_install", "en", {}).url).toBe("/app?install=1");
     expect(engagePush("msg_upgrade", "fr", { free_sessions: 24 }).body).toContain("24");
     expect(engagePush("msg_upgrade", "en", {}).url).toBe("/app/plans?from=push");
-    expect(engagePush("msg_cancel", "en", { name: "Asha Rao" }).title).toBe("💔 We’ll miss you, Asha");
+    expect(engagePush("msg_cancel", "en", { name: "Asha Rao", stage: "autopay_off", nth: 1 }).title).toBe("💔 You turned off auto-pay, Asha");
+    expect(engagePush("msg_cancel", "en", { stage: "autopay_off", nth: 1 }).url).toBe("/app/billing");
+    expect(engagePush("msg_cancel", "en", { stage: "cancelled", nth: 1 }).url).toBe("/app/plans");
     const d1 = new Date(Date.UTC(2026, 11, 19));
     const d2 = new Date(Date.UTC(2026, 11, 20));
     const a = engagePush("msg_winback", "en", { idle_days: 8 }, d1);
@@ -37,8 +39,33 @@ describe("engagement e-mails", () => {
     expect(free.text).toContain("stay free");
     expect(paid.text).toContain("Premium est actif");
   });
-  it("cancellation e-mail asks why and explains how to keep the subscription", () => {
-    const m = render("cancel_why", { ...base, locale: "en" });
-    expect(m.text).toContain("switch renewal back on");
+  it("auto-pay off: e-mail + push name the end date, get warmer each time and lead to Billing", () => {
+    const ends = "2027-01-19T00:00:00Z";
+    const p1 = engagePush("msg_cancel", "en", { stage: "autopay_off", nth: 1, ends_at: ends });
+    const p3 = engagePush("msg_cancel", "fr", { stage: "autopay_off", nth: 3, ends_at: ends });
+    expect(p1.body).toContain("Jan 19");
+    expect(p3.title).toContain("19 janv.");
+    const m1 = render("cancel_why", { ...base, locale: "en", stage: "autopay_off", nth: 1, date: ends });
+    const m2 = render("cancel_why", { ...base, locale: "en", stage: "autopay_off", nth: 2, date: ends });
+    expect(m1.subject).toContain("Don’t you want your NCLC 7?");
+    expect(m2.subject).not.toBe(m1.subject);
+    expect(m1.text).toContain("Turning auto-pay back on takes one tap");
+    expect(m1.html).toContain("/app/billing");
+  });
+  it("cancelled: three different win-back messages that lead to the plans", () => {
+    const subjects = [1, 2, 3].map((nth) => render("cancel_why", { ...base, locale: "en", stage: "cancelled", nth }).subject);
+    expect(new Set(subjects).size).toBe(3);
+    expect(render("cancel_why", { ...base, locale: "fr", stage: "cancelled", nth: 1 }).html).toContain("/app/plans");
+    const titles = [1, 2, 3].map((nth) => engagePush("msg_cancel", "en", { stage: "cancelled", nth }).title);
+    expect(new Set(titles).size).toBe(3);
+    expect(engagePush("msg_cancel", "en", { stage: "cancelled", nth: 9 }).title).toBe(titles[2]); // never past the last line
+  });
+  it("cancellation copy never shames", () => {
+    for (const stage of ["autopay_off", "cancelled"] as const)
+      for (const nth of [1, 2, 3])
+        for (const locale of ["en", "fr"] as const) {
+          const t = render("cancel_why", { ...base, locale, stage, nth }).text.toLowerCase() + engagePush("msg_cancel", locale, { stage, nth }).body.toLowerCase();
+          for (const w of ["lazy", "fail", "shame", "paresseux", "honte", "quitter"]) expect(t).not.toContain(w);
+        }
   });
 });

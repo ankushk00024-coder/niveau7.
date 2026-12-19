@@ -56,6 +56,7 @@ export const supabaseAdmin: AdminApi = {
   userDevices: (id) => rpc("admin_user_devices", { p_user: id }),
   growth: (segment, limit) => rpc("admin_growth", { p_segment: segment, p_limit: limit }),
   userEngagement: (id) => rpc("admin_user_engagement", { p_user: id }),
+  cancellations: () => rpc("admin_cancellations", {}),
   squads: () => rpc("admin_squads", {}),
   squad: (id) => rpc("admin_squad", { p_id: id }),
   userActivity: (id, from, to) => rpc("admin_user_activity", { p_user: id, p_from: from ?? null, p_to: to ?? null }),

@@ -13,6 +13,12 @@ export function firstOf(name: unknown): string {
   return !n || n.includes("@") || /\d{3,}/.test(n) ? "" : n.slice(0, 20);
 }
 const pick = <T,>(list: T[], seed: number) => list[((seed % list.length) + list.length) % list.length];
+/** "5 Jan" / "5 janv." in UTC, or "" for a missing/invalid date. */
+export function shortDate(iso: unknown, l: L): string {
+  const t = typeof iso === "string" ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "";
+  return new Intl.DateTimeFormat(l === "fr" ? "fr-CA" : "en-CA", { day: "numeric", month: "short", timeZone: "UTC" }).format(t);
+}
 const dayOfYear = (d = new Date()) => Math.floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86_400_000);
 
 export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, today = new Date()): Push {
@@ -39,15 +45,39 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
         tag: "upgrade",
       };
     }
-    case "msg_cancel":
-      return {
-        title: hi(fr ? "💔 Vous allez nous manquer{n}" : "💔 We’ll miss you{n}"),
-        body: fr
-          ? "Dites-nous en un geste ce qui n’a pas marché. Votre Premium reste actif jusqu’à la fin de la période, et votre objectif NCLC 7 aussi 🍁"
-          : "Tell us in one tap what didn’t work. Your Premium stays on until the end of your period, and so does your NCLC 7 goal 🍁",
-        url: "/app",
-        tag: "cancel-why",
-      };
+    case "msg_cancel": {
+      // auto-pay off (still has access until ends_at) or cancelled (paid subscription ended); nth = 1, 2, 3
+      const nth = Math.max(1, Number(d.nth) || 1);
+      const when = shortDate(d.ends_at, l);
+      if (d.stage === "cancelled") {
+        const lines: [string, string][] = fr
+          ? [
+              ["💔 Vous nous manquez{n}", "Votre Premium est terminé, mais votre rêve de RP, lui, ne l’est pas. Vous visez toujours le NCLC 7 ? Revenez en un geste 🍁"],
+              ["🍁 Vous rêvez toujours du Canada{n} ?", "Le NCLC 7 ouvre la porte de la RP. Votre niveau et vos progrès sont gardés : reprenez exactement où vous en étiez."],
+              ["🇨🇦 Votre NCLC 7 vous attend{n}", "Jusqu’à 50 points CRS dépendent de votre français. Revenez au Premium quand vous êtes prêt·e."],
+            ]
+          : [
+              ["💔 We miss you{n}", "Your Premium has ended, but your PR dream doesn’t have to. Still aiming for NCLC 7? Come back in one tap 🍁"],
+              ["🍁 Still dreaming of Canada{n}?", "NCLC 7 opens the door to PR. Your level and progress are saved: pick up exactly where you left off."],
+              ["🇨🇦 Your NCLC 7 is still waiting{n}", "Up to 50 CRS points depend on your French. Come back to Premium whenever you’re ready."],
+            ];
+        const [t, b] = lines[Math.min(nth, lines.length) - 1];
+        return { title: hi(t), body: b, url: "/app/plans", tag: "cancel-ended" };
+      }
+      const lines: [string, string][] = fr
+        ? [
+            ["💔 Vous avez désactivé le paiement automatique{n}", `Le NCLC 7 est-il toujours votre rêve ? Votre Premium reste ouvert${when ? ` jusqu’au ${when}` : ""}. Réactivez-le en un geste et gardez votre plan RP 🍁`],
+            ["🇨🇦 N’abandonnez pas votre RP{n}", `Vous avez fait tellement de chemin. Votre Premium s’arrête${when ? ` le ${when}` : " bientôt"}. Un geste garde votre plan NCLC 7 en vie.`],
+            [`⏳ Votre Premium s’arrête${when ? ` le ${when}` : " bientôt"}{n}`, "Vous visez toujours le NCLC 7 et la RP canadienne ? Réactivez le paiement automatique pour ne rien perdre."],
+          ]
+        : [
+            ["💔 You turned off auto-pay{n}", `Is NCLC 7 still the dream? Your Premium stays open${when ? ` until ${when}` : ""}. Turn auto-pay back on in one tap and keep your PR plan going 🍁`],
+            ["🇨🇦 Don’t give up on your PR{n}", `You’ve come so far. Your Premium stops${when ? ` on ${when}` : " soon"}. One tap keeps your NCLC 7 plan alive.`],
+            [`⏳ Your Premium stops${when ? ` on ${when}` : " soon"}{n}`, "Still aiming for NCLC 7 and Canadian PR? Turn auto-pay back on so you don’t lose a thing."],
+          ];
+      const [t, b] = lines[Math.min(nth, lines.length) - 1];
+      return { title: hi(t), body: b, url: "/app/billing", tag: "cancel-autopay" };
+    }
     case "msg_winback": {
       const lines: [string, string][] = fr
         ? [
