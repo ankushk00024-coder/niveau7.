@@ -7,7 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useBilling, goToCheckout, billingErrorText } from "@/lib/billing/useBilling";
 import { formatPrice, PLANS, DEFAULT_PLAN } from "@/lib/billing/catalog";
-import { Leaderboard, SAMPLE_SQUAD } from "@/components/squad/Leaderboard";
+import { Leaderboard } from "@/components/squad/Leaderboard";
+import { GlobalLeaderboard } from "@/components/squad/GlobalLeaderboard";
 import type { MySquad } from "@/lib/types";
 
 const PLAN = PLANS[DEFAULT_PLAN];
@@ -36,7 +37,7 @@ export default function SquadPage() {
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
         <h1 className="font-display text-[2rem] leading-tight text-ink">{t({ en: "Squad", fr: "Escouade" })}</h1>
-        <p className="text-[15px] text-slate-ink">{t({ en: "Practise with friends. See who’s putting in the hours.", fr: "Pratiquez entre amis. Voyez qui y met les heures." })}</p>
+        <p className="text-[15px] text-slate-ink">{t({ en: "Practise with friends, and see who’s putting in the hours across Parlé 7.", fr: "Pratiquez entre amis, et voyez qui y met les heures sur Parlé 7." })}</p>
       </div>
       {sq === undefined || !billing ? (
         <div className="h-[420px] animate-pulse rounded-[24px] bg-white" />
@@ -47,6 +48,8 @@ export default function SquadPage() {
       ) : (
         <FreePreview />
       )}
+      {/* everyone's leaderboard: real learners, for every plan */}
+      {sq !== undefined && billing && <GlobalLeaderboard />}
     </div>
   );
 }
@@ -276,10 +279,6 @@ function FreePreview() {
         )}
         <p className="mt-4 text-[13.5px] text-white/75">{t({ en: "Got an invite link from a friend? Open it to join their squad.", fr: "Un ami vous a envoyé un lien ? Ouvrez-le pour rejoindre son escouade." })}</p>
       </section>
-      <div>
-        <p className="mb-2 px-1 text-[14px] text-slate-ink">{t({ en: "What a squad looks like. These are sample learners, not real people.", fr: "À quoi ressemble une escouade. Ce sont des exemples, pas de vraies personnes." })}</p>
-        <Leaderboard members={SAMPLE_SQUAD} sample />
-      </div>
     </>
   );
 }

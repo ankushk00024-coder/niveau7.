@@ -194,6 +194,11 @@ export const mockSource: DataSource = {
     return { state: "ok" } as const;
   },
   async engageSeen() {},
+  async leaderboard(period) {
+    // preview: only the learner on this device (the real board is on the server)
+    return { period, total: 1, hidden: false, me: { rank: 1, minutes: 42, sessions: 6, streak: 2 }, rows: [{ rank: 1, name: "You", minutes: 42, sessions: 6, streak: 2, me: true }] };
+  },
+  async leaderboardHide() {},
   async cancelAskState() {
     return { ask: false };
   },

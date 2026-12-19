@@ -1142,6 +1142,15 @@ export const supabaseSource: DataSource = {
   async recordPractice(p) {
     await recordPracticeNow(p);
   },
+  async leaderboard(period) {
+    const { data: r, error } = await supabase().rpc("leaderboard_global", { p_period: period });
+    if (error || !r) throw new Error("LEADERBOARD_UNAVAILABLE");
+    return r as import("./source").GlobalBoard;
+  },
+  async leaderboardHide(hidden) {
+    const { error } = await supabase().rpc("leaderboard_set_hidden", { p_hidden: hidden });
+    if (error) throw new Error("SAVE_FAILED");
+  },
   async engageCheck(module) {
     const { data: r, error } = await supabase().rpc("engage_check", { p_feature: module });
     if (error || !r) return { state: "ok" } as const; // engine unavailable → never block practice

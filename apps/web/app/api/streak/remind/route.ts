@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   await Promise.all(
     due.map(async (d) => {
       const locale = d.locale === "fr" ? "fr" : "en";
-      const copy = reminderCopy(d.kind, d.current, locale);
+      const copy = reminderCopy(d.kind, d.current, locale, d.name);
       const result = { push_ok: 0, push_failed: 0, email: null as string | null };
       if (keys) {
         for (const s of d.push.slice(0, 5)) {
@@ -108,7 +108,7 @@ export async function POST(req: Request) {
     for (const m of msgs) {
       const locale = m.locale === "fr" ? "fr" : "en";
       const result = { push_ok: 0, push_failed: 0, email: null as string | null };
-      const p = engagePush(m.kind, locale, m.data);
+      const p = engagePush(m.kind, locale, { ...m.data, name: m.name });
       if (m.push && vk) {
         const targets = (await serviceRpc<{ id: string; endpoint: string; p256dh: string; auth: string }[]>("push_targets", { p_user: m.user_id }).catch(() => [])) ?? [];
         for (const t of targets.slice(0, 5)) {

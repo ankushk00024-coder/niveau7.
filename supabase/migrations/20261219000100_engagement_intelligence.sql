@@ -23,8 +23,11 @@ insert into private.engage_config (id, rules) values (true, jsonb_build_object(
   'cap_length_minutes', 30,           -- the pause lasts 30 minutes, never more
   'install_min_sessions', 8,          -- install reminders after 8 sessions (or 7 days), every 3 days, at most 6
   'install_every_days', 3, 'install_max', 6,
-  'upgrade_min_sessions', 20,         -- "you use Parlé 7 a lot" e-mail: every 5 days, at most 4
-  'upgrade_every_days', 5, 'upgrade_max', 4,
+  'upgrade_min_sessions', 15,         -- "you use Parlé 7 a lot" e-mail + notification: ONCE, after 15 sessions…
+  'upgrade_min_minutes_7d', 120,      -- …or 2 hours of practice in a week
+  'upgrade_every_days', 5, 'upgrade_max', 1,
+  'daily_push_from', '08:00', 'daily_push_to', '10:59',  -- the morning notification (the evening one is the streak reminder at their chosen time)
+  'winback_evening_min_days', 7,      -- learners away 7+ days get no streak reminder, so their evening notification comes from here
   'winback_email_days', jsonb_build_array(2, 4, 7, 14, 21, 30),  -- e-mail on these days without practice
   'winback_stop_days', 30,
   'cancel_every_days', 2, 'cancel_max', 2
@@ -38,7 +41,7 @@ $$;
 create table if not exists public.engage_events (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles(id) on delete cascade,
-  kind text not null check (kind in ('nudge', 'nudge_upgrade', 'nudge_dismiss', 'cap', 'msg_install', 'msg_upgrade', 'msg_winback', 'msg_cancel', 'cancel_ask')),
+  kind text not null check (kind in ('nudge', 'nudge_upgrade', 'nudge_dismiss', 'cap', 'msg_install', 'msg_upgrade', 'msg_winback', 'msg_daily', 'msg_cancel', 'cancel_ask')),
   data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
@@ -246,28 +249,43 @@ begin
     end if;
 
     -- (c) you use Parlé 7 a lot → Premium (free learners only, still active)
-    if kind is null and p->>'tier' = 'free' and (p->>'free_sessions')::int >= (cfg->>'upgrade_min_sessions')::int and idle_days <= 7
+    if kind is null and p->>'tier' = 'free' and idle_days <= 7
+       and ((p->>'practice_sessions')::int >= (cfg->>'upgrade_min_sessions')::int or (p->>'minutes_7d')::int >= (cfg->>'upgrade_min_minutes_7d')::int)
        and loc between '10:00' and '19:59' then
       select count(*), max(created_at) into n, lastm from public.engage_events where user_id = u.id and kind = 'msg_upgrade';
       if n < (cfg->>'upgrade_max')::int and (lastm is null or lastm < now() - make_interval(days => (cfg->>'upgrade_every_days')::int)) then
         kind := 'msg_upgrade'; chan_email := u.pref_email; chan_push := u.pref_push;
-        msg := jsonb_build_object('free_sessions', (p->>'free_sessions')::int, 'minutes_7d', (p->>'minutes_7d')::int);
+        msg := jsonb_build_object('free_sessions', (p->>'practice_sessions')::int, 'minutes_7d', (p->>'minutes_7d')::int);
       end if;
     end if;
 
-    -- (d) come back: push every morning (08–11) and evening (20–22) while inactive 1–30 days; e-mail on days 2, 4, 7, 14, 21, 30
+    -- (d) the morning notification: everyone who hasn't practised today, once a day (paying or free), worded from what they do
+    if kind is null and u.pref_push and idle_days between 0 and (cfg->>'winback_stop_days')::int
+       and loc between (cfg->>'daily_push_from')::time and (cfg->>'daily_push_to')::time
+       and coalesce((p->>'minutes_today')::int, 0) = 0
+       and not exists (select 1 from public.engage_events e where e.user_id = u.id and e.kind in ('msg_daily', 'msg_winback') and (e.data->>'push')::boolean
+                       and e.created_at >= private.local_day_start(u.id)) then
+      kind := 'msg_daily'; chan_push := true;
+    end if;
+
+    -- (e) come back: e-mail on days 2/4/7/14/21/30 away (not on a day a streak reminder e-mail already went out), and an evening
+    --     notification for learners away 7+ days (the streak reminder no longer reaches them)
     if kind is null and idle_days between 1 and (cfg->>'winback_stop_days')::int then
-      if (loc between '08:00' and '10:59' or loc between '20:00' and '21:59') and u.pref_push
-         and not exists (select 1 from public.engage_events e where e.user_id = u.id and e.kind = 'msg_winback' and e.created_at > now() - interval '6 hours')
-         and not exists (select 1 from public.streak_reminders r where r.user_id = u.id and r.sent_at > now() - interval '3 hours') then
+      if idle_days >= (cfg->>'winback_evening_min_days')::int and loc between '19:00' and '20:59' and u.pref_push
+         and not exists (select 1 from public.engage_events e where e.user_id = u.id and e.kind = 'msg_winback' and (e.data->>'push')::boolean and e.created_at > now() - interval '6 hours') then
         kind := 'msg_winback'; chan_push := true;
       end if;
       if loc between '10:00' and '19:59' and u.pref_email and (cfg->'winback_email_days') @> to_jsonb(idle_days)
          and not exists (select 1 from public.engage_events e where e.user_id = u.id and e.kind = 'msg_winback' and (e.data->>'email')::boolean
-                         and e.created_at > now() - interval '20 hours') then
+                         and e.created_at > now() - interval '20 hours')
+         and not exists (select 1 from public.streak_reminders r where r.user_id = u.id and r.sent_at > now() - interval '20 hours') then
         kind := 'msg_winback'; chan_email := true;
       end if;
-      if kind = 'msg_winback' then msg := jsonb_build_object('idle_days', idle_days, 'paying', p->>'tier' <> 'free'); end if;
+    end if;
+    if kind in ('msg_winback', 'msg_daily') then
+      msg := jsonb_build_object('idle_days', idle_days, 'paying', p->>'tier' <> 'free',
+               'streak', (select case when st.last_day >= ((now() at time zone private.tz_of(u.id))::date - 1) then st.current else 0 end from public.streaks st where st.user_id = u.id),
+               'sessions', (p->>'practice_sessions')::int);
     end if;
 
     if kind is not null and (chan_email or chan_push) then

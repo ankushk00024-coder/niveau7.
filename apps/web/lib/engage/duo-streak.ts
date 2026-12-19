@@ -118,18 +118,56 @@ export function milestoneToday(v: DuoStreak) {
 }
 
 /** Reminder copy: urgent but kind — never shaming, never after the learner has practised. */
-export function reminderCopy(kind: "practice" | "at_risk", current: number, locale: "en" | "fr") {
+export function reminderCopy(kind: "practice" | "at_risk", current: number, locale: "en" | "fr", name?: string | null, today = new Date()) {
+  const fr = locale === "fr";
+  const first = (() => {
+    const n = String(name ?? "").trim().split(/\s+/)[0] ?? "";
+    return !n || n.includes("@") || /\d{3,}/.test(n) ? "" : n.slice(0, 20);
+  })();
+  const hi = (s: string) => s.replace("{n}", first ? `, ${first}` : "");
+  const seed = Math.floor((today.getTime() - Date.UTC(today.getUTCFullYear(), 0, 0)) / 86_400_000);
+  const pick = (l: [string, string][]) => {
+    const [title, body] = l[((seed % l.length) + l.length) % l.length];
+    return { title: hi(title), body };
+  };
   if (kind === "at_risk" && current > 0) {
-    return locale === "fr"
-      ? { title: `Votre série de ${current} jour${current > 1 ? "s" : ""} se termine à minuit`, body: "Une leçon de 3 minutes suffit pour la garder. 🔥" }
-      : { title: `Your ${current}-day streak ends at midnight`, body: "One 3-minute lesson keeps it alive. 🔥" };
+    const d = `${current} ${fr ? (current > 1 ? "jours" : "jour") : current > 1 ? "days" : "day"}`;
+    return pick(
+      fr
+        ? [
+            [`🔥 Votre série de ${d} s’éteint à minuit{n}`, "Une leçon de 3 minutes suffit pour la sauver. Vous y êtes presque ! 💪"],
+            [`⏳ Plus que quelques heures{n}`, `${d} d’efforts : ne les laissez pas filer. 3 minutes et c’est sauvé 🔥`],
+          ]
+        : [
+            [`🔥 Your ${d} streak ends at midnight{n}`, "One 3-minute lesson saves it. You’ve got this! 💪"],
+            [`⏳ Just a few hours left{n}`, `${d} of effort: don’t let them slip away. 3 minutes and it’s safe 🔥`],
+          ],
+    );
   }
   if (current > 0) {
-    return locale === "fr"
-      ? { title: `Jour ${current + 1} vous attend 🔥`, body: "Gardez votre série : une petite leçon aujourd’hui." }
-      : { title: `Day ${current + 1} is waiting 🔥`, body: "Keep your streak going with one short lesson today." };
+    return pick(
+      fr
+        ? [
+            [`🔥 Jour ${current + 1}, c’est maintenant{n} !`, "C’est votre moment français. 5 minutes et votre série continue 🍁"],
+            [`🇨🇦 Votre moment français{n}`, `${current} jour${current > 1 ? "s" : ""} de suite ! Chaque soir vous rapproche du NCLC 7 et de votre RP.`],
+            [`✨ On garde le rythme{n} ?`, "Une petite séance maintenant, et demain vous serez fier de vous 💙"],
+          ]
+        : [
+            [`🔥 Day ${current + 1} starts now{n}!`, "It’s your French time. 5 minutes and your streak keeps going 🍁"],
+            [`🇨🇦 Your French moment{n}`, `${current} day${current > 1 ? "s" : ""} in a row! Every evening brings NCLC 7 and your PR closer.`],
+            [`✨ Keep the rhythm{n}?`, "One short session now and tomorrow-you will be proud 💙"],
+          ],
+    );
   }
-  return locale === "fr"
-    ? { title: "C’est l’heure du français", body: "5 minutes aujourd’hui, et votre série commence." }
-    : { title: "Time for French", body: "5 minutes today and your streak starts." };
+  return pick(
+    fr
+      ? [
+          ["⏰ C’est l’heure du français{n}", "Vous avez choisi ce moment pour apprendre. 5 minutes, et votre série commence 🔥"],
+          ["🍁 Votre RP commence par 5 minutes{n}", "C’est votre heure. Une petite séance maintenant ?"],
+        ]
+      : [
+          ["⏰ It’s French time{n}", "You picked this moment to learn. 5 minutes and your streak begins 🔥"],
+          ["🍁 Your PR starts with 5 minutes{n}", "It’s your time. A short session now?"],
+        ],
+  );
 }

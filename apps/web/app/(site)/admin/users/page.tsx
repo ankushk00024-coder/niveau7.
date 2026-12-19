@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, BellOff, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { data } from "@/lib/data";
 import { RequirePerm } from "@/components/admin/control/context";
 import { Badge, Card, Empty, ErrorBox, Segmented, Skeleton, UserAvatar } from "@/components/admin/control/ui";
@@ -24,6 +24,8 @@ const FILTERS: { value: UserFilter; label: string }[] = [
   { value: "staff", label: "Staff" },
   { value: "app", label: "Has the app" },
   { value: "no_app", label: "No app yet" },
+  { value: "push_on", label: "Notifications on" },
+  { value: "push_off", label: "Notifications off" },
 ];
 const PAGE = 25;
 
@@ -145,6 +147,7 @@ function Users() {
                         <Badge tone={u.plan.startsWith("pro") ? (u.plan === "pro_comp" ? "gold" : "mint") : u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
                         {u.status !== "active" && <Badge tone="maple">{u.status}</Badge>}
                         <AppBadge app={u.app} />
+                        <PushBadge n={u.push} />
                         <span>{u.hours.toFixed(1)} h</span>
                         <span>· {u.last_active ? fmtAgo(u.last_active) : "never active"}</span>
                       </span>
@@ -166,7 +169,7 @@ function Users() {
                 <Th label="Last active" s="last_active" sort={sort} dir={dir} onSort={sortBy} />
                 <th className="px-3 py-3 font-semibold">Status</th>
                 <th className="px-3 py-3 font-semibold">Plan</th>
-                <th className="px-3 py-3 font-semibold">Device · app</th>
+                <th className="px-3 py-3 font-semibold">Device · app · alerts</th>
                 <Th label="Learning" s="hours" sort={sort} dir={dir} onSort={sortBy} />
                 <th className="px-3 py-3 text-right font-semibold">Sessions</th>
                 <Th label="Exams" s="exams" sort={sort} dir={dir} onSort={sortBy} right />
@@ -205,7 +208,10 @@ function Users() {
                         <Badge tone={u.plan.startsWith("pro") ? (u.plan === "pro_comp" ? "gold" : "mint") : u.plan.startsWith("premium") ? (u.plan === "premium_comp" ? "gold" : "navy") : u.plan === "expired" ? "maple" : "slate"}>{PLAN_LABEL[u.plan] ?? u.plan}</Badge>
                       </td>
                       <td className="px-3 py-3">
-                        <AppBadge app={u.app} />
+                        <span className="flex flex-wrap gap-1">
+                          <AppBadge app={u.app} />
+                          <PushBadge n={u.push} />
+                        </span>
                       </td>
                       <td className="px-3 py-3 tabular-nums text-navy">{u.hours.toFixed(1)} h</td>
                       <td className="px-3 py-3 text-right tabular-nums text-navy">{fmtNum(u.sessions)}</td>
@@ -254,4 +260,18 @@ function AppBadge({ app }: { app: AdminUserRow["app"] }) {
   if (!app) return <span className="text-slate-ink">—</span>;
   const os = app.model ? `${OS_LABEL[app.os] ?? app.os} ${app.model}` : OS_LABEL[app.os] ?? app.os;
   return <Badge tone={app.installed ? "mint" : "slate"}>{`${os} · ${app.installed ? "app" : "no app"}`}</Badge>;
+}
+
+/** Bell: notifications on (how many devices) or off. Unknown until the server reports it. */
+function PushBadge({ n }: { n?: number }) {
+  if (n === undefined) return null;
+  return n > 0 ? (
+    <Badge tone="mint">
+      <Bell size={11} aria-hidden /> on{n > 1 ? ` · ${n}` : ""}
+    </Badge>
+  ) : (
+    <Badge tone="slate">
+      <BellOff size={11} aria-hidden /> off
+    </Badge>
+  );
 }

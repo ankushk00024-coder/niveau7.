@@ -41,6 +41,8 @@ export interface AdminUserRow {
   expiry: string | null;
   /** browsers seen (null = never reported); installed = Parlé 7 is on a home screen / dock */
   app: { installed: boolean; devices: number; os: string; browser: string; model: string | null } | null;
+  /** browsers/phones registered for notifications (0 = notifications off) */
+  push?: number;
 }
 export interface AdminDevice {
   id: string;
@@ -56,7 +58,7 @@ export interface AdminDevice {
   first_seen: string;
   last_seen: string;
 }
-export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff" | "app" | "no_app";
+export type UserFilter = "all" | "free" | "premium" | "pro" | "active" | "inactive" | "suspended" | "recent" | "expired" | "staff" | "app" | "no_app" | "push_on" | "push_off";
 export type UserSort = "created" | "hours" | "last_active" | "expiry" | "exams";
 
 export interface Grant {

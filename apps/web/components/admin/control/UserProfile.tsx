@@ -764,7 +764,14 @@ function Devices({ userId }: { userId: string }) {
       <CardHead
         title="Devices and app"
         sub={d ? (installed ? "Parlé 7 is on a home screen." : d.devices.length ? "Uses Parlé 7 in a browser only (not on a home screen yet)." : "No device reported yet.") : undefined}
-        right={d ? <Badge tone={installed ? "mint" : "slate"}>{installed ? "App on home screen" : "No app"}</Badge> : undefined}
+        right={
+          d ? (
+            <span className="flex flex-wrap gap-1">
+              <Badge tone={installed ? "mint" : "slate"}>{installed ? "App on home screen" : "No app"}</Badge>
+              <Badge tone={d.push_devices > 0 ? "mint" : "maple"}>{d.push_devices > 0 ? `Notifications on · ${d.push_devices}` : "Notifications off"}</Badge>
+            </span>
+          ) : undefined
+        }
       />
       {err && <p className="px-5 py-3 text-[13.5px] text-slate-ink">Couldn&apos;t load devices.</p>}
       {!d && !err && <Skeleton className="m-5 h-20" />}
@@ -787,7 +794,7 @@ function Devices({ userId }: { userId: string }) {
           </ul>
           <KV
             rows={[
-              ["Push devices", String(d.push_devices)],
+              ["Notifications", d.push_devices > 0 ? `On — ${d.push_devices} device${d.push_devices > 1 ? "s" : ""} can receive them (use “Send test notification” in Account to check)` : "Off — this learner hasn’t allowed notifications on any device yet"],
               ["Home-screen reminder", d.reminded_at ? `Sent ${fmtDate(d.reminded_at, true)}` : installed ? "Not needed" : "Not sent (after 1 week without the app)"],
             ]}
           />

@@ -150,6 +150,9 @@ export interface DataSource {
   /** Engagement intelligence: on a free feature, may this learner keep going, see a nudge, or take a 30-minute pause? */
   engageCheck(module: string): Promise<EngageCheck>;
   engageSeen(kind: "nudge" | "nudge_upgrade" | "nudge_dismiss", module: string): Promise<void>;
+  /** Everyone's leaderboard (real learners who practised in the period, first name + initial only). */
+  leaderboard(period: "week" | "all"): Promise<GlobalBoard>;
+  leaderboardHide(hidden: boolean): Promise<void>;
   /** A paying learner who turned renewal off: should we ask why? */
   cancelAskState(): Promise<{ ask: boolean; answered?: boolean; ends_at?: string }>;
   cancelAskDismiss(): Promise<void>;
@@ -453,3 +456,18 @@ export type EngageCheck =
   | { state: "nudge"; level: "soft" | "strong"; free_sessions: number; minutes_today: number; heavy_at: number }
   | { state: "cap"; until: string; started?: boolean };
 export type CancelReason = "too_expensive" | "not_using" | "exam_done" | "missing_feature" | "quality" | "technical" | "switching" | "other";
+export interface GlobalBoardRow {
+  rank: number;
+  name: string;
+  minutes: number;
+  sessions: number;
+  streak: number;
+  me: boolean;
+}
+export interface GlobalBoard {
+  period: "week" | "all";
+  total: number;
+  hidden: boolean;
+  me: { rank: number; minutes: number; sessions: number; streak: number } | null;
+  rows: GlobalBoardRow[];
+}

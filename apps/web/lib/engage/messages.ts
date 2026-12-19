@@ -1,28 +1,125 @@
-/** Notification text for the engagement messages (sent by /api/streak/remind). Pure, EN/FR. */
-export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_cancel";
+/**
+ * Notification text for the engagement messages (sent by /api/streak/remind). Pure, EN/FR.
+ * Warm, personal and hopeful — the learner's own goal (NCLC 7, life in Canada) is the hook. Never guilt, never fake urgency.
+ * Lines rotate by day so the same person doesn't read the same sentence twice in a row.
+ */
+export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel";
+type L = "en" | "fr";
+type Push = { title: string; body: string; url: string; tag: string };
 
-/** The notification for each engagement message (short, honest, no guilt), opening the right screen. */
-export function engagePush(kind: EngageKind, l: "en" | "fr", d: Record<string, unknown>) {
+/** First name only, or "" (never an e-mail handle). */
+export function firstOf(name: unknown): string {
+  const n = String(name ?? "").trim().split(/\s+/)[0] ?? "";
+  return !n || n.includes("@") || /\d{3,}/.test(n) ? "" : n.slice(0, 20);
+}
+const pick = <T,>(list: T[], seed: number) => list[((seed % list.length) + list.length) % list.length];
+const dayOfYear = (d = new Date()) => Math.floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86_400_000);
+
+export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, today = new Date()): Push {
   const fr = l === "fr";
+  const name = firstOf(d.name);
+  const hi = (s: string) => s.replace("{n}", name ? `, ${name}` : "");
+  const seed = dayOfYear(today);
   switch (kind) {
     case "msg_install":
-      return { title: fr ? "Parlé 7 à un geste" : "Parlé 7, one tap away", body: fr ? "Ajoutez Parlé 7 à votre écran d’accueil : 10 secondes, on vous montre où toucher." : "Add Parlé 7 to your home screen: 10 seconds, we’ll show you where to tap.", url: "/app?install=1", tag: "install-app" };
-    case "msg_upgrade":
       return {
-        title: fr ? "Vous pratiquez beaucoup !" : "You practise a lot!",
-        body: fr ? `${d.free_sessions ?? 20} séances gratuites. Premium ajoute l’oral avec l’examinateur IA, la prononciation et les examens blancs, sans limite.` : `${d.free_sessions ?? 20} free sessions. Premium adds the AI speaking examiner, pronunciation and practice exams, with no limits.`,
+        title: hi(fr ? "📲 Parlé 7 à un geste{n}" : "📲 Parlé 7, one tap away{n}"),
+        body: fr ? "Ajoutez Parlé 7 à votre écran d’accueil : 10 secondes, et votre français est toujours dans votre poche." : "Add Parlé 7 to your home screen: 10 seconds, and your French is always in your pocket.",
+        url: "/app?install=1",
+        tag: "install-app",
+      };
+    case "msg_upgrade": {
+      const n = Number(d.free_sessions ?? 15);
+      return {
+        title: hi(fr ? "🚀 Vous visez vraiment le NCLC 7{n}" : "🚀 You’re serious about NCLC 7{n}"),
+        body: fr
+          ? `${n} séances déjà ! Débloquez l’examinateur oral IA, la prononciation et les examens blancs : tout ce qu’il faut pour décrocher votre RP 🍁`
+          : `${n} sessions already! Unlock the AI speaking examiner, pronunciation and practice exams: everything you need for your PR 🍁`,
         url: "/app/plans?from=push",
         tag: "upgrade",
       };
+    }
     case "msg_cancel":
-      return { title: fr ? "Pouvons-nous vous demander pourquoi ?" : "Can we ask why?", body: fr ? "Dites-nous en un geste ce qui n’a pas marché. Votre Premium reste actif jusqu’à la fin de la période." : "Tell us in one tap what didn’t work. Your Premium stays on until the end of your period.", url: "/app", tag: "cancel-why" };
+      return {
+        title: hi(fr ? "💔 Vous allez nous manquer{n}" : "💔 We’ll miss you{n}"),
+        body: fr
+          ? "Dites-nous en un geste ce qui n’a pas marché. Votre Premium reste actif jusqu’à la fin de la période, et votre objectif NCLC 7 aussi 🍁"
+          : "Tell us in one tap what didn’t work. Your Premium stays on until the end of your period, and so does your NCLC 7 goal 🍁",
+        url: "/app",
+        tag: "cancel-why",
+      };
+    case "msg_winback": {
+      const lines: [string, string][] = fr
+        ? [
+            ["🌙 Vous rêvez toujours du Canada{n} ?", "Le NCLC 7 est plus près qu’il n’y paraît. Une courte séance ce soir 🍁"],
+            ["💙 Vous nous manquez{n}", "Votre niveau vous attend exactement où vous l’avez laissé. 5 minutes, et c’est reparti 🇨🇦"],
+            ["🍁 Votre RP vous attend toujours{n}", "Chaque phrase en français vous en rapproche. On reprend ce soir ?"],
+          ]
+        : [
+            ["🌙 Still dreaming of Canada{n}?", "NCLC 7 is closer than it feels. One short session tonight 🍁"],
+            ["💙 We miss you{n}", "Your level is saved right where you left it. 5 minutes and you’re back 🇨🇦"],
+            ["🍁 Your PR is still waiting{n}", "Every French sentence brings it closer. Pick it up again tonight?"],
+          ];
+      const [title, body] = pick(lines, seed);
+      return { title: hi(title), body, url: "/app", tag: "winback" };
+    }
+    case "msg_daily":
     default: {
-      const days = Number(d.idle_days ?? 1);
-      const lines = fr
-        ? [["Votre français vous attend", "5 minutes aujourd’hui suffisent. Reprenez où vous en étiez."], ["Un petit pas aujourd’hui ?", "Une écoute ou quelques mots : votre niveau avance."], ["On garde votre place", "Votre progression est enregistrée. Revenez quand vous voulez."]]
-        : [["Your French is waiting", "5 minutes today is enough. Pick up where you left off."], ["One small step today?", "One listening set or a few words keeps your level moving."], ["We kept your place", "Your progress is saved. Come back whenever you like."]];
-      const [title, body] = lines[days % lines.length];
-      return { title, body, url: "/app", tag: "winback" };
+      const streak = Number(d.streak ?? 0);
+      const idle = Number(d.idle_days ?? 0);
+      let lines: [string, string][];
+      if (streak > 0) {
+        const s = streak > 1;
+        lines = fr
+          ? [
+              [`🔥 Jour ${streak + 1}{n} !`, `Votre série de ${streak} jour${s ? "s" : ""} vous attend. 5 minutes de français avec votre café ☕`],
+              [`🔥 ${streak} jour${s ? "s" : ""} de suite{n} !`, "Ne cassez pas la chaîne : une petite séance et le NCLC 7 se rapproche 🍁"],
+              ["☀️ Bonjour{n} !", `Série de ${streak} 🔥 Une leçon courte ce matin et vous êtes encore plus près de votre RP.`],
+            ]
+          : [
+              [`🔥 Day ${streak + 1}{n}!`, `Your ${streak}-day streak is waiting. 5 minutes of French with your coffee ☕`],
+              [`🔥 ${streak} day${s ? "s" : ""} in a row{n}!`, "Don’t break the chain: one short session and NCLC 7 gets closer 🍁"],
+              ["☀️ Good morning{n}!", `${streak}-day streak 🔥 One quick lesson this morning and you’re even closer to your PR.`],
+            ];
+      } else if (idle >= 7) {
+        lines = fr
+          ? [
+              ["💙 Vous nous manquez{n}", "Votre niveau est gardé au chaud. Revenez 5 minutes : votre futur vous au Canada vous dira merci 🇨🇦"],
+              ["🍁 Le Canada vous attend toujours{n}", "Pas besoin de journées parfaites pour le NCLC 7, juste de courtes. On recommence aujourd’hui ?"],
+              ["🌱 Un nouveau départ{n} ?", "Une séance de 5 minutes suffit pour relancer votre français. On y va ?"],
+            ]
+          : [
+              ["💙 We miss you{n}", "Your level is kept warm. Come back for 5 minutes, your future self in Canada will thank you 🇨🇦"],
+              ["🍁 Canada is still waiting{n}", "NCLC 7 doesn’t need perfect days, just short ones. Start again today?"],
+              ["🌱 A fresh start{n}?", "One 5-minute session is enough to restart your French. Shall we?"],
+            ];
+      } else if (idle >= 2) {
+        lines = fr
+          ? [
+              ["🍁 Votre rêve de RP est toujours là{n}", "Le NCLC 7 se construit 5 minutes à la fois. Une petite séance aujourd’hui ?"],
+              ["🎯 Vous visez toujours le NCLC 7{n} ?", "Reprenez où vous en étiez : une écoute, quelques mots, et c’est reparti."],
+              ["✨ Un petit pas aujourd’hui{n}", "Chaque séance compte pour votre score TEF/TCF. On s’y remet ?"],
+            ]
+          : [
+              ["🍁 Your PR dream is still on{n}", "NCLC 7 is built 5 minutes at a time. A short session today?"],
+              ["🎯 Still aiming for NCLC 7{n}?", "Pick up where you left off: one listening set, a few words, and you’re back."],
+              ["✨ One small step today{n}", "Every session counts toward your TEF/TCF score. Ready to jump back in?"],
+            ];
+      } else {
+        lines = fr
+          ? [
+              ["☀️ Bonjour{n} !", "Chaque phrase en français aujourd’hui est un pas vers le NCLC 7 et votre RP 🍁"],
+              ["☕ Café + français{n} ?", "5 minutes ce matin, et votre niveau avance. Allez !"],
+              ["🇨🇦 Votre journée en français commence{n}", "Une petite séance maintenant, et le reste de la journée est à vous ✨"],
+            ]
+          : [
+              ["☀️ Good morning{n}!", "Every French sentence today is a step toward NCLC 7 and your PR 🍁"],
+              ["☕ Coffee + French{n}?", "5 minutes this morning and your level moves. Let’s go!"],
+              ["🇨🇦 Your French day starts now{n}", "One short session now, and the rest of the day is yours ✨"],
+            ];
+      }
+      const [title, body] = pick(lines, seed);
+      return { title: hi(title), body, url: "/app", tag: kind === "msg_daily" ? "daily" : "winback" };
     }
   }
 }

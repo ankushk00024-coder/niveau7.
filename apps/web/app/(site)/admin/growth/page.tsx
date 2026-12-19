@@ -186,10 +186,10 @@ function Growth() {
               <b className="text-navy">Install reminder</b> after {String(rules.install_min_sessions ?? 8)} sessions (or 7 days): every {String(rules.install_every_days ?? 3)} days, at most {String(rules.install_max ?? 6)}, until the app is on the home screen. E-mail has the steps for their own phone.
             </li>
             <li>
-              <b className="text-navy">Upgrade message</b> after {String(rules.upgrade_min_sessions ?? 20)} free sessions: every {String(rules.upgrade_every_days ?? 5)} days, at most {String(rules.upgrade_max ?? 4)}.
+              <b className="text-navy">Upgrade message</b> (“Ready for your NCLC 7?”) only once, after {String(rules.upgrade_min_sessions ?? 15)} sessions or {String(rules.upgrade_min_minutes_7d ?? 120)} minutes of practice in a week.
             </li>
             <li>
-              <b className="text-navy">Come back</b> after 1 day away: a notification each morning (8–11) and evening (8–10 pm), e-mails on days {(rules.winback_email_days as number[] | undefined)?.join(", ") ?? "2, 4, 7, 14, 21, 30"}; stops after {String(rules.winback_stop_days ?? 30)} days.
+              <b className="text-navy">Every day, at most 2 notifications:</b> a morning one (8–11 am) for everyone who hasn’t practised yet that day, worded from their streak and how long they’ve been away, and an evening one at the time they chose (their streak reminder), or a “come back” note once they’ve been away 7+ days. Come-back e-mails on days {(rules.winback_email_days as number[] | undefined)?.join(", ") ?? "2, 4, 7, 14, 21, 30"}, never on a day a reminder e-mail already went out; everything stops after {String(rules.winback_stop_days ?? 30)} days.
             </li>
             <li>
               <b className="text-navy">Why did you cancel?</b> In the app once a day, plus an e-mail and a notification, then once more after {String(rules.cancel_every_days ?? 2)} days, until they answer.

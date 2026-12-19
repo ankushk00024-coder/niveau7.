@@ -753,3 +753,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   cancellation reasons, the rules), **/admin/squads** + `/admin/squads/[id]` (every squad, owner + plan, members' level/minutes/streak, same
   ranking as the app), user profile "Engagement" card (score, usage, every nudge/pause/message with delivery result, cancel reason, squad).
   Privacy (usage signals, retention) + Terms (30-min pause on free practice) updated.
+- 2026-12-19 (b): **Max 2 notifications a day + one upgrade e-mail + real leaderboard** (user). Engine changes (in migration 20261219000100,
+  applied live): upgrade e-mail+push **once ever** (after 15 sessions or 120 min in 7 days); morning push `msg_daily` (08:00–10:59 local) for
+  everyone who hasn't practised yet that day, worded from streak / days away (`lib/engage/messages.ts`, rotating EN/FR lines with emojis, first
+  name only); evening = the streak reminder at the learner's chosen time (`reminderCopy(kind, n, locale, name, date)`, emotional rotating
+  lines), or a come-back push after 7+ days away; come-back e-mails skip days a streak e-mail went out. Migration 20261219000200 (pending
+  approval when written): `leaderboard_global(week|all)` (learners with ≥ 5 min in the period, by minutes then sessions; first name + last
+  initial via `private.lb_name`, never e-mail; opt-out `leaderboard_prefs` / `leaderboard_set_hidden`), admin_users `push` count + filters
+  push_on/push_off, no "at risk" streak push on a day the practice reminder went out. UI: `components/squad/GlobalLeaderboard.tsx` on the
+  Squad page for every plan (podium, scrolling list, your rank pinned, This week / All time, "Show me on the leaderboard"); sample squad
+  removed. Admin: bell badge "on/off" + filters in Users, "Notifications on/off" badge on the profile's Devices card. Privacy lists the leaderboard.

@@ -65,7 +65,17 @@ describe("duo streak", () => {
     expect(localDay(at, "Asia/Kolkata")).toBe("2026-12-10");
   });
   it("writes kind, never shaming, reminders", () => {
-    expect(reminderCopy("at_risk", 12, "en").title).toBe("Your 12-day streak ends at midnight");
-    expect(reminderCopy("practice", 0, "fr").title).toBe("C’est l’heure du français");
+    const d1 = new Date(Date.UTC(2026, 11, 19));
+    const d2 = new Date(Date.UTC(2026, 11, 20));
+    expect(reminderCopy("at_risk", 12, "en", "Asha Rao", d1).title).toMatch(/12 days|left/);
+    expect(reminderCopy("at_risk", 12, "en", "Asha Rao", d1).title).not.toBe(reminderCopy("at_risk", 12, "en", "Asha Rao", d2).title);
+    expect(reminderCopy("practice", 3, "en", "Asha Rao", d1).title).toContain("Asha");
+    expect(reminderCopy("practice", 0, "fr", null, d1).title).not.toContain("{n}");
+    for (const d of [d1, d2])
+      for (const k of ["practice", "at_risk"] as const)
+        for (const l of ["en", "fr"] as const) {
+          const c = reminderCopy(k, 5, l, "Asha", d);
+          expect(`${c.title} ${c.body}`).not.toMatch(/lazy|fail|shame|disappoint|paresseu|honte|décev/i);
+        }
   });
 });
