@@ -29,6 +29,8 @@ import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
 import { clearRef, readRef } from "@/lib/referral/client";
 import { PushPrompt } from "@/components/engage/PushPrompt";
+import { EngageGate } from "@/components/engage/EngageGate";
+import { CancelAsk } from "@/components/billing/CancelAsk";
 import { deviceId, deviceModel, INSTALLED, KEYS as INSTALL_KEYS, thisDevice } from "@/lib/install/client";
 
 /** Tell the server about this browser once per app session (and again the moment it is installed). */
@@ -245,6 +247,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <MotivationRunner />
+      <EngageGate />
+      {!focus && <CancelAsk />}
       <Suspense fallback={null}>
         <ReviewPrompt />
       </Suspense>

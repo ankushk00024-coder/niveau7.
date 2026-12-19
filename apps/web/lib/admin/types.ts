@@ -362,6 +362,10 @@ export interface AdminApi {
   users(q: { search?: string; filter?: UserFilter; sort?: UserSort; dir?: "asc" | "desc"; limit?: number; offset?: number }): Promise<{ total: number; rows: AdminUserRow[] }>;
   findUser(q: string): Promise<FoundUser[]>;
   userDetail(id: string): Promise<AdminUserDetail>;
+  growth(segment: EngageSegment | null, limit: number): Promise<AdminGrowth>;
+  userEngagement(id: string): Promise<AdminUserEngagement>;
+  squads(): Promise<AdminSquadRow[]>;
+  squad(id: string): Promise<AdminSquad>;
   userDevices(id: string): Promise<{ devices: AdminDevice[]; reminded_at: string | null; push_devices: number }>;
   userActivity(id: string, from?: string | null, to?: string | null): Promise<AdminUserActivity>;
   subscriptions(status: "all" | "paid" | "complimentary" | "cancelled" | "failed", limit: number, offset: number): Promise<AdminSubscriptions>;
@@ -515,4 +519,82 @@ export interface AdminProduct {
   mocks: { finished_30d: number; learners_30d: number; avg_score_30d: number | null; ai_batches_today: number; ai_batches_30d: number };
   pdfs: { published: number; drafts: number; opens: number; top: { title: string; opens: number; published: boolean }[] };
   ai_today: Record<string, number>;
+}
+
+/* ── engagement intelligence ── */
+export type EngageSegment = "light" | "regular" | "heavy" | "power" | "dormant" | "paying";
+export interface EngageProfile {
+  segment: EngageSegment;
+  score: number;
+  free_sessions: number;
+  practice_sessions: number;
+  free_minutes_today: number;
+  minutes_today: number;
+  minutes_7d: number;
+  active_days_14: number;
+  premium_views: number;
+  paid_feature_tries: number;
+  last_active: string | null;
+  idle_days: number;
+  tier: "free" | "premium" | "pro";
+  installed: boolean;
+  cancelling: boolean;
+}
+export interface EngageEvent {
+  kind: string;
+  data: Record<string, unknown>;
+  created_at: string;
+}
+export interface AdminGrowth {
+  rules: Record<string, unknown>;
+  segments: Partial<Record<EngageSegment, number>>;
+  events_7d: Record<string, number>;
+  events_today: Record<string, number>;
+  pauses_active: number;
+  people: (EngageProfile & { id: string; name: string | null; email: string; joined: string })[];
+  cancellations: { user_id: string; name: string | null; email: string; reason: string; details: string | null; created_at: string }[];
+  cancelling_now: number;
+  reasons: Record<string, number>;
+}
+export interface AdminUserEngagement extends EngageProfile {
+  events: EngageEvent[];
+  cancel_feedback: { reason: string; details: string | null; created_at: string }[];
+  squad: { id: string; name: string; owner: boolean } | null;
+}
+export interface AdminSquadRow {
+  id: string;
+  name: string;
+  exam: string | null;
+  created_at: string;
+  max_members: number;
+  owner_id: string | null;
+  owner_name: string | null;
+  owner_email: string | null;
+  owner_plan: string;
+  members: number;
+  minutes_week: number;
+  last_active: string | null;
+}
+export interface AdminSquad {
+  id: string;
+  name: string;
+  exam: string | null;
+  created_at: string;
+  max_members: number;
+  owner_id: string | null;
+  members: {
+    user_id: string;
+    name: string | null;
+    email: string;
+    plan: string;
+    owner: boolean;
+    joined_at: string;
+    show_levels: boolean;
+    level: number | null;
+    best_skill: string | null;
+    minutes_today: number | null;
+    minutes_week: number | null;
+    streak: number | null;
+    last_active: string | null;
+  }[];
 }

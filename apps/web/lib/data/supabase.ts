@@ -1142,6 +1142,26 @@ export const supabaseSource: DataSource = {
   async recordPractice(p) {
     await recordPracticeNow(p);
   },
+  async engageCheck(module) {
+    const { data: r, error } = await supabase().rpc("engage_check", { p_feature: module });
+    if (error || !r) return { state: "ok" } as const; // engine unavailable → never block practice
+    return r as import("./source").EngageCheck;
+  },
+  async engageSeen(kind, module) {
+    await supabase().rpc("engage_seen", { p_kind: kind, p_feature: module });
+  },
+  async cancelAskState() {
+    const { data: r, error } = await supabase().rpc("cancel_ask_state");
+    if (error || !r) return { ask: false };
+    return r as { ask: boolean; answered?: boolean; ends_at?: string };
+  },
+  async cancelAskDismiss() {
+    await supabase().rpc("cancel_ask_dismiss");
+  },
+  async cancelFeedback(reason, details) {
+    const { error } = await supabase().rpc("cancel_feedback_submit", { p_reason: reason, p_details: details });
+    if (error) throw new Error(error.message.includes("rate_limited") ? "RATE_LIMITED" : "SAVE_FAILED");
+  },
   async devicePing(d, key, model) {
     await supabase().rpc("device_ping", { p_key: key, p_os: d.os, p_browser: d.browser, p_form: d.form, p_method: d.method, p_version: d.safari, p_installed: d.installed, p_model: model ?? null });
   },

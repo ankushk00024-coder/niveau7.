@@ -40,6 +40,21 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "How the Free, Premium and Pro plans are being used, and the monthly revenue each plan brings in.",
     points: ["Number of learners on each plan and monthly revenue", "Free learners using their 5 free minutes a day", "Use of vocabulary, full mock tests, PDF packs and AI today"],
   },
+  "/admin/growth": {
+    title: "Growth",
+    about: "The engagement engine: who uses Parlé 7 a lot, who is likely to pay, and every nudge, pause and message it sent. Free features stay free; only heavy free use gets nudges and a short break.",
+    points: [
+      "Segments: light, regular, heavy, power (free users using it a lot), dormant (14+ days away) and paying",
+      "Potential customers: free learners sorted by a 0–100 score (practice, active days, paid features tried, plans viewed, app installed)",
+      "Pop-ups and 30-minute pauses only for heavy free users; light users never see them",
+      "Automatic e-mails and notifications: install the app, upgrade, come back after inactivity, and why did you cancel (with the answers)",
+    ],
+  },
+  "/admin/squads": {
+    title: "Squads",
+    about: "Every squad learners created with an invite link: who owns it, who joined, and how much each member practised — the same view members see in the app.",
+    points: ["Owner, plan and members for each squad", "Each member's level, minutes today and this week, streak and last activity", "Open a squad to see its full leaderboard"],
+  },
   "/admin/clients": {
     title: "Clients",
     about: "The businesses that buy Parlé 7 (B2B). Each client has its own platform and admin panel; here you see their key numbers at a glance and open their full admin panel in one tap.",

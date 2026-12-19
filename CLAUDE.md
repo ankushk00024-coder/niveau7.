@@ -736,3 +736,20 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `NoelRibbon` + swinging baubles (`HeroNoel.tsx`, `.xmas-only`). App: `AdventCard` on Home, `/app/advent` calendar (3D flip, wiggling
   today's door, snow caps `.xmas-snowcap`, candy-cane `.xmas-ribbon`). `?xmas=1` previews outside the season. Also fixed a crash in
   `speakOnce` (timers used before declaration when a voice errors synchronously).
+- 2026-12-19: **Engagement intelligence** (user: track every learner, nudge heavy free users, short cap, install/upgrade/come-back e-mails +
+  pushes, ask why people cancel, show it all in admin, plus squads in admin). One server brain, migration 20261219000100 (rules in
+  `private.engage_config`, tunable without code): "session" = a `learning_sessions` visit with ≥ 60 s activity (listening/reading sets write
+  no practice_results). Free modules = writing, listening, vocab, basics (reading is a paid feature, 5 min/day — not changed).
+  `private.engage_stats/engage_profile` → segment (light/regular/heavy/power/dormant/paying) + 0–100 likely-to-pay score.
+  `engage_check(module)` (called by `components/engage/EngageGate.tsx` on free pages every 90 s): paying/comp/staff exempt; pop-up after
+  15 free sessions or 60 free min today (≤ 3/day, 45 min apart, never on question screens; `engage_seen` logs shown/upgrade/dismiss);
+  30-min pause only after 23 free sessions + 120 free min within 3 h (counted from the last pause) → `/app/plans?break_until=…` (`FreeBreak`
+  banner, live countdown). Messages: `engage_messages_claim` in the 15-min cron route (`/api/streak/remind`, replaces the one-time install
+  reminder; push text `lib/engage/messages.ts`, e-mails `engage_upgrade` / `engage_winback` / `cancel_why` + `install_app`): install every 3 d
+  (≤ 6) after 8 sessions or 7 days; upgrade every 5 d (≤ 4) after 20 free sessions; come back after 1–30 idle days (push 8–11 and 20–22 local,
+  skipped right after a streak reminder; e-mail days 2/4/7/14/21/30); why-cancel e-mail+push every 2 d (≤ 2). All in the learner's time zone,
+  respecting `reminder_prefs.email/push`, never blocked accounts. Cancellation: `CancelAsk` pop-up (reasons + note, "Keep my subscription"
+  → Billing) → `cancel_feedback`. Admin: **/admin/growth** (segments, potential customers by score + CSV, pop-ups/pauses/messages counts,
+  cancellation reasons, the rules), **/admin/squads** + `/admin/squads/[id]` (every squad, owner + plan, members' level/minutes/streak, same
+  ranking as the app), user profile "Engagement" card (score, usage, every nudge/pause/message with delivery result, cancel reason, squad).
+  Privacy (usage signals, retention) + Terms (30-min pause on free practice) updated.

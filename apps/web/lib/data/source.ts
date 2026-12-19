@@ -147,6 +147,13 @@ export interface DataSource {
   trackActivity(module: ModuleKey, seconds: number): Promise<void>;
   recordPractice(p: PracticeRecord): Promise<void>;
   appOpened(via: "sign_in" | "open"): Promise<void>;
+  /** Engagement intelligence: on a free feature, may this learner keep going, see a nudge, or take a 30-minute pause? */
+  engageCheck(module: string): Promise<EngageCheck>;
+  engageSeen(kind: "nudge" | "nudge_upgrade" | "nudge_dismiss", module: string): Promise<void>;
+  /** A paying learner who turned renewal off: should we ask why? */
+  cancelAskState(): Promise<{ ask: boolean; answered?: boolean; ends_at?: string }>;
+  cancelAskDismiss(): Promise<void>;
+  cancelFeedback(reason: CancelReason, details: string | null): Promise<void>;
   /** This browser (kind + whether Parlé 7 is on its home screen), told to the server once per app session. */
   devicePing(d: import("@/lib/install/device").DeviceInfo, key: string, model?: string | null): Promise<void>;
   getAccountState(): Promise<AccountState>;
@@ -440,3 +447,9 @@ export interface AccountState {
   ends_at?: string | null;
   reason?: string | null;
 }
+
+export type EngageCheck =
+  | { state: "ok"; exempt?: boolean; free_sessions?: number }
+  | { state: "nudge"; level: "soft" | "strong"; free_sessions: number; minutes_today: number; heavy_at: number }
+  | { state: "cap"; until: string; started?: boolean };
+export type CancelReason = "too_expensive" | "not_using" | "exam_done" | "missing_feature" | "quality" | "technical" | "switching" | "other";

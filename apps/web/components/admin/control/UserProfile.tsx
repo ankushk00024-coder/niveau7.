@@ -12,7 +12,8 @@ import { DeactivateDialog, DeleteDialog, GrantDialog, ReasonDialog, SuspendDialo
 import { ACTION_LABEL, fmtAgo, fmtDate, fmtDuration, fmtHours, fmtMoney, PLAN_LABEL, planLabel, ROLE_LABEL } from "@/lib/admin/format";
 import { byModule, currentStreak, dayReport, engagementFromDays, moduleName, scoreSeries, splitTime, sumSince } from "@/lib/admin/activity";
 import { STUDY_MODULES } from "@/lib/admin/modules";
-import type { AdminDevice, AdminUserActivity, AdminUserDetail } from "@/lib/admin/types";
+import type { AdminDevice, AdminUserActivity, AdminUserDetail, AdminUserEngagement } from "@/lib/admin/types";
+import { channelText, EVENT_LABEL, REASON_LABEL, SEGMENT_LABEL, SEGMENT_TONE, scoreBand } from "@/lib/admin/engage";
 import { deviceName } from "@/lib/install/device";
 import { cn } from "@/lib/cn";
 
@@ -221,6 +222,7 @@ function Personal({ u, goal }: { u: AdminUserDetail; goal: AdminUserDetail["goal
           />
         </Card>
         <Devices userId={p.id} />
+        <Engagement userId={p.id} />
       </div>
     </div>
   );
@@ -789,6 +791,59 @@ function Devices({ userId }: { userId: string }) {
               ["Home-screen reminder", d.reminded_at ? `Sent ${fmtDate(d.reminded_at, true)}` : installed ? "Not needed" : "Not sent (after 1 week without the app)"],
             ]}
           />
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** What the engagement engine knows and did for this learner: segment, score, usage, pop-ups, pauses and messages. */
+function Engagement({ userId }: { userId: string }) {
+  const [e, setE] = useState<AdminUserEngagement | null>(null);
+  const [err, setErr] = useState(false);
+  useEffect(() => {
+    data.admin.userEngagement(userId).then(setE).catch(() => setErr(true));
+  }, [userId]);
+  const band = e ? scoreBand(e.score) : null;
+  return (
+    <Card data-testid="user-engagement">
+      <CardHead
+        title="Engagement"
+        sub="From the engagement engine (Admin → Growth)."
+        right={e ? <Badge tone={SEGMENT_TONE[e.segment]}>{SEGMENT_LABEL[e.segment]}</Badge> : undefined}
+      />
+      {err && <p className="px-5 py-3 text-[13.5px] text-slate-ink">Couldn&apos;t load engagement.</p>}
+      {!e && !err && <Skeleton className="m-5 h-24" />}
+      {e && (
+        <>
+          <KV
+            rows={[
+              ["Likely to pay", band ? <Badge key="s" tone={band.tone}>{`${e.score} / 100 · ${band.label}`}</Badge> : "—"],
+              ["Practice sessions", `${e.practice_sessions} (free features: ${e.free_sessions})`],
+              ["Minutes", `${e.minutes_today} today · ${e.minutes_7d} in 7 days`],
+              ["Days active (14 days)", String(e.active_days_14)],
+              ["Paid features tried", String(e.paid_feature_tries)],
+              ["Plans page views", String(e.premium_views)],
+              ["Last active", e.last_active ? fmtAgo(e.last_active) : "never"],
+              ["Squad", e.squad ? <Link key="sq" href={`/admin/squads/${e.squad.id}`} className="text-navy underline">{`${e.squad.name}${e.squad.owner ? " (owner)" : ""}`}</Link> : "—"],
+              ...(e.cancel_feedback.length ? ([["Why they cancelled", e.cancel_feedback.map((c) => `${REASON_LABEL[c.reason] ?? c.reason}${c.details ? `: ${c.details}` : ""}`).join(" · ")]] as [string, string][]) : []),
+            ]}
+          />
+          <div className="border-t border-navy/[0.06] px-5 py-3">
+            <div className="text-[13px] font-semibold text-navy">Pop-ups, pauses and messages</div>
+            {!e.events.length && <p className="mt-1 text-[13px] text-slate-ink">Nothing sent yet.</p>}
+            <ul className="mt-1 divide-y divide-navy/[0.05]">
+              {e.events.map((x, i) => (
+                <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 text-[13px]">
+                  <span className="text-navy">{EVENT_LABEL[x.kind] ?? x.kind}</span>
+                  <span className="text-slate-ink">
+                    {x.kind.startsWith("msg_") ? `${channelText(x.data)} · ` : ""}
+                    {fmtDate(x.created_at, true)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </>
       )}
     </Card>

@@ -22,7 +22,10 @@ export type EmailKind =
   | "review_request"
   | "creator_dashboard"
   | "sign_in_code"
-  | "install_app";
+  | "install_app"
+  | "engage_upgrade"
+  | "engage_winback"
+  | "cancel_why";
 
 export interface EmailVars {
   locale: Locale;
@@ -55,6 +58,10 @@ export interface EmailVars {
   code?: string | null;
   /** install reminder: how this learner's browser adds Parlé 7 to the home screen (InstallMethod) */
   method?: string | null;
+  /** engagement e-mails: free sessions so far, days without practice, already paying */
+  sessions?: number | null;
+  idleDays?: number | null;
+  paying?: boolean | null;
 }
 
 export interface RenderedEmail {
@@ -358,6 +365,73 @@ function content(kind: EmailKind, v: EmailVars): Block {
         }),
       };
     }
+    case "engage_upgrade": {
+      const n = v.sessions ?? 20;
+      return {
+        subject: tr(l, { en: "You’re using Parlé 7 a lot. Here’s what’s next", fr: "Vous utilisez beaucoup Parlé 7. Voici la suite" }),
+        preheader: tr(l, { en: `${n} free practice sessions. Premium opens everything, with no limits.`, fr: `${n} séances gratuites. Premium ouvre tout, sans limite.` }),
+        heading: tr(l, { en: `${n} sessions. That’s real work.`, fr: `${n} séances. C’est du vrai travail.` }),
+        paras: [
+          tr(l, {
+            en: `You’ve done ${n} free practice sessions on Parlé 7. People who practise like you are the ones who reach NCLC 7.`,
+            fr: `Vous avez fait ${n} séances de pratique gratuites sur Parlé 7. Ceux qui pratiquent comme vous sont ceux qui atteignent le NCLC 7.`,
+          }),
+          tr(l, {
+            en: "Premium gives you unlimited practice, no breaks, plus the parts that move a TEF/TCF score most: speaking with the AI examiner, pronunciation scoring, reading and practice exams.",
+            fr: "Premium vous donne une pratique illimitée, sans pause, et les parties qui font le plus bouger un score TEF/TCF : l’oral avec l’examinateur IA, la note de prononciation, la lecture et les examens blancs.",
+          }),
+          tr(l, { en: "It renews monthly and you can cancel any time from your account.", fr: "Il se renouvelle chaque mois et vous pouvez l’annuler à tout moment depuis votre compte." }),
+        ],
+        cta: { label: tr(l, { en: "See Premium", fr: "Voir Premium" }), url: `${v.appUrl}/app/plans?from=email` },
+        footer: tr(l, {
+          en: "You get this because practice e-mails are on in your Parlé 7 profile; you can turn them off there any time. Parlé 7 · hello@parle7.com",
+          fr: "Vous recevez ce courriel parce que les courriels de pratique sont activés dans votre profil Parlé 7 ; vous pouvez les désactiver à tout moment. Parlé 7 · hello@parle7.com",
+        }),
+      };
+    }
+    case "engage_winback": {
+      const d = v.idleDays ?? 2;
+      return {
+        subject: d >= 7
+          ? tr(l, { en: "Your French is waiting for you", fr: "Votre français vous attend" })
+          : tr(l, { en: "5 minutes of French today?", fr: "5 minutes de français aujourd’hui ?" }),
+        preheader: tr(l, { en: "Pick up exactly where you left off. Your level and progress are saved.", fr: "Reprenez exactement où vous en étiez. Votre niveau et vos progrès sont enregistrés." }),
+        heading: d >= 7 ? tr(l, { en: "We kept your place", fr: "Nous avons gardé votre place" }) : tr(l, { en: "A short session keeps you moving", fr: "Une courte séance vous fait avancer" }),
+        paras: [
+          tr(l, {
+            en: `It’s been ${d} days since your last practice. Five minutes is enough to keep your French warm: one listening set, a few words, or one short text.`,
+            fr: `Cela fait ${d} jours depuis votre dernière pratique. Cinq minutes suffisent pour garder votre français au chaud : une écoute, quelques mots ou un court texte.`,
+          }),
+          v.paying
+            ? tr(l, { en: "Your Premium is active: every feature is waiting, including the speaking examiner.", fr: "Votre Premium est actif : toutes les fonctions vous attendent, y compris l’examinateur oral." })
+            : tr(l, { en: "Writing, listening and vocabulary stay free.", fr: "L’écrit, l’écoute et le vocabulaire restent gratuits." }),
+        ],
+        cta: { label: tr(l, { en: "Practise now", fr: "Pratiquer maintenant" }), url: `${v.appUrl}/app` },
+        footer: tr(l, {
+          en: "You get this because practice e-mails are on in your Parlé 7 profile; you can turn them off there any time. Parlé 7 · hello@parle7.com",
+          fr: "Vous recevez ce courriel parce que les courriels de pratique sont activés dans votre profil Parlé 7 ; vous pouvez les désactiver à tout moment. Parlé 7 · hello@parle7.com",
+        }),
+      };
+    }
+    case "cancel_why":
+      return {
+        subject: tr(l, { en: "Can we ask why?", fr: "Pouvons-nous vous demander pourquoi ?" }),
+        preheader: tr(l, { en: "One tap tells us what didn’t work. Your Premium stays on until the end of your paid period.", fr: "Un geste nous dit ce qui n’a pas marché. Votre Premium reste actif jusqu’à la fin de la période payée." }),
+        heading: tr(l, { en: "We saw you turned off renewal", fr: "Vous avez désactivé le renouvellement" }),
+        paras: [
+          tr(l, {
+            en: "No problem, and thank you for trying Parlé 7 Premium. You keep everything until the end of the period you paid for.",
+            fr: "Aucun problème, et merci d’avoir essayé Parlé 7 Premium. Vous gardez tout jusqu’à la fin de la période payée.",
+          }),
+          tr(l, {
+            en: "Could you tell us why? Too expensive, not enough time, exam done, something missing… One tap in the app is enough, and our team reads every answer.",
+            fr: "Pourriez-vous nous dire pourquoi ? Trop cher, pas assez de temps, examen passé, quelque chose qui manque… Un geste dans l’app suffit, et notre équipe lit chaque réponse.",
+          }),
+          tr(l, { en: "Changed your mind? You can switch renewal back on in Billing before your period ends.", fr: "Vous avez changé d’avis ? Vous pouvez réactiver le renouvellement dans Facturation avant la fin de la période." }),
+        ],
+        cta: { label: tr(l, { en: "Tell us in one tap", fr: "Nous le dire en un geste" }), url: `${v.appUrl}/app` },
+        note: tr(l, { en: "You can also just reply to this e-mail.", fr: "Vous pouvez aussi répondre à ce courriel." }),
+      };
     case "sign_in_code":
       return {
         subject: v.code ? tr(l, { en: `${v.code} is your Parlé 7 code`, fr: `${v.code} est votre code Parlé 7` }) : tr(l, { en: "Your Parlé 7 code", fr: "Votre code Parlé 7" }),

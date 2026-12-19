@@ -14,6 +14,7 @@ import { render } from "@/lib/email/templates";
 import { reminderCopy } from "@/lib/engage/duo-streak";
 import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
+import { engagePush, type EngageKind } from "@/lib/engage/messages";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, install_reminders: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0 };
 
   await Promise.all(
     due.map(async (d) => {
@@ -93,42 +94,50 @@ export async function POST(req: Request) {
       blog("error", "review_emails_failed", { error: errText(e) });
     }
   }
-  // "put Parlé 7 on your home screen": once, a week after joining, when no device has it (push + e-mail)
+  // engagement intelligence (public.engage_messages_claim decides who, what and when, in each learner's own time zone):
+  // install the app (every 3 days, at most 6), "you use Parlé 7 a lot" → Premium (every 5 days, at most 4), come back
+  // after 1–30 days without practice (push morning + evening, e-mail on days 2/4/7/14/21/30), and "why did you cancel?".
+  // It replaces the old one-time install reminder (its sends still count, so nobody gets a double).
   try {
-    const asks = (await serviceRpc<{ user_id: string; email: string | null; name: string | null; locale: string | null; method: string | null }[]>("install_reminders_claim", { p_limit: 100 })) ?? [];
-    const vk = asks.length ? keys ?? (await vapidKeys().catch(() => null)) : null;
-    for (const a of asks) {
-      const locale = a.locale === "fr" ? "fr" : "en";
+    const msgs =
+      (await serviceRpc<{ event: number; user_id: string; kind: EngageKind; email: string | null; push: boolean; name: string | null; locale: string | null; data: Record<string, unknown> }[]>(
+        "engage_messages_claim",
+        { p_limit: 150 },
+      )) ?? [];
+    const vk = msgs.some((m) => m.push) ? keys ?? (await vapidKeys().catch(() => null)) : null;
+    for (const m of msgs) {
+      const locale = m.locale === "fr" ? "fr" : "en";
       const result = { push_ok: 0, push_failed: 0, email: null as string | null };
-      if (vk) {
-        const targets = (await serviceRpc<{ id: string; endpoint: string; p256dh: string; auth: string }[]>("push_targets", { p_user: a.user_id }).catch(() => [])) ?? [];
-        for (const s of targets.slice(0, 5)) {
-          const r = await sendPush(
-            s,
-            {
-              title: locale === "fr" ? "Parlé 7 à un geste" : "Parlé 7, one tap away",
-              body: locale === "fr" ? "Ajoutez Parlé 7 à votre écran d’accueil : 10 secondes, on vous montre où toucher." : "Add Parlé 7 to your home screen: 10 seconds, we’ll show you where to tap.",
-              url: "/app?install=1",
-              tag: "install-app",
-            },
-            vk,
-            VAPID_SUBJECT(),
-          );
+      const p = engagePush(m.kind, locale, m.data);
+      if (m.push && vk) {
+        const targets = (await serviceRpc<{ id: string; endpoint: string; p256dh: string; auth: string }[]>("push_targets", { p_user: m.user_id }).catch(() => [])) ?? [];
+        for (const t of targets.slice(0, 5)) {
+          const r = await sendPush(t, p, vk, VAPID_SUBJECT());
           if (r.ok) result.push_ok++;
           else result.push_failed++;
-          await serviceRpc("push_result", { p_id: s.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
+          await serviceRpc("push_result", { p_id: t.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
         }
       }
-      if (a.email && emailConfigured()) {
-        const r = await sendEmail({ email: a.email, name: a.name }, render("install_app", { locale, name: a.name, appUrl: base, method: a.method }), "install_app");
+      if (m.email && emailConfigured()) {
+        const kind = m.kind === "msg_install" ? "install_app" : m.kind === "msg_upgrade" ? "engage_upgrade" : m.kind === "msg_cancel" ? "cancel_why" : "engage_winback";
+        const vars = {
+          locale,
+          name: m.name,
+          appUrl: base,
+          method: (m.data.method as string | undefined) ?? null,
+          sessions: (m.data.free_sessions as number | undefined) ?? null,
+          idleDays: (m.data.idle_days as number | undefined) ?? null,
+          paying: (m.data.paying as boolean | undefined) ?? null,
+        } as const;
+        const r = await sendEmail({ email: m.email, name: m.name }, render(kind, vars), kind);
         result.email = r.ok ? "sent" : "failed";
       }
-      rep.install_reminders++;
-      await serviceRpc("install_reminder_done", { p_user: a.user_id, p_result: result }).catch(() => {});
+      rep.engage_messages++;
+      await serviceRpc("engage_message_done", { p_event: m.event, p_result: result }).catch(() => {});
     }
   } catch (e) {
-    blog("error", "install_reminders_failed", { error: errText(e) });
+    blog("error", "engage_messages_failed", { error: errText(e) });
   }
-  if (due.length || rep.review_emails || rep.install_reminders) blog("info", "streak_reminders_sent", rep);
+  if (due.length || rep.review_emails || rep.engage_messages) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

@@ -190,6 +190,15 @@ export const mockSource: DataSource = {
   async recordPractice() {},
   async appOpened() {},
   async devicePing() {},
+  async engageCheck() {
+    return { state: "ok" } as const;
+  },
+  async engageSeen() {},
+  async cancelAskState() {
+    return { ask: false };
+  },
+  async cancelAskDismiss() {},
+  async cancelFeedback() {},
   async getAccountState() {
     return read<{ blocked: boolean; kind?: "suspension" | "deactivation"; ends_at?: string | null; reason?: string | null }>("n7.mock.accountState") ?? { blocked: false };
   },

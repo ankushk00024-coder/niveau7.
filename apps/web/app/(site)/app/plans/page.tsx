@@ -3,7 +3,7 @@
 import { MyOfferNote } from "@/components/referral/ReferralBanner";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { PlanCards } from "@/components/billing/PlanCards";
 import { PlanCompare } from "@/components/billing/PlanCompare";
 import { PlanFaq } from "@/components/billing/PlanFaq";
@@ -42,6 +42,7 @@ function Plans() {
   return (
     <div className="space-y-10" data-testid="plans-page">
       {current === "free" && <MyOfferNote />}
+      {current === "free" && <FreeBreak until={q.get("break_until")} feature={q.get("feature")} />}
       {endedFeature && current === "free" && (
         <div className="rounded-[24px] bg-ink-900 p-6 text-white sm:p-8" role="status" data-testid="trial-over">
           <h2 className="text-[clamp(1.4rem,4vw,1.9rem)] font-bold leading-tight">{t({ en: "Your free trial for today is over", fr: "Votre essai gratuit du jour est terminé" })}</h2>
@@ -83,6 +84,41 @@ function Plans() {
           {t({ en: "Billing", fr: "Facturation" })}
         </Link>
       </p>
+    </div>
+  );
+}
+
+/** The 30-minute pause after very heavy free practice (decided by the server): when free practice opens again, live. */
+function FreeBreak({ until, feature }: { until: string | null; feature: string | null }) {
+  const { t, locale } = useI18n();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const end = until ? Date.parse(until) : NaN;
+  if (!until || Number.isNaN(end)) return null;
+  const left = Math.max(0, Math.ceil((end - now) / 60_000));
+  const at = new Date(end).toLocaleTimeString(locale === "fr" ? "fr-CA" : "en-CA", { hour: "numeric", minute: "2-digit" });
+  const back = feature === "listening" ? "/app/listen" : feature === "vocab" ? "/app/vocab" : feature === "basics" ? "/app/basics" : "/app/write";
+  return (
+    <div className="rounded-[24px] bg-ink-900 p-6 text-white sm:p-8" role="status" data-testid="free-break">
+      <h2 className="text-[clamp(1.4rem,4vw,1.9rem)] font-bold leading-tight">
+        {left > 0 ? t({ en: "Free practice is taking a short break", fr: "La pratique gratuite fait une courte pause" }) : t({ en: "Free practice is open again", fr: "La pratique gratuite est de nouveau ouverte" })}
+      </h2>
+      <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-white/85">
+        {left > 0
+          ? t({
+              en: `You’ve practised a lot on the free plan. Free practice opens again at ${at} (in ${left} min). Your progress is saved. With Premium you never wait, and you get every feature.`,
+              fr: `Vous avez beaucoup pratiqué avec le forfait gratuit. La pratique gratuite rouvre à ${at} (dans ${left} min). Vos progrès sont enregistrés. Avec Premium, aucune attente et toutes les fonctions.`,
+            })
+          : t({ en: "Welcome back. Your progress is right where you left it.", fr: "Bon retour. Vos progrès sont là où vous les avez laissés." })}
+      </p>
+      {left === 0 && (
+        <Link href={back} className="mt-4 inline-flex h-11 items-center rounded-xl bg-white px-5 text-[15px] font-bold text-ink-900">
+          {t({ en: "Continue practising", fr: "Continuer à pratiquer" })}
+        </Link>
+      )}
     </div>
   );
 }
