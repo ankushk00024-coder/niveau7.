@@ -787,4 +787,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   your row. No gradients. Notifications off: e-mail `push_on` (EN/FR, 4 rotating subjects, iPhone gets the Add-to-Home-Screen steps, button
   `/app?push=1` always opens PushPrompt) via `engage_messages_claim` step (b2): active ≤ 14 days, joined ≥ 1 day, e-mail reminders on, no
   push device; every 2 days, at most 4, 10:00–19:59 local, never on a day another engagement e-mail went out; stops once a device is on.
-  PushPrompt "Later" now hides it for 2 days (was 7). Migration 20261220000300 (kind `msg_push`, rules push_on_every_days/push_on_max).
+  PushPrompt "Later" now hides it for 2 days (was 7). Migration 20261220000300 (kind `msg_push`, rules push_on_every_days/push_on_max), applied live
+  20 Dec (dry run: 202 active learners with notifications off; 30 in their 10:00–19:59 window at that moment).
