@@ -36,11 +36,13 @@ export default function SquadPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div>
-        <h1 className="font-display text-[2rem] leading-tight text-ink">{t({ en: "Squad", fr: "Escouade" })}</h1>
+        <h1 className="font-display text-[1.7rem] leading-tight text-ink">{t({ en: "Squad", fr: "Escouade" })}</h1>
         <p className="text-[15px] text-slate-ink">{t({ en: "Practise with friends, and see who’s putting in the hours across Parlé 7.", fr: "Pratiquez entre amis, et voyez qui y met les heures sur Parlé 7." })}</p>
       </div>
+      {/* everyone's leaderboard first: real learners, for every plan, live */}
+      <GlobalLeaderboard />
       {sq === undefined || !billing ? (
-        <div className="h-[420px] animate-pulse rounded-[24px] bg-white" />
+        <div className="h-[180px] animate-pulse rounded-[24px] bg-white" />
       ) : sq ? (
         <InSquad sq={sq} premium={premium} onChange={setSq} />
       ) : premium ? (
@@ -48,8 +50,6 @@ export default function SquadPage() {
       ) : (
         <FreePreview />
       )}
-      {/* everyone's leaderboard: real learners, for every plan */}
-      {sq !== undefined && billing && <GlobalLeaderboard />}
     </div>
   );
 }
@@ -250,10 +250,10 @@ function FreePreview() {
   const price = formatPrice(PLAN.amount, PLAN.currency, locale);
   return (
     <>
-      <section className="rounded-[24px] bg-ink-900 p-6 text-white sm:p-8" data-testid="squad-upsell">
-        <span className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold">Premium</span>
-        <h2 className="mt-4 font-display text-[1.8rem] leading-tight">{t({ en: "Make your own squad", fr: "Créez votre propre escouade" })}</h2>
-        <p className="mt-2 max-w-lg text-[15.5px] text-white/80">
+      <section className="rounded-[22px] bg-ink-900 p-5 text-white sm:p-6" data-testid="squad-upsell">
+        <span className="inline-flex rounded-full bg-white/10 px-2.5 py-1 text-[12px] font-semibold">Premium</span>
+        <h2 className="mt-3 font-display text-[1.35rem] leading-tight">{t({ en: "Make your own squad", fr: "Créez votre propre escouade" })}</h2>
+        <p className="mt-1.5 max-w-lg text-[14px] text-white/80">
           {t({
             en: `Get one link, invite up to 7 friends and see everyone’s level, best skill and hours on one leaderboard. Included in Premium, just ${price} CAD a month.`,
             fr: `Un seul lien, jusqu’à 7 amis, et le niveau, la meilleure compétence et les heures de chacun dans un même classement. Inclus dans Premium, seulement ${price} CAD par mois.`,
@@ -268,7 +268,7 @@ function FreePreview() {
             setErr(await goToCheckout());
             setBusy(false);
           }}
-          className="mt-6 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-maple px-7 text-[16px] font-bold text-white transition hover:bg-[#b00f17] disabled:opacity-60"
+          className="mt-4 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-maple px-6 text-[15px] font-bold text-white transition hover:bg-[#b00f17] disabled:opacity-60"
         >
           {busy ? <Loader2 size={17} className="animate-spin" /> : t({ en: `Get Premium for ${price}/month`, fr: `Passer à Premium, ${price}/mois` })}
         </button>

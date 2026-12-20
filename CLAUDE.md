@@ -773,3 +773,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   turning it off, every 3 days, at most 3, only while access lasts (→ /app/billing to turn it back on); cancelled → days 1, 7, 21 after it
   ended (→ /app/plans). Copy in `lib/engage/messages.ts` + `cancel_why` template (stage + nth), warm, never shaming. The same migration fixes
   `engage_messages_claim` failing since 19 Dec (`kind` variable vs column → `#variable_conflict use_column`): no engagement message had been sent.
+- 2026-12-20 (b): **Leaderboard live + compact** (user: leaderboard not working, make it live, smaller, nicer). Cause: migration
+  20261219000200 had never been applied (approval timed out), so `leaderboard_global` didn't exist. Applied together with 20261220000100
+  (cancellations + message-engine fix) and 20261220000200 (names: Google first name + initial when no profile name; e-mail-only sign-ups stay
+  "Learner"). Live check: 111 learners this week, 123 all time. UI (`GlobalLeaderboard`): at the top of the Squad page for everyone; "Live"
+  badge, refresh every 20 s while visible + on tab focus, "updated just now"; your rank card (#19 of 111 · minutes · sessions · "6 more min to
+  pass #18", `gapToNext`); top 3 as one row of medal cards; rank 4+ in a 320 px scrolling list (top 3 not repeated); your row pinned when
+  scrolled away; compact "First name + initial only · Show me" footer. Squad upsell card made smaller.
