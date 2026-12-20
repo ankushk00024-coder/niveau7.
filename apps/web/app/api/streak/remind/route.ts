@@ -120,7 +120,8 @@ export async function POST(req: Request) {
         }
       }
       if (m.email && emailConfigured()) {
-        const kind = m.kind === "msg_install" ? "install_app" : m.kind === "msg_upgrade" ? "engage_upgrade" : m.kind === "msg_cancel" ? "cancel_why" : "engage_winback";
+        const kind =
+          m.kind === "msg_install" ? "install_app" : m.kind === "msg_upgrade" ? "engage_upgrade" : m.kind === "msg_cancel" ? "cancel_why" : m.kind === "msg_push" ? "push_on" : "engage_winback";
         const vars = {
           locale,
           name: m.name,

@@ -25,7 +25,8 @@ export type EmailKind =
   | "install_app"
   | "engage_upgrade"
   | "engage_winback"
-  | "cancel_why";
+  | "cancel_why"
+  | "push_on";
 
 export interface EmailVars {
   locale: Locale;
@@ -365,6 +366,44 @@ function content(kind: EmailKind, v: EmailVars): Block {
         note: tr(l, {
           en: "Open the button on the phone or computer you practise on: Parlé 7 points to the right spot for that device. We send this only once.",
           fr: "Ouvrez le bouton sur le téléphone ou l’ordinateur où vous pratiquez : Parlé 7 vous montre le bon endroit pour cet appareil. Nous ne l’envoyons qu’une fois.",
+        }),
+      };
+    }
+    case "push_on": {
+      // notifications are off on every device: how to turn them on (every 2 days, at most 4); iPhone needs the home-screen app first
+      const nth = Math.max(1, Math.min(4, v.nth ?? 1));
+      const iphone = !!v.method && /^(ios|ipad)/.test(v.method);
+      const subj: L[] = [
+        { en: "🔔 Turn on notifications so you never miss your French moment", fr: "🔔 Activez les notifications pour ne jamais manquer votre moment de français" },
+        { en: "🔥 Your streak deserves a reminder. One tap to turn it on", fr: "🔥 Votre série mérite un rappel. Un geste pour l’activer" },
+        { en: "🍁 NCLC 7 is built every day. Let Parlé 7 remind you", fr: "🍁 Le NCLC 7 se construit chaque jour. Laissez Parlé 7 vous le rappeler" },
+        { en: "🔔 Last reminder: switch on your practice notifications", fr: "🔔 Dernier rappel : activez vos notifications de pratique" },
+      ];
+      return {
+        subject: tr(l, subj[nth - 1]),
+        preheader: tr(l, { en: "One gentle reminder a day at the time you choose. 10 seconds to switch on.", fr: "Un rappel doux par jour, à l’heure que vous choisissez. 10 secondes pour l’activer." }),
+        heading: tr(l, { en: "Notifications are off on your phone", fr: "Les notifications sont désactivées sur votre téléphone" }),
+        paras: [
+          tr(l, {
+            en: "Learners who get a short daily reminder practise far more often, and that’s what gets you to NCLC 7. Turn on notifications and Parlé 7 will nudge you once a day, at the time you pick, and when your streak needs you 🔥",
+            fr: "Les apprenants qui reçoivent un court rappel quotidien pratiquent bien plus souvent, et c’est ce qui mène au NCLC 7. Activez les notifications et Parlé 7 vous fera signe une fois par jour, à l’heure choisie, et quand votre série a besoin de vous 🔥",
+          }),
+          ...(iphone
+            ? [
+                tr(l, { en: "On iPhone, notifications work from the Parlé 7 app on your home screen:", fr: "Sur iPhone, les notifications fonctionnent depuis l’app Parlé 7 sur votre écran d’accueil :" }),
+                ...installSteps(v.method, l).map((x, i) => `${i + 1}. ${x}`),
+                tr(l, { en: "Then open Parlé 7 from your home screen and tap “Allow” when it asks.", fr: "Ouvrez ensuite Parlé 7 depuis votre écran d’accueil et touchez « Autoriser » quand il vous le demande." }),
+              ]
+            : [
+                tr(l, { en: "1. Tap the button below on the phone or computer you practise on.", fr: "1. Touchez le bouton ci-dessous sur le téléphone ou l’ordinateur où vous pratiquez." }),
+                tr(l, { en: "2. Tap “Allow notifications”, then “Allow” in your browser.", fr: "2. Touchez « Autoriser les notifications », puis « Autoriser » dans votre navigateur." }),
+              ]),
+        ],
+        cta: { label: tr(l, { en: "Turn on notifications 🔔", fr: "Activer les notifications 🔔" }), url: `${v.appUrl}/app?push=1` },
+        note: tr(l, { en: "You choose the time in your profile, and you can turn them off any time.", fr: "Vous choisissez l’heure dans votre profil, et vous pouvez les désactiver à tout moment." }),
+        footer: tr(l, {
+          en: "We send this every 2 days, at most 4 times, only while notifications are off. Turn off practice e-mails in your Parlé 7 profile to stop it. Parlé 7 · hello@parle7.com",
+          fr: "Nous l’envoyons tous les 2 jours, 4 fois au plus, seulement tant que les notifications sont désactivées. Désactivez les courriels de pratique dans votre profil Parlé 7 pour l’arrêter. Parlé 7 · hello@parle7.com",
         }),
       };
     }

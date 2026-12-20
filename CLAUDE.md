@@ -780,3 +780,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   badge, refresh every 20 s while visible + on tab focus, "updated just now"; your rank card (#19 of 111 · minutes · sessions · "6 more min to
   pass #18", `gapToNext`); top 3 as one row of medal cards; rank 4+ in a 320 px scrolling list (top 3 not repeated); your row pinned when
   scrolled away; compact "First name + initial only · Show me" footer. Squad upsell card made smaller.
+- 2026-12-20 (c): **Leaderboard redesign (podium look) + "turn on notifications" reminders** (user sent game-style leaderboard references).
+  `GlobalLeaderboard`: French Blue panel (title, Live badge, white pill tabs This week / All time, "You're #19 of 111 · N more min to pass
+  #18"), podium 2 · 1 · 3 with avatars ringed gold/silver/bronze, crown on #1, white time pills, blocks that rise (1 = Signal Red, 2/3 =
+  #1B4A86); white sheet with rounded row cards (rank 04…, avatar, name, sessions + streak chips, time); floating "You #19 ↓" pill jumps to
+  your row. No gradients. Notifications off: e-mail `push_on` (EN/FR, 4 rotating subjects, iPhone gets the Add-to-Home-Screen steps, button
+  `/app?push=1` always opens PushPrompt) via `engage_messages_claim` step (b2): active ≤ 14 days, joined ≥ 1 day, e-mail reminders on, no
+  push device; every 2 days, at most 4, 10:00–19:59 local, never on a day another engagement e-mail went out; stops once a device is on.
+  PushPrompt "Later" now hides it for 2 days (was 7). Migration 20261220000300 (kind `msg_push`, rules push_on_every_days/push_on_max).

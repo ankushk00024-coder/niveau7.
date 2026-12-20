@@ -28,6 +28,7 @@ export const EVENT_LABEL: Record<string, string> = {
   msg_upgrade: "Message: you use Parlé 7 a lot → Premium",
   msg_winback: "Message: come back (inactive)",
   msg_daily: "Morning notification",
+  msg_push: "Turn-on-notifications e-mail",
   msg_cancel: "Message: why did you cancel?",
   cancel_ask: "Closed the cancellation question",
 };

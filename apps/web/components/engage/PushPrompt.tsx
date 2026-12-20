@@ -12,8 +12,8 @@ import { canOneTap, oneTapInstall } from "@/lib/install/client";
 
 const SYNCED = "p7.push.synced"; // this device was re-saved for this account during this app session
 const HIDE = "p7.push.prompt.hidden"; // this app session (set when shown or closed)
-const LATER = "p7.push.later"; // device: "Later" (or closing it) hides the pop-up for a week
-const WEEK = 7 * 24 * 3600_000;
+const LATER = "p7.push.later"; // device: "Later" (or closing it) hides the pop-up for 2 days
+const WEEK = 2 * 24 * 3600_000; // (name kept) how long "Later" hides the pop-up: 2 days, matching the e-mail reminder
 
 /**
  * Top of the app, every time it opens until notifications work on this device:
@@ -37,7 +37,9 @@ export function PushPrompt() {
     let live = true;
     try {
       const later = Number(localStorage.getItem(LATER) || 0);
-      setHidden(sessionStorage.getItem(HIDE) === "1" || (later > 0 && Date.now() - later < WEEK));
+      // ?push=1 (the "turn on notifications" e-mail) always opens it
+      const asked = new URLSearchParams(window.location.search).get("push") === "1";
+      setHidden(!asked && (sessionStorage.getItem(HIDE) === "1" || (later > 0 && Date.now() - later < WEEK)));
     } catch {
       setHidden(false);
     }
@@ -71,7 +73,7 @@ export function PushPrompt() {
     };
   }, []);
 
-  /** "Later" / ✕ / tap outside: hidden on this device for a week, then asked once again. */
+  /** "Later" / ✕ / tap outside: hidden on this device for 2 days, then asked again. */
   const close = () => {
     setHidden(true);
     try {

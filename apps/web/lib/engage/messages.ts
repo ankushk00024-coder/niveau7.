@@ -3,7 +3,7 @@
  * Warm, personal and hopeful — the learner's own goal (NCLC 7, life in Canada) is the hook. Never guilt, never fake urgency.
  * Lines rotate by day so the same person doesn't read the same sentence twice in a row.
  */
-export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel";
+export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push";
 type L = "en" | "fr";
 type Push = { title: string; body: string; url: string; tag: string };
 
@@ -45,6 +45,14 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
         tag: "upgrade",
       };
     }
+    case "msg_push":
+      // e-mail only (the learner has no push device), kept so every kind has a line
+      return {
+        title: hi(fr ? "🔔 Activez les notifications{n}" : "🔔 Turn on notifications{n}"),
+        body: fr ? "Un rappel doux par jour, à l’heure que vous choisissez." : "One gentle reminder a day, at the time you choose.",
+        url: "/app?push=1",
+        tag: "push-on",
+      };
     case "msg_cancel": {
       // auto-pay off (still has access until ends_at) or cancelled (paid subscription ended); nth = 1, 2, 3
       const nth = Math.max(1, Number(d.nth) || 1);

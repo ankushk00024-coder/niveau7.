@@ -68,4 +68,14 @@ describe("engagement e-mails", () => {
           for (const w of ["lazy", "fail", "shame", "paresseux", "honte", "quitter"]) expect(t).not.toContain(w);
         }
   });
+  it("turn-on-notifications e-mail: 4 different subjects, iPhone gets home-screen steps, button opens the pop-up", () => {
+    const subjects = [1, 2, 3, 4].map((nth) => render("push_on", { ...base, locale: "en", nth }).subject);
+    expect(new Set(subjects).size).toBe(4);
+    const ios = render("push_on", { ...base, locale: "en", nth: 1, method: "ios_safari" });
+    expect(ios.text).toContain("home screen");
+    expect(ios.html).toContain("/app?push=1");
+    const android = render("push_on", { ...base, locale: "fr", nth: 2, method: "android_chrome" });
+    expect(android.text).toContain("Autoriser");
+    expect(engagePush("msg_push", "en", {}).url).toBe("/app?push=1");
+  });
 });
