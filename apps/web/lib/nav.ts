@@ -2,7 +2,7 @@
  * One navigation map for the learner app: the desktop sidebar and the phone menu sheet render the same groups in the
  * same order, so a feature is always in the same place on every device.
  */
-import { AudioLines, Bell, FileText, Gem, Shapes, Sprout, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
+import { AudioLines, Bell, FileText, Gem, GraduationCap, MessagesSquare, Shapes, Sprout, BookHeart, BookOpen, CalendarRange, CreditCard, Dna, Dumbbell, Flame, Ghost, Headphones, Home, Medal, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
 import type { Bi } from "@/lib/i18n";
 
 export type NavItem = { href: string; label: Bi; icon: typeof Home };
@@ -50,6 +50,13 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    title: { en: "Personal teacher", fr: "Professeur particulier" },
+    items: [
+      { href: "/app/instructors", label: { en: "Instructors", fr: "Professeurs" }, icon: GraduationCap },
+      { href: "/app/instructors/messages", label: { en: "My messages", fr: "Mes messages" }, icon: MessagesSquare },
+    ],
+  },
+  {
     title: { en: "Play and compete", fr: "Jouer et se mesurer" },
     items: [
       { href: "/app/story", label: { en: "Story mode", fr: "Mode histoire" }, icon: BookHeart },
@@ -84,6 +91,7 @@ export function tabFor(path: string): string | null {
 
 /** Exact or nested match for a sidebar/menu item. */
 export function itemActive(href: string, path: string) {
+  if (href === "/app/instructors" && path.startsWith("/app/instructors/messages")) return false;
   return path === href || path.startsWith(`${href}/`) || (href === "/app/write" && path.startsWith("/app/attempts"));
 }
 
@@ -92,7 +100,7 @@ export function itemActive(href: string, path: string) {
  * question and its Back / Check / Next buttons own the screen.
  */
 export function isFocusRoute(path: string) {
-  return /^\/app\/(basics\/(?!guide)[^/]+|vocab\/session|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare)$/.test(path);
+  return /^\/app\/(basics\/(?!guide)[^/]+|vocab\/session|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare|instructors\/messages)$/.test(path);
 }
 
 /** Where "Back" goes from a task screen when there is no history (opened from a link). */
@@ -108,6 +116,7 @@ export function parentOf(path: string) {
   if (path.startsWith("/app/reviews/")) return "/app/reviews";
   if (path.startsWith("/app/results/")) return "/app/results";
   if (path.startsWith("/app/ghost/")) return "/app/ghost";
+  if (path.startsWith("/app/instructors/")) return "/app/instructors";
   return "/app";
 }
 

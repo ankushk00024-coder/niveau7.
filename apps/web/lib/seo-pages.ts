@@ -43,6 +43,10 @@ export const PAGE_COPY: Record<string, { en: Copy; fr: Copy; image?: string }> =
     en: { title: "TEF/TCF Prep for Immigration Consultants", description: "Give your clients a TEF and TCF Canada coach under your brand: seats, consent-based progress dashboards and reports for RCICs and firms." },
     fr: { title: "Préparation TEF/TCF pour consultants en immigration", description: "Offrez à vos clients un coach TEF et TCF Canada à votre image : places, tableau de progrès avec consentement et rapports pour CRIC et cabinets." },
   },
+  teach: {
+    en: { title: "Teach French on Parlé 7", description: "French teachers worldwide: offer one-on-one sessions and courses to learners preparing for TEF and TCF Canada. Free to apply, every application reviewed." },
+    fr: { title: "Enseigner le français sur Parlé 7", description: "Professeurs de français : proposez cours et séances individuelles aux apprenants qui préparent le TEF et le TCF Canada. Candidature gratuite et examinée." },
+  },
   guides: {
     en: { title: "Guides: NCLC 7, TEF Canada, TCF Canada and CRS points", description: "Plain-language guides to French for Canadian immigration: what NCLC 7 means, TEF Canada vs TCF Canada and the CRS points French can add." },
     fr: { title: "Guides : NCLC 7, TEF Canada, TCF Canada et points CRS", description: "Des guides clairs sur le français pour l’immigration au Canada : le NCLC 7, TEF Canada ou TCF Canada, et les points CRS du français." },

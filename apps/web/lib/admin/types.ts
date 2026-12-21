@@ -67,6 +67,113 @@ export interface AdminCancellation {
   messages: number;
   paid: number;
 }
+// ── instructor marketplace (staff) ──
+export interface AdminInstructorStats {
+  learners: number;
+  active_7d: number;
+  messages: number;
+  sessions: number;
+  notes: number;
+  flags: number;
+  flags_open: number;
+  unanswered: number;
+  rating: number | null;
+  reviews: number;
+}
+export interface AdminInstructor {
+  id: string;
+  slug: string;
+  status: "draft" | "live" | "paused" | "archived";
+  featured: boolean;
+  name: string;
+  headline: string | null;
+  photo_path: string | null;
+  bio: string | null;
+  years_teaching: number | null;
+  learners_taught: number | null;
+  languages: string[];
+  specialties: string[];
+  levels: string[];
+  exams: string[];
+  formats: string[];
+  highlights: string[];
+  country: string | null;
+  city: string | null;
+  timezone: string | null;
+  teaching_style: string | null;
+  availability: string | null;
+  intro_video_url: string | null;
+  qualifications: { title: string; issuer?: string | null; year?: string | null }[];
+  results: { label: string; detail?: string | null }[];
+  email: string | null;
+  phone: string | null;
+  resume_path: string | null;
+  internal_notes: string | null;
+  application_id: string | null;
+  has_portal: boolean;
+  portal_sent_at: string | null;
+  portal_sent_to: string | null;
+  portal_opened_at: string | null;
+  portal_opens: number;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  stats: AdminInstructorStats;
+}
+export interface AdminInstructorDetail extends AdminInstructor {
+  threads: {
+    id: string;
+    learner_id: string;
+    learner_name: string | null;
+    learner_email: string | null;
+    status: string;
+    created_at: string;
+    last_message_at: string;
+    instructor_unread: number;
+    messages: number;
+    from_learner: number;
+    from_instructor: number;
+    sessions: number;
+    notes: number;
+    flags: number;
+  }[];
+  flags: { message_id: number; thread_id: string; sender: "learner" | "instructor"; reasons: string[]; excerpt: string; reviewed: boolean; created_at: string }[];
+  sessions: { id: string; thread_id: string; title: string; starts_at: string; minutes: number; status: string; learner_name: string | null }[];
+  review_list: { learner_id: string; name: string | null; rating: number; body: string | null; hidden: boolean; created_at: string }[];
+}
+export interface AdminInstructorsOverview {
+  instructors: AdminInstructor[];
+  applications: { open: number; new: number };
+  interest: number;
+  flags_open: number;
+  threads: number;
+  sessions_week: number;
+}
+export type ApplicationStatus = "submitted" | "in_review" | "needs_info" | "approved" | "declined";
+export interface AdminInstructorApplication {
+  id: string;
+  status: ApplicationStatus;
+  name: string;
+  email: string;
+  country: string;
+  website: string | null;
+  experience: string;
+  qualifications: string;
+  evidence_links: string[];
+  offer_type: "course" | "one_on_one" | "other";
+  offer_other: string | null;
+  offer_title: string;
+  offer_description: string;
+  locale: "en" | "fr";
+  reviewer_email: string | null;
+  decision_reason: string | null;
+  history: { at: string; status: string; by?: string; reason?: string | null }[];
+  instructor_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export type InstructorSaveInput = Partial<Omit<AdminInstructor, "stats" | "has_portal" | "created_at" | "updated_at" | "published_at" | "portal_sent_at" | "portal_sent_to" | "portal_opened_at" | "portal_opens">> & { name: string };
+
 export interface AdminDevice {
   id: string;
   os: string;
@@ -389,6 +496,22 @@ export interface AdminApi {
   userDetail(id: string): Promise<AdminUserDetail>;
   growth(segment: EngageSegment | null, limit: number): Promise<AdminGrowth>;
   cancellations(): Promise<AdminCancellation[]>;
+  instructors(): Promise<AdminInstructorsOverview>;
+  instructor(id: string): Promise<AdminInstructorDetail | null>;
+  instructorSave(p: InstructorSaveInput): Promise<{ id: string; slug: string }>;
+  instructorStatus(id: string, status: AdminInstructor["status"]): Promise<void>;
+  /** Uploads a photo (public) or résumé (private) and returns its storage path. */
+  instructorUpload(kind: "photo" | "resume", file: File): Promise<string>;
+  /** 5-minute signed link to a private résumé. */
+  instructorResumeUrl(path: string): Promise<string>;
+  instructorPortalSend(id: string, email: string): Promise<{ sent_to: string }>;
+  instructorPortalLink(id: string): Promise<{ link: string }>;
+  instructorPortalRevoke(id: string): Promise<void>;
+  instructorFlagReviewed(messageId: number): Promise<void>;
+  instructorReviewHide(instructorId: string, learnerId: string, hidden: boolean): Promise<void>;
+  instructorApplications(status: "open" | "all" | ApplicationStatus): Promise<AdminInstructorApplication[]>;
+  instructorDecide(applicationId: string, status: "in_review" | "needs_info" | "approved" | "declined", reason: string, notify: boolean): Promise<{ emailed: boolean }>;
+  instructorFromApplication(applicationId: string): Promise<{ id: string }>;
   userEngagement(id: string): Promise<AdminUserEngagement>;
   squads(): Promise<AdminSquadRow[]>;
   squad(id: string): Promise<AdminSquad>;

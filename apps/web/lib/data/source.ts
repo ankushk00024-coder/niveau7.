@@ -153,6 +153,17 @@ export interface DataSource {
   /** Everyone's leaderboard (real learners who practised in the period, first name + initial only). */
   leaderboard(period: "week" | "all"): Promise<GlobalBoard>;
   leaderboardHide(hidden: boolean): Promise<void>;
+  // Instructor marketplace (everything stays on Parlé 7: chat, sessions, notes)
+  instructorsList(): Promise<import("@/lib/instructors/shared").InstructorsList>;
+  instructorGet(slug: string): Promise<import("@/lib/instructors/shared").InstructorProfile | null>;
+  /** "Tell me when instructors arrive" (launching soon). */
+  instructorInterest(): Promise<void>;
+  /** First message to an instructor (opens or reuses the conversation). */
+  instructorConnect(instructorId: string, body: string): Promise<{ thread: string; message: { reasons?: string[] } }>;
+  learnerThreads(): Promise<import("@/lib/instructors/shared").LearnerThreadSummary[]>;
+  learnerThread(threadId: string, after?: number): Promise<import("@/lib/instructors/shared").LearnerThread>;
+  learnerThreadSend(threadId: string, body: string): Promise<{ reasons?: string[] }>;
+  instructorReview(instructorId: string, rating: number, body: string): Promise<void>;
   /** A paying learner who turned renewal off: should we ask why? */
   cancelAskState(): Promise<{ ask: boolean; answered?: boolean; ends_at?: string }>;
   cancelAskDismiss(): Promise<void>;

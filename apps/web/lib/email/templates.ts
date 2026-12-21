@@ -26,7 +26,11 @@ export type EmailKind =
   | "engage_upgrade"
   | "engage_winback"
   | "cancel_why"
-  | "push_on";
+  | "push_on"
+  | "instructor_received"
+  | "instructor_status"
+  | "instructor_dashboard"
+  | "instructor_messages";
 
 export interface EmailVars {
   locale: Locale;
@@ -65,6 +69,10 @@ export interface EmailVars {
   paying?: boolean | null;
   /** cancellation e-mails: "autopay_off" (still has access until `date`) or "cancelled" (paid subscription ended); nth = 1, 2, 3 */
   stage?: "autopay_off" | "cancelled" | null;
+  /** instructor e-mails: application status, the reason staff wrote, unread count */
+  status?: "duplicate" | "needs_info" | "approved" | "declined" | null;
+  reason?: string | null;
+  unread?: number | null;
   nth?: number | null;
 }
 
@@ -367,6 +375,99 @@ function content(kind: EmailKind, v: EmailVars): Block {
           en: "Open the button on the phone or computer you practise on: Parlé 7 points to the right spot for that device. We send this only once.",
           fr: "Ouvrez le bouton sur le téléphone ou l’ordinateur où vous pratiquez : Parlé 7 vous montre le bon endroit pour cet appareil. Nous ne l’envoyons qu’une fois.",
         }),
+      };
+    }
+    case "instructor_received":
+      return {
+        subject: tr(l, { en: "We received your Parlé 7 instructor application", fr: "Nous avons reçu votre candidature d’enseignant Parlé 7" }),
+        preheader: tr(l, { en: "Thank you. Our team reviews every application. Your listing is not live.", fr: "Merci. Notre équipe examine chaque candidature. Votre profil n’est pas en ligne." }),
+        heading: tr(l, { en: "Application received", fr: "Candidature reçue" }),
+        paras: [
+          tr(l, {
+            en: "Thank you for applying to teach French on Parlé 7. We review every application against the same standard: your teaching background, the evidence you shared and the offer you described.",
+            fr: "Merci d’avoir postulé pour enseigner le français sur Parlé 7. Nous examinons chaque candidature selon les mêmes critères : votre parcours, les preuves partagées et l’offre décrite.",
+          }),
+          tr(l, {
+            en: "We’ll e-mail you here with a decision, or if we need more information. Submitting an application doesn’t create a listing, and nobody is charged for applying.",
+            fr: "Nous vous écrirons ici avec une décision, ou si nous avons besoin de plus d’informations. Une candidature ne crée pas de profil en ligne, et postuler ne coûte rien.",
+          }),
+        ],
+        note: tr(l, { en: "Questions? Just reply to this e-mail.", fr: "Des questions ? Répondez simplement à ce courriel." }),
+        footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
+      };
+    case "instructor_status": {
+      const st = v.status ?? "approved";
+      const reason = (v.reason ?? "").trim();
+      const head: Record<string, L> = {
+        duplicate: { en: "Your application is already with us", fr: "Votre candidature est déjà chez nous" },
+        needs_info: { en: "We need a little more information", fr: "Il nous faut un peu plus d’informations" },
+        approved: { en: "Your application was approved 🎉", fr: "Votre candidature est acceptée 🎉" },
+        declined: { en: "About your Parlé 7 application", fr: "À propos de votre candidature Parlé 7" },
+      };
+      const body: Record<string, L> = {
+        duplicate: {
+          en: "We already have an application from this e-mail address and it’s still being reviewed. There’s nothing more to do: we’ll e-mail you here with a decision or if we need anything else.",
+          fr: "Nous avons déjà une candidature avec cette adresse et elle est en cours d’examen. Rien d’autre à faire : nous vous écrirons ici avec une décision ou si nous avons besoin d’autre chose.",
+        },
+        needs_info: {
+          en: "We’re reviewing your Parlé 7 instructor application. To continue, please reply to this e-mail with the following:",
+          fr: "Nous examinons votre candidature d’enseignant Parlé 7. Pour continuer, merci de répondre à ce courriel avec ce qui suit :",
+        },
+        approved: {
+          en: "Your instructor application was approved. Our team will now set up your profile with you and send your private instructor dashboard link. Nothing goes live until you’ve seen and agreed to the marketplace terms.",
+          fr: "Votre candidature est acceptée. Notre équipe va maintenant préparer votre profil avec vous et vous envoyer le lien privé de votre tableau de bord. Rien n’est mis en ligne avant que vous ayez vu et accepté les conditions de la plateforme.",
+        },
+        declined: {
+          en: "Thank you for your interest in teaching on Parlé 7. We’re not able to approve your listing at this time.",
+          fr: "Merci de votre intérêt pour Parlé 7. Nous ne pouvons pas approuver votre profil pour le moment.",
+        },
+      };
+      return {
+        subject: tr(l, head[st]),
+        preheader: tr(l, body[st]).slice(0, 110),
+        heading: tr(l, head[st]),
+        paras: [tr(l, body[st]), ...(reason && st !== "duplicate" ? [reason] : [])],
+        note: tr(l, { en: "Questions? Just reply to this e-mail.", fr: "Des questions ? Répondez simplement à ce courriel." }),
+        footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
+      };
+    }
+    case "instructor_dashboard":
+      return {
+        subject: tr(l, { en: "Your Parlé 7 instructor dashboard", fr: "Votre tableau de bord d’enseignant Parlé 7" }),
+        preheader: tr(l, { en: "Your learners, your chats, your sessions: all in one place.", fr: "Vos apprenants, vos discussions, vos séances : tout au même endroit." }),
+        heading: tr(l, { en: "Welcome to Parlé 7 🇨🇦", fr: "Bienvenue sur Parlé 7 🇨🇦" }),
+        paras: [
+          tr(l, {
+            en: "Your private instructor dashboard is ready. See who reached out, chat with your learners, schedule live sessions with Google Meet and share notes, all inside Parlé 7.",
+            fr: "Votre tableau de bord privé est prêt. Voyez qui vous a contacté, discutez avec vos apprenants, planifiez des séances en direct avec Google Meet et partagez des notes, le tout dans Parlé 7.",
+          }),
+          tr(l, {
+            en: "To protect you and your learners, everything stays on Parlé 7: chats, sessions, notes and payments. Contact details shared in chat are hidden automatically.",
+            fr: "Pour vous protéger, vous et vos apprenants, tout reste sur Parlé 7 : discussions, séances, notes et paiements. Les coordonnées partagées dans la discussion sont masquées automatiquement.",
+          }),
+        ],
+        cta: { label: tr(l, { en: "Open my dashboard", fr: "Ouvrir mon tableau de bord" }), url: v.url || v.appUrl },
+        note: tr(l, {
+          en: "This link is personal: anyone who has it can open your dashboard, so please don’t share it. Bookmark it to come back any time. If it stops working, ask us for a new one.",
+          fr: "Ce lien est personnel : toute personne qui l’a peut ouvrir votre tableau de bord, ne le partagez donc pas. Ajoutez-le à vos favoris. S’il ne fonctionne plus, demandez-nous-en un nouveau.",
+        }),
+        footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
+      };
+    case "instructor_messages": {
+      const n = Math.max(1, v.unread ?? 1);
+      return {
+        subject: tr(l, { en: `💬 ${n} new ${n === 1 ? "message" : "messages"} from your learners`, fr: `💬 ${n} ${n === 1 ? "nouveau message" : "nouveaux messages"} de vos apprenants` }),
+        preheader: tr(l, { en: "Learners are waiting for your reply on Parlé 7.", fr: "Des apprenants attendent votre réponse sur Parlé 7." }),
+        heading: tr(l, { en: "Your learners are waiting", fr: "Vos apprenants vous attendent" }),
+        paras: [
+          tr(l, {
+            en: `You have ${n} unread ${n === 1 ? "message" : "messages"} on Parlé 7. Learners who get a reply within a few hours are far more likely to book a session with you.`,
+            fr: `Vous avez ${n} ${n === 1 ? "message non lu" : "messages non lus"} sur Parlé 7. Les apprenants qui reçoivent une réponse en quelques heures réservent bien plus souvent une séance.`,
+          }),
+          tr(l, { en: "Open your dashboard with the private link we sent you to reply.", fr: "Ouvrez votre tableau de bord avec le lien privé que nous vous avons envoyé pour répondre." }),
+        ],
+        note: tr(l, { en: "Lost your link? Reply to this e-mail and we’ll send a new one.", fr: "Lien perdu ? Répondez à ce courriel et nous vous en enverrons un nouveau." }),
+        footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
       };
     }
     case "push_on": {

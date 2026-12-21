@@ -789,3 +789,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   push device; every 2 days, at most 4, 10:00–19:59 local, never on a day another engagement e-mail went out; stops once a device is on.
   PushPrompt "Later" now hides it for 2 days (was 7). Migration 20261220000300 (kind `msg_push`, rules push_on_every_days/push_on_max), applied live
   20 Dec (dry run: 202 active learners with notifications off; 30 in their 10:00–19:59 window at that moment).
+- 2026-12-21: **Instructor marketplace** (team brief "Parlé 7 Instructor Marketplace"). Learners pick a French instructor for one-to-one help;
+  everything stays on Parlé 7 (chat, notes, Google Meet sessions). Learner: `/app/instructors` ("Launching soon" + Notify me until staff
+  publish one, then a bento directory), `/app/instructors/[slug]` (profile + Connect → first message), `/app/instructors/messages` (chat / notes /
+  sessions). Instructors get no account: staff send a private dashboard link `/teach/dashboard#k=<key>` (sha256 stored, same pattern as creators)
+  → `/api/teach/portal` (service role) to read/answer learners, schedule a session (they make the Meet at meet.google.com/new and paste it; link
+  validated) and share notes. Every message/note is checked by `private.contact_scan` (e-mails, phones ≥ 9 digits, links except parle7.com,
+  WhatsApp/Telegram/…, PayPal/UPI/Interac/…, @handles): the parts are hidden (•••) and a flag with a 600-char excerpt goes to staff; staff never
+  see chat content otherwise (counts only). Learners shown to instructors as first name + initial, exam, exam month. Reviews only after a past
+  session. Public `/teach` + `/fr/enseigner` application form → `instructor_applications` (submitted → in_review → needs_info/approved/declined,
+  status e-mails, nothing goes live by itself, applying free). Admin `/admin/instructors` (+ `[id]` editor: photo/résumé upload, publish needs
+  photo+headline+bio+years). E-mail digest of unread messages to instructors via the 15-min cron (2 h throttle). No money/fees yet (team will
+  decide). Migration 20261221000100_instructors.

@@ -199,6 +199,29 @@ export const mockSource: DataSource = {
     return { period, total: 1, hidden: false, me: { rank: 1, minutes: 42, sessions: 6, streak: 2 }, rows: [{ rank: 1, name: "You", minutes: 42, sessions: 6, streak: 2, me: true }] };
   },
   async leaderboardHide() {},
+  // instructor marketplace: the browser preview has no instructors (the page shows "launching soon")
+  async instructorsList() {
+    return { live: [], interested: false, unread: 0 };
+  },
+  async instructorGet() {
+    return null;
+  },
+  async instructorInterest() {},
+  async instructorConnect() {
+    throw new Error("not_available");
+  },
+  async learnerThreads() {
+    return [];
+  },
+  async learnerThread() {
+    throw new Error("not_found");
+  },
+  async learnerThreadSend() {
+    throw new Error("not_found");
+  },
+  async instructorReview() {
+    throw new Error("no_session");
+  },
   async cancelAskState() {
     return { ask: false };
   },

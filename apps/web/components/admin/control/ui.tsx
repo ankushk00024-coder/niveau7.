@@ -87,6 +87,12 @@ export function Empty({ title, sub, icon }: { title: string; sub?: string; icon?
 }
 
 export const ERROR_TEXT: Record<string, string> = {
+  incomplete: "Add a photo, headline, bio and years teaching before publishing.",
+  bad_file: "That file type isn’t accepted (photo: JPG, PNG or WebP; résumé: PDF).",
+  too_big: "That file is too big (photo up to 5 MB, résumé up to 10 MB).",
+  upload_failed: "The upload didn’t work. Try again.",
+  email_not_configured: "E-mail sending isn’t set up on this server.",
+  email_failed: "The e-mail couldn’t be sent.",
   forbidden: "Your role doesn't allow this.",
   forbidden_target: "You can't do this to an account with an equal or higher role.",
   unauthenticated: "Your session ended. Sign in again.",

@@ -22,13 +22,14 @@ export const ROUTES: PublicRoute[] = [
   { key: "accuracy", en: "/accuracy", fr: "/fr/precision", updated: "2026-11-29", priority: 0.7 },
   { key: "results", en: "/results", fr: "/fr/resultats", updated: "2026-12-04", priority: 0.6 },
   { key: "consultants", en: "/consultants", fr: "/fr/consultants", updated: "2026-12-04", priority: 0.6 },
+  { key: "teach", en: "/teach", fr: "/fr/enseigner", updated: "2026-12-21", priority: 0.5 },
   { key: "guides", en: "/guides", fr: "/fr/guides", updated: "2026-12-04", priority: 0.6 },
   { key: "guide-nclc-7", en: "/guides/what-is-nclc-7", fr: "/fr/guides/quest-ce-que-le-nclc-7", updated: "2026-12-04", priority: 0.6 },
   { key: "guide-tef-tcf", en: "/guides/tef-canada-vs-tcf-canada", fr: "/fr/guides/tef-canada-ou-tcf-canada", updated: "2026-12-04", priority: 0.6 },
   { key: "guide-crs-french", en: "/guides/crs-points-for-french", fr: "/fr/guides/points-crs-pour-le-francais", updated: "2026-12-04", priority: 0.6 },
   { key: "ai", en: "/ai-disclosure", fr: "/fr/utilisation-ia", updated: "2026-11-29", priority: 0.3 },
-  { key: "privacy", en: "/privacy", fr: "/fr/confidentialite", updated: "2026-12-03", priority: 0.2 },
-  { key: "terms", en: "/terms", fr: "/fr/conditions", updated: "2026-12-05", priority: 0.2 },
+  { key: "privacy", en: "/privacy", fr: "/fr/confidentialite", updated: "2026-12-21", priority: 0.2 },
+  { key: "terms", en: "/terms", fr: "/fr/conditions", updated: "2026-12-21", priority: 0.2 },
 ];
 
 export type RouteKey = (typeof ROUTES)[number]["key"];

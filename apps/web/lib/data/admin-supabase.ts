@@ -13,7 +13,7 @@ function code(e: { message?: string; code?: string } | null | undefined): string
   for (const k of ["forbidden_target", "forbidden", "not signed in", "user_not_found", "reason_required", "invalid_duration", "lifetime_super_admin_only",
     "invalid_start", "invalid_end", "not_on_yourself", "not_complimentary", "already_inactive", "not_blocked", "confirmation_mismatch",
     "active_subscription", "last_super_admin", "rate_limited", "validation", "name_required", "bad_slug", "slug_taken", "bad_code", "code_taken",
-    "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "no_email", "bad_email", "bad_commission", "bad_admin_url", "bad_website", "bad_stats_url", "bad_key", "bad_numbers", "no_stats_link"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
+    "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "no_email", "bad_email", "bad_commission", "bad_admin_url", "bad_website", "bad_stats_url", "bad_key", "bad_numbers", "no_stats_link", "incomplete"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
   if (e?.code === "42501") return "forbidden";
   return "admin_failed";
 }
@@ -57,6 +57,42 @@ export const supabaseAdmin: AdminApi = {
   growth: (segment, limit) => rpc("admin_growth", { p_segment: segment, p_limit: limit }),
   userEngagement: (id) => rpc("admin_user_engagement", { p_user: id }),
   cancellations: () => rpc("admin_cancellations", {}),
+  instructors: () => rpc("admin_instructors", {}),
+  instructor: (id) => rpc("admin_instructor", { p_id: id }),
+  instructorSave: (p) => rpc("admin_instructor_save", { p }),
+  instructorStatus: async (id, status) => {
+    await rpc("admin_instructor_status", { p_id: id, p_status: status });
+  },
+  instructorUpload: async (kind, file) => {
+    const okType = kind === "photo" ? ["image/jpeg", "image/png", "image/webp"].includes(file.type) : file.type === "application/pdf";
+    if (!okType) throw new Error("bad_file");
+    if (file.size > (kind === "photo" ? 5 : 10) * 1024 * 1024) throw new Error("too_big");
+    const ext = kind === "photo" ? (file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg") : "pdf";
+    const path = `${kind === "photo" ? "photos" : "resumes"}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase().storage.from(kind === "photo" ? "instructor-media" : "instructor-files").upload(path, file, { contentType: file.type, upsert: false });
+    if (error) throw new Error(code(error) === "admin_failed" ? "upload_failed" : code(error));
+    return path;
+  },
+  instructorResumeUrl: async (path) => {
+    const { data, error } = await supabase().storage.from("instructor-files").createSignedUrl(path, 300, { download: false });
+    if (error || !data?.signedUrl) throw new Error("not_found");
+    return data.signedUrl;
+  },
+  instructorPortalSend: (id, email) => server<{ sent_to: string }>("/api/admin/instructors", { action: "portal_send", instructor_id: id, email }),
+  instructorPortalLink: (id) => server<{ link: string }>("/api/admin/instructors", { action: "portal_link", instructor_id: id }),
+  instructorPortalRevoke: async (id) => {
+    await server("/api/admin/instructors", { action: "portal_revoke", instructor_id: id });
+  },
+  instructorFlagReviewed: async (messageId) => {
+    await rpc("admin_instructor_flag_review", { p_message: messageId });
+  },
+  instructorReviewHide: async (instructorId, learnerId, hidden) => {
+    await rpc("admin_instructor_review_hide", { p_instructor: instructorId, p_learner: learnerId, p_hidden: hidden });
+  },
+  instructorApplications: (status) => rpc("admin_instructor_applications", { p_status: status }),
+  instructorDecide: (applicationId, status, reason, notify) =>
+    server<{ emailed: boolean }>("/api/admin/instructors", { action: "decide", application_id: applicationId, status, reason, notify }),
+  instructorFromApplication: (applicationId) => server<{ id: string }>("/api/admin/instructors", { action: "from_application", application_id: applicationId }),
   squads: () => rpc("admin_squads", {}),
   squad: (id) => rpc("admin_squad", { p_id: id }),
   userActivity: (id, from, to) => rpc("admin_user_activity", { p_user: id, p_from: from ?? null, p_to: to ?? null }),

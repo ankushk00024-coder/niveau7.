@@ -51,7 +51,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, instructor_digests: 0 };
 
   await Promise.all(
     due.map(async (d) => {
@@ -143,6 +143,19 @@ export async function POST(req: Request) {
   } catch (e) {
     blog("error", "engage_messages_failed", { error: errText(e) });
   }
-  if (due.length || rep.review_emails || rep.engage_messages) blog("info", "streak_reminders_sent", rep);
+  // instructors with unread learner messages they haven't seen: one e-mail at most every 2 hours (instructor_digest_claim)
+  try {
+    const digests = (await serviceRpc<{ id: string; name: string; email: string; unread: number }[]>("instructor_digest_claim", {})) ?? [];
+    if (digests.length && emailConfigured()) {
+      for (const d of digests) {
+        const r = await sendEmail({ email: d.email, name: d.name }, render("instructor_messages", { locale: "en", name: d.name, appUrl: base, unread: d.unread }), "instructor_messages");
+        if (r.ok) rep.instructor_digests++;
+      }
+    }
+  } catch (e) {
+    // the marketplace tables may not exist yet on an older database: never block reminders
+    blog("warn", "instructor_digest_failed", { error: errText(e) });
+  }
+  if (due.length || rep.review_emails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

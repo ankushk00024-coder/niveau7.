@@ -40,6 +40,16 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "How the Free, Premium and Pro plans are being used, and the monthly revenue each plan brings in.",
     points: ["Number of learners on each plan and monthly revenue", "Free learners using their 5 free minutes a day", "Use of vocabulary, full mock tests, PDF packs and AI today"],
   },
+  "/admin/instructors": {
+    title: "Instructors",
+    about: "The instructor marketplace: the teachers learners can find in the app, their applications, and how each one is doing. Learners, chats, sessions and notes all stay on Parlé 7 (no payments yet).",
+    points: [
+      "Add an instructor with photo, years teaching, results, qualifications and résumé; publish when ready (it goes live in the app at once)",
+      "Send each instructor their private dashboard link; a new link replaces the old one",
+      "See conversations, sessions and notes per instructor (counts, not message text) and every hidden phone number, e-mail or outside-payment attempt",
+      "Review applications from the public Teach page: ask for more information, approve or decline (the applicant gets an e-mail)",
+    ],
+  },
   "/admin/growth": {
     title: "Growth",
     about: "The engagement engine: who uses Parlé 7 a lot, who is likely to pay, and every nudge, pause and message it sent. Free features stay free; only heavy free use gets nudges and a short break.",

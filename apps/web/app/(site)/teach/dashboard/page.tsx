@@ -1,0 +1,588 @@
+"use client";
+
+/**
+ * Instructor dashboard (/teach/dashboard#k=…), opened from the private link staff issue in the admin. A bento of the
+ * instructor's numbers, their inbox, one conversation at a time with two tools — schedule a Google Meet session, share notes —
+ * upcoming sessions, reviews and the house rules. Everything goes through /api/teach/portal; no Parlé 7 sign-in needed.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CalendarPlus,
+  Eye,
+  ExternalLink,
+  Inbox,
+  KeyRound,
+  Loader2,
+  MessagesSquare,
+  NotebookPen,
+  ShieldCheck,
+  Star,
+  Users,
+  Video,
+  X,
+} from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
+import { Chat } from "@/components/instructors/Chat";
+import { Chips, InstructorPhoto, SafetyNote, SessionCard, Stars, fmtWhen } from "@/components/instructors/bits";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/cn";
+import { keyFromHash } from "@/lib/referral/shared";
+import { contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage } from "@/lib/instructors/shared";
+import { portal, PortalError } from "@/lib/instructors/portal-client";
+
+const KEY = "p7.teach.key";
+
+export default function TeachDashboard() {
+  const { t, locale, setLocale } = useI18n();
+  const [state, setState] = useState<"loading" | "nokey" | "invalid" | "error" | "ok">("loading");
+  const [key, setKey] = useState<string | null>(null);
+  const [d, setD] = useState<PortalData | null>(null);
+  const [active, setActive] = useState<string | null>(null);
+
+  const load = useCallback(async (k: string, quiet = false) => {
+    try {
+      const r = await portal.load(k);
+      setD(r);
+      setState("ok");
+    } catch (e) {
+      if (quiet) return;
+      setState(e instanceof PortalError && e.message === "not_found" ? "invalid" : "error");
+    }
+  }, []);
+
+  useEffect(() => {
+    let k = keyFromHash(window.location.hash);
+    try {
+      if (k) sessionStorage.setItem(KEY, k);
+      else k = sessionStorage.getItem(KEY);
+    } catch {}
+    if (k && window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (!k) {
+      setState("nokey");
+      return;
+    }
+    setKey(k);
+    void load(k);
+    const id = setInterval(() => document.visibilityState === "visible" && void load(k!, true), 30_000);
+    return () => clearInterval(id);
+  }, [load]);
+
+  if (state !== "ok" || !d || !key)
+    return (
+      <Frame t={t} locale={locale} setLocale={setLocale}>
+        <div className="mx-auto mt-16 max-w-md rounded-[26px] bg-white p-8 text-center">
+          {state === "loading" ? (
+            <Loader2 className="mx-auto animate-spin text-navy" />
+          ) : (
+            <>
+              <KeyRound className="mx-auto text-slate-ink" size={30} aria-hidden />
+              <p className="mt-3 text-[17px] font-bold text-navy">
+                {state === "error"
+                  ? t({ en: "We couldn’t load your dashboard.", fr: "Impossible de charger votre tableau de bord." })
+                  : t({ en: "This dashboard link isn’t valid any more.", fr: "Ce lien de tableau de bord n’est plus valide." })}
+              </p>
+              <p className="mt-1 text-[14px] text-slate-ink">
+                {state === "error"
+                  ? t({ en: "Check your connection and refresh the page.", fr: "Vérifiez votre connexion et actualisez la page." })
+                  : t({ en: "Open the latest link we e-mailed you, or write to hello@parle7.com for a new one.", fr: "Ouvrez le dernier lien que nous vous avons envoyé, ou écrivez à hello@parle7.com pour en recevoir un nouveau." })}
+              </p>
+            </>
+          )}
+        </div>
+      </Frame>
+    );
+
+  return (
+    <Frame t={t} locale={locale} setLocale={setLocale} me={d.profile}>
+      {active ? (
+        <ThreadPane k={key} id={active} onBack={() => setActive(null)} onChange={() => void load(key, true)} />
+      ) : (
+        <Overview d={d} onOpen={setActive} />
+      )}
+    </Frame>
+  );
+}
+
+function Frame({ children, t, locale, setLocale, me }: { children: React.ReactNode; t: ReturnType<typeof useI18n>["t"]; locale: string; setLocale: (l: "en" | "fr") => void; me?: PortalData["profile"] }) {
+  return (
+    <div className="min-h-dvh bg-light" data-testid="teach-dashboard">
+      <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <Logo />
+          <span className="hidden rounded-full bg-light px-3 py-1 text-[12.5px] font-bold text-navy sm:inline">{t({ en: "Instructor", fr: "Professeur" })}</span>
+          <div className="ml-auto flex items-center gap-2">
+            <div className="flex rounded-full bg-light p-0.5 text-[12px] font-bold">
+              {(["en", "fr"] as const).map((l) => (
+                <button key={l} type="button" onClick={() => setLocale(l)} className={cn("h-8 rounded-full px-3 uppercase", locale === l ? "bg-ink-900 text-white" : "text-navy")}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            {me && <InstructorPhoto name={me.name} path={me.photo_path} size={36} rounded="rounded-full" />}
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7">{children}</main>
+    </div>
+  );
+}
+
+function Overview({ d, onOpen }: { d: PortalData; onOpen: (id: string) => void }) {
+  const { t, locale } = useI18n();
+  const reduce = useReducedMotion();
+  const first = d.profile.name.split(" ")[0];
+  const statusLabel: Record<string, { en: string; fr: string }> = {
+    live: { en: "Live on Parlé 7", fr: "En ligne sur Parlé 7" },
+    draft: { en: "Profile in preparation", fr: "Profil en préparation" },
+    paused: { en: "Paused: not taking new learners", fr: "En pause : pas de nouveaux apprenants" },
+  };
+  const tiles = [
+    { icon: Users, value: d.stats.learners, label: t({ en: "learners reached out", fr: "apprenants vous ont contacté" }), sub: d.stats.new_7d ? t({ en: `+${d.stats.new_7d} this week`, fr: `+${d.stats.new_7d} cette semaine` }) : null },
+    { icon: Inbox, value: d.stats.unread, label: t({ en: "unread messages", fr: "messages non lus" }), sub: null, hot: d.stats.unread > 0 },
+    { icon: CalendarClock, value: d.stats.sessions_upcoming, label: t({ en: "upcoming sessions", fr: "séances à venir" }), sub: null },
+    { icon: Video, value: d.stats.sessions_done, label: t({ en: "sessions taught", fr: "séances données" }), sub: null },
+    { icon: NotebookPen, value: d.stats.notes, label: t({ en: "notes shared", fr: "notes partagées" }), sub: null },
+    { icon: Star, value: d.profile.rating != null ? d.profile.rating.toFixed(1) : "—", label: t({ en: `${d.profile.reviews} reviews`, fr: `${d.profile.reviews} avis` }), sub: null },
+  ];
+  const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.04 * i } });
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-4">
+        <motion.section {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white lg:col-span-2 lg:row-span-2">
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold", d.profile.status === "live" ? "bg-mint text-white" : "bg-white/12 text-white")}>
+            <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden /> {t(statusLabel[d.profile.status] ?? statusLabel.draft)}
+          </span>
+          <h1 className="mt-4 font-display text-[2rem] font-bold leading-tight">{t({ en: `Bonjour ${first} 👋`, fr: `Bonjour ${first} 👋` })}</h1>
+          <p className="mt-1.5 max-w-md text-[15px] text-white/80">
+            {d.stats.unread > 0
+              ? t({ en: `${d.stats.unread} ${d.stats.unread === 1 ? "message is" : "messages are"} waiting for you. Learners who hear back quickly book more sessions.`, fr: `${d.stats.unread} ${d.stats.unread === 1 ? "message vous attend" : "messages vous attendent"}. Les apprenants qui reçoivent vite une réponse réservent plus de séances.` })
+              : t({ en: "You’re all caught up. Nice work.", fr: "Vous êtes à jour. Bravo." })}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <InstructorPhoto name={d.profile.name} path={d.profile.photo_path} size={56} rounded="rounded-2xl" />
+            <div>
+              <p className="text-[16px] font-bold">{d.profile.name}</p>
+              {d.profile.headline && <p className="text-[13px] text-white/75">{d.profile.headline}</p>}
+            </div>
+          </div>
+          <div className="mt-4">
+            <Chips items={[...d.profile.exams, ...d.profile.specialties]} tone="dark" max={6} />
+          </div>
+        </motion.section>
+        {tiles.map((x, i) => (
+          <motion.div key={i} {...fade(i + 1)} className={cn("rounded-[24px] p-4", x.hot ? "bg-maple-400 text-white" : "border border-navy/[0.06] bg-white text-navy")}>
+            <x.icon size={18} className={x.hot ? "text-white" : "text-slate-ink"} aria-hidden />
+            <p className="mt-2 text-[28px] font-bold leading-none">{x.value}</p>
+            <p className={cn("mt-1 text-[12.5px]", x.hot ? "text-white/85" : "text-slate-ink")}>{x.label}</p>
+            {x.sub && <p className="mt-1 text-[12px] font-bold text-mint">{x.sub}</p>}
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <motion.section {...fade(7)} className="rounded-[26px] border border-navy/[0.06] bg-white lg:col-span-2" data-testid="teach-inbox">
+          <div className="flex items-center justify-between border-b border-navy/[0.06] px-5 py-4">
+            <h2 className="flex items-center gap-2 text-[17px] font-bold text-navy">
+              <MessagesSquare size={18} /> {t({ en: "Your learners", fr: "Vos apprenants" })}
+            </h2>
+            <span className="text-[12.5px] text-slate-ink">{t({ en: `${d.threads.length} conversations`, fr: `${d.threads.length} conversations` })}</span>
+          </div>
+          {d.threads.length === 0 ? (
+            <div className="p-8 text-center">
+              <Users className="mx-auto text-slate-ink" size={28} aria-hidden />
+              <p className="mt-2 text-[15px] font-bold text-navy">{t({ en: "No learner has reached out yet", fr: "Aucun apprenant ne vous a encore contacté" })}</p>
+              <p className="mt-1 text-[13.5px] text-slate-ink">
+                {d.profile.status === "live"
+                  ? t({ en: "Your profile is live. New conversations appear here, and we e-mail you when someone writes.", fr: "Votre profil est en ligne. Les nouvelles conversations apparaissent ici, et nous vous écrivons quand quelqu’un vous contacte." })
+                  : t({ en: "Once the Parlé 7 team publishes your profile, learners can contact you here.", fr: "Dès que l’équipe Parlé 7 publiera votre profil, les apprenants pourront vous contacter ici." })}
+              </p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-navy/[0.05] p-1.5">
+              {d.threads.map((th) => (
+                <li key={th.id}>
+                  <button type="button" onClick={() => onOpen(th.id)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-light" data-testid="teach-thread">
+                    <LearnerBadge l={th.learner} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[15px] font-bold text-navy">{th.learner.name}</span>
+                        <span className="shrink-0 text-[11.5px] text-slate-ink">{fmtWhen(th.last_message_at, locale, false)}</span>
+                      </span>
+                      <span className="mt-0.5 flex items-center gap-2">
+                        <span className={cn("truncate text-[13px]", th.unread ? "font-bold text-navy" : "text-slate-ink")}>{th.last?.body ?? ""}</span>
+                        {th.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-maple-400 px-1 text-[11px] font-bold text-white">{th.unread}</span>}
+                      </span>
+                      <LearnerMeta l={th.learner} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </motion.section>
+
+        <div className="space-y-4">
+          <motion.section {...fade(8)} className="rounded-[26px] bg-ink-900 p-5 text-white">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold">
+              <CalendarClock size={17} /> {t({ en: "Upcoming sessions", fr: "Séances à venir" })}
+            </h2>
+            {d.upcoming.length === 0 ? (
+              <p className="mt-3 text-[13.5px] text-white/75">{t({ en: "Schedule one from a conversation with “Schedule session”.", fr: "Planifiez-en une depuis une conversation avec « Planifier une séance »." })}</p>
+            ) : (
+              <ul className="mt-3 space-y-2.5">
+                {d.upcoming.slice(0, 5).map((s) => (
+                  <li key={s.id}>
+                    <button type="button" onClick={() => onOpen(s.thread_id)} className="w-full rounded-2xl bg-white/[0.08] p-3 text-left hover:bg-white/[0.12]">
+                      <span className="block text-[14px] font-bold">{s.title}</span>
+                      <span className="block text-[12.5px] text-white/75">
+                        {fmtWhen(s.starts_at, locale)} · {s.minutes} min · {s.learner.name}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </motion.section>
+          <motion.section {...fade(9)} className="rounded-[26px] border border-navy/[0.06] bg-white p-5">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-navy">
+              <Star size={17} /> {t({ en: "Reviews", fr: "Avis" })}
+            </h2>
+            {d.reviews.length === 0 ? (
+              <p className="mt-2 text-[13.5px] text-slate-ink">{t({ en: "Learners can review you after a live session on Parlé 7.", fr: "Les apprenants peuvent vous évaluer après une séance sur Parlé 7." })}</p>
+            ) : (
+              <ul className="mt-3 space-y-2.5">
+                {d.reviews.slice(0, 4).map((r, i) => (
+                  <li key={i} className="rounded-2xl bg-light p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13.5px] font-bold text-navy">{r.name}</span>
+                      <Stars value={r.rating} size={13} />
+                    </div>
+                    {r.body && <p className="mt-1 text-[13px] text-navy">{r.body}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </motion.section>
+          <motion.section {...fade(10)} className="rounded-[26px] border border-navy/[0.06] bg-white p-5">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold text-navy">
+              <ShieldCheck size={17} className="text-mint" /> {t({ en: "How Parlé 7 works", fr: "Comment fonctionne Parlé 7" })}
+            </h2>
+            <ul className="mt-2 space-y-1.5 text-[13px] text-navy">
+              <li>• {t({ en: "Chat with learners only here. Phone numbers, e-mails, links and other apps are hidden automatically.", fr: "Discutez avec les apprenants uniquement ici. Numéros, courriels, liens et autres applis sont masqués automatiquement." })}</li>
+              <li>• {t({ en: "Meet with “Schedule session”: it sends a Google Meet card the learner joins from Parlé 7.", fr: "Rencontrez-vous avec « Planifier une séance » : une carte Google Meet que l’apprenant rejoint depuis Parlé 7." })}</li>
+              <li>• {t({ en: "Share corrections and lessons with “Share notes”: they stay in the learner’s account.", fr: "Partagez corrections et leçons avec « Partager des notes » : elles restent dans le compte de l’apprenant." })}</li>
+              <li>• {t({ en: "Payments go through Parlé 7 only. Taking learners or payments elsewhere ends a listing.", fr: "Les paiements passent uniquement par Parlé 7. Emmener des apprenants ou des paiements ailleurs met fin au profil." })}</li>
+            </ul>
+            {d.stats.flags > 0 && (
+              <p className="mt-3 flex items-center gap-2 rounded-xl bg-maple-400/[0.07] px-3 py-2 text-[12.5px] text-navy">
+                <Eye size={14} className="text-maple" aria-hidden />
+                {t({ en: `Contact details were hidden in ${d.stats.flags} of your messages.`, fr: `Des coordonnées ont été masquées dans ${d.stats.flags} de vos messages.` })}
+              </p>
+            )}
+          </motion.section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LearnerBadge({ l, size = 46 }: { l: PortalLearner; size?: number }) {
+  const ini = l.name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return (
+    <span className="grid shrink-0 place-items-center rounded-full bg-maple-400 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>
+      {ini}
+    </span>
+  );
+}
+
+function LearnerMeta({ l }: { l: PortalLearner }) {
+  const { t, locale } = useI18n();
+  const exam = l.exam ? l.exam.toUpperCase().replace("_", " ") : null;
+  const month = l.exam_date ? new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", { month: "short", year: "numeric" }).format(new Date(l.exam_date)) : null;
+  if (!exam && !month) return null;
+  return (
+    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-light px-2 py-0.5 text-[11.5px] font-semibold text-navy">
+      {exam ?? t({ en: "Exam", fr: "Examen" })} {month ? `· ${month}` : ""}
+    </span>
+  );
+}
+
+function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack: () => void; onChange: () => void }) {
+  const { t } = useI18n();
+  const [th, setTh] = useState<PortalThread | null>(null);
+  const [modal, setModal] = useState<null | "session" | "note">(null);
+  const msgs = useRef<ThreadMessage[]>([]);
+
+  const pull = useCallback(
+    async (full = false) => {
+      const after = full ? 0 : msgs.current[msgs.current.length - 1]?.id ?? 0;
+      try {
+        const r = await portal.thread(k, id, after);
+        const merged = full ? r.messages : [...msgs.current, ...r.messages.filter((m) => !msgs.current.some((x) => x.id === m.id))];
+        msgs.current = merged;
+        setTh((prev) => ({ ...r, messages: merged, notes: r.notes ?? prev?.notes ?? [] }));
+      } catch {}
+    },
+    [k, id],
+  );
+  useEffect(() => {
+    msgs.current = [];
+    void pull(true);
+    const a = setInterval(() => document.visibilityState === "visible" && void pull(), 4000);
+    return () => clearInterval(a);
+  }, [pull]);
+
+  if (!th) return <div className="mx-auto mt-20 h-8 w-8 animate-spin rounded-full border-2 border-navy/20 border-t-navy" />;
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+      <section className="flex h-[calc(100dvh-7.5rem)] min-h-[480px] flex-col overflow-hidden rounded-[26px] border border-navy/[0.06] bg-light">
+        <header className="flex items-center gap-3 border-b border-navy/[0.06] bg-white px-3 py-3 sm:px-4">
+          <button type="button" onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full bg-light text-navy" aria-label={t({ en: "Back", fr: "Retour" })}>
+            <ArrowLeft size={17} />
+          </button>
+          <LearnerBadge l={th.learner} size={40} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15.5px] font-bold text-navy">{th.learner.name}</p>
+            <LearnerMeta l={th.learner} />
+          </div>
+        </header>
+        <Chat
+          side="instructor"
+          messages={th.messages}
+          otherName={th.learner.name.split(" ")[0]}
+          closed={th.status !== "open"}
+          onSend={async (body) => {
+            const r = await portal.send(k, id, body);
+            await pull();
+            onChange();
+            return r.message ?? {};
+          }}
+          onSessionStatus={async (sid, st) => {
+            await portal.sessionStatus(k, id, sid, st).catch(() => {});
+            await pull(true);
+            onChange();
+          }}
+          tools={
+            th.status === "open" ? (
+              <>
+                <button type="button" onClick={() => setModal("session")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink-900 px-3.5 text-[13px] font-bold text-white" data-testid="tool-session">
+                  <CalendarPlus size={15} /> {t({ en: "Schedule session", fr: "Planifier une séance" })}
+                </button>
+                <button type="button" onClick={() => setModal("note")} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-light px-3.5 text-[13px] font-bold text-navy" data-testid="tool-note">
+                  <NotebookPen size={15} /> {t({ en: "Share notes", fr: "Partager des notes" })}
+                </button>
+              </>
+            ) : undefined
+          }
+        />
+      </section>
+      <aside className="hidden space-y-4 lg:block">
+        <section className="rounded-[26px] border border-navy/[0.06] bg-white p-4">
+          <h2 className="text-[14px] font-bold text-navy">{t({ en: "Sessions", fr: "Séances" })}</h2>
+          <div className="mt-3 space-y-2.5">
+            {th.sessions.length === 0 ? (
+              <p className="text-[13px] text-slate-ink">{t({ en: "None yet.", fr: "Aucune pour l’instant." })}</p>
+            ) : (
+              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} />)
+            )}
+          </div>
+        </section>
+        <section className="rounded-[26px] border border-navy/[0.06] bg-white p-4">
+          <h2 className="text-[14px] font-bold text-navy">{t({ en: "Shared notes", fr: "Notes partagées" })}</h2>
+          <ul className="mt-2 space-y-1.5">
+            {(th.notes ?? []).length === 0 ? (
+              <li className="text-[13px] text-slate-ink">{t({ en: "None yet.", fr: "Aucune pour l’instant." })}</li>
+            ) : (
+              (th.notes ?? []).map((n) => (
+                <li key={n.id} className="rounded-xl bg-light px-3 py-2 text-[13px] font-semibold text-navy">
+                  {n.title}
+                </li>
+              ))
+            )}
+          </ul>
+        </section>
+        <SafetyNote compact who="instructor" />
+      </aside>
+      {modal === "session" && (
+        <SessionModal
+          onClose={() => setModal(null)}
+          onSave={async (s) => {
+            await portal.session(k, id, s);
+            setModal(null);
+            await pull(true);
+            onChange();
+          }}
+        />
+      )}
+      {modal === "note" && (
+        <NoteModal
+          onClose={() => setModal(null)}
+          onSave={async (n) => {
+            await portal.note(k, id, n);
+            setModal(null);
+            await pull(true);
+            onChange();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-[80] grid place-items-end bg-ink-950/50 sm:place-items-center sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:max-w-lg sm:rounded-[28px] sm:p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[18px] font-bold text-navy">{title}</p>
+          <button type="button" onClick={onClose} aria-label={t({ en: "Close", fr: "Fermer" })} className="grid h-9 w-9 place-items-center rounded-full bg-light text-navy">
+            <X size={17} />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const field = "mt-1 w-full rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] text-navy outline-none focus:border-navy-600 sm:text-[15px]";
+
+function SessionModal({ onClose, onSave }: { onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string }) => Promise<void> }) {
+  const { t } = useI18n();
+  const tomorrow = useMemo(() => {
+    const d = new Date(Date.now() + 24 * 3600_000);
+    d.setMinutes(0, 0, 0);
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
+  }, []);
+  const [title, setTitle] = useState("");
+  const [when, setWhen] = useState(tomorrow);
+  const [minutes, setMinutes] = useState(60);
+  const [meet, setMeet] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const meetOk = normalizeMeet(meet);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return (
+    <Sheet title={t({ en: "Schedule a live session", fr: "Planifier une séance en direct" })} onClose={onClose}>
+      <ol className="mt-3 space-y-1 rounded-2xl bg-light p-3.5 text-[13px] text-navy">
+        <li>
+          1.{" "}
+          <a href="https://meet.google.com/new" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-navy-600 underline">
+            {t({ en: "Create a Google Meet", fr: "Créer un Google Meet" })} <ExternalLink size={12} />
+          </a>{" "}
+          {t({ en: "(opens a new tab)", fr: "(nouvel onglet)" })}
+        </li>
+        <li>2. {t({ en: "Copy the meeting link and paste it below.", fr: "Copiez le lien de la réunion et collez-le ci-dessous." })}</li>
+        <li>3. {t({ en: "The learner gets a card with a Join button, from 15 minutes before.", fr: "L’apprenant reçoit une carte avec un bouton Rejoindre, 15 minutes avant." })}</li>
+      </ol>
+      <label className="mt-4 block text-[13px] font-semibold text-navy">
+        {t({ en: "Title", fr: "Titre" })}
+        <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} placeholder={t({ en: "e.g. TEF speaking: Section A practice", fr: "ex. TEF oral : entraînement section A" })} className={field} />
+      </label>
+      <div className="mt-3 grid grid-cols-[1fr_120px] gap-2">
+        <label className="block text-[13px] font-semibold text-navy">
+          {t({ en: "Date and time", fr: "Date et heure" })} <span className="font-normal text-slate-ink">({tz})</span>
+          <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={field} />
+        </label>
+        <label className="block text-[13px] font-semibold text-navy">
+          {t({ en: "Length", fr: "Durée" })}
+          <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>
+            {[30, 45, 60, 90, 120].map((m) => (
+              <option key={m} value={m}>
+                {m} min
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="mt-3 block text-[13px] font-semibold text-navy">
+        {t({ en: "Google Meet link", fr: "Lien Google Meet" })}
+        <input value={meet} onChange={(e) => setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" className={field} data-testid="meet-input" />
+      </label>
+      {meet && !meetOk && <p className="mt-1.5 text-[12.5px] font-semibold text-maple">{t({ en: "Paste a Google Meet link (meet.google.com/abc-defg-hij).", fr: "Collez un lien Google Meet (meet.google.com/abc-defg-hij)." })}</p>}
+      {err && (
+        <p className="mt-2 text-[13px] font-semibold text-maple" role="alert">
+          {err}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={busy || !meetOk || title.trim().length < 2 || !when}
+        onClick={async () => {
+          setBusy(true);
+          setErr(null);
+          try {
+            await onSave({ title: title.trim(), starts_at: new Date(when).toISOString(), minutes, meet_url: meetOk! });
+          } catch (e) {
+            const m = (e as Error).message;
+            setErr(m === "bad_time" ? t({ en: "Pick a time in the next 4 months.", fr: "Choisissez une date dans les 4 prochains mois." }) : t({ en: "Couldn’t schedule. Try again.", fr: "Planification impossible. Réessayez." }));
+            setBusy(false);
+          }
+        }}
+        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple-400 text-[15.5px] font-bold text-white disabled:opacity-50"
+        data-testid="session-save"
+      >
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <CalendarPlus size={18} />} {t({ en: "Send to the learner", fr: "Envoyer à l’apprenant" })}
+      </button>
+    </Sheet>
+  );
+}
+
+function NoteModal({ onClose, onSave }: { onClose: () => void; onSave: (n: { title: string; body: string }) => Promise<void> }) {
+  const { t } = useI18n();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const scan = useMemo(() => contactScan(`${title}\n${body}`), [title, body]);
+  return (
+    <Sheet title={t({ en: "Share notes", fr: "Partager des notes" })} onClose={onClose}>
+      <p className="mt-1 text-[13px] text-slate-ink">{t({ en: "Corrections, vocabulary, a lesson plan… The learner keeps them in their Parlé 7 account.", fr: "Corrections, vocabulaire, plan de cours… L’apprenant les garde dans son compte Parlé 7." })}</p>
+      <label className="mt-4 block text-[13px] font-semibold text-navy">
+        {t({ en: "Title", fr: "Titre" })}
+        <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} placeholder={t({ en: "e.g. Your 10 key connectors", fr: "ex. Vos 10 connecteurs clés" })} className={field} />
+      </label>
+      <label className="mt-3 block text-[13px] font-semibold text-navy">
+        {t({ en: "Notes", fr: "Notes" })}
+        <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 20000))} rows={9} className={cn(field, "resize-y")} />
+      </label>
+      {scan.reasons.length > 0 && (
+        <p className="mt-2 rounded-xl bg-maple-400/[0.07] px-3 py-2 text-[12.5px] text-navy">
+          {t({ en: "Contact details (", fr: "Les coordonnées (" })}
+          {scan.reasons.map((r) => t(REASON_TEXT[r])).join(", ")}
+          {t({ en: ") will be hidden.", fr: ") seront masquées." })}
+        </p>
+      )}
+      {err && <p className="mt-2 text-[13px] font-semibold text-maple">{t({ en: "Couldn’t share. Try again.", fr: "Partage impossible. Réessayez." })}</p>}
+      <button
+        type="button"
+        disabled={busy || title.trim().length < 2 || !body.trim()}
+        onClick={async () => {
+          setBusy(true);
+          setErr(false);
+          try {
+            await onSave({ title: title.trim(), body });
+          } catch {
+            setErr(true);
+            setBusy(false);
+          }
+        }}
+        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple-400 text-[15.5px] font-bold text-white disabled:opacity-50"
+        data-testid="note-save"
+      >
+        {busy ? <Loader2 size={18} className="animate-spin" /> : <NotebookPen size={18} />} {t({ en: "Share with the learner", fr: "Partager avec l’apprenant" })}
+      </button>
+    </Sheet>
+  );
+}
+

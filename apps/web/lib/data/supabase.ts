@@ -1151,6 +1151,44 @@ export const supabaseSource: DataSource = {
     const { error } = await supabase().rpc("leaderboard_set_hidden", { p_hidden: hidden });
     if (error) throw new Error("SAVE_FAILED");
   },
+  async instructorsList() {
+    const { data: r, error } = await supabase().rpc("instructors_list");
+    if (error || !r) return { live: [], interested: false, unread: 0 };
+    return r as import("@/lib/instructors/shared").InstructorsList;
+  },
+  async instructorGet(slug) {
+    const { data: r, error } = await supabase().rpc("instructor_get", { p_slug: slug });
+    if (error) throw new Error("INSTRUCTOR_UNAVAILABLE");
+    return (r ?? null) as import("@/lib/instructors/shared").InstructorProfile | null;
+  },
+  async instructorInterest() {
+    const { error } = await supabase().rpc("instructor_interest_add");
+    if (error) throw new Error("SAVE_FAILED");
+  },
+  async instructorConnect(instructorId, body) {
+    const { data: r, error } = await supabase().rpc("instructor_connect", { p_instructor: instructorId, p_body: body });
+    if (error) throw new Error(instrErr(error.message));
+    return r as { thread: string; message: { reasons?: string[] } };
+  },
+  async learnerThreads() {
+    const { data: r, error } = await supabase().rpc("learner_threads");
+    if (error) throw new Error("THREADS_UNAVAILABLE");
+    return (r ?? []) as import("@/lib/instructors/shared").LearnerThreadSummary[];
+  },
+  async learnerThread(threadId, after = 0) {
+    const { data: r, error } = await supabase().rpc("learner_thread", { p_thread: threadId, p_after: after });
+    if (error || !r) throw new Error(instrErr(error?.message ?? "not_found"));
+    return r as import("@/lib/instructors/shared").LearnerThread;
+  },
+  async learnerThreadSend(threadId, body) {
+    const { data: r, error } = await supabase().rpc("learner_thread_send", { p_thread: threadId, p_body: body });
+    if (error) throw new Error(instrErr(error.message));
+    return (r ?? {}) as { reasons?: string[] };
+  },
+  async instructorReview(instructorId, rating, body) {
+    const { error } = await supabase().rpc("instructor_review_save", { p_instructor: instructorId, p_rating: rating, p_body: body });
+    if (error) throw new Error(instrErr(error.message));
+  },
   async engageCheck(module) {
     const { data: r, error } = await supabase().rpc("engage_check", { p_feature: module });
     if (error || !r) return { state: "ok" } as const; // engine unavailable → never block practice
@@ -1217,4 +1255,11 @@ if (typeof window !== "undefined") {
       }
     });
   } catch {}
+}
+
+/** Database error → stable marketplace code. */
+function instrErr(message: string): string {
+  const m = (message ?? "").toLowerCase();
+  for (const k of ["not_available", "rate_limited", "closed", "empty", "too_long", "not_found", "no_session", "forbidden", "validation"]) if (m.includes(k)) return k;
+  return "failed";
 }

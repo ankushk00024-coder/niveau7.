@@ -30,6 +30,7 @@ const CONTROL: Nav[] = [
   { href: "/admin/users", label: "Users", icon: Users, perm: "users.view" },
   { href: "/admin/growth", label: "Growth", icon: TrendingUp, perm: "users.view" },
   { href: "/admin/squads", label: "Squads", icon: UsersRound, perm: "users.view" },
+  { href: "/admin/instructors", label: "Instructors", icon: GraduationCap, perm: "users.view" },
   { href: "/admin/clients", label: "Clients", icon: Building2, perm: "analytics.view" },
   { href: "/admin/learning", label: "Learning analytics", icon: LineChart, perm: "analytics.view" },
   { href: "/admin/exams", label: "Examinations", icon: GraduationCap, perm: "analytics.view" },

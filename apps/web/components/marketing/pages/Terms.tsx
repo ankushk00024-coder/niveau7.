@@ -5,7 +5,7 @@ import { LegalPage, type LegalSection } from "@/components/marketing/LegalPage";
 import { useI18n, type Bi } from "@/lib/i18n";
 
 /** Terms of use. Billing rules must match the Stripe setup in docs/billing.md (Premium $29 / Pro $59 CAD a month, 7-day grace, refunds). */
-const UPDATED = "2026-12-19";
+const UPDATED = "2026-12-21";
 
 const SUMMARY: Bi[] = [
   { en: "Parlé 7 helps you practise for TEF Canada and TCF Canada. Our scores are practice estimates, not official results.", fr: "Parlé 7 vous aide à vous entraîner au TEF Canada et au TCF Canada. Nos scores sont des estimations d’entraînement, pas des résultats officiels." },
@@ -118,6 +118,23 @@ const S: LegalSection[] = [
       { en: "use the Service to break any law or anyone else’s rights.", fr: "utiliser le Service pour enfreindre une loi ou les droits d’autrui." },
     ],
     after: [{ en: "We may remove content that breaks these rules. Squads and duels are moderated.", fr: "Nous pouvons retirer un contenu qui enfreint ces règles. Les escouades et les duels sont modérés." }],
+  },
+  {
+    h: { en: "Instructors on Parlé 7", fr: "Les professeurs sur Parlé 7" },
+    p: [
+      {
+        en: "Parlé 7 lets you find independent French instructors who have been reviewed by our team, chat with them, meet them in live sessions on Google Meet and receive their notes. Instructors are not Parlé 7 employees; each one is responsible for their own teaching, and we cannot promise any exam score or immigration result.",
+        fr: "Parlé 7 vous permet de trouver des professeurs de français indépendants, examinés par notre équipe, de discuter avec eux, de les rencontrer en séance sur Google Meet et de recevoir leurs notes. Les professeurs ne sont pas des employés de Parlé 7 ; chacun est responsable de son enseignement, et nous ne pouvons promettre aucun score d’examen ni résultat d’immigration.",
+      },
+      {
+        en: "Everything stays on Parlé 7: learners and instructors agree to keep conversations, scheduling, shared materials and any payments on Parlé 7, and not to move them to phone, e-mail, other apps or outside payments. Contact details shared in a chat are hidden automatically, and our team reviews attempts to take learners or payments elsewhere. This protects both sides: we can only help with what happened on Parlé 7. An instructor who takes learners or payments off Parlé 7 may lose their listing; a learner who does so may lose access to instructors.",
+        fr: "Tout reste sur Parlé 7 : apprenants et professeurs s’engagent à garder sur Parlé 7 les discussions, la planification, les documents partagés et tout paiement, et à ne pas les déplacer vers le téléphone, le courriel, d’autres applis ou des paiements externes. Les coordonnées partagées dans une discussion sont masquées automatiquement, et notre équipe examine les tentatives d’emmener des apprenants ou des paiements ailleurs. Cela protège les deux parties : nous ne pouvons aider que pour ce qui s’est passé sur Parlé 7. Un professeur qui emmène des apprenants ou des paiements hors de Parlé 7 peut perdre son profil ; un apprenant qui le fait peut perdre l’accès aux professeurs.",
+      },
+      {
+        en: "Reviews can only be left by learners who had a live session, must be honest, and may be hidden if they break these terms. Applying to teach is free and does not create a listing; instructors see and accept the listing terms, including any fees, before their profile goes live.",
+        fr: "Seuls les apprenants ayant eu une séance peuvent laisser un avis ; il doit être honnête et peut être masqué s’il enfreint ces conditions. Postuler pour enseigner est gratuit et ne crée pas de profil ; les professeurs voient et acceptent les conditions, y compris les éventuels frais, avant toute mise en ligne.",
+      },
+    ],
   },
   {
     h: { en: "Your content", fr: "Votre contenu" },
