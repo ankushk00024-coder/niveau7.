@@ -800,4 +800,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   session. Public `/teach` + `/fr/enseigner` application form → `instructor_applications` (submitted → in_review → needs_info/approved/declined,
   status e-mails, nothing goes live by itself, applying free). Admin `/admin/instructors` (+ `[id]` editor: photo/résumé upload, publish needs
   photo+headline+bio+years). E-mail digest of unread messages to instructors via the 15-min cron (2 h throttle). No money/fees yet (team will
-  decide). Migration 20261221000100_instructors.
+  decide). Migration 20261221000100_instructors. Typing dots: each open chat sends one tiny request every 2 s ("I typed in the last 4 s" + "is
+  the other side typing?"); the server keeps one timestamp per side on the thread (`*_typing_at`, migration 20261221000200), typing = stamp < 6 s old
+  and newer than their last message. Messages arrive by polling (4 s), not sockets; TLS in transit + Supabase encryption at rest, NOT end-to-end
+  (the server must read messages to hide contact details).

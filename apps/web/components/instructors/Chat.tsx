@@ -26,6 +26,8 @@ export function Chat({
   tools,
   onSessionStatus,
   empty,
+  typingPing,
+  onOtherStopped,
 }: {
   side: "learner" | "instructor";
   messages: ThreadMessage[];
@@ -35,6 +37,10 @@ export function Chat({
   tools?: ReactNode;
   onSessionStatus?: (sessionId: string, status: "done" | "cancelled") => void;
   empty?: ReactNode;
+  /** Tells the server whether I'm typing and returns whether the other person is (polled every 2 s while visible). */
+  typingPing?: (typing: boolean) => Promise<boolean>;
+  /** Called when the other person stops typing, so the parent can fetch the message they probably just sent. */
+  onOtherStopped?: () => void;
 }) {
   const { t, locale } = useI18n();
   const [text, setText] = useState("");
@@ -45,10 +51,43 @@ export function Chat({
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const lastId = messages[messages.length - 1]?.id ?? 0;
+  const [otherTyping, setOtherTyping] = useState(false);
+  const typedAt = useRef(0);
+  const pingRef = useRef(typingPing);
+  const stoppedRef = useRef(onOtherStopped);
+  pingRef.current = typingPing;
+  stoppedRef.current = onOtherStopped;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [lastId]);
+  }, [lastId, otherTyping]);
+
+  // Typing dots: one tiny request every 2 s while this chat is on screen. It carries "I typed in the last 4 s" and returns
+  // whether the other side is typing. No message rows are written, only a timestamp per side.
+  useEffect(() => {
+    if (!typingPing || closed) return;
+    let alive = true;
+    let was = false;
+    const tick = async () => {
+      if (document.visibilityState !== "visible") return;
+      const typing = await (pingRef.current?.(Date.now() - typedAt.current < 4000) ?? Promise.resolve(false)).catch(() => false);
+      if (!alive) return;
+      setOtherTyping(typing);
+      if (was && !typing) stoppedRef.current?.();
+      was = typing;
+    };
+    void tick();
+    const id = setInterval(() => void tick(), 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [!!typingPing, closed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new message from them ends their typing straight away.
+  useEffect(() => {
+    if (messages[messages.length - 1]?.sender && messages[messages.length - 1].sender !== side) setOtherTyping(false);
+  }, [lastId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scan = useMemo(() => contactScan(text), [text]);
   const fmtTime = (iso: string) => new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -62,6 +101,7 @@ export function Chat({
     try {
       const r = await onSend(body);
       setText("");
+      typedAt.current = 0;
       setHidden(!!r && Array.isArray(r.reasons) && r.reasons.length > 0);
       boxRef.current?.focus();
     } catch (e) {
@@ -135,6 +175,15 @@ export function Chat({
             </div>
           );
         })}
+        {otherTyping && (
+          <div className="flex justify-start" data-testid="typing-dots">
+            <div className="flex items-center gap-1 rounded-[20px] rounded-bl-md bg-white px-4 py-3.5" role="status" aria-label={t({ en: `${otherName} is typing`, fr: `${otherName} écrit` })}>
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="typing-dot h-2 w-2 rounded-full bg-navy/40" style={{ animationDelay: `${i * 160}ms` }} />
+              ))}
+            </div>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -172,7 +221,10 @@ export function Chat({
               id="chat-box"
               ref={boxRef}
               value={text}
-              onChange={(e) => setText(e.target.value.slice(0, 4000))}
+              onChange={(e) => {
+                setText(e.target.value.slice(0, 4000));
+                typedAt.current = e.target.value.trim() ? Date.now() : 0;
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();

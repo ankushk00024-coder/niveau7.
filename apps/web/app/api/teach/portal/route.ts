@@ -44,6 +44,10 @@ export async function POST(req: Request) {
       const d = await serviceRpc<Record<string, unknown> | null>("instructor_portal_thread", { p_hash: hash, p_thread: b.thread, p_after: after });
       return d ? out(d) : json({ error: "not_found" }, 404);
     }
+    if (b.op === "typing") {
+      const r = await serviceRpc<boolean>("instructor_portal_typing", { p_hash: hash, p_thread: b.thread, p_typing: b.typing === true });
+      return out({ typing: r === true });
+    }
     if (b.op === "act") {
       const action = String(b.action ?? "");
       const p: Record<string, unknown> = { action };

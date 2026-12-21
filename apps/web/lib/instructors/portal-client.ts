@@ -19,5 +19,6 @@ export const portal = {
   send: (key: string, thread: string, body: string) => call<{ ok: true; message: { reasons?: string[] } }>(key, { op: "act", thread, action: "send", body }),
   session: (key: string, thread: string, s: { title: string; starts_at: string; minutes: number; meet_url: string }) => call<{ ok: true }>(key, { op: "act", thread, action: "session", ...s }),
   note: (key: string, thread: string, n: { title: string; body: string }) => call<{ ok: true; message: { reasons?: string[] } }>(key, { op: "act", thread, action: "note", ...n }),
+  typing: (key: string, thread: string, typing: boolean) => call<{ typing: boolean }>(key, { op: "typing", thread, typing }),
   sessionStatus: (key: string, thread: string, session_id: string, status: "done" | "cancelled" | "scheduled") => call<{ ok: true }>(key, { op: "act", thread, action: "session_status", session_id, status }),
 };

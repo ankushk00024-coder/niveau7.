@@ -163,6 +163,8 @@ export interface DataSource {
   learnerThreads(): Promise<import("@/lib/instructors/shared").LearnerThreadSummary[]>;
   learnerThread(threadId: string, after?: number): Promise<import("@/lib/instructors/shared").LearnerThread>;
   learnerThreadSend(threadId: string, body: string): Promise<{ reasons?: string[] }>;
+  /** Says whether I'm typing; answers whether the instructor is typing right now. */
+  learnerThreadTyping(threadId: string, typing: boolean): Promise<boolean>;
   instructorReview(instructorId: string, rating: number, body: string): Promise<void>;
   /** A paying learner who turned renewal off: should we ask why? */
   cancelAskState(): Promise<{ ask: boolean; answered?: boolean; ends_at?: string }>;

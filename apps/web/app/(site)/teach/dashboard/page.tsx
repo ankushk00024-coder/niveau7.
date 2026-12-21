@@ -365,6 +365,8 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
             onChange();
             return r.message ?? {};
           }}
+          typingPing={(typing) => portal.typing(k, id, typing).then((r) => r.typing)}
+          onOtherStopped={() => void pull()}
           onSessionStatus={async (sid, st) => {
             await portal.sessionStatus(k, id, sid, st).catch(() => {});
             await pull(true);

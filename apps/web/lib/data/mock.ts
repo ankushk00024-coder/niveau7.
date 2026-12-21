@@ -219,6 +219,9 @@ export const mockSource: DataSource = {
   async learnerThreadSend() {
     throw new Error("not_found");
   },
+  async learnerThreadTyping() {
+    return false;
+  },
   async instructorReview() {
     throw new Error("no_session");
   },
