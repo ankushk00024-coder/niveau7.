@@ -206,6 +206,8 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           }}
           typingPing={(typing) => data.learnerThreadTyping(th.id, typing)}
           onOtherStopped={() => void pull()}
+          threadId={th.id}
+          onRemoteMessage={() => void pull()}
         />
       ) : tab === "notes" ? (
         <div className="flex-1 space-y-3 overflow-y-auto p-4">

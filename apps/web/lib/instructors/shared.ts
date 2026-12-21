@@ -22,6 +22,8 @@ export interface InstructorCard {
   country: string | null;
   city: string | null;
   featured: boolean;
+  /** Draft shown to staff only, so the team can try it before publishing. */
+  preview?: boolean;
   highlights: string[];
   rating: number | null;
   reviews: number;

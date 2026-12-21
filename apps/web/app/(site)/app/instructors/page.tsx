@@ -215,6 +215,7 @@ function Card({ c, big, fr, i }: { c: InstructorCard; big: boolean; fr: boolean;
           {c.years_teaching != null && (
             <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-navy shadow-sm">{yearsLabel(c.years_teaching, fr)}</span>
           )}
+          {c.preview && <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-navy shadow-sm">{t({ en: "Preview · staff only", fr: "Aperçu · équipe seulement" })}</span>}
           {c.featured && <span className="absolute right-3 top-3 rounded-full bg-maple-400 px-2.5 py-1 text-[12px] font-bold text-white">{t({ en: "Top pick", fr: "Coup de cœur" })}</span>}
         </div>
         <div className="flex flex-1 flex-col p-4 sm:p-5">

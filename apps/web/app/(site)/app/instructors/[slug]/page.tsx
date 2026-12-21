@@ -68,6 +68,9 @@ export default function InstructorProfilePage() {
         {/* photo */}
         <motion.div {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 md:row-span-2">
           <InstructorPhoto name={p.name} path={p.photo_path} rounded="rounded-none" className="aspect-[4/5] h-full w-full text-[64px] md:aspect-auto md:min-h-[420px]" />
+          {p.preview && (
+            <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[12.5px] font-bold text-navy">{t({ en: "Preview · only staff can see this draft", fr: "Aperçu · seule l’équipe voit ce brouillon" })}</span>
+          )}
           {p.status === "paused" && (
             <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[12.5px] font-bold text-navy">{t({ en: "Not taking new learners", fr: "Ne prend pas de nouveaux apprenants" })}</span>
           )}
@@ -105,7 +108,7 @@ export default function InstructorProfilePage() {
             <button
               type="button"
               onClick={open}
-              disabled={p.status !== "live" && !p.my_thread}
+              disabled={p.status !== "live" && !p.preview && !p.my_thread}
               className="inline-flex h-12 items-center gap-2 rounded-full bg-maple-400 px-6 text-[15.5px] font-bold text-white transition hover:bg-maple disabled:opacity-50"
               data-testid="connect"
             >
@@ -229,7 +232,7 @@ export default function InstructorProfilePage() {
 
       {/* phone: the action stays in reach */}
       <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-30 px-4 md:hidden">
-        <button type="button" onClick={open} disabled={p.status !== "live" && !p.my_thread} className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-maple-400 py-3.5 text-[16px] font-bold text-white shadow-lg disabled:opacity-50">
+        <button type="button" onClick={open} disabled={p.status !== "live" && !p.preview && !p.my_thread} className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-maple-400 py-3.5 text-[16px] font-bold text-white shadow-lg disabled:opacity-50">
           <MessagesSquare size={18} /> {p.my_thread ? t({ en: "Open conversation", fr: "Ouvrir la conversation" }) : t({ en: "Connect", fr: "Contacter" })}
         </button>
       </div>

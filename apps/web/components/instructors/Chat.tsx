@@ -6,11 +6,12 @@
  * them anyway and tells the team). Enter sends, Shift+Enter makes a new line.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { EyeOff, Loader2, SendHorizontal, ShieldAlert } from "lucide-react";
+import { Clock3, EyeOff, Loader2, SendHorizontal, ShieldAlert } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { contactScan, REASON_TEXT, type ThreadMessage } from "@/lib/instructors/shared";
 import { NoteCard, NoteSheet, SessionCard } from "./bits";
+import { joinThread, type LiveThread } from "@/lib/instructors/live";
 
 function dayKey(iso: string) {
   const d = new Date(iso);
@@ -28,6 +29,8 @@ export function Chat({
   empty,
   typingPing,
   onOtherStopped,
+  threadId,
+  onRemoteMessage,
 }: {
   side: "learner" | "instructor";
   messages: ThreadMessage[];
@@ -41,6 +44,10 @@ export function Chat({
   typingPing?: (typing: boolean) => Promise<boolean>;
   /** Called when the other person stops typing, so the parent can fetch the message they probably just sent. */
   onOtherStopped?: () => void;
+  /** Conversation id: opens the instant channel for "new message" and "typing" signals. */
+  threadId?: string;
+  /** The other side just sent something: fetch it now. */
+  onRemoteMessage?: () => void;
 }) {
   const { t, locale } = useI18n();
   const [text, setText] = useState("");
@@ -51,21 +58,55 @@ export function Chat({
   const endRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const lastId = messages[messages.length - 1]?.id ?? 0;
-  const [otherTyping, setOtherTyping] = useState(false);
+  const [otherTyping, setOtherTypingRaw] = useState(false);
+  const [live, setLive] = useState(false);
+  const [pending, setPending] = useState<{ key: number; body: string }[]>([]);
   const typedAt = useRef(0);
   const pingRef = useRef(typingPing);
   const stoppedRef = useRef(onOtherStopped);
+  const remoteRef = useRef(onRemoteMessage);
   pingRef.current = typingPing;
   stoppedRef.current = onOtherStopped;
+  remoteRef.current = onRemoteMessage;
+  const liveRef = useRef<LiveThread | null>(null);
+  const typingSent = useRef(0);
+  const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Their dots never stay on by mistake: every "typing" signal lasts 6 s unless renewed.
+  const setOtherTyping = (on: boolean) => {
+    if (clearTimer.current) clearTimeout(clearTimer.current);
+    setOtherTypingRaw(on);
+    if (on) clearTimer.current = setTimeout(() => setOtherTypingRaw(false), 6000);
+  };
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [lastId, otherTyping]);
+  }, [lastId, otherTyping, pending.length]);
 
-  // Typing dots: one tiny request every 2 s while this chat is on screen. It carries "I typed in the last 4 s" and returns
-  // whether the other side is typing. No message rows are written, only a timestamp per side.
+  // Instant layer: a live channel for this conversation carries "new message" and "typing" signals (~50 ms).
   useEffect(() => {
-    if (!typingPing || closed) return;
+    if (!threadId || closed) return;
+    const l = joinThread(threadId, side, {
+      message: () => {
+        setOtherTyping(false);
+        remoteRef.current?.();
+      },
+      typing: (on) => setOtherTyping(on),
+      status: setLive,
+    });
+    liveRef.current = l;
+    return () => {
+      l.typing(false);
+      l.close();
+      liveRef.current = null;
+      setLive(false);
+    };
+  }, [threadId, side, closed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Backup when the live channel is not open: one tiny request every 2 s ("I typed in the last 4 s" / "are they typing?").
+  useEffect(() => {
+    if (!typingPing || closed || live) return;
     let alive = true;
     let was = false;
     const tick = async () => {
@@ -82,12 +123,33 @@ export function Chat({
       alive = false;
       clearInterval(id);
     };
-  }, [!!typingPing, closed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [!!typingPing, closed, live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new message from them ends their typing straight away.
   useEffect(() => {
     if (messages[messages.length - 1]?.sender && messages[messages.length - 1].sender !== side) setOtherTyping(false);
   }, [lastId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const noteTyping = (value: string) => {
+    const has = !!value.trim();
+    typedAt.current = has ? Date.now() : 0;
+    const l = liveRef.current;
+    if (!l) return;
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    if (!has) {
+      if (typingSent.current) l.typing(false);
+      typingSent.current = 0;
+      return;
+    }
+    if (Date.now() - typingSent.current > 2500) {
+      l.typing(true);
+      typingSent.current = Date.now();
+    }
+    stopTimer.current = setTimeout(() => {
+      l.typing(false);
+      typingSent.current = 0;
+    }, 4000);
+  };
 
   const scan = useMemo(() => contactScan(text), [text]);
   const fmtTime = (iso: string) => new Intl.DateTimeFormat(locale === "fr" ? "fr-CA" : "en-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -98,13 +160,21 @@ export function Chat({
     if (!body || busy) return;
     setBusy(true);
     setErr(null);
+    // Show it at once; the server's copy (with any contact details hidden) replaces it a moment later.
+    const key = Date.now();
+    setPending((p) => [...p, { key, body }]);
+    setText("");
+    if (stopTimer.current) clearTimeout(stopTimer.current);
+    typingSent.current = 0;
+    typedAt.current = 0;
+    liveRef.current?.typing(false);
+    boxRef.current?.focus();
     try {
       const r = await onSend(body);
-      setText("");
-      typedAt.current = 0;
+      liveRef.current?.sent();
       setHidden(!!r && Array.isArray(r.reasons) && r.reasons.length > 0);
-      boxRef.current?.focus();
     } catch (e) {
+      setText((cur) => cur || body);
       const m = (e as Error).message;
       setErr(
         m === "rate_limited"
@@ -114,6 +184,7 @@ export function Chat({
             : t({ en: "Not sent. Check your connection and try again.", fr: "Non envoyé. Vérifiez votre connexion et réessayez." }),
       );
     } finally {
+      setPending((p) => p.filter((x) => x.key !== key));
       setBusy(false);
     }
   };
@@ -175,6 +246,16 @@ export function Chat({
             </div>
           );
         })}
+        {pending.map((p) => (
+          <div key={p.key} className="flex justify-end" data-testid="chat-pending">
+            <div className="flex max-w-[85%] flex-col items-end gap-1 sm:max-w-[70%]">
+              <div className="whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-ink-900/85 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-white">{p.body}</div>
+              <span className="flex items-center gap-1 px-1 text-[11px] text-slate-ink">
+                <Clock3 size={11} aria-hidden /> {t({ en: "Sending…", fr: "Envoi…" })}
+              </span>
+            </div>
+          </div>
+        ))}
         {otherTyping && (
           <div className="flex justify-start" data-testid="typing-dots">
             <div className="flex items-center gap-1 rounded-[20px] rounded-bl-md bg-white px-4 py-3.5" role="status" aria-label={t({ en: `${otherName} is typing`, fr: `${otherName} écrit` })}>
@@ -223,7 +304,7 @@ export function Chat({
               value={text}
               onChange={(e) => {
                 setText(e.target.value.slice(0, 4000));
-                typedAt.current = e.target.value.trim() ? Date.now() : 0;
+                noteTyping(e.target.value);
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
