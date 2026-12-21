@@ -31,6 +31,7 @@ export function Chat({
   onOtherStopped,
   threadId,
   onRemoteMessage,
+  liveHandle,
 }: {
   side: "learner" | "instructor";
   messages: ThreadMessage[];
@@ -48,6 +49,8 @@ export function Chat({
   threadId?: string;
   /** The other side just sent something: fetch it now. */
   onRemoteMessage?: () => void;
+  /** Filled with this chat's live channel, so the parent can signal sessions/notes it sent through other buttons. */
+  liveHandle?: { current: LiveThread | null };
 }) {
   const { t, locale } = useI18n();
   const [text, setText] = useState("");
@@ -96,7 +99,9 @@ export function Chat({
       status: setLive,
     });
     liveRef.current = l;
+    if (liveHandle) liveHandle.current = l;
     return () => {
+      if (liveHandle) liveHandle.current = null;
       l.typing(false);
       l.close();
       liveRef.current = null;

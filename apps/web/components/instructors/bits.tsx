@@ -90,7 +90,7 @@ export function SessionCard({ s, mine, onStatus }: { s: Pick<ThreadSession, "tit
   const { t, locale } = useI18n();
   const w = sessionWindow(s);
   return (
-    <div className={cn("w-full max-w-[340px] overflow-hidden rounded-2xl border", mine ? "border-white/15 bg-white/[0.08] text-white" : "border-navy/[0.08] bg-white text-navy")} data-testid="session-card">
+    <div className={cn("w-full max-w-[340px] overflow-hidden rounded-2xl border", mine ? "border-ink-900 bg-ink-900 text-white" : "border-navy/[0.08] bg-white text-navy")} data-testid="session-card">
       <div className="flex items-center gap-2 px-3.5 pt-3 text-[12px] font-semibold opacity-80">
         <Video size={14} aria-hidden /> {t({ en: "Live session · Google Meet", fr: "Séance en direct · Google Meet" })}
       </div>
@@ -140,7 +140,7 @@ export function NoteCard({ title, body, mine, onOpen }: { title: string; body?: 
     <button
       type="button"
       onClick={onOpen}
-      className={cn("w-full max-w-[340px] rounded-2xl border p-3.5 text-left transition", mine ? "border-white/15 bg-white/[0.08] text-white hover:bg-white/[0.12]" : "border-navy/[0.08] bg-white text-navy hover:border-navy/20")}
+      className={cn("w-full max-w-[340px] rounded-2xl border p-3.5 text-left transition", mine ? "border-ink-900 bg-ink-900 text-white hover:bg-ink-900/90" : "border-navy/[0.08] bg-white text-navy hover:border-navy/20")}
       data-testid="note-card"
     >
       <span className="flex items-center gap-2 text-[12px] font-semibold opacity-80">

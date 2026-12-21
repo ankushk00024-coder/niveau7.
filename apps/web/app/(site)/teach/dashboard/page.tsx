@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Chat } from "@/components/instructors/Chat";
+import type { LiveThread } from "@/lib/instructors/live";
 import { Chips, InstructorPhoto, SafetyNote, SessionCard, Stars, fmtWhen } from "@/components/instructors/bits";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -150,8 +151,8 @@ function Overview({ d, onOpen }: { d: PortalData; onOpen: (id: string) => void }
   const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.04 * i } });
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-4">
-        <motion.section {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white lg:col-span-2 lg:row-span-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <motion.section {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white col-span-2 lg:row-span-2">
           <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold", d.profile.status === "live" ? "bg-mint text-white" : "bg-white/12 text-white")}>
             <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden /> {t(statusLabel[d.profile.status] ?? statusLabel.draft)}
           </span>
@@ -320,6 +321,7 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
   const [th, setTh] = useState<PortalThread | null>(null);
   const [modal, setModal] = useState<null | "session" | "note">(null);
   const msgs = useRef<ThreadMessage[]>([]);
+  const live = useRef<LiveThread | null>(null);
 
   const pull = useCallback(
     async (full = false) => {
@@ -368,9 +370,11 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
           typingPing={(typing) => portal.typing(k, id, typing).then((r) => r.typing)}
           onOtherStopped={() => void pull()}
           threadId={id}
+          liveHandle={live}
           onRemoteMessage={() => { void pull(); onChange(); }}
           onSessionStatus={async (sid, st) => {
             await portal.sessionStatus(k, id, sid, st).catch(() => {});
+            live.current?.sent();
             await pull(true);
             onChange();
           }}
@@ -420,6 +424,7 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
           onClose={() => setModal(null)}
           onSave={async (s) => {
             await portal.session(k, id, s);
+            live.current?.sent();
             setModal(null);
             await pull(true);
             onChange();
@@ -431,6 +436,7 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
           onClose={() => setModal(null)}
           onSave={async (n) => {
             await portal.note(k, id, n);
+            live.current?.sent();
             setModal(null);
             await pull(true);
             onChange();

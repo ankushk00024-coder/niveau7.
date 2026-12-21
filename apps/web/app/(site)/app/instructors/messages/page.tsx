@@ -162,7 +162,7 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
   const upcoming = th.sessions.filter((s) => s.status === "scheduled" && new Date(s.starts_at).getTime() + s.minutes * 60_000 > Date.now());
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-navy/[0.06] bg-white px-3 py-3 sm:px-4">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-b border-navy/[0.06] bg-white px-3 py-3 sm:flex-nowrap sm:px-4">
         <button type="button" onClick={() => router.push("/app/instructors/messages")} className="grid h-9 w-9 place-items-center rounded-full bg-light text-navy lg:hidden" aria-label={t({ en: "Back", fr: "Retour" })}>
           <ArrowLeft size={17} />
         </button>
@@ -173,10 +173,12 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
             {th.instructor.headline && <span className="block truncate text-[12.5px] text-slate-ink">{th.instructor.headline}</span>}
           </span>
         </Link>
-        <div className="flex rounded-full bg-light p-0.5 text-[12.5px] font-bold" role="tablist">
+        <div className="flex w-full rounded-full bg-light p-0.5 text-[12.5px] font-bold sm:w-auto" role="tablist">
           {(["chat", "notes", "sessions"] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-8 rounded-full px-3", tab === k ? "bg-ink-900 text-white" : "text-navy")}>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("h-8 flex-1 rounded-full px-3 sm:flex-none", tab === k ? "bg-ink-900 text-white" : "text-navy")}>
               {k === "chat" ? t({ en: "Chat", fr: "Discussion" }) : k === "notes" ? t({ en: "Notes", fr: "Notes" }) : t({ en: "Sessions", fr: "Séances" })}
+              {k === "notes" && (th.notes?.length ?? 0) > 0 && <span className="ml-1 opacity-70">{th.notes!.length}</span>}
+              {k === "sessions" && th.sessions.length > 0 && <span className="ml-1 opacity-70">{th.sessions.length}</span>}
             </button>
           ))}
         </div>
