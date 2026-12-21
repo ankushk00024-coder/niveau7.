@@ -804,3 +804,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the other side typing?"); the server keeps one timestamp per side on the thread (`*_typing_at`, migration 20261221000200), typing = stamp < 6 s old
   and newer than their last message. Messages arrive by polling (4 s), not sockets; TLS in transit + Supabase encryption at rest, NOT end-to-end
   (the server must read messages to hide contact details).
+  Instant layer (`lib/instructors/live.ts`): Supabase Realtime broadcast on `ithread:<thread id>` carries only signals (msg / typing / read,
+  never text); the receiver fetches through the secured RPCs. Measured live 21 Dec: messages 0.3–0.7 s, typing dots < 50 ms. Polling (4 s) +
+  DB typing ping stay as fallback. "Sending…" bubble at once, live "Seen" under your last message (not stored). Staff preview: DRAFT instructors
+  are visible/connectable to staff only (migration 20261221000300). E2E: two-browser test on www.parle7.com (scratchpad chat/e2e.js), test data deleted.
