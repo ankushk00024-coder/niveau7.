@@ -200,7 +200,7 @@ begin
   -- e-mail addresses
   if t ~* '[A-Za-z0-9._%+-]+\s*(@|\(at\)|\[at\])\s*[A-Za-z0-9.-]+\s*(\.|\(dot\)|\[dot\])\s*[A-Za-z]{2,}' then
     t := regexp_replace(t, '[A-Za-z0-9._%+-]+\s*(@|\(at\)|\[at\])\s*[A-Za-z0-9.-]+\s*(\.|\(dot\)|\[dot\])\s*[A-Za-z]{2,}', '•••', 'gi');
-    reasons := reasons || 'email';
+    reasons := array_append(reasons, 'email');
   end if;
   -- links (parle7.com stays)
   if t ~* '(https?://|www\.)[^\s]+' or t ~* '\m[a-z0-9-]{2,}\.(com|ca|in|net|org|io|me|co|app|link|ly|gg|fr|be|ch|us|uk|info|biz|xyz|site|online)\M(/[^\s]*)?' then
@@ -208,7 +208,7 @@ begin
     for m in select (regexp_matches(t, '((https?://|www\.)[^\s]+|\m[a-z0-9-]{2,}\.(com|ca|in|net|org|io|me|co|app|link|ly|gg|fr|be|ch|us|uk|info|biz|xyz|site|online)\M(/[^\s]*)?)', 'gi'))[1] loop
       if m !~* '(^|//|\.)parle7\.com' then t := replace(t, m, '•••'); n := n + 1; end if;
     end loop;
-    if n > 0 then reasons := reasons || 'link'; end if;
+    if n > 0 then reasons := array_append(reasons, 'link'); end if;
   end if;
   -- phone numbers: 9+ digits with spaces, dots, dashes or brackets between them (dates like 2026-12-21 are left alone)
   n := 0;
@@ -218,21 +218,21 @@ begin
       t := replace(t, m, '•••'); n := n + 1;
     end if;
   end loop;
-  if n > 0 then reasons := reasons || 'phone'; end if;
+  if n > 0 then reasons := array_append(reasons, 'phone'); end if;
   -- messaging and social apps
   if t ~* '\m(whats\s?app|watsapp|whatsap|wa\.me|telegram|t\.me|signal app|instagram|insta|snapchat|snap|facebook|messenger|skype|discord|wechat|viber|zoom)\M' then
     t := regexp_replace(t, '\m(whats\s?app|watsapp|whatsap|wa\.me|telegram|t\.me|signal app|instagram|insta|snapchat|snap|facebook|messenger|skype|discord|wechat|viber|zoom)\M', '•••', 'gi');
-    reasons := reasons || 'app';
+    reasons := array_append(reasons, 'app');
   end if;
   -- outside payments
   if t ~* '\m(paypal|venmo|upi|gpay|google\s?pay|phonepe|phone\s?pe|paytm|interac|e-?transfer|zelle|cash\s?app|western union|bank transfer|wire transfer|iban|swift code|ifsc|account number)\M' then
     t := regexp_replace(t, '\m(paypal|venmo|upi|gpay|google\s?pay|phonepe|phone\s?pe|paytm|interac|e-?transfer|zelle|cash\s?app|western union|bank transfer|wire transfer|iban|swift code|ifsc|account number)\M', '•••', 'gi');
-    reasons := reasons || 'payment';
+    reasons := array_append(reasons, 'payment');
   end if;
   -- @handles
   if t ~ '(^|\s)@[A-Za-z0-9_.]{3,}' then
     t := regexp_replace(t, '(^|\s)@[A-Za-z0-9_.]{3,}', '\1•••', 'g');
-    reasons := reasons || 'handle';
+    reasons := array_append(reasons, 'handle');
   end if;
   return jsonb_build_object('text', t, 'reasons', to_jsonb(reasons));
 end $$;
@@ -628,7 +628,7 @@ create or replace function private.instr_slug(p_name text, p_id uuid) returns te
 language plpgsql stable security definer set search_path = '' as $$
 declare base text; s text; n int := 1;
 begin
-  base := trim(both '-' from regexp_replace(lower(translate(coalesce(p_name, 'instructor'), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ', 'aaaaaaceeeeiiiinooooouuuuyy')), '[^a-z0-9]+', '-', 'g'));
+  base := trim(both '-' from regexp_replace(translate(lower(coalesce(p_name, 'instructor')), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ', 'aaaaaaceeeeiiiinooooouuuuyy'), '[^a-z0-9]+', '-', 'g'));
   base := left(coalesce(nullif(base, ''), 'instructor'), 40);
   if length(base) < 3 then base := base || '-fr'; end if;
   s := base;
