@@ -21,6 +21,8 @@ export type LiveThread = {
   sent: () => void;
   /** Tell the other side whether I'm typing. */
   typing: (on: boolean) => void;
+  /** Tell the other side I've seen their messages up to this id. */
+  read: (id: number) => void;
   /** True while the live connection is open. */
   connected: () => boolean;
   close: () => void;
@@ -29,7 +31,7 @@ export type LiveThread = {
 export function joinThread(
   threadId: string,
   me: Side,
-  on: { message: () => void; typing: (on: boolean) => void; status?: (connected: boolean) => void },
+  on: { message: () => void; typing: (on: boolean) => void; read?: (id: number) => void; status?: (connected: boolean) => void },
 ): LiveThread {
   const c = client();
   let ch: RealtimeChannel | null = null;
@@ -43,6 +45,10 @@ export function joinThread(
       const pl = p.payload as { from?: string; on?: boolean };
       if (pl?.from !== me) on.typing(!!pl?.on);
     });
+    ch.on("broadcast", { event: "read" }, (p) => {
+      const pl = p.payload as { from?: string; id?: number };
+      if (pl?.from !== me && typeof pl?.id === "number") on.read?.(pl.id);
+    });
     ch.subscribe((s) => {
       open = s === "SUBSCRIBED";
       on.status?.(open);
@@ -54,6 +60,7 @@ export function joinThread(
   return {
     sent: () => send("msg", {}),
     typing: (v) => send("typing", { on: v }),
+    read: (id) => send("read", { id }),
     connected: () => open,
     close: () => {
       if (ch && c) void c.removeChannel(ch);

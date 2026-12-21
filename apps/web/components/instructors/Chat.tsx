@@ -6,7 +6,7 @@
  * them anyway and tells the team). Enter sends, Shift+Enter makes a new line.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Clock3, EyeOff, Loader2, SendHorizontal, ShieldAlert } from "lucide-react";
+import { CheckCheck, Clock3, EyeOff, Loader2, SendHorizontal, ShieldAlert } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { contactScan, REASON_TEXT, type ThreadMessage } from "@/lib/instructors/shared";
@@ -64,6 +64,7 @@ export function Chat({
   const [otherTyping, setOtherTypingRaw] = useState(false);
   const [live, setLive] = useState(false);
   const [pending, setPending] = useState<{ key: number; body: string }[]>([]);
+  const [seenUpTo, setSeenUpTo] = useState(0);
   const typedAt = useRef(0);
   const pingRef = useRef(typingPing);
   const stoppedRef = useRef(onOtherStopped);
@@ -96,7 +97,11 @@ export function Chat({
         remoteRef.current?.();
       },
       typing: (on) => setOtherTyping(on),
-      status: setLive,
+      read: (id) => setSeenUpTo((v) => Math.max(v, id)),
+      status: (c) => {
+        setLive(c);
+        if (c) tellRead();
+      },
     });
     liveRef.current = l;
     if (liveHandle) liveHandle.current = l;
@@ -129,6 +134,23 @@ export function Chat({
       clearInterval(id);
     };
   }, [!!typingPing, closed, live]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Seen": when their newest message is on my screen, tell them (live only; nothing is stored).
+  const lastTheirs = [...messages].reverse().find((m) => m.sender !== side && m.sender !== "system")?.id ?? 0;
+  const lastTheirsRef = useRef(0);
+  lastTheirsRef.current = lastTheirs;
+  const tellRead = () => {
+    if (lastTheirsRef.current && document.visibilityState === "visible") liveRef.current?.read(lastTheirsRef.current);
+  };
+  useEffect(() => {
+    tellRead();
+  }, [lastTheirs, live]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const v = () => tellRead();
+    document.addEventListener("visibilitychange", v);
+    return () => document.removeEventListener("visibilitychange", v);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastMine = [...messages].reverse().find((m) => m.sender === side)?.id ?? 0;
 
   // A new message from them ends their typing straight away.
   useEffect(() => {
@@ -240,6 +262,11 @@ export function Chat({
                   )}
                   <span className="flex items-center gap-1.5 px-1 text-[11px] text-slate-ink">
                     {fmtTime(m.created_at)}
+                    {mine && m.id === lastMine && seenUpTo >= m.id && (
+                      <span className="inline-flex items-center gap-0.5 font-semibold text-navy-600" data-testid="seen">
+                        <CheckCheck size={12} aria-hidden /> {t({ en: "Seen", fr: "Vu" })}
+                      </span>
+                    )}
                     {m.flagged && (
                       <span className="inline-flex items-center gap-1 font-semibold text-maple" title={t({ en: "Contact details were hidden", fr: "Des coordonnées ont été masquées" })}>
                         <EyeOff size={11} aria-hidden /> {t({ en: "details hidden", fr: "coordonnées masquées" })}
