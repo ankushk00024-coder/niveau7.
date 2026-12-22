@@ -152,6 +152,20 @@ export class TtsUnavailable extends Error {
   }
 }
 
+/**
+ * An earlier recording of the same clip (made before every recording was checked), if it passes the same check now.
+ * Reusing it costs a transcript, not a new recording — the speech models are rate-limited.
+ */
+export async function adoptEarlier(lines: TtsLine[], url: string): Promise<Uint8Array | null> {
+  const r = await fetch(url).catch(() => null);
+  if (!r || !r.ok) return null;
+  const wav = new Uint8Array(await r.arrayBuffer());
+  if (wav.length < 4844) return null;
+  const v = await verifyRecording(lines, wav, false);
+  if (!v.ok) console.warn(JSON.stringify({ scope: "tts", msg: "old_clip_rejected", why: v.why, text: lines.map((l) => l.text).join(" ").slice(0, 120) }));
+  return v.ok ? wav : null;
+}
+
 /** Transcribes a recording (fast models) so it can be checked against its text. Null when no transcript is available. */
 async function hear(wav: Uint8Array): Promise<string | null> {
   let bin = "";
@@ -202,10 +216,13 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
   const all = await ttsModels(key);
   const live = all.filter((m) => (cooldown.get(m) ?? 0) < Date.now());
   const attempts: { model: string; status: number | string }[] = [];
+  // every speech model is resting after a rate limit: fail fast (the learner hears the device voice) instead of hammering
+  if (!live.length) throw new TtsUnavailable([{ model: "all", status: "cooling_down" }]);
   for (const mode of ["styled", "bare"] as const) {
     const body = JSON.stringify(buildTtsBody(lines, accent, mode));
     let rejected = 0;
-    for (const model of live.length ? live : all) {
+    for (const model of live) {
+      if ((cooldown.get(model) ?? 0) > Date.now()) continue;
       const left = budgetMs - (Date.now() - started);
       if (left < 4000) break;
       const ctl = new AbortController();

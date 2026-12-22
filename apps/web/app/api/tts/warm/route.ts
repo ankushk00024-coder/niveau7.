@@ -6,9 +6,9 @@
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
-import { cleanLines, clipKey, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { adoptEarlier, cleanLines, clipKey, synthesize, TtsUnavailable } from "@/lib/ai/tts";
 import { shippedClips } from "@/lib/ai/tts-clips";
-import { clipExists, clipStoreConfigured, saveClip } from "@/lib/ai/tts-store";
+import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -39,6 +39,14 @@ export async function POST(req: Request) {
     }
     if (Date.now() - started > 40_000) continue; // leave the rest for the next run
     try {
+      const old = await adoptEarlier(lines, clipUrl(`clips/${await clipKey(lines, c.accent, "v1")}.wav`));
+      if (old) {
+        await saveClip(path, old);
+        ready++;
+        made++;
+        blog("info", "tts_clip_reused", { clip: c.id });
+        continue;
+      }
       const { wav, model } = await synthesize(lines, c.accent, Math.max(5_000, 52_000 - (Date.now() - started)));
       await saveClip(path, wav);
       ready++;

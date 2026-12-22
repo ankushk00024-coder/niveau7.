@@ -6,7 +6,7 @@
  */
 import { json, requireUser } from "@/lib/billing/server/user";
 import { userRpc } from "@/lib/billing/server/db";
-import { clipKey, cleanLines, isAccent, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { adoptEarlier, clipKey, cleanLines, isAccent, synthesize, TtsUnavailable } from "@/lib/ai/tts";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,19 @@ export async function POST(req: Request) {
 
   let job = inflight.get(path);
   if (!job) {
+    // an earlier recording that passes today's check is reused (no new recording, no allowance used)
+    const adopted = (async () => {
+      const old = await adoptEarlier(lines, clipUrl(`clips/${await clipKey(lines, accent, "v1")}.wav`));
+      if (!old) return null;
+      await saveClip(path, old);
+      return clipUrl(path);
+    })();
+    const shared = adopted.then((u) => u ?? Promise.reject(new Error("no_earlier")));
+    shared.catch(() => {});
+    inflight.set(path, shared);
+    const reused = await adopted.catch(() => null);
+    inflight.delete(path);
+    if (reused) return json({ url: reused, cached: true });
     // a new recording: take one unit of today's allowance first (it runs as the learner, RLS-safe)
     const ok = await userRpc<boolean>(user.token, "ai_quota_take", { p_kind: "tts" }).catch(() => null);
     if (ok === null) return json({ error: "quota_check_failed" }, 503);
