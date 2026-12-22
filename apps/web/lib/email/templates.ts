@@ -313,19 +313,19 @@ function content(kind: EmailKind, v: EmailVars): Block {
     case "creator_dashboard":
       return {
         subject: tr(l, { en: "Your Parlé 7 creator dashboard", fr: "Votre tableau de bord créateur Parlé 7" }),
-        preheader: tr(l, { en: "See who joined through your link, who paid and your commission.", fr: "Voyez qui s’est inscrit grâce à votre lien, qui a payé et votre commission." }),
+        preheader: tr(l, { en: "See how many people opened your link, joined and became paying learners.", fr: "Voyez combien de personnes ont ouvert votre lien, se sont inscrites et sont devenues payantes." }),
         heading: tr(l, { en: "Your creator dashboard is ready", fr: "Votre tableau de bord créateur est prêt" }),
         paras: [
           tr(l, {
-            en: "Thank you for sharing Parlé 7. Your private dashboard shows, in real time, how many people opened your link, how many signed up, how many paid, and your commission.",
-            fr: "Merci de faire connaître Parlé 7. Votre tableau de bord privé montre en temps réel combien de personnes ont ouvert votre lien, combien se sont inscrites, combien ont payé, et votre commission.",
+            en: "Thank you for sharing Parlé 7. Your private dashboard shows, in real time, how many people opened your link, how many signed up and how many became paying learners.",
+            fr: "Merci de faire connaître Parlé 7. Votre tableau de bord privé montre en temps réel combien de personnes ont ouvert votre lien, combien se sont inscrites et combien sont devenues payantes.",
           }),
           tr(l, {
             en: "It only shows your own numbers. For everyone’s privacy, it never shows learners’ names or e-mail addresses.",
             fr: "Il ne montre que vos propres chiffres. Par respect de la vie privée, il n’affiche jamais le nom ni l’adresse courriel des personnes.",
           }),
         ],
-        rows: v.commission ? [[tr(l, { en: "Your commission", fr: "Votre commission" }), v.commission]] : [],
+        rows: [],
         cta: { label: tr(l, { en: "Open my dashboard", fr: "Ouvrir mon tableau de bord" }), url: v.url || v.appUrl },
         note: tr(l, {
           en: "This link is personal: anyone who has it can see your dashboard, so please don’t share it. Bookmark it to come back any time. If it stops working, ask us for a new one.",

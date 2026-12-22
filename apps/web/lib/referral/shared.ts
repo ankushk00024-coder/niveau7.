@@ -200,21 +200,20 @@ export function parseRefCookie(v: string | null | undefined): { slug: string; so
 
 export type CommissionType = "percent" | "flat";
 
+/** A creator's own dashboard: counts only — never revenue, sales, amounts paid, plans or commission money. */
 export interface CreatorPortal {
   creator: { name: string; handle: string | null; slug: string; status: string; since: string };
-  commission: { type: CommissionType | null; percent: number | null; flat_cents: number | null; earned: number | null };
-  stats: { clicks: number; visitors: number; signups: number; joined: number; paid: number; revenue: number; discount_given: number; code_uses: number; updated_at: string };
+  stats: { clicks: number; visitors: number; signups: number; joined: number; paid: number; code_uses: number; updated_at: string };
   codes: (Pick<Offer, "code" | "discount_type" | "percent_off" | "amount_off_cents" | "currency" | "applies_to" | "duration" | "duration_months" | "expires_at" | "first_time_only"> & {
     state: CodeState;
     uses: number;
     max_redemptions: number | null;
     starts_at: string;
-    discount_given: number;
     created_at: string;
   })[];
   daily: { day: string; clicks: number; signups: number; paid: number }[];
   sources: { source: string; clicks: number }[];
-  joins: { day: string; via: "link" | "code"; source: string | null; new_account: boolean; plan_id: string | null; paid_total: number }[];
+  joins: { day: string; via: "link" | "code"; source: string | null; new_account: boolean; paying: boolean }[];
 }
 
 /** "20% of what your learners pay" / "$10 CAD per paying learner" (null when no commission is set). */

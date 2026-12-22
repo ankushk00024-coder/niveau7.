@@ -815,3 +815,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (3) a rejected styled take is redone from the bare French text; if nothing passes the route fails and the device voice speaks — a bad file
   is never stored. `clipKey` version v2 → every old clip is re-recorded (cron warm + on demand). AI examiner lines go through
   `lib/ai/examiner-guard.ts` (strip labels/stage directions, reject instruction fragments or English → engine line).
+- 2026-12-22: **Creator dashboard = counts only** (user: no Parlé 7 revenue on a creator's page). `creator_portal` (migration 20261222000100)
+  returns clicks, people, sign-ups, joined, paying learners, code uses, daily/sources counts, codes (own offer terms) and joins as
+  day/how/source/paying — no revenue, sales, discount given, amounts paid, plans or commission money (commission earned would reveal revenue).
+  Page headline = paying learners; the creator e-mail no longer mentions commission. Each link reads only its own creator (hash → one row);
+  checked live on all 5 creators. Staff still see money in /admin/creators.

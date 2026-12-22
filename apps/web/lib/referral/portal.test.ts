@@ -28,12 +28,13 @@ describe("creator dashboard", () => {
     expect(commissionText({ type: "flat", flat_cents: 1000, percent: null }, true)).toBe("10 $ CA par apprenant qui paie");
     expect(commissionText({ type: null, percent: null, flat_cents: null })).toBeNull();
   });
-  it("e-mails the link with the creator's commission", () => {
+  it("e-mails the link without any money figures", () => {
     const m = render("creator_dashboard", { locale: "en", name: "Sarah Tremblay", appUrl: "https://www.parle7.com", url: "https://www.parle7.com/creator#k=abc", commission: "20% of what your learners pay" });
     expect(m.subject).toBe("Your Parlé 7 creator dashboard");
     expect(m.html).toContain("https://www.parle7.com/creator#k=abc");
     expect(m.text).toContain("Hi Sarah,");
-    expect(m.text).toContain("20% of what your learners pay");
+    expect(m.text).not.toContain("20% of what your learners pay");
+    expect(m.text.toLowerCase()).not.toMatch(/commission|revenue|sales|\$/);
     expect(m.text).toContain("creator dashboard for you");
     const fr = render("creator_dashboard", { locale: "fr", name: "Léa", appUrl: "https://www.parle7.com", url: "https://x" });
     expect(fr.subject).toContain("tableau de bord");

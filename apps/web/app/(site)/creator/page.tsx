@@ -10,14 +10,13 @@ import { BarList, CHART, LineChart } from "@/components/admin/control/charts";
 import { loadData } from "@/lib/data/lazy";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { formatPrice, PLANS, termLabel, type PlanId } from "@/lib/billing/catalog";
-import { commissionText, discountShort, durationText, keyFromHash, linkFor, plansText, SOURCES, type CodeState, type CreatorPortal } from "@/lib/referral/shared";
+import { discountShort, durationText, keyFromHash, linkFor, plansText, SOURCES, type CodeState, type CreatorPortal } from "@/lib/referral/shared";
 
 type Bi = { en: string; fr: string };
 
 /**
  * A creator's own dashboard, opened from the private link the Parlé 7 team e-mailed them (/creator#k=…). Read-only and only
- * their numbers: clicks, sign-ups, payers, sales and commission. Never anyone's name or e-mail. No sign-in, no other pages.
+ * their numbers: clicks, sign-ups and paying learners (counts only, never revenue or amounts). Never anyone's name or e-mail. No sign-in, no other pages.
  */
 export default function CreatorDashboardPage() {
   const { t, locale, setLocale } = useI18n();
@@ -61,7 +60,6 @@ export default function CreatorDashboardPage() {
     return () => clearInterval(id);
   }, [load]);
 
-  const money = (cents: number) => formatPrice(cents, "cad", fr ? "fr" : "en");
 
   return (
     <main className="min-h-dvh bg-[#f4f6fa] text-navy" data-testid="creator-dashboard">
@@ -101,16 +99,15 @@ export default function CreatorDashboardPage() {
             action={key ? { label: t({ en: "Try again", fr: "Réessayer" }), onClick: () => { setState("loading"); void load(key); } } : undefined}
           />
         )}
-        {state === "ok" && d && <Dashboard d={d} fr={fr} t={t} money={money} refreshing={refreshing} onRefresh={() => key && load(key, true)} />}
+        {state === "ok" && d && <Dashboard d={d} fr={fr} t={t} refreshing={refreshing} onRefresh={() => key && load(key, true)} />}
       </div>
     </main>
   );
 }
 
-function Dashboard({ d, fr, t, money, refreshing, onRefresh }: { d: CreatorPortal; fr: boolean; t: (s: Bi) => string; money: (c: number) => string; refreshing: boolean; onRefresh: () => void }) {
+function Dashboard({ d, fr, t, refreshing, onRefresh }: { d: CreatorPortal; fr: boolean; t: (s: Bi) => string; refreshing: boolean; onRefresh: () => void }) {
   const s = d.stats;
   const first = d.creator.name.split(/\s+/)[0];
-  const rate = commissionText(d.commission, fr);
   const live = d.codes.find((c) => c.state === "active") ?? d.codes[0] ?? null;
   const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
   const updated = new Date(s.updated_at).toLocaleTimeString(fr ? "fr-CA" : "en-CA", { hour: "numeric", minute: "2-digit" });
@@ -129,27 +126,26 @@ function Dashboard({ d, fr, t, money, refreshing, onRefresh }: { d: CreatorPorta
         </button>
       </motion.div>
 
-      {/* commission */}
-      <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="overflow-hidden rounded-[24px] bg-ink-900 p-5 text-white sm:p-7" data-testid="creator-commission">
+      {/* headline: paying learners */}
+      <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="overflow-hidden rounded-[24px] bg-ink-900 p-5 text-white sm:p-7" data-testid="creator-headline">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="flex items-center gap-2 text-[13.5px] font-semibold text-white/75">
-              <Wallet size={16} /> {t({ en: "Your commission so far", fr: "Votre commission à ce jour" })}
+              <Wallet size={16} /> {t({ en: "Paying learners through you", fr: "Apprenants payants grâce à vous" })}
             </p>
-            <p className="mt-2 text-[2.6rem] font-bold leading-none tabular-nums sm:text-[3.2rem]" data-testid="creator-commission-value">
-              {d.commission.earned != null ? money(d.commission.earned) : "—"}
+            <p className="mt-2 text-[2.6rem] font-bold leading-none tabular-nums sm:text-[3.2rem]" data-testid="creator-paid-value">
+              {s.paid}
             </p>
             <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-white/80">
-              {rate
-                ? fr
-                  ? `${rate}${d.commission.type === "percent" ? ", après remboursements" : ""}. L’équipe Parlé 7 vous verse votre commission; rien n’est payé automatiquement ici.`
-                  : `${rate}${d.commission.type === "percent" ? ", after refunds" : ""}. The Parlé 7 team pays your commission; nothing is paid automatically here.`
-                : t({ en: "Your commission rate hasn’t been set yet. The Parlé 7 team will confirm it with you.", fr: "Votre taux de commission n’est pas encore fixé. L’équipe Parlé 7 le confirmera avec vous." })}
+              {t({
+                en: "Learners who chose a paid plan after opening your link or typing your code. Questions about your partnership? hello@parle7.com",
+                fr: "Les apprenants qui ont choisi un forfait payant après avoir ouvert votre lien ou saisi votre code. Une question sur votre partenariat ? hello@parle7.com",
+              })}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:w-[300px]">
-            <Pill label={t({ en: "Paying learners", fr: "Apprenants payants" })} value={String(s.paid)} />
-            <Pill label={t({ en: "Sales", fr: "Ventes" })} value={money(s.revenue)} />
+            <Pill label={t({ en: "Link clicks", fr: "Clics" })} value={String(s.clicks)} />
+            <Pill label={t({ en: "People who joined", fr: "Personnes inscrites" })} value={String(s.joined)} />
           </div>
         </div>
       </motion.section>
@@ -159,7 +155,7 @@ function Dashboard({ d, fr, t, money, refreshing, onRefresh }: { d: CreatorPorta
         <Kpi icon={<MousePointerClick size={16} />} label={t({ en: "Link clicks", fr: "Clics sur le lien" })} value={s.clicks} sub={fr ? `${s.visitors} personnes` : `${s.visitors} people`} />
         <Kpi icon={<UserPlus size={16} />} label={t({ en: "Sign-ups", fr: "Inscriptions" })} value={s.signups} sub={fr ? `${pc(s.signups, s.visitors)} des personnes` : `${pc(s.signups, s.visitors)} of people`} />
         <Kpi icon={<Wallet size={16} />} label={t({ en: "Paying learners", fr: "Apprenants payants" })} value={s.paid} sub={fr ? `${pc(s.paid, s.joined)} des inscrits` : `${pc(s.paid, s.joined)} of those who joined`} tone="mint" />
-        <Kpi icon={<Gift size={16} />} label={t({ en: "Code uses", fr: "Utilisations du code" })} value={s.code_uses} sub={fr ? `${money(s.discount_given)} de rabais offerts` : `${money(s.discount_given)} discount given`} />
+        <Kpi icon={<Gift size={16} />} label={t({ en: "Code uses", fr: "Utilisations du code" })} value={s.code_uses} sub={fr ? "à la caisse" : "at checkout"} />
       </section>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">
@@ -232,15 +228,14 @@ function Dashboard({ d, fr, t, money, refreshing, onRefresh }: { d: CreatorPorta
         ) : (
           <ul className="divide-y divide-navy/[0.06]" data-testid="creator-joins">
             {d.joins.map((j, i) => {
-              const plan = j.plan_id && j.plan_id in PLANS ? PLANS[j.plan_id as PlanId] : null;
               return (
                 <li key={i} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                  <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-bold", j.paid_total > 0 ? "bg-mint/15 text-emerald-800" : "bg-navy/[0.06] text-slate-ink")} aria-hidden>
+                  <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-bold", j.paying ? "bg-mint/15 text-emerald-800" : "bg-navy/[0.06] text-slate-ink")} aria-hidden>
                     #{d.joins.length - i}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[14px] font-semibold">
-                      {plan ? `${plan.tier === "pro" ? "Pro" : "Premium"} · ${termLabel(plan.months, fr ? "fr" : "en")}` : t({ en: "Free plan", fr: "Forfait gratuit" })}
+                      {j.paying ? t({ en: "Paying learner", fr: "Apprenant payant" }) : t({ en: "Free plan", fr: "Forfait gratuit" })}
                     </p>
                     <p className="truncate text-[12.5px] text-slate-ink">
                       {new Date(j.day + "T12:00:00").toLocaleDateString(fr ? "fr-CA" : "en-CA", { dateStyle: "medium" })} ·{" "}
@@ -249,7 +244,6 @@ function Dashboard({ d, fr, t, money, refreshing, onRefresh }: { d: CreatorPorta
                       {!j.new_account ? ` · ${t({ en: "already had an account", fr: "avait déjà un compte" })}` : ""}
                     </p>
                   </div>
-                  <span className={cn("shrink-0 text-[14px] font-bold tabular-nums", j.paid_total > 0 ? "text-emerald-800" : "text-slate-ink")}>{j.paid_total > 0 ? money(j.paid_total) : "—"}</span>
                 </li>
               );
             })}
@@ -260,8 +254,8 @@ function Dashboard({ d, fr, t, money, refreshing, onRefresh }: { d: CreatorPorta
       <p className="flex items-start gap-2 pb-6 text-[12.5px] leading-relaxed text-slate-ink">
         <ShieldCheck size={15} className="mt-0.5 shrink-0" />
         {t({
-          en: "This page is private to you: keep the link to yourself. Numbers update live. Sales are what learners paid after refunds, in CAD. Questions about your commission? hello@parle7.com",
-          fr: "Cette page vous est réservée : gardez le lien pour vous. Les chiffres se mettent à jour en direct. Les ventes correspondent à ce que les apprenants ont payé, après remboursements, en dollars canadiens. Une question sur votre commission ? hello@parle7.com",
+          en: "This page is private to you: keep the link to yourself. Numbers update live. Names, e-mails and payment details of learners always stay private.",
+          fr: "Cette page vous est réservée : gardez le lien pour vous. Les chiffres se mettent à jour en direct. Les noms, courriels et détails de paiement des apprenants restent toujours privés.",
         })}
       </p>
     </div>
