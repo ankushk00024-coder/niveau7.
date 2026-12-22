@@ -7,7 +7,7 @@
  * The form asks no card, bank details, ID or student records.
  */
 import { useRef, useState } from "react";
-import { BookOpen, CheckCircle2, ChevronDown, GraduationCap, Loader2, MessagesSquare, Plus, ShieldCheck, Sparkles, Trash2, UserRound, Video } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronDown, GraduationCap, Loader2, MessagesSquare, Plus, ShieldCheck, Sparkles, Star, Target, Trash2, UserRound, Users, Video, Wallet } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Sections";
 import { useI18n } from "@/lib/i18n";
@@ -21,154 +21,280 @@ export default function TeachPage() {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     window.setTimeout(() => formRef.current?.focus(), 400);
   };
+  const openFaq = (id: string) => {
+    const d = document.getElementById(id) as HTMLDetailsElement | null;
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const values = [
+    {
+      icon: Wallet,
+      tone: "red" as const,
+      title: t({ en: "Earn from your teaching", fr: "Gagnez avec votre enseignement" }),
+      body: t({
+        en: "Your sessions and courses, your expertise. Learners book you through Parlé 7 and you build an income doing what you love.",
+        fr: "Vos séances et vos cours, votre expertise. Les apprenants vous réservent via Parlé 7 et vous bâtissez un revenu en faisant ce que vous aimez.",
+      }),
+    },
+    {
+      icon: Target,
+      tone: "blue" as const,
+      title: t({ en: "Learners with a real goal", fr: "Des apprenants avec un vrai objectif" }),
+      body: t({
+        en: "People preparing for TEF and TCF Canada, aiming for NCLC 7 and permanent residence. Motivated, with an exam month and a plan.",
+        fr: "Des personnes qui préparent le TEF et le TCF Canada, visent le NCLC 7 et la résidence permanente. Motivées, avec un mois d’examen et un plan.",
+      }),
+    },
+    {
+      icon: Users,
+      tone: "light" as const,
+      title: t({ en: "A French teaching community", fr: "Une communauté de professeurs" }),
+      body: t({
+        en: "Join instructors from around the world who teach French for Canada. Share what works, grow your reputation, be part of something bigger.",
+        fr: "Rejoignez des professeurs du monde entier qui enseignent le français pour le Canada. Partagez ce qui marche, bâtissez votre réputation, faites partie d’un projet plus grand.",
+      }),
+    },
+    {
+      icon: MessagesSquare,
+      tone: "light" as const,
+      title: t({ en: "Everything built in", fr: "Tout est intégré" }),
+      body: t({
+        en: "Your own dashboard: chat with learners, schedule Google Meet sessions, share notes and collect reviews. No tools to juggle.",
+        fr: "Votre propre tableau de bord : discutez avec les apprenants, planifiez des séances Google Meet, partagez des notes et recevez des avis. Aucun outil à jongler.",
+      }),
+    },
+  ];
   const offers = [
-    { icon: BookOpen, title: t({ en: "Courses", fr: "Cours" }), body: t({ en: "For example, a French course for a specific level or a TEF or TCF Canada prep course.", fr: "Par exemple, un cours de français pour un niveau précis, ou une préparation au TEF ou au TCF Canada." }) },
-    { icon: Video, title: t({ en: "One-on-one sessions", fr: "Séances individuelles" }), body: t({ en: "For example, private tutoring, speaking practice or feedback on a writing sample.", fr: "Par exemple, du tutorat, de l’entraînement à l’oral ou une correction de texte écrit." }) },
-    { icon: Sparkles, title: t({ en: "Other learning products", fr: "Autres produits d’apprentissage" }), body: t({ en: "Have something else in mind? Describe it in your application so we can review it.", fr: "Vous avez autre chose en tête ? Décrivez-le dans votre candidature et nous l’examinerons." }) },
+    { icon: BookOpen, title: t({ en: "Courses", fr: "Cours" }), body: t({ en: "A French course for a level, or a TEF / TCF Canada prep course.", fr: "Un cours de français pour un niveau, ou une préparation TEF / TCF Canada." }) },
+    { icon: Video, title: t({ en: "One-on-one sessions", fr: "Séances individuelles" }), body: t({ en: "Private tutoring, speaking practice, writing feedback.", fr: "Tutorat, entraînement à l’oral, correction de textes." }) },
+    { icon: Sparkles, title: t({ en: "Something else", fr: "Autre chose" }), body: t({ en: "Group classes, workshops, mock exams… tell us about it.", fr: "Cours de groupe, ateliers, examens blancs… parlez-nous-en." }) },
   ];
   const steps = [
-    { t: t({ en: "Apply", fr: "Postulez" }), b: t({ en: "Tell us about your teaching, share evidence of your background and describe an offer you’d like to list.", fr: "Parlez-nous de votre enseignement, partagez des preuves de votre parcours et décrivez une offre." }) },
-    { t: t({ en: "We review your application", fr: "Nous examinons votre candidature" }), b: t({ en: "We’ll e-mail you with a decision or ask for more information.", fr: "Nous vous écrirons avec une décision ou pour demander plus d’informations." }) },
-    { t: t({ en: "Set up your listing if approved", fr: "Préparez votre profil si vous êtes accepté" }), b: t({ en: "Complete your instructor profile, add your offer details and review the marketplace terms before going live.", fr: "Complétez votre profil, ajoutez les détails de votre offre et lisez les conditions avant la mise en ligne." }) },
-    { t: t({ en: "Learners find you", fr: "Les apprenants vous trouvent" }), b: t({ en: "Once your listing is live, learners can find you, chat and book through Parlé 7. You get a private dashboard for everything.", fr: "Une fois en ligne, les apprenants vous trouvent, discutent et réservent via Parlé 7. Vous avez un tableau de bord privé pour tout gérer." }) },
+    { t: t({ en: "Apply", fr: "Postulez" }), b: t({ en: "Tell us about your teaching and what you’d like to offer. About 5 minutes.", fr: "Parlez-nous de votre enseignement et de votre offre. Environ 5 minutes." }) },
+    { t: t({ en: "We review", fr: "Nous examinons" }), b: t({ en: "A real person reads every application and replies by e-mail.", fr: "Une vraie personne lit chaque candidature et répond par courriel." }) },
+    { t: t({ en: "Build your profile", fr: "Créez votre profil" }), b: t({ en: "Photo, experience, results. You see the terms before anything goes live.", fr: "Photo, expérience, résultats. Vous voyez les conditions avant toute mise en ligne." }) },
+    { t: t({ en: "Start teaching", fr: "Commencez à enseigner" }), b: t({ en: "Learners find you, message you and book sessions, all on Parlé 7.", fr: "Les apprenants vous trouvent, vous écrivent et réservent, tout sur Parlé 7." }) },
   ];
   const faq = [
-    { q: t({ en: "Can I apply from outside Canada?", fr: "Puis-je postuler depuis l’extérieur du Canada ?" }), a: t({ en: "Yes. French instructors worldwide are welcome to apply. Where you can sell and get paid may depend on marketplace payment support.", fr: "Oui. Les professeurs de français du monde entier sont les bienvenus. Les pays où vous pouvez vendre et être payé dépendent des moyens de paiement de la plateforme." }) },
-    { q: t({ en: "Does applying put me in the marketplace?", fr: "Postuler me met-il en ligne ?" }), a: t({ en: "No. Your application is private and goes through a review. Approval isn’t automatic.", fr: "Non. Votre candidature est privée et passe par un examen. L’approbation n’est pas automatique." }) },
-    { q: t({ en: "Do I need to teach exam prep?", fr: "Dois-je préparer aux examens ?" }), a: t({ en: "Tell us what you teach, whether it’s general French or exam prep. We’ll review your offer for fit with the marketplace.", fr: "Dites-nous ce que vous enseignez, français général ou préparation aux examens. Nous verrons si votre offre convient." }) },
-    { q: t({ en: "Why does everything happen on Parlé 7?", fr: "Pourquoi tout se passe-t-il sur Parlé 7 ?" }), a: t({ en: "Chats, live sessions, notes and payments stay on Parlé 7 so both you and your learners are protected, and so your reviews and reputation build up in one place.", fr: "Discussions, séances, notes et paiements restent sur Parlé 7 pour vous protéger, vous et vos apprenants, et pour que vos avis et votre réputation se construisent au même endroit." }) },
-    { q: t({ en: "Questions?", fr: "Des questions ?" }), a: t({ en: "E-mail hello@parle7.com.", fr: "Écrivez à hello@parle7.com." }) },
+    {
+      id: "faq-why",
+      q: t({ en: "Why join Parlé 7?", fr: "Pourquoi rejoindre Parlé 7 ?" }),
+      a: t({
+        en: "Parlé 7 is where learners practise every day for TEF and TCF Canada on their way to NCLC 7. When they want a human teacher, they look right here. You get in front of motivated learners, keep everything in one dashboard, and grow your reputation with reviews from real sessions.",
+        fr: "Parlé 7, c’est l’endroit où des apprenants s’entraînent chaque jour pour le TEF et le TCF Canada en route vers le NCLC 7. Quand ils veulent un vrai professeur, c’est ici qu’ils cherchent. Vous êtes visible auprès d’apprenants motivés, tout est dans un seul tableau de bord, et votre réputation grandit avec les avis de vraies séances.",
+      }),
+    },
+    {
+      id: "faq-earn",
+      q: t({ en: "How do I earn?", fr: "Comment suis-je payé ?" }),
+      a: t({
+        en: "Learners pay for your sessions and courses through Parlé 7. If you’re approved, you’ll see the full terms, your earnings and any fees before you choose to go live. Applying is always free.",
+        fr: "Les apprenants paient vos séances et vos cours via Parlé 7. Si vous êtes accepté, vous verrez toutes les conditions, vos revenus et les éventuels frais avant de choisir de vous mettre en ligne. Postuler est toujours gratuit.",
+      }),
+    },
+    {
+      id: "faq-who",
+      q: t({ en: "Who can apply?", fr: "Qui peut postuler ?" }),
+      a: t({
+        en: "Anyone who teaches French and can show qualifications or teaching experience: certified teachers, tutors, examiners, high scorers who coach others. Tell us who you teach and what you’d like to offer.",
+        fr: "Toute personne qui enseigne le français et peut montrer des diplômes ou de l’expérience : professeurs certifiés, tuteurs, examinateurs, excellents candidats qui accompagnent d’autres personnes. Dites-nous à qui vous enseignez et ce que vous aimeriez proposer.",
+      }),
+    },
+    {
+      id: "faq-cost",
+      q: t({ en: "Does it cost anything to apply?", fr: "Postuler coûte-t-il quelque chose ?" }),
+      a: t({
+        en: "No. Applying is free and we never ask for card or bank details in the application.",
+        fr: "Non. Postuler est gratuit et nous ne demandons jamais de carte ni de coordonnées bancaires dans la candidature.",
+      }),
+    },
+    {
+      id: "faq-world",
+      q: t({ en: "Can I apply from outside Canada?", fr: "Puis-je postuler depuis l’extérieur du Canada ?" }),
+      a: t({
+        en: "Yes. French instructors worldwide are welcome. Lessons happen online on Google Meet.",
+        fr: "Oui. Les professeurs de français du monde entier sont les bienvenus. Les cours ont lieu en ligne sur Google Meet.",
+      }),
+    },
+    {
+      id: "faq-live",
+      q: t({ en: "Does applying put me in the marketplace?", fr: "Postuler me met-il en ligne ?" }),
+      a: t({
+        en: "No. Your application is private. We review it, and nothing goes live until you’re approved and have accepted the terms.",
+        fr: "Non. Votre candidature est privée. Nous l’examinons, et rien n’est en ligne avant votre acceptation et votre accord sur les conditions.",
+      }),
+    },
+    {
+      id: "faq-exam",
+      q: t({ en: "Do I need to teach exam prep?", fr: "Dois-je préparer aux examens ?" }),
+      a: t({
+        en: "No. General French, conversation and exam prep are all welcome. Most learners here aim for TEF or TCF Canada, so exam experience helps.",
+        fr: "Non. Français général, conversation et préparation aux examens sont tous bienvenus. La plupart des apprenants visent le TEF ou le TCF Canada, donc l’expérience des examens est un atout.",
+      }),
+    },
+    {
+      id: "faq-onplatform",
+      q: t({ en: "Why does everything happen on Parlé 7?", fr: "Pourquoi tout se passe-t-il sur Parlé 7 ?" }),
+      a: t({
+        en: "Chats, sessions, notes and payments stay on Parlé 7 so you and your learners are protected, and so your reviews and reputation build up in one place.",
+        fr: "Discussions, séances, notes et paiements restent sur Parlé 7 pour vous protéger, vous et vos apprenants, et pour que vos avis et votre réputation se construisent au même endroit.",
+      }),
+    },
+    {
+      id: "faq-dashboard",
+      q: t({ en: "I’m already an instructor. How do I open my dashboard?", fr: "Je suis déjà professeur. Comment ouvrir mon tableau de bord ?" }),
+      a: t({
+        en: "Use the private dashboard link we e-mailed you. Lost it? Write to hello@parle7.com and we’ll send a new one.",
+        fr: "Utilisez le lien privé que nous vous avons envoyé par courriel. Perdu ? Écrivez à hello@parle7.com et nous vous en enverrons un nouveau.",
+      }),
+    },
+    { id: "faq-contact", q: t({ en: "Other questions?", fr: "D’autres questions ?" }), a: t({ en: "E-mail hello@parle7.com. We reply to every message.", fr: "Écrivez à hello@parle7.com. Nous répondons à chaque message." }) },
   ];
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-[#F4F2EE]">
       <Nav tone="light" />
       <main>
         {/* hero */}
-        <section className="mx-auto max-w-6xl px-5 pb-10 pt-10 sm:pt-16">
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-[30px] bg-ink-900 p-7 text-white sm:p-10 lg:col-span-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[12.5px] font-bold">
-                <GraduationCap size={14} aria-hidden /> {t({ en: "Parlé 7 Instructor Marketplace", fr: "Plateforme des professeurs Parlé 7" })}
-              </span>
-              <h1 className="hero-in mt-5 font-display text-[2.3rem] font-bold leading-[1.08] sm:text-[3.2rem]">{t({ en: "Teach French on Parlé 7", fr: "Enseignez le français sur Parlé 7" })}</h1>
-              <p className="mt-4 max-w-xl text-[16.5px] text-white/85">
-                {t({
-                  en: "Offer your courses, one-on-one sessions and other French learning products in the Parlé 7 Marketplace. Learners can discover what you teach and buy from you through Parlé 7.",
-                  fr: "Proposez vos cours, séances individuelles et autres produits d’apprentissage du français sur la plateforme Parlé 7. Les apprenants découvrent ce que vous enseignez et achètent auprès de vous via Parlé 7.",
-                })}
-              </p>
-              <button type="button" onClick={toForm} className="mt-7 inline-flex h-13 items-center gap-2 rounded-full bg-maple-400 px-7 py-3.5 text-[16px] font-bold text-white transition hover:bg-maple" data-testid="teach-apply-top">
-                {t({ en: "Apply to list on Parlé 7", fr: "Postuler sur Parlé 7" })}
-              </button>
-              <p className="mt-3 text-[13.5px] text-white/70">{t({ en: "French instructors worldwide are welcome to apply. We review every application before a listing can go live.", fr: "Les professeurs de français du monde entier sont les bienvenus. Nous examinons chaque candidature avant toute mise en ligne." })}</p>
-            </div>
-            <div className="grid gap-4">
-              <div className="rounded-[26px] bg-light p-6">
-                <p className="text-[13px] font-bold text-slate-ink">{t({ en: "What is Parlé 7?", fr: "Qu’est-ce que Parlé 7 ?" })}</p>
-                <p className="mt-2 text-[14.5px] text-navy">
-                  {t({
-                    en: "Parlé 7 helps learners practise for TEF and TCF Canada as they work toward NCLC 7: speaking, writing, listening and reading. The marketplace gives them a place to find teaching support alongside their practice.",
-                    fr: "Parlé 7 aide les apprenants à se préparer au TEF et au TCF Canada pour atteindre le NCLC 7 : oral, écrit, écoute et lecture. La plateforme leur permet de trouver un accompagnement en plus de leur pratique.",
-                  })}
-                </p>
-              </div>
-              <div className="rounded-[26px] bg-maple-400 p-6 text-white">
-                <p className="text-[13px] font-bold text-white/85">{t({ en: "Why list with us?", fr: "Pourquoi nous rejoindre ?" })}</p>
-                <p className="mt-2 text-[14.5px]">
-                  {t({
-                    en: "Put your teaching in front of learners already working on their French. Show who your offer is for, what it includes and how you teach.",
-                    fr: "Présentez votre enseignement à des apprenants qui travaillent déjà leur français. Montrez pour qui est votre offre, ce qu’elle comprend et comment vous enseignez.",
-                  })}
-                </p>
-              </div>
-            </div>
+        <section className="mx-auto max-w-4xl px-5 pb-10 pt-12 text-center sm:pt-20">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-900/[0.08] px-4 py-1.5 text-[13.5px] font-bold text-ink-900">
+            <GraduationCap size={15} aria-hidden /> {t({ en: "Parlé 7 Instructor Program", fr: "Programme des professeurs Parlé 7" })}
+          </span>
+          <h1 className="hero-in mx-auto mt-6 max-w-3xl font-display text-[2.7rem] font-bold leading-[1.02] tracking-[-0.03em] text-ink sm:text-[4.4rem]">
+            {t({ en: "Teach French. Earn from every learner you help.", fr: "Enseignez le français. Gagnez avec chaque apprenant que vous aidez." })}
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-relaxed text-navy/80 sm:text-[18.5px]">
+            {t({
+              en: "Thousands of people are learning French for Canada. Be the teacher who gets them there. Join the Parlé 7 marketplace and help learners reach NCLC 7, on your schedule, from anywhere.",
+              fr: "Des milliers de personnes apprennent le français pour le Canada. Soyez le professeur qui les y mène. Rejoignez la plateforme Parlé 7 et aidez des apprenants à atteindre le NCLC 7, selon votre horaire, de partout.",
+            })}
+          </p>
+          <div className="mt-8 flex flex-col items-center gap-3">
+            <button type="button" onClick={toForm} className="inline-flex h-14 items-center rounded-2xl bg-maple-400 px-9 text-[17px] font-bold text-white transition hover:bg-maple" data-testid="teach-apply-top">
+              {t({ en: "Apply to teach", fr: "Postuler" })}
+            </button>
+            <button type="button" onClick={() => openFaq("faq-dashboard")} className="inline-flex h-12 items-center rounded-2xl bg-ink-900/[0.07] px-6 text-[15px] font-bold text-navy transition hover:bg-ink-900/[0.12]">
+              {t({ en: "Already an instructor? Open your dashboard", fr: "Déjà professeur ? Ouvrez votre tableau de bord" })}
+            </button>
           </div>
         </section>
 
-        {/* what you can list */}
-        <section className="mx-auto max-w-6xl px-5 pb-10">
-          <h2 className="font-display text-[1.7rem] font-bold text-ink">{t({ en: "What can you list?", fr: "Que pouvez-vous proposer ?" })}</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
+        {/* showcase: what your dashboard looks like */}
+        <section className="mx-auto max-w-5xl px-5 pb-14">
+          <div className="relative overflow-hidden rounded-[34px] bg-ink-900 px-5 pb-8 pt-16 sm:px-10 sm:pb-12 sm:pt-20">
+            <span className="absolute left-5 top-5 rounded-full bg-white/12 px-3 py-1 text-[12px] font-bold text-white/85 sm:left-8 sm:top-7">
+              {t({ en: "Example of your instructor dashboard", fr: "Exemple de votre tableau de bord" })}
+            </span>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="teach-float rounded-2xl bg-white p-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] lg:translate-y-6">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13.5px] font-semibold text-slate-ink">{t({ en: "New learner", fr: "Nouvel apprenant" })}</p>
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-ink-900"><UserRound size={17} aria-hidden /></span>
+                </div>
+                <p className="mt-2 text-[17px] font-bold text-navy">Priya S.</p>
+                <p className="text-[13.5px] text-slate-ink">TEF Canada · {t({ en: "exam in May", fr: "examen en mai" })}</p>
+                <p className="mt-3 rounded-xl bg-light px-3 py-2 text-[13.5px] text-navy">{t({ en: "“Bonjour ! Can you help me with oral section B?”", fr: "« Bonjour ! Pouvez-vous m’aider pour l’oral, section B ? »" })}</p>
+              </div>
+              <div className="teach-float rounded-2xl bg-white p-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] [animation-delay:1.2s]">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13.5px] font-semibold text-slate-ink">{t({ en: "Next session", fr: "Prochaine séance" })}</p>
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-ink-900"><Video size={17} aria-hidden /></span>
+                </div>
+                <p className="mt-2 text-[17px] font-bold text-navy">{t({ en: "Speaking: convince in 10 min", fr: "Oral : convaincre en 10 min" })}</p>
+                <p className="text-[13.5px] text-slate-ink">{t({ en: "Tue · 7:00 p.m. · 60 min", fr: "mar. · 19 h · 60 min" })}</p>
+                <span className="mt-3 inline-flex h-9 items-center rounded-full bg-maple-400 px-4 text-[13px] font-bold text-white">{t({ en: "Join on Google Meet", fr: "Rejoindre sur Google Meet" })}</span>
+              </div>
+              <div className="teach-float rounded-2xl bg-white p-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] sm:col-span-2 lg:col-span-1 lg:translate-y-10 [animation-delay:2.4s]">
+                <div className="flex items-center justify-between">
+                  <p className="text-[13.5px] font-semibold text-slate-ink">{t({ en: "New review", fr: "Nouvel avis" })}</p>
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-ink-900"><Star size={17} aria-hidden /></span>
+                </div>
+                <p className="mt-2 flex gap-0.5 text-maple-400" aria-label="5/5">{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={17} fill="currentColor" aria-hidden />)}</p>
+                <p className="mt-2 text-[13.5px] text-navy">{t({ en: "“Clear, kind and very practical. My oral finally feels natural.”", fr: "« Claire, bienveillante et très concrète. Mon oral est enfin naturel. »" })}</p>
+              </div>
+            </div>
+            <p className="mt-10 text-center font-display text-[1.6rem] font-bold leading-tight text-white sm:mt-14 sm:text-[2.2rem]">
+              {t({ en: "Your students. Your schedule. Your reputation.", fr: "Vos élèves. Votre horaire. Votre réputation." })}
+            </p>
+          </div>
+        </section>
+
+        {/* values */}
+        <section className="mx-auto max-w-6xl px-5 pb-14">
+          <h2 className="mx-auto max-w-2xl text-center font-display text-[2rem] font-bold leading-tight text-ink sm:text-[2.6rem]">
+            {t({ en: "Build something that matters, with people who care", fr: "Construisez quelque chose qui compte, avec des gens engagés" })}
+          </h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {values.map((v) => (
+              <div key={v.title} className={cn("rounded-[28px] p-7", v.tone === "red" ? "bg-maple-400 text-white" : v.tone === "blue" ? "bg-ink-900 text-white" : "bg-white text-navy")}>
+                <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", v.tone === "light" ? "bg-light text-ink-900" : "bg-white/15 text-white")}>
+                  <v.icon size={22} aria-hidden />
+                </span>
+                <p className="mt-4 text-[21px] font-bold leading-snug">{v.title}</p>
+                <p className={cn("mt-2 text-[15px] leading-relaxed", v.tone === "light" ? "text-slate-ink" : "text-white/85")}>{v.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* what you can offer */}
+        <section className="mx-auto max-w-6xl px-5 pb-14">
+          <h2 className="font-display text-[1.8rem] font-bold text-ink">{t({ en: "What you can offer", fr: "Ce que vous pouvez proposer" })}</h2>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
             {offers.map((o) => (
-              <div key={o.title} className="rounded-[26px] border border-navy/[0.07] bg-white p-6">
+              <div key={o.title} className="rounded-[24px] bg-white p-6">
                 <span className="grid h-11 w-11 place-items-center rounded-2xl bg-light text-ink-900">
                   <o.icon size={21} aria-hidden />
                 </span>
                 <p className="mt-3 text-[17px] font-bold text-navy">{o.title}</p>
-                <p className="mt-1 text-[14px] text-slate-ink">{o.body}</p>
+                <p className="mt-1 text-[14.5px] text-slate-ink">{o.body}</p>
               </div>
             ))}
           </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <div className="rounded-[26px] bg-ink-900 p-6 text-white md:col-span-2">
-              <p className="flex items-center gap-2 text-[17px] font-bold">
-                <MessagesSquare size={19} aria-hidden /> {t({ en: "Everything in one place", fr: "Tout au même endroit" })}
-              </p>
-              <p className="mt-2 text-[14.5px] text-white/80">
-                {t({
-                  en: "Your private instructor dashboard shows who reached out. Chat with learners, schedule live Google Meet sessions and share notes, all inside Parlé 7, where both sides are protected.",
-                  fr: "Votre tableau de bord privé montre qui vous a contacté. Discutez avec les apprenants, planifiez des séances Google Meet et partagez des notes, le tout dans Parlé 7, où chacun est protégé.",
-                })}
-              </p>
-            </div>
-            <div className="rounded-[26px] border border-navy/[0.07] bg-white p-6">
-              <p className="text-[13px] font-bold text-slate-ink">{t({ en: "What does it cost?", fr: "Combien ça coûte ?" })}</p>
-              <p className="mt-2 text-[14.5px] text-navy">
-                {t({
-                  en: "Applying is free. If you’re approved, you’ll see the full listing terms and any fees before you choose to go live. Nothing is charged for applying.",
-                  fr: "Postuler est gratuit. Si vous êtes accepté, vous verrez toutes les conditions et les éventuels frais avant de choisir de vous mettre en ligne. Rien n’est facturé pour postuler.",
-                })}
-              </p>
-            </div>
-          </div>
         </section>
 
-        {/* who + how */}
-        <section className="mx-auto max-w-6xl px-5 pb-10">
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-[26px] bg-light p-6">
-              <h2 className="text-[17px] font-bold text-navy">{t({ en: "Who should apply?", fr: "Qui peut postuler ?" })}</h2>
-              <p className="mt-2 text-[14.5px] text-navy">
-                {t({
-                  en: "Apply if you teach French and can show us your qualifications or teaching experience. Tell us who you teach and share an example of what you’d like to offer. We review your background and proposed offer before approving a listing.",
-                  fr: "Postulez si vous enseignez le français et pouvez montrer vos diplômes ou votre expérience. Dites-nous à qui vous enseignez et donnez un exemple de ce que vous aimeriez proposer. Nous examinons votre parcours et votre offre avant d’approuver un profil.",
-                })}
-              </p>
-            </div>
-            <div className="rounded-[26px] border border-navy/[0.07] bg-white p-6 lg:col-span-2">
-              <h2 className="text-[17px] font-bold text-navy">{t({ en: "How it works", fr: "Comment ça marche" })}</h2>
-              <ol className="mt-3 grid gap-3 sm:grid-cols-2">
-                {steps.map((s, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink-900 text-[14px] font-bold text-white">{i + 1}</span>
-                    <span>
-                      <span className="block text-[15px] font-bold text-navy">{s.t}</span>
-                      <span className="block text-[13.5px] text-slate-ink">{s.b}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
+        {/* how it works */}
+        <section className="mx-auto max-w-6xl px-5 pb-14">
+          <h2 className="font-display text-[1.8rem] font-bold text-ink">{t({ en: "How it works", fr: "Comment ça marche" })}</h2>
+          <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((s, i) => (
+              <li key={i} className="rounded-[24px] bg-white p-6">
+                <span className="font-display text-[2.6rem] font-bold leading-none text-maple-400">{i + 1}</span>
+                <p className="mt-3 text-[17px] font-bold text-navy">{s.t}</p>
+                <p className="mt-1 text-[14.5px] text-slate-ink">{s.b}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* FAQ */}
-        <section className="mx-auto max-w-3xl px-5 pb-12">
-          <h2 className="font-display text-[1.7rem] font-bold text-ink">{t({ en: "Frequently asked questions", fr: "Questions fréquentes" })}</h2>
-          <div className="mt-4 divide-y divide-navy/[0.07] rounded-[22px] border border-navy/[0.07]">
+        <section className="mx-auto max-w-3xl px-5 pb-14" id="faq">
+          <h2 className="text-center font-display text-[1.9rem] font-bold text-ink sm:text-[2.3rem]">{t({ en: "Questions, answered", fr: "Vos questions, nos réponses" })}</h2>
+          <div className="mt-6 divide-y divide-navy/[0.07] overflow-hidden rounded-[24px] bg-white">
             {faq.map((f) => (
-              <details key={f.q} className="group px-5 py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15.5px] font-bold text-navy">
+              <details key={f.id} id={f.id} className="group scroll-mt-28 px-6 py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[16px] font-bold text-navy">
                   {f.q} <ChevronDown size={18} className="shrink-0 transition group-open:rotate-180" aria-hidden />
                 </summary>
-                <p className="mt-2 text-[14.5px] text-slate-ink">{f.a}</p>
+                <p className="mt-2.5 text-[15px] leading-relaxed text-slate-ink">{f.a}</p>
               </details>
             ))}
           </div>
-          <div className="mt-6 text-center">
-            <button type="button" onClick={toForm} className="inline-flex h-12 items-center rounded-full bg-maple-400 px-7 text-[15.5px] font-bold text-white hover:bg-maple">
-              {t({ en: "Apply to list on Parlé 7", fr: "Postuler sur Parlé 7" })}
+        </section>
+
+        {/* final call */}
+        <section className="mx-auto max-w-5xl px-5 pb-14">
+          <div className="rounded-[34px] bg-maple-400 px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+            <p className="mx-auto max-w-2xl font-display text-[2rem] font-bold leading-tight sm:text-[2.8rem]">
+              {t({ en: "Ready to teach with Parlé 7?", fr: "Prêt à enseigner avec Parlé 7 ?" })}
+            </p>
+            <p className="mx-auto mt-3 max-w-xl text-[16.5px] text-white/90">
+              {t({ en: "It takes about 5 minutes. Applying is free, and a real person reviews every application.", fr: "Environ 5 minutes. Postuler est gratuit, et une vraie personne examine chaque candidature." })}
+            </p>
+            <button type="button" onClick={toForm} className="mt-7 inline-flex h-14 items-center rounded-2xl bg-white px-9 text-[17px] font-bold text-maple transition hover:bg-white/90">
+              {t({ en: "Fill in the form", fr: "Remplir le formulaire" })}
             </button>
           </div>
         </section>
