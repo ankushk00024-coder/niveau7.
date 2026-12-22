@@ -820,3 +820,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   day/how/source/paying — no revenue, sales, discount given, amounts paid, plans or commission money (commission earned would reveal revenue).
   Page headline = paying learners; the creator e-mail no longer mentions commission. Each link reads only its own creator (hash → one row);
   checked live on all 5 creators. Staff still see money in /admin/creators.
+- 2026-12-22: **Reminder cadence + server inbox** (user). Migration 20261222000100… `20261222000200_reminders_cadence`: notifications off on every
+  device → `push_on` e-mail + in-app message every 2 days (≤ 15, learners active in the last 30 days); not on the home screen → push + in-app
+  message every 2 days (≤ 15, from day 1, no e-mail); heavy free users → push + in-app every 4 days (≤ 10, e-mail only the first time); at most
+  2 engagement messages per learner per local day (`engage_max_per_day`). In-app copies go to `public.notifications` (kind `reminder`,
+  `private.engage_inbox`); the app's inbox merges them (`my_notifications` / `my_notification_read`, ids `s:<uuid>`) with an action button
+  (Turn on notifications / Show me how / See the plans). Live 22 Dec: 303 learners active in 30 days, 260 without notifications, 234 not on the
+  home screen, 2 heavy free users.

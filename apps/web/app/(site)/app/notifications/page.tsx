@@ -92,6 +92,15 @@ export default function NotificationsPage() {
                         <span>{new Date(n.sent_at).toLocaleTimeString(locale === "fr" ? "fr-CA" : "en-CA", { hour: "2-digit", minute: "2-digit" })}</span>
                       </span>
                       <span className={cn("mt-0.5 block text-[15px] text-navy", isNew && "font-semibold")}>{t({ en: n.body_en, fr: n.body_fr })}</span>
+                      {n.id.startsWith("s:") && n.href && n.href !== "/app" && (
+                        <Link href={n.href} className="mt-2 inline-flex h-9 items-center rounded-full bg-ink-900 px-4 text-[13.5px] font-bold text-white" data-testid="notification-action">
+                          {n.href.includes("push=1")
+                            ? t({ en: "Turn on notifications", fr: "Activer les notifications" })
+                            : n.href.includes("install=1")
+                              ? t({ en: "Show me how", fr: "Montrez-moi" })
+                              : t({ en: "See the plans", fr: "Voir les forfaits" })}
+                        </Link>
+                      )}
                     </span>
                     {isNew && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-maple" role="img" aria-label={t({ en: "new", fr: "nouveau" })} />}
                   </article>

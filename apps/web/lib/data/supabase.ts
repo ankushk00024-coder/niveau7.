@@ -21,7 +21,7 @@ import { deviceVocab, mergeVocab, saveDeviceVocab } from "./mock-vocab";
 import type { VocabCards } from "@/lib/vocab/engine";
 import { attachMockAi } from "./mock-mcq";
 import { batchLevels } from "@/lib/mock/full";
-import type { McqItem, PdfPack, Stimulus, ReminderPrefs, ReviewState, StreakInfo } from "@/lib/types";
+import type { AppNotification, McqItem, PdfPack, Stimulus, ReminderPrefs, ReviewState, StreakInfo } from "@/lib/types";
 import { FREE_TRANSLATIONS } from "@/lib/ai/translate";
 import { supabaseAdmin } from "./admin-supabase";
 import type { AccountState, PracticeRecord, SoyaConversation, SoyaMessage, SoyaPrefsRow } from "./source";
@@ -504,8 +504,28 @@ async function recordMockIfFinished(mockId: string | null | undefined) {
   await recordPracticeNow({ kind: "exam", module: "mock", exam: m.exam, score, duration_s: secsBetween(m.started_at, m.finished_at), ref: `mock:${m.id}` });
 }
 
+type ServerNote = { id: string; kind: string; title_en: string | null; title_fr: string | null; body_en: string | null; body_fr: string | null; href: string | null; sent_at: string; read_at: string | null };
+const serverNote = (n: ServerNote): AppNotification => ({
+  id: `s:${n.id}`, kind: "nudge", arm: null, bucket: null,
+  title_en: n.title_en ?? "", title_fr: n.title_fr ?? n.title_en ?? "", body_en: n.body_en ?? "", body_fr: n.body_fr ?? n.body_en ?? "",
+  href: n.href ?? "/app", sent_at: n.sent_at, opened_at: n.read_at, channel: "in_app", reward: null, rewarded_at: null, practised_after: null,
+});
+
 export const supabaseSource: DataSource = {
   ...mockSource,
+
+  // ── Inbox: this device's messages + the learner's server messages (reminders sent by the team's engine) ──
+  async listNotifications() {
+    const local = await mockSource.listNotifications();
+    const { data: r, error } = await supabase().rpc("my_notifications");
+    if (error || !Array.isArray(r)) return local;
+    return [...local, ...(r as ServerNote[]).map(serverNote)].sort((a, b) => Date.parse(b.sent_at) - Date.parse(a.sent_at));
+  },
+  async markNotificationOpened(id) {
+    if (!id.startsWith("s:")) return mockSource.markNotificationOpened(id);
+    await supabase().rpc("my_notification_read", { p_id: id.slice(2) });
+    return null;
+  },
 
   // ── Writing: AI scoring through the Model Gateway ───────────────────────
   async submitWriting(input) {
