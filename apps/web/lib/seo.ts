@@ -48,7 +48,7 @@ export function buildMetadata(o: Opts): Metadata {
       description: o.description,
       locale: o.locale === "fr" ? "fr_CA" : "en_CA",
       alternateLocale: [o.locale === "fr" ? "en_CA" : "fr_CA"],
-      images: [{ url: image, ...(image.endsWith(".png") ? { type: "image/png" } : {}), width: 1200, height: 630, alt: fullTitle }],
+      images: [{ url: image, ...(image.endsWith(".png") ? { type: "image/png" } : image.endsWith(".jpg") ? { type: "image/jpeg" } : {}), width: 1200, height: 630, alt: fullTitle }],
     },
     twitter: { card: "summary_large_image", title: fullTitle, description: o.description, images: [image] },
   };

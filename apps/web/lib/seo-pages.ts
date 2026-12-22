@@ -44,8 +44,10 @@ export const PAGE_COPY: Record<string, { en: Copy; fr: Copy; image?: string }> =
     fr: { title: "Préparation TEF/TCF pour consultants en immigration", description: "Offrez à vos clients un coach TEF et TCF Canada à votre image : places, tableau de progrès avec consentement et rapports pour CRIC et cabinets." },
   },
   teach: {
-    en: { title: "Teach French on Parlé 7", description: "French teachers worldwide: offer one-on-one sessions and courses to learners preparing for TEF and TCF Canada. Free to apply, every application reviewed." },
-    fr: { title: "Enseigner le français sur Parlé 7", description: "Professeurs de français : proposez cours et séances individuelles aux apprenants qui préparent le TEF et le TCF Canada. Candidature gratuite et examinée." },
+    en: { title: "Teach French. Earn from every learner you help.", description: "French teachers worldwide: offer one-on-one sessions and courses to learners preparing for TEF and TCF Canada. Free to apply, every application reviewed." },
+    fr: { title: "Enseignez le français. Gagnez avec chaque apprenant que vous aidez.", description: "Professeurs de français : proposez cours et séances individuelles aux apprenants qui préparent le TEF et le TCF Canada. Candidature gratuite et examinée." },
+    // Link-preview picture for this page only (instructor illustration + headline). Every other page keeps the default card.
+    image: "/teach/og-teach.jpg",
   },
   guides: {
     en: { title: "Guides: NCLC 7, TEF Canada, TCF Canada and CRS points", description: "Plain-language guides to French for Canadian immigration: what NCLC 7 means, TEF Canada vs TCF Canada and the CRS points French can add." },
@@ -68,6 +70,7 @@ export const PAGE_COPY: Record<string, { en: Copy; fr: Copy; image?: string }> =
 export function pageMetadata(key: string, locale: Locale): Metadata {
   const c = PAGE_COPY[key];
   const copy = c[locale];
-  const image = c.image ? `${c.image}${locale === "fr" ? "-fr" : ""}` : undefined;
+  // French variant: "/og/crs" → "/og/crs-fr", "/teach/og-teach.jpg" → "/teach/og-teach-fr.jpg"
+  const image = c.image && locale === "fr" ? c.image.replace(/(\.[a-z]+)?$/, "-fr$1") : c.image;
   return buildMetadata({ locale, route: key, title: copy.title, description: copy.description, absoluteTitle: copy.absoluteTitle, image });
 }
