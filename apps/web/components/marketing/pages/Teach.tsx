@@ -66,6 +66,12 @@ export default function TeachPage() {
       }),
     },
   ];
+  const topics = [
+    "TEF Canada", "TCF Canada", t({ en: "Speaking practice", fr: "Expression orale" }), t({ en: "Writing feedback", fr: "Correction d’écrits" }),
+    t({ en: "Grammar", fr: "Grammaire" }), t({ en: "Pronunciation", fr: "Prononciation" }), t({ en: "French from zero", fr: "Français débutant" }),
+    t({ en: "Québécois French", fr: "Français québécois" }), t({ en: "Mock exams", fr: "Examens blancs" }), t({ en: "Conversation", fr: "Conversation" }),
+    "NCLC 7", t({ en: "Listening skills", fr: "Compréhension orale" }),
+  ];
   const offers = [
     { icon: BookOpen, title: t({ en: "Courses", fr: "Cours" }), body: t({ en: "A French course for a level, or a TEF / TCF Canada prep course.", fr: "Un cours de français pour un niveau, ou une préparation TEF / TCF Canada." }) },
     { icon: Video, title: t({ en: "One-on-one sessions", fr: "Séances individuelles" }), body: t({ en: "Private tutoring, speaking practice, writing feedback.", fr: "Tutorat, entraînement à l’oral, correction de textes." }) },
@@ -158,7 +164,7 @@ export default function TeachPage() {
       <Nav tone="light" />
       <main>
         {/* hero */}
-        <section className="mx-auto max-w-4xl px-5 pb-10 pt-12 text-center sm:pt-20">
+        <section className="mx-auto max-w-4xl px-5 pb-8 pt-10 text-center sm:pb-10 sm:pt-16">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-900/[0.08] px-4 py-1.5 text-[13.5px] font-bold text-ink-900">
             <GraduationCap size={15} aria-hidden /> {t({ en: "Parlé 7 Instructor Program", fr: "Programme des professeurs Parlé 7" })}
           </span>
@@ -181,44 +187,68 @@ export default function TeachPage() {
           </div>
         </section>
 
-        {/* showcase: what your dashboard looks like */}
-        <section className="mx-auto max-w-5xl px-5 pb-14">
-          <div className="relative overflow-hidden rounded-[34px] bg-ink-900 px-5 pb-8 pt-16 sm:px-10 sm:pb-12 sm:pt-20">
-            <span className="absolute left-5 top-5 rounded-full bg-white/12 px-3 py-1 text-[12px] font-bold text-white/85 sm:left-8 sm:top-7">
-              {t({ en: "Example of your instructor dashboard", fr: "Exemple de votre tableau de bord" })}
+        {/* picture panel with floating dashboard cards (Kit-style) */}
+        <section className="mx-auto max-w-6xl px-3 pb-8 sm:px-5">
+          <div className="relative overflow-hidden rounded-[32px] bg-[#D8D7D9] sm:rounded-[40px]">
+            <img
+              src="/teach/instructors.webp"
+              srcSet="/teach/instructors-768.webp 768w, /teach/instructors.webp 1536w"
+              sizes="(min-width: 1152px) 1152px, 100vw"
+              width={1536}
+              height={1024}
+              alt={t({ en: "Illustration of seven French instructors standing together", fr: "Illustration de sept professeurs de français réunis" })}
+              className="teach-rise block h-auto w-full select-none"
+              draggable={false}
+            />
+            <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/85 px-3 py-1 text-[11.5px] font-bold text-navy sm:bottom-5 sm:text-[12.5px]">
+              {t({ en: "Cards show an example instructor dashboard", fr: "Les cartes montrent un exemple de tableau de bord" })}
             </span>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="teach-float rounded-2xl bg-white p-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] lg:translate-y-6">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13.5px] font-semibold text-slate-ink">{t({ en: "New learner", fr: "Nouvel apprenant" })}</p>
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-ink-900"><UserRound size={17} aria-hidden /></span>
-                </div>
-                <p className="mt-2 text-[17px] font-bold text-navy">Priya S.</p>
-                <p className="text-[13.5px] text-slate-ink">TEF Canada · {t({ en: "exam in May", fr: "examen en mai" })}</p>
-                <p className="mt-3 rounded-xl bg-light px-3 py-2 text-[13.5px] text-navy">{t({ en: "“Bonjour ! Can you help me with oral section B?”", fr: "« Bonjour ! Pouvez-vous m’aider pour l’oral, section B ? »" })}</p>
+            {/* floating cards: laptops only, over the picture */}
+            <div className="pointer-events-none absolute inset-0 hidden lg:block">
+              <div className="teach-pop teach-float absolute left-[1.5%] top-[50%] w-[232px] rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,26,80,0.55)]">
+                <MiniLearner />
               </div>
-              <div className="teach-float rounded-2xl bg-white p-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] [animation-delay:1.2s]">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13.5px] font-semibold text-slate-ink">{t({ en: "Next session", fr: "Prochaine séance" })}</p>
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-ink-900"><Video size={17} aria-hidden /></span>
-                </div>
-                <p className="mt-2 text-[17px] font-bold text-navy">{t({ en: "Speaking: convince in 10 min", fr: "Oral : convaincre en 10 min" })}</p>
-                <p className="text-[13.5px] text-slate-ink">{t({ en: "Tue · 7:00 p.m. · 60 min", fr: "mar. · 19 h · 60 min" })}</p>
-                <span className="mt-3 inline-flex h-9 items-center rounded-full bg-maple-400 px-4 text-[13px] font-bold text-white">{t({ en: "Join on Google Meet", fr: "Rejoindre sur Google Meet" })}</span>
+              <div className="teach-pop teach-float absolute right-[1.5%] top-[40%] w-[232px] rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,26,80,0.55)] [animation-delay:0.25s,1.4s]">
+                <MiniSession />
               </div>
-              <div className="teach-float rounded-2xl bg-white p-5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.6)] sm:col-span-2 lg:col-span-1 lg:translate-y-10 [animation-delay:2.4s]">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13.5px] font-semibold text-slate-ink">{t({ en: "New review", fr: "Nouvel avis" })}</p>
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-light text-ink-900"><Star size={17} aria-hidden /></span>
-                </div>
-                <p className="mt-2 flex gap-0.5 text-maple-400" aria-label="5/5">{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={17} fill="currentColor" aria-hidden />)}</p>
-                <p className="mt-2 text-[13.5px] text-navy">{t({ en: "“Clear, kind and very practical. My oral finally feels natural.”", fr: "« Claire, bienveillante et très concrète. Mon oral est enfin naturel. »" })}</p>
+              <div className="teach-pop teach-float absolute bottom-[9%] left-[37%] w-[232px] rounded-2xl bg-white p-4 shadow-[0_24px_50px_-24px_rgba(10,26,80,0.55)] [animation-delay:0.5s,2.6s]">
+                <MiniReview />
               </div>
             </div>
-            <p className="mt-10 text-center font-display text-[1.6rem] font-bold leading-tight text-white sm:mt-14 sm:text-[2.2rem]">
-              {t({ en: "Your students. Your schedule. Your reputation.", fr: "Vos élèves. Votre horaire. Votre réputation." })}
-            </p>
           </div>
+          {/* same cards under the picture on phones and tablets */}
+          <div className="-mt-6 grid gap-3 px-3 sm:-mt-10 sm:grid-cols-3 sm:px-6 lg:hidden">
+            {[<MiniLearner key="l" />, <MiniSession key="s" />, <MiniReview key="r" />].map((c, i) => (
+              <div key={i} className="relative rounded-2xl bg-white p-4 shadow-[0_18px_40px_-22px_rgba(10,26,80,0.5)]">{c}</div>
+            ))}
+          </div>
+        </section>
+
+        {/* what instructors teach — moving strip */}
+        <section aria-label={t({ en: "What instructors teach", fr: "Ce que les professeurs enseignent" })} className="overflow-hidden py-6">
+          <div className="teach-marquee flex w-max gap-3">
+            {[0, 1].map((k) => (
+              <div key={k} className="flex gap-3" aria-hidden={k === 1}>
+                {topics.map((x) => (
+                  <span key={x} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-[15px] font-bold text-navy">{x}</span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* big statement */}
+        <section className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
+          <p className="text-center font-display text-[2rem] font-bold leading-[1.1] tracking-[-0.02em] text-ink sm:text-[3.2rem]">
+            {t({ en: "Your students. Your schedule.", fr: "Vos élèves. Votre horaire." })}{" "}
+            <span className="text-maple-400">{t({ en: "Your reputation.", fr: "Votre réputation." })}</span>
+          </p>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-[16.5px] text-navy/75">
+            {t({
+              en: "You teach the way you want. Parlé 7 brings the learners, the chat, the sessions and the reviews into one place.",
+              fr: "Vous enseignez à votre façon. Parlé 7 réunit les apprenants, la messagerie, les séances et les avis au même endroit.",
+            })}
+          </p>
         </section>
 
         {/* values */}
@@ -303,6 +333,46 @@ export default function TeachPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+// ── example dashboard cards (clearly labelled as an example on the page) ──
+function MiniLearner() {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-semibold text-slate-ink">{t({ en: "New learner", fr: "Nouvel apprenant" })}</p>
+        <span className="grid h-8 w-8 place-items-center rounded-xl bg-light text-ink-900"><UserRound size={16} aria-hidden /></span>
+      </div>
+      <p className="mt-1 text-[16px] font-bold text-navy">Priya S. · TEF Canada</p>
+      <p className="mt-2 rounded-xl bg-light px-3 py-2 text-[13px] text-navy">{t({ en: "“Bonjour ! Can you help me with oral section B?”", fr: "« Bonjour ! Pouvez-vous m’aider pour l’oral, section B ? »" })}</p>
+    </>
+  );
+}
+function MiniSession() {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-semibold text-slate-ink">{t({ en: "Next session", fr: "Prochaine séance" })}</p>
+        <span className="grid h-8 w-8 place-items-center rounded-xl bg-light text-ink-900"><Video size={16} aria-hidden /></span>
+      </div>
+      <p className="mt-1 text-[16px] font-bold text-navy">{t({ en: "Speaking: convince in 10 min", fr: "Oral : convaincre en 10 min" })}</p>
+      <p className="text-[13px] text-slate-ink">{t({ en: "Tue · 7:00 p.m. · Google Meet", fr: "mar. · 19 h · Google Meet" })}</p>
+    </>
+  );
+}
+function MiniReview() {
+  const { t } = useI18n();
+  return (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-semibold text-slate-ink">{t({ en: "New review", fr: "Nouvel avis" })}</p>
+        <span className="flex gap-0.5 text-maple-400" aria-label="5/5">{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={14} fill="currentColor" aria-hidden />)}</span>
+      </div>
+      <p className="mt-1.5 text-[13.5px] text-navy">{t({ en: "“Clear, kind and very practical. My oral finally feels natural.”", fr: "« Claire, bienveillante et très concrète. Mon oral est enfin naturel. »" })}</p>
+    </>
   );
 }
 
