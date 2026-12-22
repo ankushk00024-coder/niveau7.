@@ -6,6 +6,7 @@
 import { AiUnavailable, FAST_MODELS, generate, type Schema } from "@/lib/ai/gemini";
 import { guard, json, readJson } from "@/lib/ai/auth";
 import { ALL_PERSONAS, SPEAKING_BLUEPRINTS, scenarioById } from "@/lib/speaking/content";
+import { cleanExaminerLine, examinerLineOk } from "@/lib/ai/examiner-guard";
 
 type Body = { scenario_id?: string; blueprint_id?: string; persona_id?: string; pressure?: number; history?: { speaker: string; text: string }[]; planned_reply_fr?: string; should_end?: boolean };
 
@@ -33,11 +34,13 @@ Règles :
 ${b.should_end ? "- C’est la fin de l’épreuve : conclus poliment." : ""}`;
   try {
     const r = await generate<{ reply_fr: string }>({ system, user: `Conversation jusqu’ici :\n${history || "(début)"}\n\nTa réplique :`, schema: SCHEMA, temperature: 0.5, maxTokens: 300, budgetMs: 9000, timeoutMs: 8000, models: FAST_MODELS });
-    const reply = String(r.data.reply_fr ?? "").trim().replace(/\s+/g, " ");
-    const words = reply.split(" ").length;
-    // guard against an English or runaway reply (English function words are rare in French speech)
-    const english = (reply.match(/(?:^|\s)(the|and|you|is|are|your|with|this)(?=[\s,.!?]|$)/gi) ?? []).length;
-    if (!reply || words > 70 || english >= 3) return json({ error: "rejected" }, 422);
+    // only what the examiner says out loud: no labels, stage directions, English or pieces of these instructions
+    const reply = cleanExaminerLine(String(r.data.reply_fr ?? ""), persona.name);
+    const check = examinerLineOk(reply);
+    if (!check.ok) {
+      console.warn(JSON.stringify({ scope: "examiner", msg: "line_rejected", why: check.reason, model: r.model }));
+      return json({ error: "rejected" }, 422);
+    }
     return json({ reply_fr: reply, model: r.model, ms: r.ms });
   } catch (e) {
     return json({ error: e instanceof AiUnavailable ? "ai_unavailable" : "ai_failed" }, 503);

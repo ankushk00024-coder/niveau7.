@@ -808,3 +808,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   never text); the receiver fetches through the secured RPCs. Measured live 21 Dec: messages 0.3–0.7 s, typing dots < 50 ms. Polling (4 s) +
   DB typing ping stay as fallback. "Sending…" bubble at once, live "Seen" under your last message (not stored). Staff preview: DRAFT instructors
   are visible/connectable to staff only (migration 20261221000300). E2E: two-browser test on www.parle7.com (scratchpad chat/e2e.js), test data deleted.
+- 2026-12-22: **Examiner voice read its instructions aloud (fix)** (user video, TEF Section B calm practice). Gemini speech was sent a long English
+  direction paragraph + the French line and can read the direction. Now (1) one short direction in the model's own format (`Say in a warm,
+  natural voice, in …:`), (2) every recording is checked before it is stored (`lib/ai/tts-check.ts`, tested): length must fit the French text
+  (≈12 letters/s, ×1.6 + 2.2 s) and a transcript (fast Gemini) must contain the text and no instruction word / "Speaker" / extra words;
+  (3) a rejected styled take is redone from the bare French text; if nothing passes the route fails and the device voice speaks — a bad file
+  is never stored. `clipKey` version v2 → every old clip is re-recorded (cron warm + on demand). AI examiner lines go through
+  `lib/ai/examiner-guard.ts` (strip labels/stage directions, reject instruction fragments or English → engine line).

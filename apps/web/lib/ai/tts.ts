@@ -4,6 +4,8 @@
  * a plain audio file. Web-standard only (Cloudflare-compatible). Never import from client code: it reads GEMINI_API_KEY.
  */
 import type { ListenAccent } from "@/lib/types";
+import { FAST_MODELS, generate } from "./gemini";
+import { durationFits, transcriptMatches, wavSeconds } from "./tts-check";
 
 export type TtsLine = { speaker: string; gender: "f" | "m"; text: string };
 
@@ -47,17 +49,17 @@ export function isAccent(x: unknown): x is ListenAccent {
 /**
  * The request body for one clip. One speaker → one voice; two or more → Gemini's two-voice dialogue mode, people grouped
  * into two voices (by gender when possible) so a conversation sounds like a conversation.
+ * `styled` adds one short direction in the format the speech model expects ("Say in … :"); `bare` sends only the French
+ * text (dialogues keep the bare minimum needed for two voices). A long English paragraph got read aloud once: keep these short,
+ * and every recording is checked before it is stored (`verifyRecording`).
  */
-export function buildTtsBody(lines: TtsLine[], accent: ListenAccent) {
+export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled") {
   const names = [...new Set(lines.map((l) => l.speaker || "_"))];
-  const style =
-    `Read the following aloud in ${STYLE[accent].en}. Sound like real people on Canadian radio or in an everyday conversation: ` +
-    `warm, relaxed, natural rhythm and intonation, with feeling where the text calls for it, clear but not slow, never robotic. ` +
-    `Read only the French text, exactly as written.`;
   if (names.length < 2) {
     const g = lines[0].gender;
+    const text = lines.map((l) => l.text).join("\n");
     return {
-      contents: [{ parts: [{ text: `${style}\n\n${lines.map((l) => l.text).join("\n")}` }] }],
+      contents: [{ parts: [{ text: mode === "styled" ? `Say in a warm, natural voice, in ${STYLE[accent].en}:\n${text}` : text }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICES[g][0] } } } },
     };
   }
@@ -71,8 +73,9 @@ export function buildTtsBody(lines: TtsLine[], accent: ListenAccent) {
   const voiceA = TTS_VOICES[gA][0];
   const voiceB = gB === gA ? TTS_VOICES[gB][1] : TTS_VOICES[gB][0];
   const script = lines.map((l) => `Speaker ${slot(l.speaker || "_")}: ${l.text}`).join("\n");
+  const head = mode === "styled" ? `TTS the following conversation between Speaker A and Speaker B, in ${STYLE[accent].en}:` : "TTS the following conversation between Speaker A and Speaker B:";
   return {
-    contents: [{ parts: [{ text: `${style} It is a conversation between Speaker A and Speaker B; do not say the speaker labels.\n\n${script}` }] }],
+    contents: [{ parts: [{ text: `${head}\n${script}` }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: {
@@ -116,7 +119,7 @@ export function rateOf(mime: string | undefined) {
 }
 
 /** Stable name for a clip: same text, speakers, accent and voices → same file, shared by every learner. */
-export async function clipKey(lines: TtsLine[], accent: ListenAccent, version = "v1") {
+export async function clipKey(lines: TtsLine[], accent: ListenAccent, version = "v2") {
   const data = new TextEncoder().encode(JSON.stringify([version, accent, TTS_VOICES, lines.map((l) => [l.speaker, l.gender, l.text])]));
   const h = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -149,46 +152,97 @@ export class TtsUnavailable extends Error {
   }
 }
 
-/** Makes the clip; returns WAV bytes and the model used. Walks the speech models on busy/quota/timeout errors. */
+/** Transcribes a recording (fast models) so it can be checked against its text. Null when no transcript is available. */
+async function hear(wav: Uint8Array): Promise<string | null> {
+  let bin = "";
+  for (let i = 0; i < wav.length; i += 0x8000) bin += String.fromCharCode(...wav.subarray(i, i + 0x8000));
+  try {
+    const r = await generate<{ text?: string }>({
+      system: "You transcribe a short audio recording exactly, word for word, in the language spoken (French, English or both). Do not translate, correct or summarise.",
+      user: "Transcribe this recording.",
+      parts: [{ inlineData: { mimeType: "audio/wav", data: btoa(bin) } }],
+      schema: { type: "OBJECT", properties: { text: { type: "STRING" } }, required: ["text"] },
+      temperature: 0,
+      maxTokens: 1500,
+      budgetMs: 14_000,
+      timeoutMs: 10_000,
+      models: [...FAST_MODELS, "gemini-3.5-flash"],
+    });
+    return typeof r.data?.text === "string" ? r.data.text : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Is this recording safe to store and play? Its length must fit the French text and a transcript must say the text and
+ * nothing else (no instruction, no "Speaker A"). With no transcript available, only an instruction-free (bare, one voice)
+ * recording of the right length is trusted.
+ */
+export async function verifyRecording(lines: TtsLine[], wav: Uint8Array, bareSingle: boolean): Promise<{ ok: boolean; why: string }> {
+  const text = lines.map((l) => l.text).join(" ");
+  const d = durationFits(text, wavSeconds(wav));
+  if (!d.ok) return { ok: false, why: `duration_${wavSeconds(wav).toFixed(1)}s_max_${d.max.toFixed(1)}` };
+  const heard = await hear(wav);
+  if (heard === null) return bareSingle ? { ok: true, why: "duration_only" } : { ok: false, why: "unverified" };
+  const m = transcriptMatches(text, heard);
+  return m.ok ? { ok: true, why: "verified" } : { ok: false, why: `${m.reason}${m.leaked.length ? ":" + m.leaked.slice(0, 4).join("+") : ""}` };
+}
+
+/**
+ * Makes the clip; returns WAV bytes and the model used. Walks the speech models on busy/quota/timeout errors, and checks
+ * every recording (verifyRecording): a styled attempt that reads its direction aloud is thrown away and the clip is made
+ * again from the French text alone. If nothing passes, it fails — the learner hears the device voice, never a bad file.
+ */
 export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetMs = 50_000): Promise<{ wav: Uint8Array; model: string }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new TtsUnavailable([{ model: "-", status: "not_configured" }]);
   const started = Date.now();
-  const body = JSON.stringify(buildTtsBody(lines, accent));
+  const single = new Set(lines.map((l) => l.speaker || "_")).size < 2;
   const all = await ttsModels(key);
   const live = all.filter((m) => (cooldown.get(m) ?? 0) < Date.now());
   const attempts: { model: string; status: number | string }[] = [];
-  for (const model of live.length ? live : all) {
-    const left = budgetMs - (Date.now() - started);
-    if (left < 4000) break;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), Math.min(left, 40_000));
-    try {
-      const r = await fetch(`${ROOT}/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: ctl.signal });
-      if (!r.ok) {
-        attempts.push({ model, status: r.status });
-        if ([429, 500, 503, 404].includes(r.status)) cooldown.set(model, Date.now() + 4 * 60_000);
-        continue;
+  for (const mode of ["styled", "bare"] as const) {
+    const body = JSON.stringify(buildTtsBody(lines, accent, mode));
+    let rejected = 0;
+    for (const model of live.length ? live : all) {
+      const left = budgetMs - (Date.now() - started);
+      if (left < 4000) break;
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), Math.min(left, 40_000));
+      try {
+        const r = await fetch(`${ROOT}/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body, signal: ctl.signal });
+        if (!r.ok) {
+          attempts.push({ model, status: r.status });
+          if ([429, 500, 503, 404].includes(r.status)) cooldown.set(model, Date.now() + 4 * 60_000);
+          continue;
+        }
+        const j = (await r.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] };
+        const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+        if (!part?.data) {
+          attempts.push({ model, status: "no_audio" });
+          continue;
+        }
+        const bin = atob(part.data);
+        const pcm = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) pcm[i] = bin.charCodeAt(i);
+        if (pcm.length < 4800) {
+          attempts.push({ model, status: "too_short" });
+          continue;
+        }
+        const wav = pcmToWav(pcm, rateOf(part.mimeType));
+        const v = await verifyRecording(lines, wav, mode === "bare" && single);
+        if (v.ok) return { wav, model };
+        attempts.push({ model, status: `${mode}_rejected:${v.why}` });
+        console.warn(JSON.stringify({ scope: "tts", msg: "recording_rejected", mode, model, why: v.why, text: lines.map((l) => l.text).join(" ").slice(0, 120) }));
+        // one more model in this mode, then move on to the bare text
+        if (++rejected >= 2) break;
+      } catch {
+        attempts.push({ model, status: "timeout" });
+        cooldown.set(model, Date.now() + 2 * 60_000);
+      } finally {
+        clearTimeout(timer);
       }
-      const j = (await r.json()) as { candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[] };
-      const part = j.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-      if (!part?.data) {
-        attempts.push({ model, status: "no_audio" });
-        continue;
-      }
-      const bin = atob(part.data);
-      const pcm = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) pcm[i] = bin.charCodeAt(i);
-      if (pcm.length < 4800) {
-        attempts.push({ model, status: "too_short" });
-        continue;
-      }
-      return { wav: pcmToWav(pcm, rateOf(part.mimeType)), model };
-    } catch {
-      attempts.push({ model, status: "timeout" });
-      cooldown.set(model, Date.now() + 2 * 60_000);
-    } finally {
-      clearTimeout(timer);
     }
   }
   throw new TtsUnavailable(attempts);
