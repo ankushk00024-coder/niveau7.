@@ -3,6 +3,7 @@
  * The rule-based preview scorer stays in the panel as a second grader: AI–rules disagreement widens the range,
  * exactly like grader disagreement in the PRD pipeline.
  */
+import { anchoredOverall } from "@/lib/speaking/overall";
 import type { ErrorFound, Highlight, WritingResult } from "@/lib/types";
 import { ERROR_META } from "@/lib/writing/scorer";
 
@@ -47,11 +48,14 @@ function locate(text: string, quote: string, taken: [number, number][]): [number
 export function mergeAiWriting(preview: WritingResult, ai: AiWriting, text: string, l1: string | null): WritingResult {
   const keys = ["task", "coherence", "lexicon", "grammar"] as const;
   const aiCrit = Object.fromEntries(keys.map((k) => [k, r1(clamp(Number(ai.criteria[k]) || 1))])) as Record<(typeof keys)[number], number>;
-  const aiOverall = r1(keys.reduce((s, k) => s + aiCrit[k], 0) / keys.length);
+  const aiOverall = anchoredOverall(aiCrit).overall;
   const rules = preview.grader_votes.find((v) => v.grader === "g1") ?? preview.grader_votes[0];
   const rulesOverall = rules?.overall ?? preview.overall;
-  // the AI grader counts double: it reads meaning, the rules only count surface errors
-  const overall = r1((2 * aiOverall + rulesOverall) / 3);
+  // the AI grader counts double per criterion (it reads meaning, the rules only count surface errors); the overall is
+  // then anchored to the weakest of grammar / vocabulary / task, +1 at most — never a plain average
+  const merged = keys.map((k) => ({ key: k, nclc: r1((2 * aiCrit[k] + (rules?.criteria[k] ?? aiCrit[k])) / 3) }));
+  const anchored = anchoredOverall(merged);
+  const overall = anchored.overall;
   const disagreement = r1(Math.abs(aiOverall - rulesOverall));
   const half = 0.5 + disagreement / 3 + (1 - clamp(ai.confidence ?? 0.6, 0, 1)) * 0.4;
   const uncertain = disagreement > 1.5;
@@ -74,16 +78,17 @@ export function mergeAiWriting(preview: WritingResult, ai: AiWriting, text: stri
   for (const h of preview.feedback.highlights) if (h.type === "strength" && !taken.some(([a, b]) => h.start < b && h.end > a)) highlights.push(h);
   highlights.sort((a, b) => a.start - b.start);
 
-  const lvl = uncertain ? `${clamp(overall - half).toFixed(1)}–${clamp(overall + half).toFixed(1)}` : overall.toFixed(1);
+  const top = Math.min(clamp(overall + half), anchored.ceiling); // the range never goes past the ceiling either
+  const lvl = uncertain ? `${clamp(overall - half).toFixed(1)}–${top.toFixed(1)}` : overall.toFixed(1);
   return {
     ...preview,
     overall,
     raw_overall: overall,
     ci_low: r1(clamp(overall - half)),
-    ci_high: r1(clamp(overall + half)),
+    ci_high: r1(top),
     uncertain,
     disagreement,
-    criteria: keys.map((k) => ({ key: k, nclc: r1((2 * aiCrit[k] + (rules?.criteria[k] ?? aiCrit[k])) / 3) })),
+    criteria: merged,
     grader_votes: [
       { grader: "ai", provider: "google", overall: aiOverall, criteria: aiCrit, confidence: r1(clamp(ai.confidence ?? 0.6, 0, 1)) },
       ...(rules ? [{ ...rules, grader: "rules", provider: "niveau7-rules" }] : []),

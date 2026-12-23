@@ -831,3 +831,4 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   grammar / vocabulary (lexicon) / task; the other criteria (coherence, fluency, pronunciation, stronger core ones) move it by half the gap,
   up by at most +1 (ceiling = anchor + 1: grammar NCLC 3.x never ends above 4.x), down with no floor. Used by the preview scorer, every grader
   vote and the AI merge; the uncertain range's top is capped at the ceiling too. AI prompt: fluent delivery must not raise grammar/lexicon/task.
+  Same rule for **writing** (preview scorer votes + consensus, AI merge per criterion then anchored; writing prompt says the same).

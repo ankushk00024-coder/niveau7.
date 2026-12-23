@@ -81,13 +81,16 @@ describe("scoring pipeline (preview)", () => {
   const strong = scoreWriting({ text: STRONG, blueprint: bp("TEF_EE_B"), requiredElements: [], l1: "es" });
   it("ranks a strong text above a weak one", () => {
     expect(strong.overall).toBeGreaterThan(weak.overall + 1);
-    expect(strong.overall).toBeGreaterThanOrEqual(6.5);
-    expect(weak.overall).toBeLessThan(6.5);
+    // anchored to the weakest of grammar / vocabulary / task (team rule 23 Dec): the strong sample's task score (4.8)
+    // holds it below its plain average, but it still clearly beats the weak text
+    expect(strong.overall).toBeGreaterThanOrEqual(5.5);
+    expect(strong.overall).toBeLessThanOrEqual(Math.min(...strong.criteria.filter((c) => c.key !== "coherence").map((c) => c.nclc)) + 1);
+    expect(weak.overall).toBeLessThan(5);
   });
   it("always has a CI around the score and 4 criteria", () => {
     for (const r of [weak, strong]) {
       expect(r.ci_low).toBeLessThan(r.overall);
-      expect(r.ci_high).toBeGreaterThan(r.overall);
+      expect(r.ci_high).toBeGreaterThanOrEqual(r.overall); // equal when the score sits at its ceiling
       expect(r.criteria.map((c) => c.key)).toEqual(["task", "coherence", "lexicon", "grammar"]);
       expect(r.grader_votes).toHaveLength(3);
       expect(r.uncertain).toBe(r.disagreement > 1);

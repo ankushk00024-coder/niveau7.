@@ -67,6 +67,7 @@ Score the learner's text on the NCLC scale (1–12, one decimal) for four criter
 - grammar: morphosyntax and spelling.
 Anchors: NCLC 4 = simple sentences, frequent errors, basic vocabulary; NCLC 7 = clear, organised, good range, errors don't block meaning; NCLC 9 = precise, varied, complex forms mostly correct; NCLC 10+ = near-native control.
 Very short or off-task texts must score low on task. Never inflate scores to be nice — the learner's immigration plans depend on honest numbers.
+Score each criterion on its own evidence: smooth organisation or a pleasant style must not raise grammar, lexicon or task (the overall level is anchored to the weakest of those three, so be exact there).
 Errors: list the most important ones (max 10). "quote" MUST be copied exactly from the learner's text (same accents, punctuation and spacing). Pick the closest type; use OTHER only if none fits.
 top_fix: the ONE change that would raise the level most, with a short before/after example taken from or modelled on the text. Its title, explanation and example must all be about that same one thing.
 strength_en / strength_fr: one thing the learner really did well, visible in the text (quote a word or phrase from it). Never praise something the text doesn't contain.

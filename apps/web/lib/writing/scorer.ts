@@ -5,6 +5,7 @@
  * errors and estimates levels from simple signals. It is NOT the production scorer and the UI
  * labels its output as simulated. TODO(M3 backend): replace with packages/agents graders.
  */
+import { anchoredOverall } from "@/lib/speaking/overall";
 import type { Drill, ErrorFound, GraderVote, Highlight, TaskBlueprint, WritingResult } from "@/lib/types";
 
 export const PREVIEW_MODEL_VERSION = "preview-rules-v0";
@@ -283,14 +284,16 @@ export function scoreWriting({ text, blueprint, l1 }: ScoreInput): WritingResult
   const providers = ["anthropic", "provider-b", "provider-c"];
   const votes: GraderVote[] = offsets.map((off, i) => {
     const criteria = Object.fromEntries(Object.entries(raw).map(([k, v], j) => [k, r1(clamp(v + off + (hash(text + k + i) - 0.5) * 0.3 * (j % 2 ? 1 : -1), 1, 12))]));
-    const overall = r1(Object.values(criteria).reduce((a, b) => a + b, 0) / 4);
+    const overall = anchoredOverall(criteria).overall;
     return { grader: `g${i + 1}`, provider: providers[i], overall, criteria, confidence: r1(0.62 + h1 * 0.3) };
   });
 
   // ── judge: median per criterion ──
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[1];
   const criteria = Object.keys(raw).map((key) => ({ key, nclc: r1(median(votes.map((v) => v.criteria[key]))) }));
-  const consensus = criteria.reduce((s, c) => s + c.nclc, 0) / criteria.length;
+  // anchored to the weakest of grammar / vocabulary / task, +1 at most (never a plain average)
+  const anchored = anchoredOverall(criteria);
+  const consensus = anchored.overall;
   const overalls = votes.map((v) => v.overall);
   const disagreement = r1(Math.max(...overalls) - Math.min(...overalls));
 
@@ -331,7 +334,8 @@ export function scoreWriting({ text, blueprint, l1 }: ScoreInput): WritingResult
               ? { en: "your sentences are mostly accurate", fr: "vos phrases sont surtout correctes" }
               : { en: "your text is easy to follow", fr: "votre texte se suit facilement" };
 
-  const lvl = uncertain ? `${r1(overall - half)}–${r1(overall + half)}` : overall.toFixed(1);
+  const top = Math.min(clamp(overall + half, 1, 12), anchored.ceiling); // the range never goes past the ceiling
+  const lvl = uncertain ? `${r1(overall - half)}–${r1(top)}` : overall.toFixed(1);
   const summary_en = `Your best point: ${strength.en}. Estimated level ${lvl}. One fix will move you most: ${meta.en.toLowerCase()}. Try the drill below, then write the next task.`;
   const summary_fr = `Votre point fort : ${strength.fr}. Niveau estimé ${lvl}. Une seule correction vous fera le plus progresser : ${meta.fr.toLowerCase()}. Faites l’exercice ci-dessous, puis la prochaine tâche.`;
   // L1 explanations come from the Coach agent (LLM); the preview scorer never fakes a translation
@@ -349,7 +353,7 @@ export function scoreWriting({ text, blueprint, l1 }: ScoreInput): WritingResult
   return {
     overall,
     ci_low: r1(clamp(overall - half, 1, 12)),
-    ci_high: r1(clamp(overall + half, 1, 12)),
+    ci_high: r1(top),
     uncertain,
     disagreement,
     criteria,
