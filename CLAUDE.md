@@ -832,3 +832,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   up by at most +1 (ceiling = anchor + 1: grammar NCLC 3.x never ends above 4.x), down with no floor. Used by the preview scorer, every grader
   vote and the AI merge; the uncertain range's top is capped at the ceiling too. AI prompt: fluent delivery must not raise grammar/lexicon/task.
   Same rule for **writing** (preview scorer votes + consensus, AI merge per criterion then anchored; writing prompt says the same).
+- 2026-12-23: **Sign-in codes not arriving (fix)**: Brevo is on the FREE plan (300 e-mails/day, `/api/email/status` now shows `plan` credits +
+  today's delivery counts). The engagement/reminder e-mails used the whole day's allowance (314 requests on 23 Dec), and codes asked later were
+  accepted by Brevo but never delivered (10 e-mail sign-ups since 22 Dec never got in). Now `lib/email/brevo.ts` `emailCreditsLeft()` (Brevo
+  /account, cached 60 s, counted down per send) + `bulkAllowed(reserve)`: streak/review/engagement e-mails only while > 150 left, sign-in alert
+  e-mail > 100, instructor digest > 40; codes and payment e-mails always go. When 0 are left, `/api/auth/email-code` answers `fallback:
+  daily_limit` and the browser uses Supabase's built-in mailer (only a few/hour). Sign-in error now points to Google. Real fix = paid Brevo plan.
