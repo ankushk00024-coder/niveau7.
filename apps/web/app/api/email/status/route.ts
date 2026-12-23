@@ -4,6 +4,7 @@
  * sandbox send (X-Sib-Sandbox: drop) to the sender's own address: Brevo validates it but delivers nothing.
  */
 import { json } from "@/lib/billing/server/user";
+import { serviceRpc } from "@/lib/billing/server/db";
 import { emailConfigured, SENDER, sendEmail } from "@/lib/email/brevo";
 import { render } from "@/lib/email/templates";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 let last = 0;
 
-export async function GET() {
+export async function GET(req: Request) {
   if (!emailConfigured()) return json({ configured: false });
   if (Date.now() - last < 30_000) return json({ error: "try_again_shortly" }, 429);
   last = Date.now();
@@ -52,7 +53,17 @@ export async function GET() {
     domain_verified: dom?.verified === true,
     sandbox_send_ok: probe.ok,
     plan: plans,
+    // which Brevo login owns the key: only for a caller holding the Vault cron key (never shown publicly)
+    ...((await ownerAllowed(req)) && account && !("__status" in account)
+      ? { account: { email: account.email ?? null, first_name: account.firstName ?? null, last_name: account.lastName ?? null, company: account.companyName ?? null } }
+      : {}),
     today: today_stats,
     sandbox_error: probe.ok ? null : (probe.error ?? "").replace(/xkeysib-[A-Za-z0-9-]+/g, "[redacted]").slice(0, 160),
   });
+}
+
+async function ownerAllowed(req: Request) {
+  const key = req.headers.get("x-p7-cron") ?? "";
+  if (key.length < 20) return false;
+  return (await serviceRpc<boolean>("cron_key_ok", { k: key }).catch(() => false)) === true;
 }
