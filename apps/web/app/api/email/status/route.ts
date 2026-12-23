@@ -22,7 +22,19 @@ export async function GET() {
     const r = await fetch(`https://api.brevo.com/v3${path}`, { headers: h, signal: AbortSignal.timeout(8000) }).catch(() => null);
     return r && r.ok ? ((await r.json().catch(() => null)) as Record<string, unknown> | null) : r ? { __status: r.status } : null;
   };
-  const [senders, domains] = await Promise.all([get("/senders"), get("/senders/domains")]);
+  const today = new Date().toISOString().slice(0, 10);
+  const [senders, domains, account, stats] = await Promise.all([
+    get("/senders"),
+    get("/senders/domains"),
+    get("/account"),
+    get(`/smtp/statistics/aggregatedReport?startDate=${today}&endDate=${today}`),
+  ]);
+  // Plan and credits (counts only) + today's delivery numbers: the free plan caps sending per day and holds the rest.
+  const plans = ((account?.plan as { type?: string; credits?: number; creditsType?: string }[] | undefined) ?? []).map((p) => ({ type: p.type ?? null, credits: p.credits ?? null, credits_type: p.creditsType ?? null }));
+  const pick = (k: string) => (stats && typeof stats[k] === "number" ? (stats[k] as number) : null);
+  const today_stats = stats && !("__status" in stats)
+    ? { requests: pick("requests"), delivered: pick("delivered"), hard_bounces: pick("hardBounces"), soft_bounces: pick("softBounces"), blocked: pick("blocked"), deferred: pick("deferred"), invalid: pick("invalid"), errors: pick("error") }
+    : null;
   const keyValid = !!senders && !("__status" in senders && (senders.__status === 401 || senders.__status === 403));
   const list = (senders?.senders as { email?: string; active?: boolean }[] | undefined) ?? [];
   const sender = list.find((x) => x.email?.toLowerCase() === s.email.toLowerCase());
@@ -39,6 +51,8 @@ export async function GET() {
     domain_authenticated: dom?.authenticated === true,
     domain_verified: dom?.verified === true,
     sandbox_send_ok: probe.ok,
+    plan: plans,
+    today: today_stats,
     sandbox_error: probe.ok ? null : (probe.error ?? "").replace(/xkeysib-[A-Za-z0-9-]+/g, "[redacted]").slice(0, 160),
   });
 }
