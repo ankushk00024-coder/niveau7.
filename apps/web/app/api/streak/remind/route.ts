@@ -9,7 +9,7 @@
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
-import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
+import { appUrl, emailConfigured, sendEmail, bulkAllowed } from "@/lib/email/brevo";
 import { render } from "@/lib/email/templates";
 import { reminderCopy } from "@/lib/engage/duo-streak";
 import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
           await serviceRpc("push_result", { p_id: s.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
         }
       }
-      if (d.email && emailConfigured()) {
+      if (d.email && emailConfigured() && (await bulkAllowed())) {
         const mail = render(d.kind === "at_risk" ? "streak_at_risk" : "streak_practice", { locale, name: d.name, appUrl: base, streak: d.current, freezesLeft: d.freezes_left });
         const r = await sendEmail({ email: d.email, name: d.name }, mail, `streak_${d.kind}`);
         result.email = r.ok ? "sent" : "failed";
@@ -82,11 +82,12 @@ export async function POST(req: Request) {
     }),
   );
   // review requests (only claimed when e-mail can actually be sent: claiming marks them as asked)
-  if (emailConfigured()) {
+  if (emailConfigured() && (await bulkAllowed())) {
     try {
       const asks = (await serviceRpc<{ user_id: string; email: string; name: string | null; locale: string | null }[]>("review_emails_claim", { p_limit: 100 })) ?? [];
       for (const a of asks) {
         const locale = a.locale === "fr" ? "fr" : "en";
+        if (!(await bulkAllowed())) break;
         const r = await sendEmail({ email: a.email, name: a.name }, render("review_request", { locale, name: a.name, appUrl: base }), "review_request");
         if (r.ok) rep.review_emails++;
       }
@@ -119,7 +120,8 @@ export async function POST(req: Request) {
           await serviceRpc("push_result", { p_id: t.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
         }
       }
-      if (m.email && emailConfigured()) {
+      if (m.email && emailConfigured() && !(await bulkAllowed())) result.email = "skipped_daily_limit";
+      else if (m.email && emailConfigured()) {
         const kind =
           m.kind === "msg_install" ? "install_app" : m.kind === "msg_upgrade" ? "engage_upgrade" : m.kind === "msg_cancel" ? "cancel_why" : m.kind === "msg_push" ? "push_on" : "engage_winback";
         const vars = {
@@ -148,6 +150,7 @@ export async function POST(req: Request) {
     const digests = (await serviceRpc<{ id: string; name: string; email: string; unread: number }[]>("instructor_digest_claim", {})) ?? [];
     if (digests.length && emailConfigured()) {
       for (const d of digests) {
+        if (!(await bulkAllowed(40))) break; // instructors: more important than reminders, still never at the codes' expense
         const r = await sendEmail({ email: d.email, name: d.name }, render("instructor_messages", { locale: "en", name: d.name, appUrl: base, unread: d.unread }), "instructor_messages");
         if (r.ok) rep.instructor_digests++;
       }

@@ -20,6 +20,34 @@ export function appUrl() {
   return (process.env.APP_URL || "https://www.parle7.com").replace(/\/+$/, "");
 }
 
+/**
+ * Daily sending budget. Brevo's free plan allows 300 e-mails a day; past that, mail is accepted but not delivered, so sign-in
+ * codes requested late in the day never arrived (23 Dec). `emailCreditsLeft()` reads what is left today (cached for a minute,
+ * counted down locally as we send); null = a paid plan with no daily cap, or unknown → no limit applied.
+ * Bulk mail (reminders, nudges, alerts) asks `bulkAllowed(reserve)` first, so codes and payment e-mails always have room.
+ */
+let credits: { at: number; left: number | null } | null = null;
+export async function emailCreditsLeft(): Promise<number | null> {
+  if (!emailConfigured()) return null;
+  if (credits && Date.now() - credits.at < 60_000) return credits.left;
+  try {
+    const r = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return credits?.left ?? null;
+    const j = (await r.json()) as { plan?: { type?: string; credits?: number; creditsType?: string }[] };
+    const daily = (j.plan ?? []).find((p) => p.creditsType === "sendLimit" && typeof p.credits === "number");
+    credits = { at: Date.now(), left: daily ? Math.max(0, daily.credits!) : null };
+    return credits.left;
+  } catch {
+    return credits?.left ?? null;
+  }
+}
+/** Reminders and other non-essential mail: only while more than `reserve` e-mails are left today (codes always keep room). */
+export const BULK_RESERVE = 150;
+export async function bulkAllowed(reserve = BULK_RESERVE): Promise<boolean> {
+  const left = await emailCreditsLeft();
+  return left === null || left > reserve;
+}
+
 export interface SendResult {
   ok: boolean;
   messageId?: string;
@@ -53,6 +81,7 @@ export async function sendEmail(to: { email: string; name?: string | null }, mai
     return { ok: false, error: `network: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300) };
   }
   const text = await res.text();
+  if (res.ok && !sandbox && credits && credits.left !== null) credits.left = Math.max(0, credits.left - 1);
   if (res.ok) {
     let id: string | undefined;
     try {

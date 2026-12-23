@@ -6,7 +6,7 @@
 import { serviceRpc, userRpc } from "@/lib/billing/server/db";
 import { blog, errText, redact } from "@/lib/billing/server/log";
 import { json, requireUser } from "@/lib/billing/server/user";
-import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
+import { appUrl, bulkAllowed, emailConfigured, sendEmail } from "@/lib/email/brevo";
 import { deviceLabel, render } from "@/lib/email/templates";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ export async function POST(req: Request) {
   const user = await requireUser(req); // authenticate first: anonymous callers learn nothing about the set-up (QA BUG-09)
   if (user instanceof Response) return user;
   if (!emailConfigured()) return json({ sent: false, reason: "email_not_configured" });
+  // a nice-to-have alert: never at the expense of sign-in codes when the day's e-mail allowance runs low
+  if (!(await bulkAllowed(100))) return json({ sent: false, reason: "daily_limit" });
   const device = deviceLabel(req.headers.get("user-agent"));
   let claim: { id: string; email: string; name: string | null; locale: string | null; timezone: string | null } | null;
   try {

@@ -10,7 +10,7 @@ import { sameOrigin } from "@/lib/auth-keep";
 import { serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { adminServerConfigured, serverHeaders } from "@/lib/admin/server";
-import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
+import { appUrl, emailConfigured, emailCreditsLeft, sendEmail } from "@/lib/email/brevo";
 import { render } from "@/lib/email/templates";
 
 export const dynamic = "force-dynamic";
@@ -69,6 +69,12 @@ export async function POST(req: Request) {
   } catch (e) {
     blog("error", "sign_in_code_take_failed", { error: errText(e) });
     return reply({ fallback: true, reason: "limit_check_failed" }, 503);
+  }
+
+  // Brevo has no e-mails left today: it would accept the code and never deliver it. Let Supabase's own mailer send it instead.
+  if ((await emailCreditsLeft()) === 0) {
+    blog("error", "sign_in_code_no_credits", {});
+    return reply({ fallback: true, reason: "daily_limit" }, 503);
   }
 
   let g = await generate(email);
