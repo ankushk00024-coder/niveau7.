@@ -104,7 +104,7 @@ function SignIn() {
         err instanceof Error && err.message === "rate_limited"
           ? t({ en: "We’ve sent a few emails already. Wait a minute, then try again.", fr: "Nous avons déjà envoyé quelques courriels. Attendez une minute, puis réessayez." })
           : err instanceof Error && err.message !== "invalid_email"
-            ? t({ en: "We couldn’t send the email right now. Try again in a moment.", fr: "Impossible d’envoyer le courriel pour l’instant. Réessayez dans un instant." })
+            ? t({ en: "We couldn’t send the email right now. Continue with Google above, or try again in a few minutes.", fr: "Impossible d’envoyer le courriel pour l’instant. Continuez avec Google ci-dessus, ou réessayez dans quelques minutes." })
             : t({ en: "That email doesn’t look right. Check it and try again.", fr: "Cette adresse ne semble pas valide. Vérifiez-la et réessayez." }),
       );
     } finally {
