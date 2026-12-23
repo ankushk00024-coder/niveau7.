@@ -6,7 +6,7 @@
  */
 import { json, requireUser } from "@/lib/billing/server/user";
 import { userRpc } from "@/lib/billing/server/db";
-import { adoptEarlier, clipKey, cleanLines, isAccent, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { adoptEarlier, clipKey, cleanLines, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +49,8 @@ export async function POST(req: Request) {
     const reused = await adopted.catch(() => null);
     inflight.delete(path);
     if (reused) return json({ url: reused, cached: true });
+    // every speech model is resting (rate limit / quota): answer at once, without using the learner's allowance
+    if (ttsResting()) return json({ error: "tts_unavailable" }, 503);
     // a new recording: take one unit of today's allowance first (it runs as the learner, RLS-safe)
     const ok = await userRpc<boolean>(user.token, "ai_quota_take", { p_kind: "tts" }).catch(() => null);
     if (ok === null) return json({ error: "quota_check_failed" }, 503);

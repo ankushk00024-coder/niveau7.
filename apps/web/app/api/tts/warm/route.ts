@@ -29,16 +29,26 @@ export async function POST(req: Request) {
   let ready = 0;
   let made = 0;
   const failed: string[] = [];
-  for (const c of clips) {
-    // the same cleaning the learner route applies, so both name the same file
-    const lines = cleanLines(c.lines);
-    if (!lines) continue;
-    const path = `clips/${await clipKey(lines, c.accent)}.wav`;
-    if (await clipExists(path)) {
-      ready++;
-      continue;
+  // which clips exist: checked 25 at a time (one by one took over a minute for ~450 clips and the job timed out)
+  const todo: { c: (typeof clips)[number]; lines: NonNullable<ReturnType<typeof cleanLines>>; path: string }[] = [];
+  for (let i = 0; i < clips.length; i += 25) {
+    const batch = await Promise.all(
+      clips.slice(i, i + 25).map(async (c) => {
+        // the same cleaning the learner route applies, so both name the same file
+        const lines = cleanLines(c.lines);
+        if (!lines) return null;
+        const path = `clips/${await clipKey(lines, c.accent)}.wav`;
+        return { c, lines, path, exists: await clipExists(path) };
+      }),
+    );
+    for (const b of batch) {
+      if (!b) continue;
+      if (b.exists) ready++;
+      else todo.push(b);
     }
-    if (Date.now() - started > 40_000) continue; // leave the rest for the next run
+  }
+  for (const { c, lines, path } of todo) {
+    if (Date.now() - started > 40_000) break; // leave the rest for the next run
     try {
       const old = await adoptEarlier(lines, clipUrl(`clips/${await clipKey(lines, c.accent, "v1")}.wav`));
       if (old) {
@@ -57,9 +67,11 @@ export async function POST(req: Request) {
       failed.push(c.id);
       const why = e instanceof TtsUnavailable ? e.attempts.map((a) => `${a.model}:${a.status}`).join(",") : errText(e);
       blog("warn", "tts_clip_failed", { clip: c.id, error: why.slice(0, 300) });
+      // every speech model is resting after a rate limit / used-up quota: stop here, the next run tries again
+      if (e instanceof TtsUnavailable && (why.includes("cooling_down") || e.attempts.every((a) => a.status === 429))) break;
     }
   }
-  const out = { total: clips.length, ready, made, failed: failed.length, ms: Date.now() - started };
+  const out = { total: clips.length, ready, missing: todo.length - made, made, failed: failed.length, ms: Date.now() - started };
   blog("info", "tts_warm", out);
   return json(out);
 }

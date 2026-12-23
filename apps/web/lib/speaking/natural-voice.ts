@@ -20,13 +20,23 @@ function asStim(text: string, o: Pick<Opts, "accent" | "gender">): Stimulus {
 
 // recordings already fetched on this device (blob promises), so a sentence asked twice is fetched once
 const cache = new Map<string, Promise<Blob | null>>();
+// when the voice service keeps failing (e.g. its daily quota is used up), stop asking for 2 minutes: the device voice
+// speaks at once instead of after a wait, and background recordings pause
+let fails = 0;
+let downUntil = 0;
+const voiceDown = () => Date.now() < downUntil;
 function clip(text: string, o: Pick<Opts, "accent" | "gender">): Promise<Blob | null> {
   const k = `${o.accent}|${o.gender}|${text}`;
   let p = cache.get(k);
   if (!p) {
+    if (voiceDown()) return Promise.resolve(null);
     p = data.naturalClip(asStim(text, o)).catch(() => null);
     void p.then((b) => {
-      if (!b) cache.delete(k); // failed: allow a later retry
+      if (b) fails = 0;
+      else {
+        cache.delete(k); // failed: allow a later retry
+        if (++fails >= 2) downUntil = Date.now() + 120_000;
+      }
     });
     cache.set(k, p);
   }
@@ -51,7 +61,7 @@ export function prewarmExaminer(texts: (string | null | undefined)[], o: Pick<Op
   const queue = [...new Set(texts.flatMap((t) => (t && t.trim() ? examinerSentences(t) : [])))];
   let running = 0;
   const next = () => {
-    while (running < 2 && queue.length) {
+    while (running < 2 && queue.length && !voiceDown()) {
       const s = queue.shift()!;
       running++;
       void clip(s, o).finally(() => {

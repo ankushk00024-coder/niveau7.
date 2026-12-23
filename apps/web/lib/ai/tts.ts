@@ -146,6 +146,12 @@ export async function ttsModels(key: string): Promise<string[]> {
   return found.models;
 }
 
+/** True while every speech model this server knows is resting after a rate limit / used-up quota (nothing to try). */
+export function ttsResting(): boolean {
+  const known = found?.models ?? [];
+  return known.length > 0 && known.every((m) => (cooldown.get(m) ?? 0) > Date.now());
+}
+
 export class TtsUnavailable extends Error {
   constructor(public attempts: { model: string; status: number | string }[]) {
     super("TTS_UNAVAILABLE");
