@@ -197,8 +197,11 @@ export async function verifyRecording(lines: TtsLine[], wav: Uint8Array, bareSin
   const text = lines.map((l) => l.text).join(" ");
   const d = durationFits(text, wavSeconds(wav));
   if (!d.ok) return { ok: false, why: `duration_${wavSeconds(wav).toFixed(1)}s_max_${d.max.toFixed(1)}` };
+  // one voice + bare French text: there is no instruction in the request that could be read aloud, so the length check is
+  // enough — skipping the transcript saves 2–4 s on every new examiner sentence
+  if (bareSingle) return { ok: true, why: "bare_duration" };
   const heard = await hear(wav);
-  if (heard === null) return bareSingle ? { ok: true, why: "duration_only" } : { ok: false, why: "unverified" };
+  if (heard === null) return { ok: false, why: "unverified" };
   const m = transcriptMatches(text, heard);
   return m.ok ? { ok: true, why: "verified" } : { ok: false, why: `${m.reason}${m.leaked.length ? ":" + m.leaked.slice(0, 4).join("+") : ""}` };
 }
@@ -218,7 +221,10 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
   const attempts: { model: string; status: number | string }[] = [];
   // every speech model is resting after a rate limit: fail fast (the learner hears the device voice) instead of hammering
   if (!live.length) throw new TtsUnavailable([{ model: "all", status: "cooling_down" }]);
-  for (const mode of ["styled", "bare"] as const) {
+  // one voice: the bare French text only (nothing in the request can be read aloud, and it's faster); a conversation needs
+  // the speaker directions ("styled"), then the bare speaker script as a second try
+  const modes = single ? (["bare"] as const) : (["styled", "bare"] as const);
+  for (const mode of modes) {
     const body = JSON.stringify(buildTtsBody(lines, accent, mode));
     let rejected = 0;
     for (const model of live) {

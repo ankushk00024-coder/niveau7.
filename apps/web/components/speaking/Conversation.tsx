@@ -12,6 +12,7 @@ import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
 import { prewarmExaminer, sayExaminer } from "@/lib/speaking/natural-voice";
+import { scenarioSentences } from "@/lib/speaking/examiner";
 import { chime } from "@/lib/speaking/chime";
 import { typedDurationMs } from "@/lib/ml/speech";
 import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
@@ -61,7 +62,7 @@ export function Conversation({
   const voice = voiceFor(persona.id, session.accent);
 
   const stopRef = useRef<() => void>(() => {});
-  const rec = useRecorder({ lang, vad: capture === "vad", onAutoStop: () => stopRef.current(), transcribe: (wav) => data.transcribeSpeech(wav) });
+  const rec = useRecorder({ lang, vad: capture === "vad", onAutoStop: () => stopRef.current(), transcribe: (wav) => data.transcribeSpeech(wav), serverFirst: true });
 
   const remaining = timed ? Math.max(0, blueprint.time_limit_sec - Math.floor((now - startedAt.current) / 1000)) : null;
   const learnerCount = session.turns.filter((x) => x.speaker === "learner").length;
@@ -87,7 +88,7 @@ export function Conversation({
 
   // record the fixed lines (interview questions, objections) while the learner speaks, so they play instantly
   useEffect(() => {
-    prewarmExaminer([...(scenario.questions ?? []), ...(scenario.objections ?? []).slice(0, 3)], { accent: session.accent, gender: voice.gender, speaker: persona.name });
+    prewarmExaminer(scenarioSentences(scenario), { accent: session.accent, gender: voice.gender });
   }, [scenario.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = useCallback(

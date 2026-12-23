@@ -195,3 +195,70 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
   }
   return say("D’accord. Continuez.", "fallback");
 }
+
+// ── fixed sentences the examiner can say (recorded ahead of time so the voice starts at once) ──────────────────
+/** Splits an examiner line into sentences; each is one shared recording, played one after another. */
+export function examinerSentences(text: string): string[] {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?…])\s+(?=[^\s])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** Sentences any scenario can use (acknowledgements, follow-ups, pushbacks, closings). */
+export const EXAMINER_STOCK: string[] = [
+  ...WARM_ACK,
+  ...NEUTRAL_ACK,
+  "On doit s’arrêter là. Merci, c’était une bonne discussion !",
+  "Nous allons nous arrêter ici. Merci beaucoup, c’est terminé.",
+  "Bonne question.",
+  "Autre chose ?",
+  "Autre chose ? Je n’ai pas beaucoup de temps.",
+  "Je crois que je vous ai tout dit. Vous avez d’autres questions ?",
+  "Je crois que je t’ai tout dit. Tu as d’autres questions ?",
+  "Bon, je pense que tu sais tout ! Bon voyage, et raconte-moi au retour.",
+  "Très bien, je pense que vous avez toutes les informations. Merci de votre appel, au revoir !",
+  "Oui… et ta question ?",
+  "Oui… et votre question, c’est quoi ?",
+  "Prends ton temps. Qu’est-ce que tu veux savoir ?",
+  "Prenez votre temps. Qu’est-ce que vous voulez savoir ?",
+  "Qu’est-ce que tu veux savoir exactement ?",
+  "Que souhaitez-vous savoir exactement ?",
+  "Je ne suis pas sûr de comprendre la question.",
+  "Hmm, ça je ne sais pas trop. Autre chose ?",
+  "Hmm, je n’ai pas cette information. Autre chose ?",
+  "Bon, là, tu marques un point.",
+  "Ah oui, je n’y avais pas pensé.",
+  "D’accord, c’est un bon argument.",
+  "Mouais, admettons.",
+  "Bon, si tu le dis.",
+  "D’accord, peut-être.",
+  "Bon, d’accord, tu m’as convaincu. On essaie ensemble !",
+  "Je vais quand même y réfléchir…",
+  "Je ne suis pas sûr de comprendre.",
+  "Tu ne réponds pas vraiment à ma question.",
+  "Non, ça ne me convainc pas du tout. Donne-moi un exemple concret.",
+  "C’est un peu facile, ça. Tu as des preuves ?",
+  "Je ne suis vraiment pas convaincu. Pourquoi ce serait vrai ?",
+  "Hmm, peux-tu m’expliquer un peu plus ?",
+  "Ah oui ? Pourquoi tu dis ça ?",
+  "Mouais, pas très convaincant…",
+  "C’est tout ? Il me faut un meilleur argument.",
+  "Hmm, je ne sais pas…",
+  "Pouvez-vous m’en dire un peu plus ? Prenez votre temps.",
+  "Pouvez-vous développer un peu ?",
+  "Très bien, merci. Nous allons passer à la suite.",
+  "Prenez votre temps. Pouvez-vous développer votre idée ?",
+  "Développez un peu, s’il vous plaît.",
+  "Merci, vous avez bien défendu votre point de vue. C’est terminé.",
+  "D’accord. Continuez.",
+  "Prenez votre temps, il n’y a pas de piège.",
+].flatMap(examinerSentences);
+
+/** The sentences one scenario can say: its opening, questions, objections and answers, plus the stock. */
+export function scenarioSentences(scenario: SpeakingScenario): string[] {
+  const own = [scenario.opening_fr, ...(scenario.questions ?? []), ...(scenario.objections ?? []), ...(scenario.info ?? []).map((i) => i.answer_fr)];
+  return [...new Set([...own.flatMap((t) => examinerSentences(cap(t))), ...EXAMINER_STOCK])];
+}

@@ -17,6 +17,7 @@ import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, warmUpVoices } from "@/lib/speaking/tts";
 import { prewarmExaminer, unlockExaminerAudio } from "@/lib/speaking/natural-voice";
+import { scenarioSentences } from "@/lib/speaking/examiner";
 import { voiceFor } from "@/lib/speaking/content";
 import { ACCENTS, personaById, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
 import type { Accent, AttemptContext, SpeakingMode, SpeakingScenario, SpeakingSession } from "@/lib/types";
@@ -88,7 +89,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   // record the examiner's opening line while the learner reads the task, so it plays the moment they start
   useEffect(() => {
     if (!scenario || !persona) return;
-    prewarmExaminer([scenario.opening_fr], { accent, gender: voiceFor(persona.id, accent).gender, speaker: persona.name });
+    prewarmExaminer(scenarioSentences(scenario), { accent, gender: voiceFor(persona.id, accent).gender }); // opening first, then every fixed line
   }, [scenario?.id, accent]); // eslint-disable-line react-hooks/exhaustive-deps
   const needsConsent = inputMode === "voice" && !profile?.consent_voice;
 

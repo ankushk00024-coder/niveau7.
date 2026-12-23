@@ -7,7 +7,7 @@ import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
 import { adoptEarlier, cleanLines, clipKey, synthesize, TtsUnavailable } from "@/lib/ai/tts";
-import { shippedClips } from "@/lib/ai/tts-clips";
+import { examinerClips, shippedClips } from "@/lib/ai/tts-clips";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,8 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   const started = Date.now();
-  const clips = shippedClips();
+  // the examiner's stock sentences first (speaking waits on them live), then the listening clips
+  const clips = [...examinerClips(), ...shippedClips()];
   let ready = 0;
   let made = 0;
   const failed: string[] = [];

@@ -58,12 +58,18 @@ export function useRecorder({
   vad = false,
   onAutoStop,
   transcribe,
+  serverFirst = false,
 }: {
   lang?: string;
   vad?: boolean;
   onAutoStop?: () => void;
   /** server transcription of the WAV, used when the browser's recogniser isn't used or heard nothing / wasn't sure */
   transcribe?: (wav: Blob) => Promise<string | null>;
+  /**
+   * Always use the server transcription when there is one (speaking conversations): Chrome's recogniser reports high
+   * confidence even when it mishears accented French. Its text is kept only as a backup if the server fails or is slow.
+   */
+  serverFirst?: boolean;
 } = {}) {
   const [status, setStatus] = useState<MicStatus>("idle");
   const [recording, setRecording] = useState(false);
@@ -90,6 +96,8 @@ export function useRecorder({
   vadRef.current = vad;
   autoStopRef.current = onAutoStop;
   transcribeRef.current = transcribe;
+  const serverFirstRef = useRef(serverFirst);
+  serverFirstRef.current = serverFirst;
 
   const request = useCallback(async () => {
     if (!micAvailable()) {
@@ -251,8 +259,10 @@ export function useRecorder({
     // nothing (or too little) from the browser: our server listens to the WAV
     const unsure = !transcript || (confidence != null && confidence > 0 && confidence < 0.6) || (durationMs > 4000 && transcript.split(/\s+/).length < 3);
     const fn = transcribeRef.current;
-    if (unsure && fn && wav && durationMs > 700) {
-      const server = await fn(wav).catch(() => null);
+    if ((unsure || serverFirstRef.current) && fn && wav && durationMs > 700) {
+      // with a browser transcript in hand, don't keep the learner waiting more than 9 s for the server's
+      const job = fn(wav).catch(() => null);
+      const server = transcript ? await Promise.race([job, new Promise<null>((r) => setTimeout(() => r(null), 9000))]) : await job;
       if (server) {
         transcript = server;
         confidence = null;

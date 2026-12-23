@@ -838,3 +838,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   /account, cached 60 s, counted down per send) + `bulkAllowed(reserve)`: streak/review/engagement e-mails only while > 150 left, sign-in alert
   e-mail > 100, instructor digest > 40; codes and payment e-mails always go. When 0 are left, `/api/auth/email-code` answers `fallback:
   daily_limit` and the browser uses Supabase's built-in mailer (only a few/hour). Sign-in error now points to Google. Real fix = paid Brevo plan.
+- 2026-12-23: **Speaking: no echo, instant voice, better understanding** (learner refund e-mail: AI misunderstands, 5–7 s before the
+  examiner speaks, examiner repeats things). Causes: (1) the AI phrasing prompt said "ALWAYS start by repeating one of the candidate's
+  words", so the examiner echoed the learner before each question, and every rephrased line was a new sentence recorded live
+  (Gemini speech + transcript check = 5–15 s); (2) a simulated 1.8 s "thinking" wait still ran on the live app; (3) Chrome's recogniser
+  was trusted at ≥ 0.6 confidence and mishears accented French. Now: AI phrasing OFF (`NEXT_PUBLIC_AI_EXAMINER=1` to re-enable) → the
+  engine's own lines; `examinerSentences` splits every line into sentences, each one shared recording (speaker "" → same file for every
+  examiner of that voice/accent), fetched in parallel and played back to back (`sayExaminer`: 2.5 s for the first, 1.5 s for the next,
+  else device voice from there); `scenarioSentences(scenario)` (opening, questions, objections, answers + `EXAMINER_STOCK`) is prewarmed
+  on the setup screen, 2 at a time; the warm cron records `examinerClips()` (stock × 3 accents × 2 voices) before listening clips; a test
+  plays every scenario and checks every spoken sentence is in its prewarm list. Single-voice recordings are made from the bare French
+  text only (no direction that could be read aloud) and checked by length only. Conversations always use server transcription
+  (`useRecorder({ serverFirst })`, browser text only as a 9 s backup); transcribe route budget 14 s / 8 s per model.

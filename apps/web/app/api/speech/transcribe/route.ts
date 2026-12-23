@@ -49,8 +49,8 @@ export async function POST(req: Request) {
       schema: SCHEMA,
       temperature: 0,
       maxTokens: 1200,
-      budgetMs: 20_000,
-      timeoutMs: 15_000,
+      budgetMs: 14_000, // the learner is waiting for the examiner: fail over to the next model quickly
+      timeoutMs: 8_000,
       models: [...FAST_MODELS, "gemini-3.5-flash"],
     });
     const text = typeof r.data?.text === "string" ? r.data.text.replace(/\s+/g, " ").trim().slice(0, 2000) : "";

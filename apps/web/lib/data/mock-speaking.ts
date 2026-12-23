@@ -123,7 +123,8 @@ export const speakingMock: Pick<
     // voice provider chosen per session (A/B behind the realtime_voice flag)
     const provider = providerFor(s.voice_provider === "realtime");
     const lat = provider.latency([rnd(seed), rnd(seed + 1), rnd(seed + 2)], input.input === "typed");
-    if (!phraser) await wait(Math.min(1800, lat.stt_ms + lat.llm_ms)); // simulated latency only without the real model
+    // simulated latency only in the offline demo (never on the live app: the examiner answers at once)
+    if (!phraser && process.env.NEXT_PUBLIC_DATA_SOURCE === "mock") await wait(Math.min(1800, lat.stt_ms + lat.llm_ms));
     const sc = scenarioById(s.scenario_id)!;
     const persona = personaById(s.persona_id);
     const learner: SpeakingTurn = {
