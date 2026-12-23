@@ -4,6 +4,7 @@
  */
 import type { ErrorFound, SpeakingMoment, SpeakingResult, SpeakingTurn } from "@/lib/types";
 import { ERROR_META } from "@/lib/writing/scorer";
+import { anchoredOverall } from "@/lib/speaking/overall";
 import { AI_ERROR_TYPES, type AiErrorType } from "./writing";
 
 export { AI_ERROR_TYPES };
@@ -34,8 +35,9 @@ export function mergeAiSpeaking(preview: SpeakingResult, ai: AiSpeaking, learner
     ...keys.map((k) => ({ key: k, nclc: r1((2 * aiCrit[k] + (rules?.criteria[k] ?? aiCrit[k])) / 3) })),
     ...(fluency != null ? [{ key: "fluency", nclc: fluency }] : []),
   ];
-  const overall = r1(criteria.reduce((s, c) => s + c.nclc, 0) / criteria.length);
-  const aiOverall = r1(keys.reduce((s, k) => s + aiCrit[k], 0) / keys.length);
+  const anchored = anchoredOverall(criteria);
+  const overall = anchored.overall; // anchored to the weakest of grammar / vocabulary / task, +1 at most
+  const aiOverall = anchoredOverall(aiCrit).overall;
   const disagreement = r1(Math.abs(aiOverall - (rules?.overall ?? preview.overall)));
   const half = 0.6 + disagreement / 3 + (1 - clamp(ai.confidence ?? 0.6, 0, 1)) * 0.4; // speaking from a transcript: a little wider
   const uncertain = disagreement > 1.5;
@@ -58,13 +60,14 @@ export function mergeAiSpeaking(preview: SpeakingResult, ai: AiSpeaking, learner
   moments.sort((a, b) => a.start_ms - b.start_ms);
 
   const sib = ai.say_it_better && ai.say_it_better.better?.trim() ? turnAt(ai.say_it_better.turn) : null;
-  const lvl = uncertain ? `${clamp(overall - half).toFixed(1)}–${clamp(overall + half).toFixed(1)}` : overall.toFixed(1);
+  const top = Math.min(clamp(overall + half), anchored.ceiling); // the range never goes past the ceiling either
+  const lvl = uncertain ? `${clamp(overall - half).toFixed(1)}–${top.toFixed(1)}` : overall.toFixed(1);
   return {
     ...preview,
     overall,
     raw_overall: overall,
     ci_low: r1(clamp(overall - half)),
-    ci_high: r1(clamp(overall + half)),
+    ci_high: r1(top),
     uncertain,
     disagreement,
     criteria,

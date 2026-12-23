@@ -827,3 +827,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `private.engage_inbox`); the app's inbox merges them (`my_notifications` / `my_notification_read`, ids `s:<uuid>`) with an action button
   (Turn on notifications / Show me how / See the plans). Live 22 Dec: 303 learners active in 30 days, 260 without notifications, 234 not on the
   home screen, 2 heavy free users.
+- 2026-12-23: **Speaking overall = anchored, never an average** (team rule). `lib/speaking/overall.ts` `anchoredOverall`: anchor = lowest of
+  grammar / vocabulary (lexicon) / task; the other criteria (coherence, fluency, pronunciation, stronger core ones) move it by half the gap,
+  up by at most +1 (ceiling = anchor + 1: grammar NCLC 3.x never ends above 4.x), down with no floor. Used by the preview scorer, every grader
+  vote and the AI merge; the uncertain range's top is capped at the ceiling too. AI prompt: fluent delivery must not raise grammar/lexicon/task.

@@ -3,6 +3,7 @@
  * calibrator v0 → coach (with timestamps for tap-to-replay). Deterministic and labelled
  * simulated in the UI. TODO(M4 backend): Grader Panel on the speaking rubric via the gateway.
  */
+import { anchoredOverall } from "./overall";
 import type { Drill, GraderVote, SpeakingMoment, SpeakingResult, SpeakingScenario, SpeakingSession } from "@/lib/types";
 import { applyFixes, ERROR_META, findErrors } from "@/lib/writing/scorer";
 import { argumentQuality, isPolite, isQuestion, norm } from "./examiner";
@@ -95,12 +96,13 @@ export function scoreSpeaking(session: SpeakingSession, scenario: SpeakingScenar
   const providers = ["anthropic", "provider-b", "provider-c"];
   const votes: GraderVote[] = offsets.map((off, i) => {
     const criteria = Object.fromEntries(Object.entries(raw).map(([k, v], j) => [k, r1(clamp(v + off + (hash(transcript + k + i) - 0.5) * 0.3 * (j % 2 ? 1 : -1), 1, 12))]));
-    const overall = r1(Object.values(criteria).reduce((a, b) => a + b, 0) / Object.keys(criteria).length);
+    const overall = anchoredOverall(criteria).overall;
     return { grader: `g${i + 1}`, provider: providers[i], overall, criteria, confidence: r1(0.6 + hash(transcript) * 0.3) };
   });
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[1];
   const criteria = Object.keys(raw).map((key) => ({ key, nclc: r1(median(votes.map((v) => v.criteria[key]))) }));
-  const overall = r1(criteria.reduce((s, c) => s + c.nclc, 0) / criteria.length);
+  const anchored = anchoredOverall(criteria);
+  const overall = anchored.overall; // anchored to the weakest of grammar / vocabulary / task, +1 at most
   const disagreement = r1(Math.max(...votes.map((v) => v.overall)) - Math.min(...votes.map((v) => v.overall)));
   const half = 0.5 + disagreement / 2;
   const uncertain = disagreement > 1.0;
@@ -172,13 +174,14 @@ export function scoreSpeaking(session: SpeakingSession, scenario: SpeakingScenar
           ? { en: "you kept a natural speaking pace", fr: "vous avez gardé un rythme naturel" }
           : { en: "you kept the conversation going to the end", fr: "vous avez tenu la conversation jusqu’au bout" };
 
-  const lvl = uncertain ? `${r1(overall - half)}–${r1(overall + half)}` : overall.toFixed(1);
+  const top = Math.min(clamp(overall + half, 1, 12), anchored.ceiling); // the range never goes past the ceiling
+  const lvl = uncertain ? `${r1(overall - half)}–${r1(top)}` : overall.toFixed(1);
   const drills: Drill[] = [...new Set([fixType, ...counts.keys()])].slice(0, 3).map((t, i) => ({ micro_skill_id: META(t).micro, type: i === 0 ? "rewrite" : i === 1 ? "fill" : "build", prompt_en: META(t).drill_en, prompt_fr: META(t).drill_fr }));
 
   return {
     overall,
     ci_low: r1(clamp(overall - half, 1, 12)),
-    ci_high: r1(clamp(overall + half, 1, 12)),
+    ci_high: r1(top),
     uncertain,
     disagreement,
     criteria,

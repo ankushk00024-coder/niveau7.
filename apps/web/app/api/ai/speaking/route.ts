@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 Task: ${bp.name} — ${bp.short_en}. ${bp.instructions_en}
 Situation: ${sc.task_fr}
 You only have the TRANSCRIPT${b?.typed ? " (the candidate typed instead of speaking)" : " (speech-to-text, so ignore punctuation and small recognition slips)"}. Do not judge pronunciation or fluency — they are measured elsewhere.
-Score on the NCLC scale (1–12, one decimal): task (did they do what the task asks, interact, ask/answer, argue), coherence, lexicon, grammar. NCLC 4 = short simple answers with frequent errors; 7 = develops ideas clearly with good control; 9 = precise, nuanced, complex forms. Very short participation must score low. Never inflate.
+Score on the NCLC scale (1–12, one decimal): task (did they do what the task asks, interact, ask/answer, argue), coherence, lexicon, grammar. NCLC 4 = short simple answers with frequent errors; 7 = develops ideas clearly with good control; 9 = precise, nuanced, complex forms. Very short participation must score low. Never inflate. Score each criterion on its own evidence: easy, natural-sounding French must not raise grammar, lexicon or task (the overall level is anchored to the weakest of those three, so be exact there).
 errors: the most important (max 8). "turn" = the candidate turn number; "quote" copied exactly from that turn; pick the closest type, OTHER if none fits.
 say_it_better: take the candidate's weakest sentence and give a natural, exam-level version (same idea, one or two sentences).
 summary_en / summary_fr: 2 short warm sentences, no level number. summary_l1: ${l1 ? `the same in ${l1}` : "null"}. Explanations under 25 words.`;
