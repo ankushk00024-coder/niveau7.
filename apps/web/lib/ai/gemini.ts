@@ -122,3 +122,20 @@ export async function generate<T = unknown>(o: GenerateOpts): Promise<{ data: T;
   }
   throw new AiUnavailable(attempts);
 }
+
+/**
+ * For someone who is waiting: the first model alone, and if it hasn't answered after `afterMs` (or failed) the others start
+ * too; the first answer wins. A slow or busy model then costs a moment, never its whole timeout.
+ */
+export async function generateSoon<T = unknown>(o: GenerateOpts & { models: string[] }, afterMs = 1500) {
+  const [first, ...rest] = o.models;
+  const a = generate<T>({ ...o, models: [first] });
+  if (!rest.length) return a;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = await Promise.race([a.then(() => false, () => true), new Promise<true>((r) => (timer = setTimeout(() => r(true), afterMs)))]);
+  clearTimeout(timer);
+  if (!late) return a;
+  return Promise.any([a, generate<T>({ ...o, models: rest })]).catch((e: AggregateError) => {
+    throw e.errors?.[0] ?? e;
+  });
+}

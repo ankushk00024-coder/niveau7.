@@ -4,7 +4,7 @@
  * unexpected question). Without an insight the rules decide alone. No line is ever said twice unless the learner asks.
  */
 import { ASK, CLOSE, FRIEND, OPENING_WARM, OPENING_WARM_TU, PLAIN, REACT, THINKING, THINKING_TU } from "./examiner-lines";
-import type { ExaminerInsight, ExaminerState, Persona, SpeakingMode, SpeakingScenario, VoiceStyle } from "@/lib/types";
+import type { ExaminerInsight, ExaminerState, LostKind, Persona, SpeakingMode, SpeakingScenario, VoiceStyle } from "@/lib/types";
 
 export interface ExaminerTurn {
   reply_fr: string;
@@ -12,6 +12,21 @@ export interface ExaminerTurn {
   should_end: boolean;
   internal_note: string;
   state: ExaminerState;
+}
+
+const ENGLISH = new Set("the and is are am was were you your my me he she they we it this that these those what which who where when why how please hey hello hi thanks thank yes good something nothing want would like can could have has had do does did not don't i'm it's to for with of from about because but very really speak english french know think go going get make time day".split(" "));
+const FRENCH = new Set("le la les un une des du de et est es suis sont je j tu il elle on nous vous ils elles que qui ou mais pour dans avec sur pas ne ce c cette mon ma mes ton ta tes son sa ses votre vos au aux en y a ai as avez ont oui non bonjour merci quel quelle combien comment quand pourquoi parce aime voudrais tres bien d l s n qu m t".split(" "));
+/** Clearly answered in English — so the examiner reacts even when the AI is late or off. Needs several plain signs. */
+export function looksEnglish(text: string) {
+  const w = norm(text).split(/[^a-z']+/).filter(Boolean);
+  const en = w.filter((x) => ENGLISH.has(x)).length;
+  const fr = w.flatMap((x) => (ENGLISH.has(x) ? [] : x.split("'"))).filter((x) => FRENCH.has(x)).length;
+  return en >= 2 && en >= w.length * 0.4 && fr * 2 < en;
+}
+/** Why the examiner can't follow this answer (null = they can). */
+export function lostIn(text: string, ai: ExaminerInsight | null): LostKind | null {
+  if (looksEnglish(text)) return "not_french";
+  return ai && (ai.wants === "unclear" || ai.wants === "off_topic" || ai.wants === "not_french") ? ai.wants : null;
 }
 
 export interface ExaminerInput {
@@ -171,6 +186,21 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
   const interrupt = pressure >= 4 && mode !== "confidence" && words > 80 ? fresh(ASK.interrupt[r]) : "";
   const wantsRepeat = isRepeatRequest(learnerText) || (ai?.wants === "repeat" && words <= 15);
 
+  // An answer a person couldn't follow is never passed over: say so, at most twice about the same thing, then move on
+  const lost = wantsRepeat ? null : lostIn(learnerText, ai);
+  const infoTask = scenario.blueprint_id === "TEF_EO_A" || scenario.blueprint_id === "TCF_EO_T2";
+  if (lost && (lost === "not_french" || words >= 3) && !(infoTask && lost === "off_topic")) {
+    const at = `lost:${infoTask ? state.asked.filter((a) => !a.includes(":")).length : scenario.blueprint_id === "TEF_EO_B" ? state.objection_idx : state.asked.filter((a) => a.startsWith("q:")).length}`;
+    const times = state.asked.filter((a) => a === at).length;
+    if (times < 2) {
+      state.asked.push(at);
+      if (lost === "not_french") return say(fresh(ASK.notFrench[r], true), `not_french:${times}`);
+      if (lost === "off_topic" && !times && state.last) return ask(fresh(ASK.offTopic[r], true), state.last, "off_topic");
+      const line = fresh(scenario.blueprint_id === "TEF_EO_B" ? FRIEND.offTopicWarm : ASK.unclear[r]);
+      if (line) return say(line, `${lost}:${times}`);
+    }
+  }
+
   switch (scenario.blueprint_id) {
     case "TEF_EO_A":
     case "TCF_EO_T2": {
@@ -250,11 +280,6 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
       const step = asked.length; // 0 = the learner just answered the opening line
       const current = step ? Number([...state.asked].reverse().find((a) => a.startsWith("q:"))!.slice(2)) : -1;
       if (wantsRepeat && state.last) return ask(fresh(ASK.repeat[r], true), state.last, "repeat_request");
-      if (ai?.wants === "unclear" && words >= 4 && !state.asked.includes(`unclear:${step}`)) {
-        state.asked.push(`unclear:${step}`);
-        const line = fresh(ASK.unclear[r]);
-        if (line) return say(line, `unclear:${step}`);
-      }
       // a warm, fitting reaction — the mood comes from what the learner really said
       const mood = ai?.mood ?? "neutral";
       const empty = words < 6 || /(sais pas|aucune idee)/.test(norm(learnerText).slice(0, 40));
@@ -304,7 +329,7 @@ const uniq = (lines: readonly string[]) => [...new Set(lines.flatMap((l) => exam
 /** Shared sentences one scenario may need (reactions, follow-ups, closings) — only those of its task and register. */
 export function stockFor(scenario: SpeakingScenario): string[] {
   const r = reg(scenario);
-  const base = [r === "tu" ? OPENING_WARM_TU : OPENING_WARM, ...ASK.repeat[r], ...ASK.timeUp[r], ...ASK.interrupt[r]];
+  const base = [r === "tu" ? OPENING_WARM_TU : OPENING_WARM, ...ASK.repeat[r], ...ASK.timeUp[r], ...ASK.interrupt[r], ...ASK.notFrench[r], ...ASK.offTopic[r]];
   switch (scenario.blueprint_id) {
     case "TCF_EO_T1":
       return uniq([...REACT.neutral, ...REACT.positive, ...REACT.empathy, ...REACT.surprise, ...ASK.more[r], ...ASK.unclear[r], ...CLOSE.interview[r], ...base]);

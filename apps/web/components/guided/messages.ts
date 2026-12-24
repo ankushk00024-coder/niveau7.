@@ -9,7 +9,6 @@ export const NO_FEEDBACK: Record<NoFeedback, Bi> = {
   unsupported: { en: "This browser can’t record. Open Parlé 7 in Chrome, Safari or Edge to use the mic.", fr: "Ce navigateur ne peut pas enregistrer. Ouvrez Parlé 7 dans Chrome, Safari ou Edge pour utiliser le micro." },
   too_short: { en: "That recording was too short to use. Tap the mic, speak, then tap Stop.", fr: "Cet enregistrement est trop court. Touchez le micro, parlez, puis touchez Arrêter." },
   silent: { en: "We didn’t hear a voice in that recording. Check your mic or move closer to it.", fr: "Nous n’avons pas entendu de voix dans cet enregistrement. Vérifiez votre micro ou rapprochez-vous." },
-  unmatched: { en: "We couldn’t match the recording to this sentence. Background noise can cause this.", fr: "Nous n’avons pas pu associer l’enregistrement à cette phrase. Un bruit de fond peut en être la cause." },
   unreliable: { en: "We couldn’t check this one reliably, so there is no feedback.", fr: "Nous n’avons pas pu vérifier de façon fiable, donc pas de commentaire." },
   failed: { en: "The check didn’t work this time. The problem is on our side, not your speaking.", fr: "La vérification n’a pas fonctionné. Le problème vient de nous, pas de votre façon de parler." },
   timeout: { en: "The check took too long, so we stopped waiting.", fr: "La vérification a pris trop de temps, nous avons arrêté d’attendre." },

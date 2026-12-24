@@ -15,7 +15,9 @@ import { loadStep, saveStep } from "@/lib/guided/place";
 import { useI18n } from "@/lib/i18n";
 import { cheer } from "@/lib/season/cheer";
 import { PHONEME_TIP } from "@/lib/shadow/phonemes";
+import { MarkedWords } from "@/components/speaking/MarkedWords";
 import { useRecorder } from "@/lib/speaking/useRecorder";
+import { ONE_SENTENCE } from "@/lib/speaking/vad";
 import { NO_FEEDBACK } from "./messages";
 import { useModelVoice } from "./useModelVoice";
 import { usePlayer } from "./usePlayer";
@@ -36,7 +38,8 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
   const [mine, setMine] = useState<string | null>(null); // the learner's last usable recording (this tab only)
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentFailed, setConsentFailed] = useState(false);
-  const rec = useRecorder({ lang: "fr-CA", browserStt: false });
+  const rec = useRecorder({ lang: "fr-CA", browserStt: false, vad: f.step < n, pause: ONE_SENTENCE, onAutoStop: () => void autoStop.current() });
+  const autoStop = useRef<() => void>(() => {});
   const { play, stop: stopMine, playing } = usePlayer();
   const { say, hush, saying } = useModelVoice(lesson, f.step);
   const silence = useCallback(() => {
@@ -131,6 +134,12 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
     if (out.voice) keep((out.wav ?? out.blob)!);
     send({ type: "outcome", attempt, outcome: feedbackFrom(result) });
   }, [lesson, keep]);
+
+  autoStop.current = () => void stopRecording();
+  // the mic is already allowed: open it now, so the first tap records at once
+  useEffect(() => {
+    if (canRecord) void recRef.current.warm();
+  }, [canRecord]);
 
   // a recording that is never stopped
   useEffect(() => {
@@ -286,7 +295,15 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
                 <Waveform active color="bg-[#9fb3d9]" bars={56} />
               ) : f.phase === "result" && o ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  {o.kind === "clear" || o.kind === "tip" ? <Said text={step.fr} word={o.kind === "tip" ? o.word : null} /> : <span className="text-[16px] font-semibold text-slate-ink">{o.kind === "saved" ? t({ en: "Your version", fr: "Votre version" }) : t({ en: "Your turn", fr: "À vous" })}</span>}
+                  {o.kind === "clear" ? (
+                    <p lang="fr" className="text-[18px] font-bold leading-snug text-navy">{step.fr}</p>
+                  ) : o.kind === "tip" || o.kind === "wrong" ? (
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-slate-ink">{t({ en: "You said:", fr: "Vous avez dit :" })}</p>
+                      <MarkedWords words={o.heard} className="text-[18px] font-bold leading-snug text-navy" />
+                      {o.kind === "wrong" && o.en && <p lang="en" className="mt-0.5 text-[14.5px] text-slate-ink">{t({ en: "In English:", fr: "En anglais :" })} {o.en}</p>}
+                    </div>
+                  ) : <span className="text-[16px] font-semibold text-slate-ink">{o.kind === "saved" ? t({ en: "Your version", fr: "Votre version" }) : t({ en: "Your turn", fr: "À vous" })}</span>}
                   {mine && (
                     <button type="button" onClick={() => (playing === mine ? stopMine() : (hush(), play(mine)))} className="inline-flex h-11 items-center gap-2 rounded-xl bg-light px-4 text-[14.5px] font-bold text-navy hover:bg-mist" data-testid="guided-mine">
                       {playing === mine ? <Square size={14} className="fill-current" aria-hidden /> : <Play size={15} className="fill-current" aria-hidden />}
@@ -303,7 +320,7 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
       </main>
 
       {/* everything to tap sits at the bottom, under the thumb */}
-      <footer className={cn("sticky bottom-0 border-t-2 pb-[max(env(safe-area-inset-bottom),14px)] pt-4 transition-colors", f.phase !== "result" || !o || o.kind === "none" ? "border-mist bg-white" : o.kind === "tip" ? "border-[#f3d98a] bg-[#fff6dc]" : "border-[#bfe5d0] bg-[#e6f6ed]")}>
+      <footer className={cn("sticky bottom-0 border-t-2 pb-[max(env(safe-area-inset-bottom),14px)] pt-4 transition-colors", f.phase !== "result" || !o || o.kind === "none" ? "border-mist bg-white" : o.kind === "tip" ? "border-[#f3d98a] bg-[#fff6dc]" : o.kind === "wrong" ? "border-[#f3b8bc] bg-[#fdeced]" : "border-[#bfe5d0] bg-[#e6f6ed]")}>
         <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
           {!canRecord ? (
             <div data-testid="voice-consent">
@@ -357,8 +374,8 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
               <p className="text-center text-[15px] font-semibold text-navy" role="status" data-testid="guided-status">
                 {f.phase === "ready" && t({ en: "Tap to speak", fr: "Touchez pour parler" })}
                 {f.phase === "starting" && t({ en: "Opening the mic. Your browser may ask for permission.", fr: "Ouverture du micro. Votre navigateur peut demander l’autorisation." })}
-                {f.phase === "recording" && t({ en: "We’re listening. Tap when you’ve finished.", fr: "Nous vous écoutons. Touchez quand vous avez fini." })}
-                {f.phase === "checking" && (paragraph ? t({ en: "Getting your recording ready…", fr: "Préparation de votre enregistrement…" }) : t({ en: "Checking how it sounded…", fr: "Vérification de votre prononciation…" }))}
+                {f.phase === "recording" && t(paragraph ? { en: "We’re listening. Tap when you’ve finished.", fr: "Nous vous écoutons. Touchez quand vous avez fini." } : { en: "We’re listening. It stops when you’ve finished.", fr: "Nous vous écoutons. L’enregistrement s’arrête quand vous avez fini." })}
+                {f.phase === "checking" && (paragraph ? t({ en: "Getting your recording ready…", fr: "Préparation de votre enregistrement…" }) : t({ en: "Checking what you said…", fr: "Vérification de votre phrase…" }))}
               </p>
               {waiting && (
                 <button type="button" onClick={advance} className="min-h-11 px-4 text-[15px] font-bold text-slate-ink underline underline-offset-4 hover:text-navy" data-testid="guided-continue">
@@ -370,24 +387,6 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
         </div>
       </footer>
     </div>
-  );
-}
-
-/** What the learner said, with the one word to work on marked. */
-function Said({ text, word }: { text: string; word: string | null }) {
-  const at = word ? text.indexOf(word) : -1;
-  return (
-    <p lang="fr" className="text-[18px] font-bold leading-snug text-navy">
-      {at < 0 || !word ? (
-        text
-      ) : (
-        <>
-          {text.slice(0, at)}
-          <mark className="rounded-md bg-[#ffe08a] px-1 text-navy">{word}</mark>
-          {text.slice(at + word.length)}
-        </>
-      )}
-    </p>
   );
 }
 
@@ -408,13 +407,24 @@ function Result({ o }: { o: Feedback | { kind: "saved" } }) {
         <p className="mt-1 text-[14.5px] leading-relaxed text-navy">{t(NO_FEEDBACK[o.reason])}</p>
       </>
     );
+  if (o.kind === "wrong")
+    return (
+      <>
+        <p className="flex items-center gap-2 text-[18px] font-bold text-maple">
+          <X size={22} strokeWidth={3} aria-hidden /> {o.heard.some((w) => w.ok) ? t({ en: "Most of the sentence was wrong.", fr: "La plus grande partie de la phrase est fausse." }) : t({ en: "The whole sentence was wrong.", fr: "Toute la phrase est fausse." })}
+        </p>
+        <p className="mt-1 text-[14.5px] leading-relaxed text-navy">{t({ en: "Tap Listen to hear it again, then say the sentence above.", fr: "Touchez Écouter pour la réentendre, puis dites la phrase ci-dessus." })}</p>
+      </>
+    );
   return (
     <>
       <p className="text-[17px] font-bold text-navy">
         {t({ en: "One thing to work on:", fr: "Un point à travailler :" })} <span lang="fr">«&nbsp;{o.word}&nbsp;»</span>
       </p>
       <p className="mt-1 text-[14.5px] leading-relaxed text-navy">
-        {o.status === "missed"
+        {o.status === "extra"
+          ? t({ en: "This word isn’t in the sentence. Say it again without it.", fr: "Ce mot n’est pas dans la phrase. Redites-la sans lui." })
+          : o.status === "missed"
             ? t({ en: "We didn’t catch this word. Listen again, then say it a little more slowly.", fr: "Nous n’avons pas saisi ce mot. Réécoutez, puis dites-le un peu plus lentement." })
             : t({ en: "This word was close. Listen again and copy how it sounds.", fr: "Ce mot était presque juste. Réécoutez et imitez le son." })}
         {/* the check says which word, not which sound: this is general help for the word */}

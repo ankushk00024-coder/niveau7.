@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pcmToWav16k } from "./wav";
+import { startVad, stepVad, type Pause } from "./vad";
 
 /**
  * Microphone capture (speaking, pronunciation, lessons, opinion practice, duels) that works the same in every browser:
@@ -58,6 +59,7 @@ export function micAvailable() {
 export function useRecorder({
   lang = "fr-CA",
   vad = false,
+  pause,
   onAutoStop,
   transcribe,
   serverFirst = false,
@@ -65,6 +67,8 @@ export function useRecorder({
 }: {
   lang?: string;
   vad?: boolean;
+  /** hands-free: how long a silence ends the answer */
+  pause?: Pause;
   onAutoStop?: () => void;
   /** server transcription of the WAV, used when the browser's recogniser isn't used or heard nothing / wasn't sure */
   transcribe?: (wav: Blob) => Promise<string | null>;
@@ -90,8 +94,7 @@ export function useRecorder({
   const finalText = useRef("");
   const conf = useRef<number[]>([]);
   const startedAt = useRef(0);
-  const lastVoice = useRef(0);
-  const heardVoice = useRef(false);
+  const vadState = useRef(startVad(0));
   const smooth = useRef(0);
   const vadRef = useRef(vad);
   const autoStopRef = useRef(onAutoStop);
@@ -99,6 +102,8 @@ export function useRecorder({
   const pcm = useRef<Float32Array[]>([]);
   const capturing = useRef(false);
   vadRef.current = vad;
+  const pauseRef = useRef(pause);
+  pauseRef.current = pause;
   autoStopRef.current = onAutoStop;
   transcribeRef.current = transcribe;
   const serverFirstRef = useRef(serverFirst);
@@ -148,6 +153,20 @@ export function useRecorder({
     }
   }, []);
 
+  /**
+   * Opens the mic ahead of the first tap when the learner has already allowed it, so recording starts at once. Never asks:
+   * without a clear "granted" it does nothing. Not on iPhone/iPad, where an open mic makes every other sound quieter.
+   */
+  const warm = useCallback(async () => {
+    try {
+      if (streamRef.current || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent))) return;
+      const p = await navigator.permissions.query({ name: "microphone" as PermissionName });
+      if (p.state === "granted" && !streamRef.current && !gone.current) await request();
+    } catch {
+      /* the first tap opens it */
+    }
+  }, [request]);
+
   const loop = useCallback(() => {
     const an = analyser.current;
     if (!an) return;
@@ -164,13 +183,10 @@ export function useRecorder({
     smooth.current = raw > smooth.current ? raw : smooth.current * 0.82 + raw * 0.18;
     const lvl = smooth.current;
     setLevel(lvl);
-    const now = performance.now();
-    if (raw > 0.16) {
-      lastVoice.current = now;
-      heardVoice.current = true;
-    }
-    // auto-VAD: stop after 1.4 s of silence once the learner has started speaking
-    if (vadRef.current && heardVoice.current && now - lastVoice.current > 1400 && now - startedAt.current > 1500) {
+    // hands-free: stop once the learner has spoken and then paused (a chime, a breath or room noise is not speaking)
+    const step = stepVad(vadState.current, rms, performance.now(), pauseRef.current);
+    vadState.current = step.v;
+    if (vadRef.current && step.done) {
       autoStopRef.current?.();
       return;
     }
@@ -184,14 +200,12 @@ export function useRecorder({
     finalText.current = "";
     conf.current = [];
     setInterim("");
-    heardVoice.current = false;
-    startedAt.current = performance.now();
-    lastVoice.current = performance.now();
     const hasMR = typeof MediaRecorder !== "undefined";
     // Safari: its own MP4; others: WebM/Opus (smaller)
     const order = chromiumNonIos() ? ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"] : ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
     const mime = hasMR ? order.find((m) => MediaRecorder.isTypeSupported?.(m)) : undefined;
-    if (ctxRef.current?.state === "suspended") await ctxRef.current.resume().catch(() => {});
+    // iPhone reports "interrupted" after a call or another app's sound
+    if (ctxRef.current && ctxRef.current.state !== "running") await ctxRef.current.resume().catch(() => {});
     // a stream that ended (device unplugged, permission revoked, tab slept): open the mic again
     if (stream.getAudioTracks().every((t) => t.readyState === "ended")) {
       streamRef.current = null;
@@ -199,6 +213,8 @@ export function useRecorder({
       if (!(await request())) return false;
       return start();
     }
+    startedAt.current = performance.now();
+    vadState.current = startVad(startedAt.current);
     pcm.current = [];
     capturing.current = true;
     if (hasMR) {
@@ -212,7 +228,8 @@ export function useRecorder({
       }
     }
     await ctxRef.current?.resume().catch(() => {});
-    const SRC = browserStt && sttAvailable() ? getSR() : null;
+    // Android gives the mic to one listener at a time: the recogniser would leave our own recording silent
+    const SRC = browserStt && sttAvailable() && !(serverFirstRef.current && /Android/.test(navigator.userAgent)) ? getSR() : null;
     if (SRC) {
       try {
         const sr = new SRC();
@@ -249,8 +266,13 @@ export function useRecorder({
     const durationMs = Math.round(performance.now() - startedAt.current);
     const sr = srRef.current;
     srRef.current = null;
-    // give the recogniser a moment to flush its final result
-    if (sr) {
+    if (sr && serverFirstRef.current) {
+      // its text is only a backup here: nobody waits for it
+      try {
+        sr.stop();
+      } catch {}
+    } else if (sr) {
+      // give the recogniser a moment to flush its final result
       await new Promise<void>((resolve) => {
         const t = setTimeout(resolve, 900);
         sr.onend = () => (clearTimeout(t), resolve());
@@ -287,7 +309,7 @@ export function useRecorder({
     }
     if (process.env.NODE_ENV !== "production" && typeof window !== "undefined")
       (window as unknown as { __p7LastRecording?: unknown }).__p7LastRecording = { wav: wav?.size ?? 0, blob: blob?.size ?? 0, blobType: blob?.type ?? null, durationMs, transcript, browserStt: sttAvailable() };
-    return { blob: blob ?? wav, wav, durationMs, transcript, confidence, voice: heardVoice.current };
+    return { blob: blob ?? wav, wav, durationMs, transcript, confidence, voice: vadState.current.heard };
   }, []);
 
   const interimRef = useRef("");
@@ -305,5 +327,5 @@ export function useRecorder({
     };
   }, []);
 
-  return { status, micError, request, start, stop, recording, level, interim, sttSupported: sttAvailable() };
+  return { status, micError, request, warm, start, stop, recording, level, interim, sttSupported: sttAvailable() };
 }

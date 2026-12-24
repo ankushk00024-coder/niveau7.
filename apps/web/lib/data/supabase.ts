@@ -265,7 +265,7 @@ async function scorePronunciation(audio: Blob, sentence: string, givenWav: Blob 
   return c.ok ? c.score : null;
 }
 /** The same check, saying why when there is no result. `signal` = the learner moved on. */
-async function checkPronunciation(audio: Blob, sentence: string, givenWav: Blob | null, signal?: AbortSignal): Promise<PronunciationCheck> {
+async function checkPronunciation(audio: Blob, sentence: string, givenWav: Blob | null, signal?: AbortSignal, quick = false): Promise<PronunciationCheck> {
   const no = (reason: NoFeedback): PronunciationCheck => ({ ok: false, reason });
   if (audio.size < 1000) return no("too_short");
   const st = await gatewayStatus();
@@ -275,12 +275,14 @@ async function checkPronunciation(audio: Blob, sentence: string, givenWav: Blob 
   // a WAV copy lets the AI listener score it when the sound-by-sound scorer can't (and works from every phone's format)
   const wav = givenWav ?? (audio.type === "audio/wav" ? audio : await import("@/lib/speaking/wav").then((m) => m.toWav16k(audio, 60)).catch(() => null));
   const form = new FormData();
-  form.append("audio", audio, "speech");
+  // one copy only: the WAV is what gets checked
   if (wav) form.append("wav", wav, "speech.wav");
+  else form.append("audio", audio, "speech");
+  if (quick) form.append("quick", "1");
   form.append("sentence", sentence);
   const ctl = new AbortController();
   let late = false;
-  const timer = setTimeout(() => ((late = true), ctl.abort()), 25_000);
+  const timer = setTimeout(() => ((late = true), ctl.abort()), quick ? 15_000 : 25_000);
   const leave = () => ctl.abort();
   signal?.addEventListener("abort", leave);
   if (signal?.aborted) leave();
@@ -1005,7 +1007,7 @@ export const supabaseSource: DataSource = {
   },
   async checkPronunciation({ sentence, audio, wav, signal }) {
     const main = audio ?? wav;
-    return main ? checkPronunciation(main, sentence, wav, signal) : { ok: false, reason: "too_short" };
+    return main ? checkPronunciation(main, sentence, wav, signal, true) : { ok: false, reason: "too_short" };
   },
   async getGuidedDone() {
     const s = await currentSession();

@@ -14,10 +14,11 @@ import { logEffort, scoringAllowance } from "./mock-plan";
 import { personaById, scenarioById, SPEAKING_SCENARIOS } from "@/lib/speaking/content";
 import { providerFor } from "@/lib/speaking/voice-provider";
 import { flagOn } from "@/lib/flags";
-import { examinerReply, openingTurn } from "@/lib/speaking/examiner";
+import { examinerReply, isRepeatRequest, lostIn, openingTurn } from "@/lib/speaking/examiner";
+import { sameWords } from "@/lib/speech/heard";
 
 /** The AI that tells the engine what the learner's last answer meant (set by the Supabase data source). */
-export type ExaminerListener = (c: { scenario_id: string; asked: string[]; history: { speaker: string; text: string }[] }) => Promise<ExaminerInsight | null>;
+export type ExaminerListener = (c: { scenario_id: string; asked: string[]; history: { speaker: string; text: string }[]; correct: boolean }) => Promise<ExaminerInsight | null>;
 let listener: ExaminerListener | null = null;
 export function setExaminerListener(fn: ExaminerListener | null) {
   listener = fn;
@@ -138,9 +139,15 @@ export const speakingMock: Pick<
       words: input.input === "voice" ? estimateTimings(text, input.durationMs) : [],
       input: input.input,
     };
-    // the AI says what the learner meant (null when late: the rules decide alone); TEF section B judges arguments by its own rules
-    const insight = listener && s.blueprint_id !== "TEF_EO_B" ? await listener({ scenario_id: sc.id, asked: s.state.asked, history: [...s.turns, learner].slice(-6).map((t) => ({ speaker: t.speaker, text: t.text })) }).catch(() => null) : null;
+    const calm = s.mode === "confidence"; // corrections as you go; an exam stays an exam (they come with the result)
+    // the AI says what the learner meant (null when late: the rules decide alone)
+    const insight = listener ? await listener({ scenario_id: sc.id, asked: s.state.asked, history: [...s.turns, learner].slice(-6).map((t) => ({ speaker: t.speaker, text: t.text })), correct: calm }).catch(() => null) : null;
     const out = examinerReply({ scenario: sc, blueprintId: s.blueprint_id, persona, pressure: s.pressure_level, mode: s.mode, state: s.state, learnerText: text, timeRemainingSec: input.timeRemainingSec, insight });
+    if (calm) {
+      const lost = isRepeatRequest(text) ? null : lostIn(text, insight);
+      const fix = insight?.fix_fr && !sameWords(insight.fix_fr, text) ? insight.fix_fr : null;
+      if (lost || fix) learner.correction = { lost, fix_fr: fix };
+    }
     const reply: SpeakingTurn = { idx: s.turns.length + 1, speaker: "examiner", text: out.reply_fr, started_ms: learner.ended_ms + lat.total_ms, ended_ms: learner.ended_ms + lat.total_ms, audio_key: null, stt_confidence: null, words: [], input: "examiner", latency: lat, voice_style: out.voice_style };
     const next: SpeakingSession = { ...s, state_history: [...(s.state_history ?? []), s.state], state: out.state, turns: [...s.turns, learner, reply] };
     save(next);

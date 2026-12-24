@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { examinerReply, examinerSentences, initialState, isRepeatRequest, openingTurn, scenarioSentences } from "./examiner";
+import { examinerReply, examinerSentences, looksEnglish, initialState, isRepeatRequest, openingTurn, scenarioSentences } from "./examiner";
 import { ALL_PERSONAS, SPEAKING_SCENARIOS, personaById } from "./content";
 import { STORY_SCENARIOS } from "@/lib/story/season1";
 import { pickNewScenario } from "./pick";
@@ -48,8 +48,8 @@ describe("the examiner's lines are all known in advance (so the voice starts at 
       for (const pressure of [1, 3, 5])
         for (const mode of ["exam", "confidence"] as const)
           for (const a of Object.values(MIXES))
-            for (const mood of [null, "positive", "empathy", "surprise", "unclear"] as const) {
-              const ins = (i: number) => (mood === null ? null : mood === "unclear" ? { ...INS, wants: i % 2 ? ("unclear" as const) : ("answer" as const) } : { ...INS, mood, thin: i % 2 === 0 });
+            for (const mood of [null, "positive", "empathy", "surprise", "unclear", "off_topic", "not_french"] as const) {
+              const ins = (i: number) => (mood === null ? null : mood === "unclear" || mood === "off_topic" || mood === "not_french" ? { ...INS, wants: i % 3 ? mood : ("answer" as const) } : { ...INS, mood, thin: i % 2 === 0 });
               for (const x of play(s, a, pressure, ins, mode).lines.flatMap(examinerSentences)) {
                 said++;
                 if (!known.has(x)) misses.add(`${s.id}: ${x}`);
@@ -143,5 +143,31 @@ describe("content and choice of topic", () => {
     for (const id of seen) expect(list.find((s) => s.id === id)!.level_target).toBeLessThanOrEqual(8);
     const near = list.filter((s) => s.level_target >= 5 && s.level_target <= 8).map((s) => s.id);
     expect(list[pickNewScenario(list, 7, near, {}, () => 0)].id).toBe(near[near.length - 1]);
+  });
+});
+
+describe("an answer nobody could follow is never passed over", () => {
+  const WRONG = ["Hey, please, like something good.", "Hey please, I want something good."];
+  const ONE = ["s-tcf1-1", "s-tcf2-1", "s-tcf3-1", ...SPEAKING_SCENARIOS.filter((s) => s.blueprint_id.startsWith("TEF")).slice(0, 40).map((s) => s.id)];
+  it("English: every examiner asks for French, even without the AI", () => {
+    for (const id of ONE) {
+      const { lines, notes } = play(sc(id), WRONG);
+      expect(notes[0], id).toBe("not_french:0");
+      expect(lines[1], id).toMatch(/français|simplement/i);
+    }
+  });
+  it("French with an English word, or a French name, is not English", () => {
+    for (const a of ["J'aime le hockey et le shopping.", "Je travaille chez Google, c'est good.", "On parle de mon job.", "Oui.", "Je suis content, on y va.", "Je do not sais pas comment dire, mais j'habite à Paris."]) expect(looksEnglish(a), a).toBe(false);
+  });
+  it("off topic: says so and asks the same question again; then a second line; then it moves on", () => {
+    const off = () => ({ ...INS, wants: "off_topic" as const });
+    const { lines, notes } = play(sc("s-tcf1-1"), ["Les voitures rouges mangent bien.", "Le ciel est une banane bleue.", "Le chat est dans la voiture."], 3, off);
+    expect(notes.slice(0, 2)).toEqual(["off_topic:0", "off_topic:1"].map((x, i) => (i ? x : "off_topic")));
+    expect(lines[1]).toMatch(/question|autre chose/);
+    expect(notes[2]).not.toMatch(/off_topic/);
+  });
+  it("TEF section B: the friend says they are lost instead of arguing on", () => {
+    const b = SPEAKING_SCENARIOS.find((s) => s.blueprint_id === "TEF_EO_B")!;
+    expect(play(b, ["La table dort demain parce que rouge."], 3, () => ({ ...INS, wants: "unclear" })).notes[0]).toBe("unclear:0");
   });
 });

@@ -6,7 +6,9 @@ import { Keyboard, Loader2, Mic, Play, RotateCcw, Send, Square, Timer, Volume2, 
 import { ExaminerAvatar } from "./Avatar";
 import { Waveform } from "./Waveform";
 import { data } from "@/lib/data";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Bi } from "@/lib/i18n";
+import { compareHeard } from "@/lib/speech/heard";
+import { MarkedWords } from "./MarkedWords";
 import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, speak } from "@/lib/speaking/tts";
@@ -16,10 +18,10 @@ import { ownSentences, stockFor } from "@/lib/speaking/examiner";
 import { chime } from "@/lib/speaking/chime";
 import { typedDurationMs } from "@/lib/ml/speech";
 import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
-import type { Persona, SpeakingScenario, SpeakingSession, SpeakingTurn } from "@/lib/types";
+import type { LostKind, Persona, SpeakingScenario, SpeakingSession, SpeakingTurn } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
-type Phase = "examiner" | "your_turn" | "recording" | "transcribing" | "review" | "sending" | "ending";
+type Phase = "examiner" | "your_turn" | "opening" | "recording" | "transcribing" | "review" | "sending" | "ending";
 
 export function Conversation({
   initial,
@@ -43,7 +45,15 @@ export function Conversation({
 }) {
   const { t } = useI18n();
   const [session, setSession] = useState(initial);
-  const [phase, setPhase] = useState<Phase>("examiner");
+  const [phase, showPhase] = useState<Phase>("examiner");
+  // the ref changes at once, before React draws: a quick second tap, or the examiner finishing a line, sees the real state
+  const phaseNow = useRef<Phase>("examiner");
+  const setPhase = useCallback((p: Phase) => {
+    phaseNow.current = p;
+    showPhase(p);
+  }, []);
+  const lastLine = useRef(false); // the examiner is saying goodbye: the mic stays closed
+  const recordingSince = useRef(0);
   // like the real TEF/TCF: in an exam (and practice exams) you answer by speaking only; typing stays for calm practice
   const examMode = initial.mode === "exam" || initial.mode === "duel";
   const [inputMode, setInputMode] = useState(examMode && canRecord ? "voice" : initialInput);
@@ -82,8 +92,12 @@ export function Conversation({
       const s = sayExaminer(turn.text, { accent: session.accent, style: turn.voice_style ?? "neutral", speed: voice.speed, gender: voice.gender, persona: persona.id, muted, onMissing: () => setError(t({ en: "The voice didn’t load for part of this line. Read it above, then answer.", fr: "La voix n’a pas chargé pour une partie de cette réplique. Lisez-la ci-dessus, puis répondez." })) });
       cancelTts.current = s.cancel;
       await s.done;
+      // unless the learner has already started to answer (they may cut in)
+      if (phaseNow.current !== "examiner" || lastLine.current) return;
+      setPhase("your_turn");
+      turnStart.current = Date.now() - startedAt.current;
     },
-    [session.accent, voice.speed, voice.gender, muted, persona.id, t],
+    [setPhase, session.accent, voice.speed, voice.gender, muted, persona.id, t],
   );
 
   // record the fixed lines (interview questions, objections) while the learner speaks, so they play instantly
@@ -111,18 +125,9 @@ export function Conversation({
 
   // opening line
   useEffect(() => {
-    let alive = true;
-    (async () => {
-      await say(initial.turns[0]);
-      if (alive) {
-        setPhase("your_turn");
-        turnStart.current = Date.now() - startedAt.current;
-      }
-    })();
-    return () => {
-      alive = false;
-      cancelTts.current();
-    };
+    void say(initial.turns[0]);
+    if (initialInput === "voice" && canRecord) void rec.warm(); // already allowed: open it now, so the first tap records at once
+    return () => cancelTts.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -161,10 +166,9 @@ export function Conversation({
       setSession(r.session);
       setTyped("");
       setReview(null);
+      lastLine.current = r.shouldEnd || (timed && remaining !== null && remaining <= 0);
       await say(r.reply);
-      if (r.shouldEnd || (timed && remaining !== null && remaining <= 0)) return finish(!session.private_no_score);
-      setPhase("your_turn");
-      turnStart.current = Date.now() - startedAt.current;
+      if (lastLine.current) return finish(!session.private_no_score);
     } catch {
       setError(t({ en: "That didn’t go through. Your answer is kept — send it again.", fr: "L’envoi a échoué. Votre réponse est conservée — renvoyez-la." }));
       setPhase(mode === "voice" ? "review" : "your_turn");
@@ -172,17 +176,42 @@ export function Conversation({
   }
 
   async function startRec() {
-    if (phase !== "your_turn" || !canRecord) return;
+    // the learner may answer before the examiner has finished: the tap always counts
+    const cutIn = phaseNow.current === "examiner" && !lastLine.current;
+    if ((phaseNow.current !== "your_turn" && !cutIn) || !canRecord) return;
+    setPhase("opening");
+    if (cutIn) turnStart.current = Date.now() - startedAt.current;
     cancelTts.current();
     setError(null);
     chime("start");
-    const ok = await rec.start();
-    if (ok) setPhase("recording");
-    else if (examMode) setError(t({ en: "The microphone didn’t open. Allow it for parle7.com (icon next to the address bar), then tap the mic again.", fr: "Le micro ne s’est pas ouvert. Autorisez-le pour parle7.com (icône à côté de la barre d’adresse), puis touchez à nouveau le micro." }));
+    const ok = await rec.start().catch(() => false);
+    if (phaseNow.current !== "opening") return void (ok && rec.stop()); // finished or left meanwhile
+    if (ok) {
+      recordingSince.current = Date.now();
+      setPhase("recording");
+      if (released.current) void stopRec(); // hold-to-talk let go while the mic was opening
+      return;
+    }
+    setPhase("your_turn");
+    if (examMode) setError(t({ en: "The microphone didn’t open. Allow it for parle7.com (icon next to the address bar), then tap the mic again.", fr: "Le micro ne s’est pas ouvert. Autorisez-le pour parle7.com (icône à côté de la barre d’adresse), puis touchez à nouveau le micro." }));
     else setInputMode("typed");
   }
+  /** The mic button in tap mode. A double tap must not close the mic it has just opened. */
+  function tapMic() {
+    if (phaseNow.current !== "recording") void startRec();
+    else if (Date.now() - recordingSince.current > 500) void stopRec();
+  }
+  const released = useRef(false);
+  function press() {
+    released.current = false;
+    void startRec();
+  }
+  function release() {
+    released.current = true;
+    if (phaseNow.current === "recording") void stopRec();
+  }
   async function stopRec() {
-    if (phase !== "recording") return;
+    if (phaseNow.current !== "recording") return;
     chime("stop");
     setPhase("transcribing");
     // the recorder uses the browser's recogniser where it's reliable (Chrome/Edge) and otherwise — Safari, Firefox,
@@ -212,14 +241,13 @@ export function Conversation({
     const down = (e: KeyboardEvent) => {
       if (e.code !== "Space" || e.repeat || (e.target as HTMLElement).tagName === "TEXTAREA" || (e.target as HTMLElement).tagName === "INPUT") return;
       e.preventDefault();
-      if (capture === "hold") startRec();
-      else if (phase === "recording") stopRec();
-      else startRec();
+      if (capture === "hold") press();
+      else tapMic();
     };
     const up = (e: KeyboardEvent) => {
-      if (e.code === "Space" && capture === "hold" && phase === "recording") {
+      if (e.code === "Space" && capture === "hold") {
         e.preventDefault();
-        stopRec();
+        release();
       }
     };
     window.addEventListener("keydown", down);
@@ -232,6 +260,7 @@ export function Conversation({
 
   async function redo() {
     cancelTts.current();
+    lastLine.current = false;
     const s = await data.redoLastAnswer(session.id);
     setSession(s);
     setPhase("your_turn");
@@ -305,7 +334,7 @@ export function Conversation({
                   <Loader2 size={13} className="animate-spin" /> {t({ en: "Hmm… thinking", fr: "Hmm… réfléchit" })}
                 </>
               )}
-              {phase === "your_turn" && <>{t({ en: "Your turn", fr: "À vous" })}</>}
+              {(phase === "your_turn" || phase === "opening") && <>{t({ en: "Your turn", fr: "À vous" })}</>}
               {phase === "recording" && (
                 <>
                   <span className="h-2 w-2 animate-pulse rounded-full bg-maple" /> {t({ en: "Listening", fr: "Écoute" })}
@@ -390,25 +419,28 @@ export function Conversation({
                   <motion.span className="absolute inset-0 rounded-full bg-maple" animate={{ scale: phase === "recording" ? 1 + rec.level * 0.7 : 1, opacity: phase === "recording" ? 0.35 : 0 }} transition={{ type: "spring", stiffness: 300, damping: 20 }} />
                   <motion.button
                     whileTap={{ scale: 0.94 }}
-                    disabled={phase !== "your_turn" && phase !== "recording"}
+                    disabled={phase === "sending" || phase === "transcribing" || phase === "ending" || phase === "review" || (phase === "examiner" && lastLine.current)}
                     data-testid="mic-button"
-                    onPointerDown={capture === "hold" ? startRec : undefined}
-                    onPointerUp={capture === "hold" ? stopRec : undefined}
-                    onPointerLeave={capture === "hold" && phase === "recording" ? stopRec : undefined}
-                    onClick={capture === "vad" ? () => (phase === "recording" ? stopRec() : startRec()) : undefined}
+                    data-phase={phase}
+                    onPointerDown={capture === "hold" ? press : undefined}
+                    onPointerUp={capture === "hold" ? release : undefined}
+                    onPointerLeave={capture === "hold" ? release : undefined}
+                    onClick={capture === "vad" ? tapMic : undefined}
                     className={cn("relative grid h-16 w-16 place-items-center rounded-full shadow-[0_12px_30px_-8px_rgba(200,16,46,0.8)] transition-colors disabled:opacity-40", phase === "recording" ? "bg-maple" : "bg-maple")}
                     aria-label={capture === "hold" ? "Hold to speak" : phase === "recording" ? "Stop" : "Start speaking"}
                   >
-                    {phase === "recording" && capture === "vad" ? <Square size={20} className="fill-white" /> : <Mic size={24} />}
+                    {phase === "opening" ? <Loader2 size={24} className="animate-spin" /> : phase === "recording" && capture === "vad" ? <Square size={20} className="fill-white" /> : <Mic size={24} />}
                   </motion.button>
                 </div>
                 <div className="min-w-0 flex-1">
                   {phase === "recording" ? <Waveform level={rec.level} color="bg-white" /> : phase === "transcribing" ? <Waveform active bars={44} color="bg-white/40" /> : <Waveform level={0} />}
                   <p className="mt-1 truncate text-[12px] text-white/60">
-                    {phase === "recording"
+                    {phase === "opening"
+                      ? t({ en: "Opening the mic…", fr: "Ouverture du micro…" })
+                      : phase === "recording"
                       ? capture === "hold"
                         ? t({ en: "Release to send", fr: "Relâchez pour envoyer" })
-                        : t({ en: "Stops when you pause — or tap", fr: "S’arrête quand vous faites une pause — ou touchez" })
+                        : t({ en: "We’re listening. Take your time, tap when you’ve finished", fr: "Nous vous écoutons. Prenez votre temps, touchez à la fin" })
                       : capture === "hold"
                         ? t({ en: "Hold the mic (or Space) while you speak", fr: "Maintenez le micro (ou Espace) pendant que vous parlez" })
                         : t({ en: "Tap the mic and speak", fr: "Touchez le micro et parlez" })}
@@ -482,7 +514,9 @@ function Bubble({ turn }: { turn: SpeakingTurn }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, x: ex ? -20 : 20 }}
       transition={{ type: "spring", stiffness: 280, damping: 26 }}
-      className={cn("max-w-[86%] rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed", ex ? "self-start rounded-bl-md bg-white/[0.09] text-white/90" : "self-end rounded-br-md bg-maple text-white")}
+      className={cn("flex max-w-[86%] flex-col gap-1.5", ex ? "self-start" : "items-end self-end")}
+    >
+    <div className={cn("rounded-2xl px-4 py-2.5 text-[14.5px] leading-relaxed", ex ? "rounded-bl-md bg-white/[0.09] text-white/90" : "rounded-br-md bg-maple text-white")}
     >
       {turn.text}
       {ex && <TranslateToEnglish compact dark className="mt-2" blocks={[{ text: turn.text }]} />}
@@ -496,6 +530,31 @@ function Bubble({ turn }: { turn: SpeakingTurn }) {
           <span>{turn.input === "typed" ? "typed" : "voice"}</span>
         </div>
       )}
+    </div>
+      {turn.correction && <Correction said={turn.text} c={turn.correction} />}
     </motion.div>
+  );
+}
+
+const LOST: Record<LostKind, Bi> = {
+  unclear: { en: "This sentence can’t be understood.", fr: "Cette phrase ne se comprend pas." },
+  off_topic: { en: "This doesn’t answer the question.", fr: "Cela ne répond pas à la question." },
+  not_french: { en: "The whole sentence isn’t in French.", fr: "La phrase entière n’est pas en français." },
+};
+/** Calm practice: what was wrong in the learner's sentence (red and crossed out), then the right way to say it. */
+function Correction({ said, c }: { said: string; c: NonNullable<SpeakingTurn["correction"]> }) {
+  const { t } = useI18n();
+  const whole = c.lost === "unclear" || c.lost === "not_french";
+  const words = whole ? [{ text: said, ok: false }] : c.fix_fr ? compareHeard(c.fix_fr, said).words : [];
+  return (
+    <div className="rounded-2xl bg-white px-4 py-3 text-[14px] leading-relaxed text-navy" data-testid="speak-correction" data-lost={c.lost ?? ""}>
+      {c.lost && <p className="font-bold text-maple">{t(LOST[c.lost])}</p>}
+      {words.some((w) => !w.ok) && <MarkedWords words={words} className="font-semibold" />}
+      {c.fix_fr && (
+        <p className="mt-1">
+          {t({ en: "Say:", fr: "Dites :" })} <strong lang="fr">{c.fix_fr}</strong>
+        </p>
+      )}
+    </div>
   );
 }
