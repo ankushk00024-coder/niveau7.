@@ -12,6 +12,7 @@ import { ArrowLeft, Award, CalendarDays, Clock3, Globe2, GraduationCap, Language
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
+import { FREE_CANCEL_HOURS, money, priceFor } from "@/lib/instructors/money";
 import { contactScan, REASON_TEXT, yearsLabel, type InstructorProfile } from "@/lib/instructors/shared";
 import { Chips, InstructorPhoto, SafetyNote, Stars } from "@/components/instructors/bits";
 
@@ -104,6 +105,12 @@ export default function InstructorProfilePage() {
               </div>
             ))}
           </div>
+          {p.hourly_cents != null && (
+            <p className="mt-5 text-[14px] text-white/80" data-testid="profile-price">
+              <span className="text-[26px] font-bold text-white">{money(p.hourly_cents, locale)}</span> {t({ en: "an hour", fr: "l’heure" })}
+              <span className="ml-3">{t({ en: `30 min: ${money(priceFor(p.hourly_cents, 30), locale)}`, fr: `30 min : ${money(priceFor(p.hourly_cents, 30), locale)}` })}</span>
+            </p>
+          )}
           <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
             <button
               type="button"
@@ -201,6 +208,22 @@ export default function InstructorProfilePage() {
             <p className="flex items-start gap-2 text-[14.5px] text-navy">
               <CalendarDays size={17} className="mt-0.5 shrink-0 text-slate-ink" aria-hidden /> {p.availability}
             </p>
+          </Box>
+        )}
+        {p.hourly_cents != null && (
+          <Box i={8} title={t({ en: "How booking works", fr: "Comment réserver" })} className="md:col-span-2">
+            <ol className="grid gap-3 text-[14px] text-navy">
+              {[
+                t({ en: `Say hello. ${p.name.split(" ")[0]} sends you a session with a day, a time and a price.`, fr: `Dites bonjour. ${p.name.split(" ")[0]} vous propose une séance : jour, heure et prix.` }),
+                t({ en: "Pay on Parlé 7 to confirm. Your Google Meet link opens, and we hold the money until the session is done.", fr: "Payez sur Parlé 7 pour confirmer. Votre lien Google Meet s’ouvre, et nous gardons l’argent jusqu’à la fin de la séance." }),
+                t({ en: `Change of plans? Full refund until ${FREE_CANCEL_HOURS} hours before. If the session doesn’t happen, tell us and we look into it.`, fr: `Un imprévu ? Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant. Si la séance n’a pas lieu, dites-le-nous et nous vérifions.` }),
+              ].map((x, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink-900 text-[13px] font-bold text-white">{i + 1}</span>
+                  <span>{x}</span>
+                </li>
+              ))}
+            </ol>
           </Box>
         )}
         <Box i={9} title={t({ en: "Reviews", fr: "Avis" })} className="md:col-span-2">

@@ -4,6 +4,8 @@
  * people BEFORE they send ("contact details stay hidden on Parlé 7"). Keep the two in step (tested in shared.test.ts).
  */
 
+import type { MoneyRow, MoneyTotals, SessionPay } from "./money";
+
 export type InstructorStatus = "draft" | "live" | "paused" | "archived";
 
 export interface InstructorCard {
@@ -28,6 +30,8 @@ export interface InstructorCard {
   rating: number | null;
   reviews: number;
   learners: number;
+  /** Hourly rate in cents (CAD). Absent until session payments are switched on. */
+  hourly_cents?: number | null;
 }
 export interface Qualification {
   title: string;
@@ -74,6 +78,7 @@ export interface ThreadMessage {
     minutes?: number;
     meet_url?: string;
     status?: SessionStatus;
+    pay?: SessionPay;
   };
 }
 export type SessionStatus = "scheduled" | "done" | "cancelled";
@@ -84,6 +89,8 @@ export interface ThreadSession {
   minutes: number;
   meet_url: string;
   status: SessionStatus;
+  /** Present when the session is paid through Parlé 7. The learner gets the Meet link only once it is paid. */
+  pay?: SessionPay;
 }
 export interface ThreadNote {
   id: string;
@@ -137,6 +144,8 @@ export interface PortalData {
   threads: PortalThreadSummary[];
   upcoming: { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; learner: PortalLearner }[];
   reviews: { name: string; rating: number; body: string | null; created_at: string }[];
+  /** Earnings (absent until session payments are switched on). */
+  money?: { commission_pct: number; payouts_ready: boolean; totals: MoneyTotals; rows: MoneyRow[] };
 }
 export interface PortalThread {
   id: string;
@@ -150,6 +159,7 @@ export interface PortalThread {
 /** Public photo URL (bucket instructor-media is public; paths are photos/<uuid>.<ext>). */
 export function photoUrl(path: string | null | undefined): string | null {
   if (!path) return null;
+  if (path.startsWith("/") || path.startsWith("data:")) return path; // test site: sample portraits and photos picked on this device
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
   return base ? `${base}/storage/v1/object/public/instructor-media/${path}` : null;
 }
@@ -187,48 +197,108 @@ export function sessionWindow(s: { starts_at: string; minutes: number; status?: 
 export type GuardReason = "email" | "link" | "phone" | "app" | "payment" | "handle";
 const EMAIL = /[A-Za-z0-9._%+-]+\s*(@|\(at\)|\[at\])\s*[A-Za-z0-9.-]+\s*(\.|\(dot\)|\[dot\])\s*[A-Za-z]{2,}/gi;
 const LINK = /((https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]{2,}\.(com|ca|in|net|org|io|me|co|app|link|ly|gg|fr|be|ch|us|uk|info|biz|xyz|site|online)\b(\/[^\s]*)?)/gi;
-const PHONE = /\+?\d[\d\s().-]{6,}\d/g;
 const APPS = /\b(whats\s?app|watsapp|whatsap|wa\.me|telegram|t\.me|signal app|instagram|insta|snapchat|snap|facebook|messenger|skype|discord|wechat|viber|zoom)\b/gi;
 const PAY = /\b(paypal|venmo|upi|gpay|google\s?pay|phonepe|phone\s?pe|paytm|interac|e-?transfer|zelle|cash\s?app|western union|bank transfer|wire transfer|iban|swift code|ifsc|account number)\b/gi;
 const HANDLE = /(^|\s)@[A-Za-z0-9_.]{3,}/g;
 
-export function contactScan(input: string): { text: string; reasons: GuardReason[] } {
-  let t = input ?? "";
-  const reasons: GuardReason[] = [];
-  if (new RegExp(EMAIL.source, "i").test(t)) {
-    t = t.replace(EMAIL, "•••");
-    reasons.push("email");
+// Written-out tricks people use to slip a contact past a filter.
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g;
+const SPELLED_EMAIL = /[A-Za-z0-9._%+-]+\s*(?:@|\(at\)|\[at\]|\bat\b|\barobase\b|\bchez\b)\s*(?:gmail|googlemail|yahoo|hotmail|outlook|icloud|proton(?:mail)?|rediffmail)\b(?:\s*(?:\.|dot|point|\(dot\)|\[dot\])\s*[A-Za-z]{2,})?/gi;
+const MAIL_NAME = /\b(?:g\s?mail|hotmail|yahoo\s?mail|outlook\.com|icloud|proton\s?mail|rediffmail)\b/gi;
+const SPACED_APP = /\b(?:w\W{0,2}h\W{0,2}a\W{0,2}t\W{0,2}s?\W{0,2}a\W{0,2}p{1,2}|t\W{0,2}e\W{0,2}l\W{0,2}e\W{0,2}g\W{0,2}r\W{0,2}a\W{0,2}m|i\W{0,2}n\W{0,2}s\W{0,2}t\W{0,2}a\W{0,2}g\W{0,2}r\W{0,2}a\W{0,2}m)\b/gi;
+const DIGIT_WORDS: Record<string, number> = {
+  zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  zéro: 0, un: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9,
+  ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chhah: 6, saat: 7, aath: 8, nau: 9,
+};
+const NUMBER_TOKEN = `(?:${Object.keys(DIGIT_WORDS).sort((a, b) => b.length - a.length).join("|")}|double|triple|\\d+)`;
+const NUMBER_RUN = new RegExp(`(?<![\\p{L}\\d])${NUMBER_TOKEN}(?:[\\s,.;:\\-–/*_|+()]{1,3}${NUMBER_TOKEN}){5,}(?![\\p{L}\\d])`, "giu");
+const DATE_OR_TIME = /\b(?:\d{4}[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]\d{2,4})\b/g;
+
+/** Digits of other scripts (९८७, ٩٨٧, ９８７) → 0-9, one character for one character. */
+function plainDigits(s: string): string {
+  return s.replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef\u0a66-\u0a6f\u0ae6-\u0aef\uff10-\uff19]/g, (c) => {
+    const n = c.charCodeAt(0);
+    const base = [0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0xff10].find((b) => n >= b && n <= b + 9)!;
+    return String(n - base);
+  });
+}
+/** A run of written numbers → its digits ("nine eight double seven" → 9877). */
+function spokenDigits(run: string): string {
+  let out = "";
+  let times = 1;
+  for (const w of run.toLowerCase().match(/[\p{L}]+|\d+/gu) ?? []) {
+    if (w === "double" || w === "triple") {
+      times = w === "double" ? 2 : 3;
+      continue;
+    }
+    out += (/^\d/.test(w) ? w : String(DIGIT_WORDS[w] ?? "")).repeat(times);
+    times = 1;
   }
-  let links = 0;
+  return out;
+}
+/** Counting out loud ("un deux trois quatre…") is a French lesson, not a phone number. */
+const isCounting = (d: string) => "01234567890123456789".includes(d) || "98765432109876543210".includes(d);
+
+export function contactScan(input: string): { text: string; reasons: GuardReason[] } {
+  let t = plainDigits((input ?? "").replace(INVISIBLE, ""));
+  if (!t.trim()) return { text: input ?? "", reasons: [] };
+  const reasons: GuardReason[] = [];
+  const add = (r: GuardReason) => {
+    if (!reasons.includes(r)) reasons.push(r);
+  };
+  const hide = (re: RegExp, r: GuardReason, by = "•••") => {
+    const next = t.replace(new RegExp(re.source, re.flags), by);
+    if (next !== t) {
+      t = next;
+      add(r);
+    }
+  };
+  hide(EMAIL, "email");
+  hide(SPELLED_EMAIL, "email");
+  hide(MAIL_NAME, "email");
   t = t.replace(LINK, (m) => {
-    if (/(^|\/\/|\.)parle7\.com/i.test(m)) return m;
-    links++;
+    if (/^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*parle7\.com(?:[/?#]|$)/i.test(m)) return m;
+    add("link");
     return "•••";
   });
-  if (links) reasons.push("link");
-  let phones = 0;
-  t = t.replace(PHONE, (m) => {
-    const digits = m.replace(/\D/g, "").length;
-    if (digits >= 9 && !/^\d{4}[-./]\d{1,2}[-./]\d{1,2}/.test(m) && !/^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}/.test(m)) {
-      phones++;
-      return "•••";
-    }
-    return m;
+  t = t.replace(/\+?\d[\d\s().\-*/_|~]{6,}\d/g, (m) => {
+    if (m.replace(DATE_OR_TIME, " ").replace(/\D/g, "").length < 9) return m;
+    add("phone");
+    return "•••";
   });
-  if (phones) reasons.push("phone");
-  if (new RegExp(APPS.source, "i").test(t)) {
-    t = t.replace(APPS, "•••");
-    reasons.push("app");
-  }
-  if (new RegExp(PAY.source, "i").test(t)) {
-    t = t.replace(PAY, "•••");
-    reasons.push("payment");
-  }
-  if (new RegExp(HANDLE.source).test(t)) {
-    t = t.replace(HANDLE, "$1•••");
-    reasons.push("handle");
-  }
+  t = t.replace(NUMBER_RUN, (m) => {
+    if (!/\p{L}/u.test(m)) return m;
+    const d = spokenDigits(m);
+    if (d.length < 8 || isCounting(d)) return m;
+    add("phone");
+    return "•••";
+  });
+  hide(APPS, "app");
+  hide(SPACED_APP, "app");
+  hide(PAY, "payment");
+  hide(HANDLE, "handle", "$1•••");
   return { text: t, reasons };
+}
+
+/** Is this message mostly a piece of a number ("987", "then 65432")? */
+const pieceOf = (s: string) => {
+  const d = plainDigits(s.replace(INVISIBLE, "")).replace(DATE_OR_TIME, " ");
+  const digits = d.replace(/\D/g, "");
+  return digits.length >= 2 && d.replace(/[^\p{L}]/gu, "").length <= 6 && !/[$€₹%:]/.test(d) ? digits : "";
+};
+/** A phone number sent in pieces over several messages: how many of the previous ones (newest last) belong to it, with this one. */
+export function splitNumber(previous: string[], body: string): number {
+  let digits = pieceOf(body);
+  if (!digits) return 0;
+  let used = 0;
+  for (let i = previous.length - 1; i >= 0; i--) {
+    const p = pieceOf(previous[i]);
+    if (!p) break;
+    digits = p + digits;
+    used++;
+  }
+  return used > 0 && digits.length >= 9 ? used : 0;
 }
 
 export const REASON_TEXT: Record<GuardReason, { en: string; fr: string }> = {

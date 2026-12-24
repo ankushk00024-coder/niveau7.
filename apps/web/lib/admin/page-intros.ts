@@ -42,7 +42,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
   },
   "/admin/instructors": {
     title: "Instructors",
-    about: "The instructor marketplace: the teachers learners can find in the app, their applications, and how each one is doing. Learners, chats, sessions and notes all stay on Parlé 7 (no payments yet).",
+    about: "The instructor marketplace: the teachers learners can find in the app, their applications, and how each one is doing. Learners, chats, sessions and notes all stay on Parlé 7.",
     points: [
       "Add an instructor with photo, years teaching, results, qualifications and résumé; publish when ready (it goes live in the app at once)",
       "Send each instructor their private dashboard link; a new link replaces the old one",

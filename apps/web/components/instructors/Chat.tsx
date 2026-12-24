@@ -10,7 +10,9 @@ import { CheckCheck, Clock3, EyeOff, Loader2, SendHorizontal, ShieldAlert } from
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { contactScan, REASON_TEXT, type ThreadMessage } from "@/lib/instructors/shared";
-import { NoteCard, NoteSheet, SessionCard } from "./bits";
+import { NoteCard, NoteSheet } from "./bits";
+import { SessionCard } from "./SessionCard";
+import type { SessionAction } from "@/lib/instructors/money";
 import { joinThread, type LiveThread } from "@/lib/instructors/live";
 
 function dayKey(iso: string) {
@@ -25,7 +27,7 @@ export function Chat({
   closed,
   onSend,
   tools,
-  onSessionStatus,
+  onSession,
   empty,
   typingPing,
   onOtherStopped,
@@ -39,7 +41,7 @@ export function Chat({
   closed?: boolean;
   onSend: (body: string) => Promise<{ reasons?: string[] } | void>;
   tools?: ReactNode;
-  onSessionStatus?: (sessionId: string, status: "done" | "cancelled") => void;
+  onSession?: (sessionId: string, action: SessionAction, detail?: string) => Promise<void>;
   empty?: ReactNode;
   /** Tells the server whether I'm typing and returns whether the other person is (polled every 2 s while visible). */
   typingPing?: (typing: boolean) => Promise<boolean>;
@@ -249,9 +251,18 @@ export function Chat({
                 <div className={cn("max-w-[85%] sm:max-w-[70%]", mine ? "items-end" : "items-start", "flex flex-col gap-1")}>
                   {m.kind === "session" && m.data.starts_at ? (
                     <SessionCard
-                      s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled" }}
+                      s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled", pay: m.data.pay }}
+                      side={side}
+                      otherName={otherName}
                       mine={mine}
-                      onStatus={onSessionStatus && m.data.session_id ? (st) => onSessionStatus(m.data.session_id!, st) : undefined}
+                      onAct={
+                        onSession && m.data.session_id
+                          ? async (a, detail) => {
+                              await onSession(m.data.session_id!, a, detail);
+                              liveRef.current?.sent();
+                            }
+                          : undefined
+                      }
                     />
                   ) : m.kind === "note" ? (
                     <NoteCard title={m.data.title ?? m.body} body={m.data.body} mine={mine} onOpen={() => setNote({ title: m.data.title ?? m.body, body: m.data.body ?? "" })} />

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
+import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { cn } from "@/lib/cn";
 import { ADMIN_ROLES } from "@/lib/types";
 import { data } from "@/lib/data";
@@ -106,8 +107,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
 function Frame({ role, path, children }: { role: string; path: string; children: ReactNode }) {
   const { me, can } = useAdmin();
-  const control = CONTROL.filter((n) => !n.perm || can(n.perm));
-  const content = CONTENT_ROLES.includes(role) ? CONTENT : [];
+  const control = CONTROL.filter((n) => (!n.perm || can(n.perm)) && (!INSTRUCTOR_DEMO || n.href === "/admin/instructors"));
+  const content = CONTENT_ROLES.includes(role) && !INSTRUCTOR_DEMO ? CONTENT : [];
   const on = (href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(href + "/"));
   const [unread, setUnread] = useState(0);
   useEffect(() => {

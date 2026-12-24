@@ -12,6 +12,7 @@ import { Bell, CalendarClock, ExternalLink, GraduationCap, Inbox, Loader2, Messa
 import { data } from "@/lib/data";
 import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, ErrorBox, errorText, Segmented, Skeleton, Stat, useToast } from "@/components/admin/control/ui";
+import { InstructorPayments } from "@/components/admin/InstructorPayments";
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructor, AdminInstructorApplication, AdminInstructorsOverview, ApplicationStatus } from "@/lib/admin/types";
@@ -29,7 +30,7 @@ const STATUS_TONE: Record<AdminInstructor["status"], "mint" | "gold" | "slate" |
 const STATUS_LABEL: Record<AdminInstructor["status"], string> = { live: "Live", draft: "Draft", paused: "Paused", archived: "Archived" };
 
 function Instructors() {
-  const [tab, setTab] = useState<"instructors" | "applications">("instructors");
+  const [tab, setTab] = useState<"instructors" | "applications" | "payments">("instructors");
   const [o, setO] = useState<AdminInstructorsOverview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -40,6 +41,7 @@ function Instructors() {
     load();
     const q = new URLSearchParams(window.location.search).get("tab");
     if (q === "applications") setTab("applications");
+    if (q === "payments" && data.admin.instructorMoney) setTab("payments");
   }, [load]);
   const live = o?.instructors.filter((i) => i.status === "live").length ?? 0;
 
@@ -75,9 +77,10 @@ function Instructors() {
         options={[
           { value: "instructors", label: "Instructors" },
           { value: "applications", label: `Applications${o?.applications.new ? ` · ${o.applications.new} new` : ""}` },
+          ...(data.admin.instructorMoney ? [{ value: "payments" as const, label: "Payments" }] : []),
         ]}
       />
-      {tab === "instructors" ? <Grid o={o} /> : <Applications onChange={load} />}
+      {tab === "instructors" ? <Grid o={o} /> : tab === "payments" ? <InstructorPayments /> : <Applications onChange={load} />}
     </div>
   );
 }

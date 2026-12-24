@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactScan, normalizeMeet, sessionWindow, yearsLabel } from "./shared";
+import { contactScan, normalizeMeet, splitNumber, sessionWindow, yearsLabel } from "./shared";
 
 describe("contact guard (mirror of private.contact_scan)", () => {
   it("hides phone numbers but leaves dates, times and prices", () => {
@@ -20,6 +20,35 @@ describe("contact guard (mirror of private.contact_scan)", () => {
     expect(contactScan("follow @marie_prof for tips").reasons).toEqual(["handle"]);
     expect(contactScan("Open parle7.com/app/instructors").reasons).toEqual([]);
     expect(contactScan("Let’s do a Zoom call").reasons).toEqual(["app"]);
+  });
+  it("sees through the usual tricks", () => {
+    for (const s of [
+      "my number is nine eight seven six five zero one two three four",
+      "quatre un six cinq cinq cinq zéro un neuf neuf",
+      "nine eight double seven five zero one two three",
+      "९८७६५ ४३२१०",
+      "98*765*43210",
+      "9\u200b8\u200b7\u200b6\u200b5\u200b4\u200b3\u200b2\u200b1\u200b0",
+      "2026-12-21 4165550199",
+    ]) {
+      const r = contactScan(s);
+      expect(r.reasons, s).toContain("phone");
+      expect(r.text.replace("2026-12-21", ""), s).not.toMatch(/\d{3}|seven|cinq/);
+    }
+    expect(contactScan("marie at gmail dot com").text).toBe("•••");
+    expect(contactScan("find me on w h a t s a p p").reasons).toEqual(["app"]);
+    expect(contactScan("parle7.com.evil.com/x").reasons).toEqual(["link"]);
+    expect(contactScan("https://evil.com/parle7.com").reasons).toEqual(["link"]);
+  });
+  it("catches a number sent in pieces", () => {
+    expect(splitNumber(["Bonjour", "987", "654"], "3210")).toBe(2);
+    expect(splitNumber(["416 555"], "then 0199 1")).toBe(1);
+    expect(splitNumber(["See you at 10:30"], "45 minutes")).toBe(0);
+    expect(splitNumber(["I scored 7"], "and 8 in reading")).toBe(0);
+  });
+  it("lets a teacher teach numbers, prices and scores", () => {
+    for (const s of ["un deux trois quatre cinq six sept huit neuf", "TEF 2026: 310, 371, 393 points", "Lessons are $45, $60 or $90", "De 9 h 30 à 10 h 30, le 21/12/2026"])
+      expect(contactScan(s).reasons, s).toEqual([]);
   });
   it("leaves ordinary French and English untouched", () => {
     const s = "Bonjour ! Je voudrais améliorer mon expression orale pour le TEF Canada. Pouvez-vous m’aider ?";

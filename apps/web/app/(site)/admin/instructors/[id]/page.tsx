@@ -54,6 +54,7 @@ const EMPTY: InstructorSaveInput = {
   resume_path: null,
   internal_notes: "",
   featured: false,
+  ...(data.admin.instructorMoney ? { hourly_cents: null, commission_pct: null } : {}),
 };
 
 const REASON: Record<string, string> = { email: "e-mail", link: "link", phone: "phone number", app: "other app", payment: "outside payment", handle: "social handle" };
@@ -148,6 +149,16 @@ function Editor() {
                 <L label="Learners taught (approx.)">
                   <input type="number" min={0} value={f.learners_taught ?? ""} onChange={(e) => set("learners_taught", e.target.value === "" ? null : Number(e.target.value))} className={inputCls} disabled={!edit} />
                 </L>
+                {data.admin.instructorMoney && (
+                  <>
+                    <L label="Price for one hour (CAD)" hint="Learners see it on the card and profile">
+                      <input type="number" min={5} max={500} step={1} value={f.hourly_cents == null ? "" : f.hourly_cents / 100} onChange={(e) => set("hourly_cents", e.target.value === "" ? null : Math.round(Number(e.target.value) * 100))} className={inputCls} disabled={!edit} data-testid="f-rate" />
+                    </L>
+                    <L label="Parlé 7 commission (%)" hint="Private. Empty = the general commission">
+                      <input type="number" min={0} max={60} value={f.commission_pct ?? ""} onChange={(e) => set("commission_pct", e.target.value === "" ? null : Math.min(60, Math.max(0, Number(e.target.value))))} className={inputCls} disabled={!edit} />
+                    </L>
+                  </>
+                )}
                 <L label="Country">
                   <input value={f.country ?? ""} onChange={(e) => set("country", e.target.value)} className={inputCls} disabled={!edit} />
                 </L>
@@ -447,7 +458,7 @@ function RowsEditor({ label, rows, placeholders, onChange, disabled, max = 10 }:
 function StatusCard({ d, edit, dirty, onChange }: { d: AdminInstructorDetail; edit: boolean; dirty: boolean; onChange: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const missing = [!d.photo_path && "photo", !d.headline && "headline", !d.bio && "bio", d.years_teaching == null && "years teaching"].filter(Boolean) as string[];
+  const missing = [!d.photo_path && "photo", !d.headline && "headline", !d.bio && "bio", d.years_teaching == null && "years teaching", data.admin.instructorMoney && !d.hourly_cents && "price"].filter(Boolean) as string[];
   const go = async (s: AdminInstructorDetail["status"]) => {
     if (s === "archived" && !window.confirm("Archive this instructor? Their profile disappears, conversations close and the dashboard link stops working.")) return;
     setBusy(s);

@@ -166,6 +166,8 @@ export interface DataSource {
   /** Says whether I'm typing; answers whether the instructor is typing right now. */
   learnerThreadTyping(threadId: string, typing: boolean): Promise<boolean>;
   instructorReview(instructorId: string, rating: number, body: string): Promise<void>;
+  /** Pay, cancel, confirm or report a session paid through Parlé 7. */
+  instructorSessionAct(sessionId: string, action: import("@/lib/instructors/money").SessionAction, detail?: string): Promise<void>;
   /** A paying learner who turned renewal off: should we ask why? */
   cancelAskState(): Promise<{ ask: boolean; answered?: boolean; ends_at?: string }>;
   cancelAskDismiss(): Promise<void>;

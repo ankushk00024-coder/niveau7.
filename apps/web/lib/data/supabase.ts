@@ -1269,6 +1269,10 @@ export const supabaseSource: DataSource = {
     const { data: r, error } = await supabase().rpc("learner_thread_typing", { p_thread: threadId, p_typing: typing });
     return !error && r === true;
   },
+  // session payments: only on the instructor test site until the team approves them (no server side yet)
+  async instructorSessionAct() {
+    throw new Error("not_available");
+  },
   async instructorReview(instructorId, rating, body) {
     const { error } = await supabase().rpc("instructor_review_save", { p_instructor: instructorId, p_rating: rating, p_body: body });
     if (error) throw new Error(instrErr(error.message));

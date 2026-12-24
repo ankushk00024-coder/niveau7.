@@ -13,6 +13,7 @@ import { Logo, LogoMark } from "@/components/brand/Logo";
 import { MotivationRunner, NotificationBell } from "@/components/engage/Notifications";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { useAuth } from "@/lib/auth";
+import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -257,15 +258,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <MotivationRunner quiet={focus} />
-      <EngageGate />
+      {!INSTRUCTOR_DEMO && <MotivationRunner quiet={focus} />}
+      {!INSTRUCTOR_DEMO && <EngageGate />}
       {!focus && <CancelAsk />}
       <Suspense fallback={null}>
         <ReviewPrompt />
       </Suspense>
       <main className={cn("lg:pb-10 lg:pl-64", focus ? "pb-[calc(6rem+env(safe-area-inset-bottom))]" : "pb-[calc(7.5rem+env(safe-area-inset-bottom))]")}>
         <motion.div key={path} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} className="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-10">
-          {!focus && <PushPrompt />}
+          {!focus && !INSTRUCTOR_DEMO && <PushPrompt />}
           <FeatureIntro path={path} />
           <FeatureGate feature={featureForPath(path)}>{children}</FeatureGate>
         </motion.div>
@@ -294,7 +295,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Soya AI, the French tutor — never inside a test, an exam or a lesson */}
-      {!focus && !/^\/app\/speak\/(TEF|TCF)_/.test(path) && <Soya />}
+      {!INSTRUCTOR_DEMO && !focus && !/^\/app\/speak\/(TEF|TCF)_/.test(path) && <Soya />}
 
       <MenuSheet open={menu} onClose={closeMenu} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} tier={tier} />
     </div>

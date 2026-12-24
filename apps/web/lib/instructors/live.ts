@@ -6,6 +6,7 @@
  * If the live connection can't open, the chat keeps working on its slower polling.
  */
 import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
+import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseEnabled } from "@/lib/supabase/client";
 
 let rt: SupabaseClient | null = null;
@@ -33,6 +34,7 @@ export function joinThread(
   me: Side,
   on: { message: () => void; typing: (on: boolean) => void; read?: (id: number) => void; status?: (connected: boolean) => void },
 ): LiveThread {
+  if (INSTRUCTOR_DEMO) return joinLocal(threadId, me, on);
   const c = client();
   let ch: RealtimeChannel | null = null;
   let open = false;
@@ -66,6 +68,31 @@ export function joinThread(
       if (ch && c) void c.removeChannel(ch);
       ch = null;
       open = false;
+    },
+  };
+}
+
+/** Test site: the same signals between windows of this browser. */
+function joinLocal(threadId: string, me: Side, on: Parameters<typeof joinThread>[2]): LiveThread {
+  const ch = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(`ithread:${threadId}`) : null;
+  let open = !!ch;
+  if (ch)
+    ch.onmessage = (e: MessageEvent<{ event: string; from: Side; on?: boolean; id?: number }>) => {
+      if (e.data.from === me) return;
+      if (e.data.event === "msg") on.message();
+      else if (e.data.event === "typing") on.typing(!!e.data.on);
+      else if (e.data.event === "read" && typeof e.data.id === "number") on.read?.(e.data.id);
+    };
+  setTimeout(() => open && on.status?.(true), 0);
+  const send = (event: string, x: Record<string, unknown> = {}) => void (open && ch?.postMessage({ event, from: me, ...x }));
+  return {
+    sent: () => send("msg"),
+    typing: (v) => send("typing", { on: v }),
+    read: (id) => send("read", { id }),
+    connected: () => open,
+    close: () => {
+      open = false;
+      ch?.close();
     },
   };
 }

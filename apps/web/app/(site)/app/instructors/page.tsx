@@ -12,6 +12,7 @@ import { ArrowUpRight, BadgeCheck, Bell, Check, GraduationCap, Loader2, Messages
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
+import { money } from "@/lib/instructors/money";
 import { yearsLabel, type InstructorCard, type InstructorsList } from "@/lib/instructors/shared";
 import { Chips, InstructorPhoto, SafetyNote } from "@/components/instructors/bits";
 
@@ -232,6 +233,21 @@ function Card({ c, big, fr, i }: { c: InstructorCard; big: boolean; fr: boolean;
           <div className="mt-3">
             <Chips items={[...c.exams, ...c.specialties.filter((x) => !c.exams.includes(x))]} max={big ? 5 : 3} />
           </div>
+          {big && c.highlights.length > 0 && (
+            <ul className="mt-4 hidden space-y-2 text-[14px] text-navy sm:block">
+              {c.highlights.slice(0, 3).map((h) => (
+                <li key={h} className="flex gap-2.5">
+                  <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-maple" aria-hidden />
+                  {h}
+                </li>
+              ))}
+            </ul>
+          )}
+          {c.hourly_cents != null && (
+            <p className="mt-3 text-[13px] text-slate-ink" data-testid="card-price">
+              <span className="text-[19px] font-bold text-navy">{money(c.hourly_cents, fr ? "fr" : "en")}</span> {t({ en: "an hour", fr: "l’heure" })}
+            </p>
+          )}
           <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-[12.5px] text-slate-ink">
             <span className="inline-flex items-center gap-1.5">
               <Users size={14} aria-hidden />

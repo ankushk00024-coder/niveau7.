@@ -13,7 +13,9 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import type { LearnerThread, LearnerThreadSummary, ThreadMessage } from "@/lib/instructors/shared";
 import { Chat } from "@/components/instructors/Chat";
-import { InstructorPhoto, NoteSheet, SafetyNote, SessionCard, fmtWhen } from "@/components/instructors/bits";
+import { InstructorPhoto, NoteSheet, SafetyNote, fmtWhen } from "@/components/instructors/bits";
+import { SessionCard } from "@/components/instructors/SessionCard";
+import type { SessionAction } from "@/lib/instructors/money";
 
 export default function MessagesPage() {
   return (
@@ -148,6 +150,12 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
     };
   }, [pull]);
 
+  const onSession = async (sid: string, action: SessionAction, detail?: string) => {
+    await data.instructorSessionAct(sid, action, detail);
+    await pull(true);
+    onChange();
+  };
+
   if (missing)
     return (
       <div className="m-auto p-8 text-center">
@@ -209,7 +217,8 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           typingPing={(typing) => data.learnerThreadTyping(th.id, typing)}
           onOtherStopped={() => void pull()}
           threadId={th.id}
-          onRemoteMessage={() => void pull()}
+          onRemoteMessage={() => void pull(true)}
+          onSession={onSession}
         />
       ) : tab === "notes" ? (
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -232,7 +241,7 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           {th.sessions.length === 0 ? (
             <p className="py-10 text-center text-[14px] text-slate-ink">{t({ en: "When your instructor schedules a live session, it appears here with its Google Meet link.", fr: "Quand votre professeur planifie une séance, elle apparaît ici avec son lien Google Meet." })}</p>
           ) : (
-            [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} />)
+            [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="learner" otherName={th.instructor.name.split(" ")[0]} onAct={s.pay ? (a, x) => onSession(s.id, a, x) : undefined} />)
           )}
         </div>
       )}

@@ -1,0 +1,78 @@
+/** Data source of the instructor test site: the browser preview, signed in as a sample person, with the sample marketplace. */
+import type { AdminApi, AdminPerm } from "@/lib/admin/types";
+import type { DataSource, Session } from "@/lib/data/source";
+import { mockSource } from "@/lib/data/mock";
+import { previewAdmin } from "@/lib/data/admin-preview";
+import { read, write } from "@/lib/data/store";
+import type { Profile } from "@/lib/types";
+import { demoAdmin, demoLearner } from "./store";
+import { ME } from "./seed";
+
+const SESSION: Session = { userId: ME, email: "test.learner@example.com" };
+const staff = () => typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
+const PERMS: AdminPerm[] = ["users.view", "users.manage"];
+
+/** Photos picked in the test admin stay on this device, shrunk to fit. */
+async function shrink(file: File): Promise<string> {
+  const img = await createImageBitmap(file).catch(() => {
+    throw new Error("bad_file");
+  });
+  const side = Math.min(img.width, img.height);
+  const c = document.createElement("canvas");
+  c.width = c.height = Math.min(600, side);
+  c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+
+const admin: AdminApi = {
+  ...previewAdmin,
+  me: async () => ({ id: ME, role: "admin", perms: PERMS, blocked: false, email: "team@example.com", name: "Parlé 7 team", avatar: null, created_at: "2026-11-01T00:00:00Z", last_sign_in_at: null, recent: [] }),
+  findUser: async () => [],
+  instructors: async () => demoAdmin.overview(),
+  instructor: async (id) => demoAdmin.one(id),
+  instructorSave: async (p) => demoAdmin.save(p),
+  instructorStatus: async (id, st) => demoAdmin.status(id, st),
+  instructorUpload: async (kind, file) => (kind === "photo" ? shrink(file) : `resume:${file.name}`),
+  instructorResumeUrl: async () => {
+    throw new Error("not_found");
+  },
+  instructorPortalSend: async (id, email) => (demoAdmin.link(id, email), { sent_to: email }),
+  instructorPortalLink: async (id) => demoAdmin.link(id),
+  instructorPortalRevoke: async (id) => demoAdmin.revoke(id),
+  instructorFlagReviewed: async (m) => demoAdmin.flagReviewed(m),
+  instructorReviewHide: async (i, l, h) => demoAdmin.hideReview(i, l, h),
+  instructorApplications: async (st) => demoAdmin.applications(st),
+  instructorDecide: async (id, st, reason) => demoAdmin.decide(id, st, reason),
+  instructorFromApplication: async (id) => demoAdmin.fromApplication(id),
+  instructorMoney: {
+    load: async () => demoAdmin.money(),
+    setCommission: async (pct) => demoAdmin.setCommission(pct),
+    settle: async (id, how) => demoAdmin.settle(id, how),
+    payOut: async (id) => demoAdmin.payOut(id),
+  },
+};
+
+export const demoSource: DataSource = {
+  ...mockSource,
+  admin,
+  async getSession() {
+    write("n7.mock.session", SESSION);
+    const p = read<Profile>("n7.mock.profile");
+    if (p?.id !== ME) localStorage.removeItem("n7.mock.profile");
+    return SESSION;
+  },
+  async getMe() {
+    const me = await mockSource.getMe();
+    return { ...me, profile: { ...me.profile, display_name: staff() ? "Parlé 7 team" : "Test Learner", role: staff() ? "admin" : "learner" } };
+  },
+  async instructorsList() { return demoLearner.list(); },
+  async instructorGet(slug) { return demoLearner.get(slug); },
+  async instructorInterest() { demoLearner.interest(); },
+  async instructorConnect(id, body) { return demoLearner.connect(id, body); },
+  async learnerThreads() { return demoLearner.threads(); },
+  async learnerThread(id, after) { return demoLearner.thread(id, after); },
+  async learnerThreadSend(id, body) { return demoLearner.send(id, body); },
+  async learnerThreadTyping() { return false; },
+  async instructorReview(id, stars, body) { demoLearner.review(id, stars, body); },
+  async instructorSessionAct(id, action, detail) { demoLearner.act(id, action, detail); },
+};

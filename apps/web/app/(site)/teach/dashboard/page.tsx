@@ -27,7 +27,11 @@ import {
 import { Logo } from "@/components/brand/Logo";
 import { Chat } from "@/components/instructors/Chat";
 import type { LiveThread } from "@/lib/instructors/live";
-import { Chips, InstructorPhoto, SafetyNote, SessionCard, Stars, fmtWhen } from "@/components/instructors/bits";
+import { Chips, InstructorPhoto, SafetyNote, Stars, fmtWhen } from "@/components/instructors/bits";
+import { SessionCard } from "@/components/instructors/SessionCard";
+import { Earnings } from "@/components/instructors/Earnings";
+import { money, priceFor, split, MAX_PRICE_CENTS, MIN_PRICE_CENTS } from "@/lib/instructors/money";
+import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { keyFromHash } from "@/lib/referral/shared";
@@ -99,9 +103,9 @@ export default function TeachDashboard() {
   return (
     <Frame t={t} locale={locale} setLocale={setLocale} me={d.profile}>
       {active ? (
-        <ThreadPane k={key} id={active} onBack={() => setActive(null)} onChange={() => void load(key, true)} />
+        <ThreadPane k={key} rate={d.money ? { hourly: d.profile.hourly_cents ?? 4000, pct: d.money.commission_pct } : undefined} id={active} onBack={() => setActive(null)} onChange={() => void load(key, true)} />
       ) : (
-        <Overview d={d} onOpen={setActive} />
+        <Overview d={d} onOpen={setActive} onPayouts={() => portal.payouts(key).then(() => load(key, true))} />
       )}
     </Frame>
   );
@@ -131,7 +135,7 @@ function Frame({ children, t, locale, setLocale, me }: { children: React.ReactNo
   );
 }
 
-function Overview({ d, onOpen }: { d: PortalData; onOpen: (id: string) => void }) {
+function Overview({ d, onOpen, onPayouts }: { d: PortalData; onOpen: (id: string) => void; onPayouts: () => Promise<void> }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const first = d.profile.name.split(" ")[0];
@@ -146,7 +150,7 @@ function Overview({ d, onOpen }: { d: PortalData; onOpen: (id: string) => void }
     { icon: CalendarClock, value: d.stats.sessions_upcoming, label: t({ en: "upcoming sessions", fr: "séances à venir" }), sub: null },
     { icon: Video, value: d.stats.sessions_done, label: t({ en: "sessions taught", fr: "séances données" }), sub: null },
     { icon: NotebookPen, value: d.stats.notes, label: t({ en: "notes shared", fr: "notes partagées" }), sub: null },
-    { icon: Star, value: d.profile.rating != null ? d.profile.rating.toFixed(1) : "—", label: t({ en: `${d.profile.reviews} reviews`, fr: `${d.profile.reviews} avis` }), sub: null },
+    { icon: Star, value: d.profile.rating != null ? d.profile.rating.toFixed(1) : "—", label: t({ en: d.profile.reviews === 1 ? "1 review" : `${d.profile.reviews} reviews`, fr: `${d.profile.reviews} avis` }), sub: null },
   ];
   const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.04 * i } });
   return (
@@ -182,6 +186,8 @@ function Overview({ d, onOpen }: { d: PortalData; onOpen: (id: string) => void }
           </motion.div>
         ))}
       </div>
+
+      {d.money && <Earnings m={d.money} onPayouts={onPayouts} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <motion.section {...fade(7)} className="rounded-[26px] border border-navy/[0.06] bg-white lg:col-span-2" data-testid="teach-inbox">
@@ -316,7 +322,7 @@ function LearnerMeta({ l }: { l: PortalLearner }) {
   );
 }
 
-function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack: () => void; onChange: () => void }) {
+function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hourly: number; pct: number }; id: string; onBack: () => void; onChange: () => void }) {
   const { t } = useI18n();
   const [th, setTh] = useState<PortalThread | null>(null);
   const [modal, setModal] = useState<null | "session" | "note">(null);
@@ -371,10 +377,9 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
           onOtherStopped={() => void pull()}
           threadId={id}
           liveHandle={live}
-          onRemoteMessage={() => { void pull(); onChange(); }}
-          onSessionStatus={async (sid, st) => {
-            await portal.sessionStatus(k, id, sid, st).catch(() => {});
-            live.current?.sent();
+          onRemoteMessage={() => { void pull(true); onChange(); }}
+          onSession={async (sid, a) => {
+            await portal.sessionStatus(k, id, sid, a === "done" ? "done" : "cancelled");
             await pull(true);
             onChange();
           }}
@@ -399,7 +404,7 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
             {th.sessions.length === 0 ? (
               <p className="text-[13px] text-slate-ink">{t({ en: "None yet.", fr: "Aucune pour l’instant." })}</p>
             ) : (
-              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} />)
+              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="instructor" otherName={th.learner.name.split(" ")[0]} />)
             )}
           </div>
         </section>
@@ -421,6 +426,7 @@ function ThreadPane({ k, id, onBack, onChange }: { k: string; id: string; onBack
       </aside>
       {modal === "session" && (
         <SessionModal
+          rate={rate}
           onClose={() => setModal(null)}
           onSave={async (s) => {
             await portal.session(k, id, s);
@@ -466,8 +472,8 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 
 const field = "mt-1 w-full rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] text-navy outline-none focus:border-navy-600 sm:text-[15px]";
 
-function SessionModal({ onClose, onSave }: { onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string }) => Promise<void> }) {
-  const { t } = useI18n();
+function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct: number }; onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number }) => Promise<void> }) {
+  const { t, locale } = useI18n();
   const tomorrow = useMemo(() => {
     const d = new Date(Date.now() + 24 * 3600_000);
     d.setMinutes(0, 0, 0);
@@ -478,6 +484,10 @@ function SessionModal({ onClose, onSave }: { onClose: () => void; onSave: (s: { 
   const [when, setWhen] = useState(tomorrow);
   const [minutes, setMinutes] = useState(60);
   const [meet, setMeet] = useState("");
+  const [price, setPrice] = useState<string | null>(null); // null = follows the hourly rate
+  const priceText = price ?? (rate ? String(priceFor(rate.hourly, minutes) / 100) : "");
+  const cents = Math.round(Number(priceText.replace(",", ".")) * 100);
+  const priceOk = !rate || (cents >= MIN_PRICE_CENTS && cents <= MAX_PRICE_CENTS);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const meetOk = normalizeMeet(meet);
@@ -520,6 +530,31 @@ function SessionModal({ onClose, onSave }: { onClose: () => void; onSave: (s: { 
         <input value={meet} onChange={(e) => setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" className={field} data-testid="meet-input" />
       </label>
       {meet && !meetOk && <p className="mt-1.5 text-[12.5px] font-semibold text-maple">{t({ en: "Paste a Google Meet link (meet.google.com/abc-defg-hij).", fr: "Collez un lien Google Meet (meet.google.com/abc-defg-hij)." })}</p>}
+      {INSTRUCTOR_DEMO && !meet && (
+        <button type="button" onClick={() => setMeet("https://meet.google.com/abc-defg-hij")} className="mt-1.5 text-[12.5px] font-bold text-navy-600 underline" data-testid="sample-meet">
+          {t({ en: "Test site: use a sample link", fr: "Site de test : utiliser un lien d’exemple" })}
+        </button>
+      )}
+      {rate && (
+        <div className="mt-3 rounded-2xl bg-light p-3.5">
+          <label className="flex items-center justify-between gap-3 text-[13px] font-semibold text-navy">
+            {t({ en: "Price for the learner (CAD)", fr: "Prix pour l’apprenant (CAD)" })}
+            <span className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-slate-ink">$</span>
+              <input inputMode="decimal" value={priceText} onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))} className="h-11 w-28 rounded-xl border border-navy/12 bg-white pl-7 pr-3 text-right text-[16px] font-bold text-navy outline-none focus:border-navy-600" data-testid="session-price" />
+            </span>
+          </label>
+          {priceOk ? (
+            <p className="mt-2 text-[13px] text-navy" data-testid="session-split">
+              {t({ en: "You receive ", fr: "Vous recevez " })}
+              <b>{money(split(cents, rate.pct).instructor, locale)}</b>
+              {t({ en: ` after Parlé 7’s ${rate.pct}% (${money(split(cents, rate.pct).commission, locale)}). The learner pays before the session.`, fr: ` après les ${rate.pct} % de Parlé 7 (${money(split(cents, rate.pct).commission, locale)}). L’apprenant paie avant la séance.` })}
+            </p>
+          ) : (
+            <p className="mt-2 text-[12.5px] font-semibold text-maple">{t({ en: "Choose a price from $5 to $500.", fr: "Choisissez un prix de 5 $ à 500 $." })}</p>
+          )}
+        </div>
+      )}
       {err && (
         <p className="mt-2 text-[13px] font-semibold text-maple" role="alert">
           {err}
@@ -527,12 +562,12 @@ function SessionModal({ onClose, onSave }: { onClose: () => void; onSave: (s: { 
       )}
       <button
         type="button"
-        disabled={busy || !meetOk || title.trim().length < 2 || !when}
+        disabled={busy || !meetOk || !priceOk || title.trim().length < 2 || !when}
         onClick={async () => {
           setBusy(true);
           setErr(null);
           try {
-            await onSave({ title: title.trim(), starts_at: new Date(when).toISOString(), minutes, meet_url: meetOk! });
+            await onSave({ title: title.trim(), starts_at: new Date(when).toISOString(), minutes, meet_url: meetOk!, ...(rate ? { price_cents: cents } : {}) });
           } catch (e) {
             const m = (e as Error).message;
             setErr(m === "bad_time" ? t({ en: "Pick a time in the next 4 months.", fr: "Choisissez une date dans les 4 prochains mois." }) : t({ en: "Couldn’t schedule. Try again.", fr: "Planification impossible. Réessayez." }));

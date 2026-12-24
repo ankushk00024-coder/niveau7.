@@ -6,6 +6,7 @@
  * live — the fee details are still being decided), who should apply, how it works, FAQ, and the application form.
  * The form asks no card, bank details, ID or student records.
  */
+import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { useRef, useState } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, GraduationCap, Loader2, MessagesSquare, Plus, ShieldCheck, Sparkles, Star, Target, Trash2, UserRound, Users, Video, Wallet } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
@@ -418,6 +419,10 @@ function ApplicationForm({ headingRef }: { headingRef: React.RefObject<HTMLHeadi
       return;
     }
     setState("sending");
+    if (INSTRUCTOR_DEMO) {
+      (await import("@/lib/instructors/demo/store")).demoApply(r.value);
+      return setState("done");
+    }
     try {
       const res = await fetch("/api/teach/apply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, locale: locale === "fr" ? "fr" : "en" }) });
       if (res.status === 429) return setState("limited");

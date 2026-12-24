@@ -938,3 +938,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Key added 24 Dec, but its account is on the free plan: every voice answers 402 `paid_plan_required` until it is upgraded (no code change needed). While refused, the job keeps
   recording the shared pair, and a character's voice is only offered once its first sentence exists.
   Without the key everything runs on the shared pair. /admin/voices shows each character, how much is recorded and plays five sentences.
+- 2026-12-24 (m): **Instructor test site** (branch `instructors-test` only, NOT on main; its Vercel preview is the link the team tests). `lib/demo.ts` flag, set in next.config only for that branch or
+  `NEXT_PUBLIC_INSTRUCTOR_DEMO=1` locally, never when `VERCEL_ENV=production`: Supabase off, every `/api` address closed, other pages redirect, data = `lib/instructors/demo/*` in the browser (all windows of one
+  browser share it). `/instructor-test` = start page, red "Test" tab = switch person / move a session in time / reset. New there: session payments (`lib/instructors/money.ts`, tested: price → held → released after
+  the learner confirms or 48 h → paid out; commission 20% proposal; full refund until 24 h before or if the instructor cancels; a reported problem blocks the money until staff decide), Meet link withheld until paid,
+  Earnings, admin Payments, and a stronger `contactScan` (spelled-out, spaced, other scripts, numbers sent in pieces). Before release: Stripe Connect, DB migration for prices/payments, and the same rules in SQL `private.contact_scan`.

@@ -1,10 +1,10 @@
 "use client";
 
 /** Small building blocks shared by the learner pages, the instructor dashboard and the admin. Brand colours only. */
-import { CalendarClock, ExternalLink, NotebookPen, ShieldCheck, Star, Video } from "lucide-react";
+import { NotebookPen, ShieldCheck, Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { initials, photoUrl, sessionWindow, type ThreadNote, type ThreadSession } from "@/lib/instructors/shared";
+import { initials, photoUrl, type ThreadNote } from "@/lib/instructors/shared";
 
 export function InstructorPhoto({ name, path, className, rounded = "rounded-2xl", size }: { name: string; path: string | null; className?: string; rounded?: string; size?: number }) {
   const src = photoUrl(path);
@@ -83,55 +83,6 @@ export function fmtWhen(iso: string, locale: string, withDay = true) {
     hour: "numeric",
     minute: "2-digit",
   }).format(d);
-}
-
-/** A live session card: title, local time, length, and "Join on Google Meet" from 15 minutes before. */
-export function SessionCard({ s, mine, onStatus }: { s: Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status">; mine?: boolean; onStatus?: (st: "done" | "cancelled") => void }) {
-  const { t, locale } = useI18n();
-  const w = sessionWindow(s);
-  return (
-    <div className={cn("w-full max-w-[340px] overflow-hidden rounded-2xl border", mine ? "border-ink-900 bg-ink-900 text-white" : "border-navy/[0.08] bg-white text-navy")} data-testid="session-card">
-      <div className="flex items-center gap-2 px-3.5 pt-3 text-[12px] font-semibold opacity-80">
-        <Video size={14} aria-hidden /> {t({ en: "Live session · Google Meet", fr: "Séance en direct · Google Meet" })}
-      </div>
-      <div className="px-3.5 pb-3 pt-1">
-        <p className="text-[15px] font-bold leading-snug">{s.title}</p>
-        <p className="mt-1 flex items-center gap-1.5 text-[13px] opacity-85">
-          <CalendarClock size={14} aria-hidden /> {fmtWhen(s.starts_at, locale)} · {s.minutes} min
-        </p>
-        {w === "cancelled" ? (
-          <p className="mt-2.5 rounded-xl bg-navy/[0.06] px-3 py-2 text-center text-[13px] font-semibold opacity-80">{t({ en: "Cancelled", fr: "Annulée" })}</p>
-        ) : w === "past" || s.status === "done" ? (
-          <p className="mt-2.5 rounded-xl bg-mint/10 px-3 py-2 text-center text-[13px] font-semibold text-mint">{t({ en: "Session finished", fr: "Séance terminée" })}</p>
-        ) : (
-          <a
-            href={s.meet_url}
-            target="_blank"
-            rel="noreferrer"
-            aria-disabled={w !== "open"}
-            onClick={(e) => w !== "open" && e.preventDefault()}
-            className={cn(
-              "mt-2.5 flex h-10 items-center justify-center gap-2 rounded-xl text-[14px] font-bold transition",
-              w === "open" ? "bg-maple-400 text-white hover:bg-maple" : mine ? "bg-white/10 text-white/70" : "bg-light text-slate-ink",
-            )}
-          >
-            {w === "open" ? t({ en: "Join on Google Meet", fr: "Rejoindre sur Google Meet" }) : t({ en: "Opens 15 min before", fr: "Ouvre 15 min avant" })}
-            {w === "open" && <ExternalLink size={14} aria-hidden />}
-          </a>
-        )}
-        {onStatus && s.status === "scheduled" && w !== "cancelled" && (
-          <div className="mt-2 flex gap-2 text-[12px] font-semibold">
-            <button type="button" onClick={() => onStatus("done")} className="flex-1 rounded-lg bg-white/10 py-1.5 hover:bg-white/20">
-              {t({ en: "Mark done", fr: "Marquer terminée" })}
-            </button>
-            <button type="button" onClick={() => onStatus("cancelled")} className="flex-1 rounded-lg bg-white/10 py-1.5 hover:bg-white/20">
-              {t({ en: "Cancel", fr: "Annuler" })}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
 }
 
 export function NoteCard({ title, body, mine, onOpen }: { title: string; body?: string; mine?: boolean; onOpen?: () => void }) {

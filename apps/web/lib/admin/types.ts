@@ -4,6 +4,8 @@ import type { AppliesTo, CodeInput, CommissionType, CodeState, CodeStatus, Disco
 import type { ModuleKey } from "./modules";
 
 export type AdminRole = "super_admin" | "admin" | "support" | "content_editor" | "examiner" | "learner" | "b2b_admin";
+import type { MoneyRow, MoneyTotals } from "@/lib/instructors/money";
+
 export type AdminPerm =
   | "users.view" | "users.activity" | "users.manage" | "users.delete" | "premium.grant" | "premium.revoke" | "subs.view" | "subs.finance"
   | "analytics.view" | "analytics.export" | "audit.view" | "admins.manage" | "settings.manage" | "notifications.view";
@@ -110,6 +112,9 @@ export interface AdminInstructor {
   resume_path: string | null;
   internal_notes: string | null;
   application_id: string | null;
+  /** Hourly rate in cents and own commission (null = the general one). Absent until session payments are switched on. */
+  hourly_cents?: number | null;
+  commission_pct?: number | null;
   has_portal: boolean;
   portal_sent_at: string | null;
   portal_sent_to: string | null;
@@ -148,6 +153,12 @@ export interface AdminInstructorsOverview {
   flags_open: number;
   threads: number;
   sessions_week: number;
+}
+export interface AdminInstructorMoney {
+  commission_pct: number;
+  totals: MoneyTotals;
+  rows: MoneyRow[];
+  instructors: { id: string; name: string; photo_path: string | null; commission_pct: number | null; payouts_ready: boolean; totals: MoneyTotals }[];
 }
 export type ApplicationStatus = "submitted" | "in_review" | "needs_info" | "approved" | "declined";
 export interface AdminInstructorApplication {
@@ -512,6 +523,13 @@ export interface AdminApi {
   instructorApplications(status: "open" | "all" | ApplicationStatus): Promise<AdminInstructorApplication[]>;
   instructorDecide(applicationId: string, status: "in_review" | "needs_info" | "approved" | "declined", reason: string, notify: boolean): Promise<{ emailed: boolean }>;
   instructorFromApplication(applicationId: string): Promise<{ id: string }>;
+  /** Session payments; absent until they are switched on. */
+  instructorMoney?: {
+    load(): Promise<AdminInstructorMoney>;
+    setCommission(pct: number): Promise<void>;
+    settle(sessionId: string, how: "refund" | "release"): Promise<void>;
+    payOut(instructorId: string): Promise<void>;
+  };
   userEngagement(id: string): Promise<AdminUserEngagement>;
   squads(): Promise<AdminSquadRow[]>;
   squad(id: string): Promise<AdminSquad>;

@@ -39,10 +39,32 @@ const SECURITY = [
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 const PRIVATE = ["/app", "/app/:path*", "/admin/:path*", "/b2b", "/b2b/:path*", "/examiner/:path*", "/auth/:path*", "/onboarding", "/join/:path*", "/squad/:path*"];
 
+/**
+ * Instructor test site (branch `instructors-test`, or NEXT_PUBLIC_INSTRUCTOR_DEMO=1 locally): sample data in the browser only.
+ * Never on for the production site. Every /api address is closed and only the instructor pages open.
+ */
+const DEMO = process.env.VERCEL_ENV !== "production" && (process.env.VERCEL_GIT_COMMIT_REF === "instructors-test" || process.env.NEXT_PUBLIC_INSTRUCTOR_DEMO === "1");
+const go = (source: string, destination: string) => ({ source, destination, permanent: false });
+const DEMO_REDIRECTS = [
+  go("/", "/instructor-test"),
+  go("/app", "/app/instructors"),
+  go("/app/:x((?!instructors(?:/|$)).*)", "/app/instructors"),
+  go("/admin", "/admin/instructors"),
+  go("/admin/:x((?!instructors(?:/|$)).*)", "/admin/instructors"),
+  go("/fr", "/instructor-test"),
+  go("/fr/:x((?!enseigner$).*)", "/instructor-test"),
+  go("/:x((?!app(?:/|$)|admin(?:/|$)|teach(?:/|$)|fr(?:/|$)|api/|instructor-test$|demo/|brand/|icons/|share/|teach/|_next/|_vercel/|.*\\..*).+)", "/instructor-test"),
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_INSTRUCTOR_DEMO: DEMO ? "1" : "" },
+  async rewrites() {
+    return { beforeFiles: DEMO ? [{ source: "/api/:path*", destination: "/closed-on-test-site" }] : [], afterFiles: [], fallback: [] };
+  },
   experimental: { globalNotFound: true },
   async redirects() {
+    if (DEMO) return DEMO_REDIRECTS;
     return [
       // friendly addresses people type or old links: never a "page not found"
       ...(
@@ -85,6 +107,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY },
+      ...(DEMO ? [{ source: "/:path*", headers: NOINDEX }] : []),
       // pages and files are for this site only (Vercel's CDN otherwise adds "Access-Control-Allow-Origin: *" to static HTML);
       // API routes keep their own CORS handling
       { source: "/((?!api/).*)", headers: [{ key: "Access-Control-Allow-Origin", value: "https://www.parle7.com" }] },
