@@ -17,7 +17,7 @@ export const CAST: Record<string, CastVoice> = {
   "st-rejean": { voiceId: "SiR4zZ1flVz0NT6S7XGX", voice: "Darren (Québec)", gender: "m" },
   "st-gabrielle": { voiceId: "2CjvGoUw3yLswYUbWLpH", voice: "Maude (Québec)", gender: "f" },
   "st-maxime": { voiceId: "jTMntimkJ1YmFkjl8alT", voice: "Olivier (Québec)", gender: "m" },
-  "st-sophie": { voiceId: "6FXyooAOTqUK8m2HWm32", voice: "Marine", gender: "f" },
+  "st-sophie": { voiceId: "6FXyooAOTqUK8m2HWm32", voice: "Marine", gender: "f", speed: 0.85 },
 };
 
 /** The character's own voice; the guided lessons (no character) use Élise or Marc. */
