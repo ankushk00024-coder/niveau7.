@@ -894,5 +894,4 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   "Stop these e-mails" link + List-Unsubscribe headers (`lib/email/unsubscribe.ts`, `/api/email/stop`; GET only shows a button), so people don't
   press "spam" (codes come from the same address). `ReviewCard` = first thing on Home from the 2nd day of use until a review is sent (✕ = hidden
   today), source `home` in /admin/ratings; it replaces the automatic pop-up (sheet still opens from the e-mail and the profile).
-  Migration 20261224000300_smart_reminder_emails: tested locally, WAITING FOR THE OWNER'S APPROVAL to apply live (the code works without it:
-  old come-back days, card from the 3rd day, no stop link).
+  Migration 20261224000300_smart_reminder_emails applied live 24 Dec.
