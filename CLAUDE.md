@@ -940,3 +940,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   sentences and was replaced (Julien). Of two takes the one that matches the text is kept, else the first. A prepared sentence costs nothing to play again.
   `factsAsked` (examiner.ts): a role-play fact is found by the scenario's own words, singular or plural, then by everyday synonyms ("Quels sont les horaires ?").
   Without the key everything runs on the shared pair. /admin/voices shows each character, how much is recorded and plays five sentences.
+- 2026-12-24 (m): **Speaking: fast check, everything said is written down, first-tap mic** (owner: correction too slow, wrong sentences not caught, first
+  tap turns the mic off). Measured before: 4.5–5.1 s a check, and a wrong sentence got "No feedback". `scoreAi(…, quick)` (guided lessons, form field `quick=1`):
+  a blind transcript with its English and a sound score (one number per word) run at the same time; under half the words said = answered at once; a sound score more than
+  1.2 s behind the transcript is left out (the words that were said count as clear). Small models only transcribe: they score a wrong sentence 95, so `gemini-3.5-flash` scores
+  (3.8 refuses `thinkingLevel: "minimal"`). `generateSoon` starts the backup models after a moment instead of a whole timeout; `guard` reads account and access together;
+  one copy of the recording is uploaded. `lib/speech/heard.ts` `compareHeard` marks each heard word right or wrong; feedback kinds: clear / tip / wrong / none.
+  Mic: `lib/speaking/vad.ts` ignores the start chime and short noises, the recording stops by itself after the sentence, "opening" shows a spinner, a second tap within 500 ms is
+  ignored, the learner may speak over the examiner. Examiner: English, off-topic or meaningless answers get a spoken reaction (`ASK.notFrench`, `ASK.offTopic`, max twice per
+  question); calm practice also shows a correction card (`SpeakingTurn.correction`), exam mode keeps corrections for the result. Timing check: `POST /api/speech/selftest` `{"bench":[{say,target}]}`.
