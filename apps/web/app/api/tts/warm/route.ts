@@ -6,14 +6,45 @@
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
-import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE, synthesize, TtsUnavailable } from "@/lib/ai/tts";
-import { examinerClips, guidedClips, shippedClips } from "@/lib/ai/tts-clips";
+import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS_BEFORE, examinerSets, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { castAvailable, castConfigured, castPath, CastUnavailable, speakAs } from "@/lib/ai/eleven";
+import { castClips, examinerClips, guidedClips, shippedClips } from "@/lib/ai/tts-clips";
 import { polishSpeech } from "@/lib/ai/tts-polish";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
 // one sentence takes the speech models 10–30 s: a 50-second run made only 2, so the examiner's set would have taken days
 export const maxDuration = 300;
+
+const pause = () => new Promise((r) => setTimeout(r, 5_500));
+
+/** Records what is missing of every character's sentences, 3 at a time; stops when the voice service refuses (next run carries on). */
+async function recordCast(started: number) {
+  const all = castClips();
+  const todo: { cast: string; text: string; path: string }[] = [];
+  for (let i = 0; i < all.length; i += 50) {
+    const batch = await Promise.all(all.slice(i, i + 50).map(async (c) => ({ ...c, path: await castPath(c.cast, c.text) })).map(async (p) => ({ ...(await p), there: await clipExists((await p).path) })));
+    todo.push(...batch.filter((b) => !b.there));
+  }
+  let made = 0;
+  let failed = 0;
+  let next = 0;
+  let why = "";
+  const work = async () => {
+    while (next < todo.length && (castAvailable() || (await pause(), castAvailable())) && failed < 10 && Date.now() - started < 200_000) {
+      const c = todo[next++];
+      try {
+        await saveClip(c.path, await speakAs(c.cast, c.text, { check: true }));
+        made++;
+      } catch (e) {
+        failed++;
+        why = e instanceof CastUnavailable ? String(e.status) : errText(e).slice(0, 120);
+      }
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+  return { total: all.length, ready: all.length - todo.length + made, made, failed, ...(why ? { why } : {}) };
+}
 
 export async function POST(req: Request) {
   if (!billingDbConfigured() || !clipStoreConfigured()) return json({ error: "not_configured" }, 503);
@@ -26,9 +57,10 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   const started = Date.now();
-  // the first Guided Speaking lessons (everyone starts there), the examiner's sentences (speaking waits on them live), the later
-  // lessons, then the listening clips
-  const clips = [...guidedClips(["A1"]), ...examinerClips(), ...guidedClips(["A2", "B1"]), ...shippedClips()];
+  // the characters' own voices first; while those are on, the earlier shared pair isn't recorded any further
+  const cast = castConfigured() ? await recordCast(started) : null;
+  // the examiner's sentences (speaking waits on them live), the lessons, then the listening clips
+  const clips = [...(cast ? [] : [...examinerClips(), ...guidedClips(["A1", "A2", "B1"])]), ...shippedClips()];
   let ready = 0;
   let made = 0;
   const failed: string[] = [];
@@ -41,7 +73,7 @@ export async function POST(req: Request) {
         const lines = cleanLines(c.lines);
         if (!lines) return null;
         const delivery = "delivery" in c ? (c.delivery as "examiner") : undefined;
-        const path = `clips/${await clipKey(lines, c.accent, delivery ? EXAMINER_CLIPS : undefined)}.wav`;
+        const path = `clips/${await clipKey(lines, c.accent, delivery ? examinerSets(lines[0])[0] : undefined)}.wav`;
         return { c, lines, path, exists: await clipExists(path) };
       }),
     );
@@ -53,7 +85,7 @@ export async function POST(req: Request) {
   }
   // examiner sentences recorded before the sound was evened out: polish the same recording (no new one, no speech allowance)
   let polished = 0;
-  const older = todo.filter((t) => "delivery" in t.c);
+  const older = todo.filter((t) => "delivery" in t.c && examinerSets(t.lines[0]).length > 1);
   let o = 0;
   const upgrade = async () => {
     while (o < older.length && Date.now() - started < 60_000) {
@@ -103,6 +135,6 @@ export async function POST(req: Request) {
   // 2 at a time: the speech models' per-minute limit is shared with learners speaking live right now — never take it all
   await Promise.all([work(), work()]);
   const out = { total: clips.length, ready, missing: missing - made, made, polished, failed: failed.length, ms: Date.now() - started };
-  blog("info", "tts_warm", out);
-  return json(out);
+  blog("info", "tts_warm", { ...out, ...(cast ? { cast_total: cast.total, cast_ready: cast.ready, cast_made: cast.made, cast_failed: cast.failed, cast_why: cast.why ?? "" } : {}) });
+  return json({ ...out, cast });
 }

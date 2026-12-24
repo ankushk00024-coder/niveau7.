@@ -927,3 +927,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Continue. Player = two speech bubbles + everything to tap at the bottom. "1er / 2e" count as words in the checker. The French of lessons 2–20 still needs a
   fluent speaker's review. Pronunciation checks are still 15 a day per person: `supabase/migrations/20261224000400_pronunciation_quota.sql` (40 free, 300 on a
   plan, 600 staff; test `pronunciation_quota_test.sql`) is written but NOT applied, it waits for the owner's approval.
+- 2026-12-24 (l): **One fixed voice per speaking character (ElevenLabs), no more voice changes mid-session** (owner: some examiners good, some robotic, good ones turn bad or
+  change words). Measured: 112 of 578 examiner sentences had no recording (Jean-Philippe, Luc, Amina, story) → made live or said by the device's robotic voice; five Gemini
+  speech models + no fixed timbre → the same person sounds different per sentence (similarity 0.37–0.48 between recordings, 0.62 inside one); one file spoke its
+  "Say warmly" cue. Now: `lib/speaking/cast.ts` (persona → ElevenLabs voice id), `lib/ai/eleven.ts` (`ELEVENLABS_API_KEY`, server only; model `eleven_multilingual_v2`, one
+  setting for all lines; `castPath` = own file set, a changed voice id/setting is re-recorded). The warm job records `castClips()` first (~36,000 characters once; each
+  take is transcribed, at most one retake). A session uses the character's voice when ≥ 90% of its sentences are recorded, else the earlier shared pair; the set is fixed for the
+  whole visit (`voice_set`), never mixed. `sayExaminer` starts a line only when all its sentences are there; a character already heard never becomes the device voice (missing
+  sentence = read on screen, message shown). Gemini examiner lines: bare French only (cue removed), prepared ones transcribed; ten bad recordings are retired (`REDO`).
+  Without the key everything runs on the shared pair. /admin/voices shows each character, how much is recorded and plays five sentences.

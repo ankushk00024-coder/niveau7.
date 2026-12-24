@@ -59,7 +59,7 @@ function usePlayer(session: SpeakingSession | null) {
     const v = voiceFor(persona.id, session?.accent ?? "qc");
     setPlaying(id);
     unlockExaminerAudio(); // inside the tap (iPhone)
-    const s = sayExaminer(text, { accent: session?.accent ?? "qc", style: "neutral", speed: v.speed * 0.95, gender: v.gender, speaker: persona.name }, 8000);
+    const s = sayExaminer(text, { accent: session?.accent ?? "qc", style: "neutral", speed: v.speed * 0.95, gender: v.gender, persona: persona.id }, 8000);
     cancel.current = s.cancel;
     s.done.then(() => setPlaying((p) => (p === id ? null : p)));
   }

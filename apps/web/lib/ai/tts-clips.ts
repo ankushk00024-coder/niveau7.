@@ -5,6 +5,7 @@ import type { ListenAccent, SpeakingScenario, Stimulus } from "@/lib/types";
 import { EXAMINER_ACCENT, type TtsLine } from "./tts";
 import { GUIDED_LESSONS, type GuidedLevel } from "@/lib/guided/lessons";
 import { examinerSentences, ownSentences, stockFor } from "@/lib/speaking/examiner";
+import { castId } from "@/lib/speaking/cast";
 import { SPEAKING_SCENARIOS, voiceFor } from "@/lib/speaking/content";
 
 export function clipLines(stim: Pick<Stimulus, "lines" | "text">): TtsLine[] {
@@ -56,6 +57,26 @@ export function examinerClips(): { id: string; title: string; accent: ListenAcce
   for (const sc of STORY_SCENARIOS) stockFor(sc).forEach((t) => add(t, g(sc)));
   for (const sc of STORY_SCENARIOS) ownSentences(sc).forEach((t) => add(t, g(sc)));
   return [...seen.values()];
+}
+
+/**
+ * Every sentence each character says, in that character's own voice: the exam characters first, then the lessons, then the story.
+ * About 36,000 characters of text in all (24 Dec), paid for once.
+ */
+export function castClips(): { cast: string; text: string }[] {
+  const seen = new Set<string>();
+  const out: { cast: string; text: string }[] = [];
+  const add = (cast: string, text: string) => {
+    if (seen.has(`${cast}|${text}`)) return;
+    seen.add(`${cast}|${text}`);
+    out.push({ cast, text });
+  };
+  const of = (sc: SpeakingScenario, list: string[]) => list.forEach((t) => add(castId(sc.persona_id, voiceFor(sc.persona_id, "qc").gender), t));
+  for (const sc of SPEAKING_SCENARIOS) of(sc, ownSentences(sc));
+  for (const sc of SPEAKING_SCENARIOS) of(sc, stockFor(sc));
+  for (const l of GUIDED_LESSONS) for (const t of l.steps.flatMap((s) => examinerSentences(s.fr))) add(castId(null, l.voice), t);
+  for (const sc of STORY_SCENARIOS) of(sc, [...ownSentences(sc), ...stockFor(sc)]);
+  return out;
 }
 
 /** The Guided Speaking model sentences of some levels, as the lesson player asks for them (the paragraph is played from the same ones). */

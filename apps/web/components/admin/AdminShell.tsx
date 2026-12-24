@@ -38,7 +38,7 @@ const CONTROL: Nav[] = [
   { href: "/admin/ratings", label: "Reviews & suggestions", icon: Star, perm: "users.view" },
   { href: "/admin/product", label: "Product & plans", icon: Boxes, perm: "analytics.view" },
   { href: "/admin/creators", label: "Creators", icon: Megaphone, perm: "analytics.view" },
-  { href: "/admin/voices", label: "Listening voices", icon: AudioLines, perm: "analytics.view" },
+  { href: "/admin/voices", label: "Voices", icon: AudioLines, perm: "analytics.view" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, perm: "subs.view" },
   { href: "/admin/premium", label: "Premium access", icon: Sparkles, perm: "premium.grant" },
   { href: "/admin/notifications", label: "Notifications", icon: Bell, perm: "notifications.view" },

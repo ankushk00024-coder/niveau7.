@@ -34,7 +34,7 @@ export function useModelVoice(lesson: GuidedLesson, from: number) {
       hush();
       unlockExaminerAudio();
       setSaying({ slow, started: false });
-      const h = sayExaminer(text, { accent: "qc", gender: lesson.voice, style: "warm", speed: slow ? SLOW : 1, slow, onStart: () => now.current === h && setSaying({ slow, started: true }) }, 9000, 9000);
+      const h = sayExaminer(text, { accent: "qc", gender: lesson.voice, style: "warm", device: true, speed: slow ? SLOW : 1, slow, onStart: () => now.current === h && setSaying({ slow, started: true }) }, 9000);
       now.current = h;
       const over = () => {
         if (now.current !== h) return;

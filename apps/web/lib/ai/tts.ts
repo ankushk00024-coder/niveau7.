@@ -5,7 +5,6 @@
  */
 import type { ListenAccent } from "@/lib/types";
 import { FAST_MODELS, generate } from "./gemini";
-import { FRIEND, OPENING_WARM, OPENING_WARM_TU, REACT } from "@/lib/speaking/examiner-lines";
 import { polishSpeech } from "./tts-polish";
 import { durationFits, transcriptMatches, wavSeconds } from "./tts-check";
 
@@ -62,35 +61,38 @@ export const EXAMINER_ACCENT: ListenAccent = "qc";
 export const EXAMINER_CLIPS = "v5-examiner";
 /** The set before it: still played until each sentence has its new file, so no session falls back to the device voice. */
 export const EXAMINER_CLIPS_BEFORE = "v4-examiner";
+/** Recordings that say something else than their text or swallow words (every one was transcribed on 24 Dec): made again, never played. */
+const REDO = new Set([
+  "m|Il y a une place de stationnement derrière l’immeuble, incluse.",
+  "m|Comme je te l’ai dit…",
+  "m|Oui, je te le confirme.",
+  "m|Là, tu me poses une colle !",
+  "m|Et à la campagne, on ne s’ennuie pas ?",
+  "m|Ça fait plaisir à entendre.",
+  "f|Oh, c’est étonnant !",
+  "f|Qu’en dites-vous ?",
+  "f|Ah oui, c’est super !",
+  "f|Hmm, je ne sais pas…",
+]);
+/** The file sets a shared examiner sentence may be played from, best first. */
+export function examinerSets(line: Pick<TtsLine, "gender" | "text">): string[] {
+  return REDO.has(`${line.gender}|${line.text}`) ? ["v6-examiner"] : [EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE];
+}
 /**
  * Which speech models speak the examiner, best first. One family leads, so a session keeps the same tone from line to line.
- * The 3.8 models read the "Say warmly:" cue aloud almost every time (24 Dec logs) — they only ever get the bare French text.
+ * They only ever get the bare French text: a "Say warmly:" cue was read aloud in a recording learners heard (24 Dec).
  */
-export function examinerPlan(models: string[], fast = false): { model: string; mode: "styled" | "bare" }[] {
+export function examinerPlan(models: string[]): { model: string; mode: "styled" | "bare" }[] {
   const rank = (m: string) => (/3\.1/.test(m) ? 0 : /2\.5.*flash/.test(m) ? 1 : /3\.8/.test(m) && !/lite/.test(m) ? 2 : /lite/.test(m) ? 3 : 4);
   const order = [...models].sort((a, b) => rank(a) - rank(b));
-  const styled = fast ? [] : order.filter((m) => !/3\.8/.test(m)).map((model) => ({ model, mode: "styled" as const }));
-  return [...styled, ...order.map((model) => ({ model, mode: "bare" as const }))];
+  return order.map((model) => ({ model, mode: "bare" as const }));
 }
-/** The speaking examiner: a real person across the table — warm, expressive, natural intonation (questions rise, reactions sound genuine). */
-// Kept to the short cue form the speech models are trained on ("Say cheerfully: …"): a long direction (13–15 s takes for 1-s
-// sentences, 24 Dec) gets read aloud. The voice and the French text already set the language; the cue only adds warmth.
-// One adverb per kind of line, so a reaction sounds pleased, a comforting word soft and a question curious.
-const FRIEND_LINES = Object.values(FRIEND).flat();
-export function examinerCue(text: string): string {
-  const among = (bank: readonly string[]) => bank.some((l) => l.includes(text));
-  if (among(REACT.positive) || among(REACT.surprise)) return "Say cheerfully:";
-  if (among(REACT.empathy) || among([OPENING_WARM, OPENING_WARM_TU])) return "Say gently:";
-  if (among(FRIEND_LINES)) return "Say playfully:";
-  return /\?$/.test(text.trim()) ? "Say curiously:" : "Say warmly:";
-}
-
-export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled", delivery?: Delivery) {
+export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled") {
   const names = [...new Set(lines.map((l) => l.speaker || "_"))];
   if (names.length < 2) {
     const g = lines[0].gender;
     const text = lines.map((l) => l.text).join("\n");
-    const direction = delivery === "examiner" ? examinerCue(text) : `Say in a warm, natural voice, in ${STYLE[accent].en}:`;
+    const direction = `Say in a warm, natural voice, in ${STYLE[accent].en}:`;
     return {
       contents: [{ parts: [{ text: mode === "styled" ? `${direction}\n${text}` : text }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICES[g][0] } } } },
@@ -261,12 +263,11 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
   // every speech model is resting after a rate limit: fail fast (the learner hears the device voice) instead of hammering
   if (!live.length) throw new TtsUnavailable([{ model: "all", status: "cooling_down" }]);
   // one voice: the bare French text only (nothing in the request can be read aloud, and it's faster); a conversation needs
-  // the speaker directions ("styled"), then the bare speaker script as a second try. An examiner line gets its expressive cue
-  // first (every such take is transcribed and thrown away if the cue was read aloud), then the bare text.
-  // `fast` = a learner is waiting for this very line: bare text at once, no transcript.
+  // the speaker directions ("styled"), then the bare speaker script as a second try. Examiner lines are also
+  // transcribed and compared with their text, except when `fast` (a learner is waiting for this very line).
   const plan =
     delivery === "examiner" && single
-      ? examinerPlan(live, fast)
+      ? examinerPlan(live)
       : (single ? (["bare"] as const) : (["styled", "bare"] as const)).flatMap((mode) => live.map((model) => ({ model, mode })));
   const rejected = { styled: 0, bare: 0 };
   {
@@ -275,7 +276,7 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
       // a rejected bare take gets one more model
       if (rejected[mode] >= (mode === "styled" ? 1 : 2)) continue;
       if ((cooldown.get(model) ?? 0) > Date.now()) continue;
-      const body = JSON.stringify(buildTtsBody(lines, accent, mode, delivery));
+      const body = JSON.stringify(buildTtsBody(lines, accent, mode));
       const left = budgetMs - (Date.now() - started);
       if (left < 4000) break;
       const ctl = new AbortController();
@@ -301,7 +302,7 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
           continue;
         }
         const wav = pcmToWav(pcm, rateOf(part.mimeType));
-        const v = await verifyRecording(lines, wav, mode === "bare" && single);
+        const v = await verifyRecording(lines, wav, mode === "bare" && single && (fast || delivery !== "examiner"));
         if (v.ok) return { wav: polishSpeech(wav), model };
         attempts.push({ model, status: `${mode}_rejected:${v.why}` });
         console.warn(JSON.stringify({ scope: "tts", msg: "recording_rejected", mode, model, why: v.why, text: lines.map((l) => l.text).join(" ").slice(0, 120) }));

@@ -79,16 +79,16 @@ export function Conversation({
     async (turn: SpeakingTurn) => {
       setPhase("examiner");
       // natural recorded voice (the device voice only if it's late or blocked)
-      const s = sayExaminer(turn.text, { accent: session.accent, style: turn.voice_style ?? "neutral", speed: voice.speed, gender: voice.gender, speaker: persona.name, muted });
+      const s = sayExaminer(turn.text, { accent: session.accent, style: turn.voice_style ?? "neutral", speed: voice.speed, gender: voice.gender, persona: persona.id, muted, onMissing: () => setError(t({ en: "The voice didn’t load for part of this line. Read it above, then answer.", fr: "La voix n’a pas chargé pour une partie de cette réplique. Lisez-la ci-dessus, puis répondez." })) });
       cancelTts.current = s.cancel;
       await s.done;
     },
-    [session.accent, voice.speed, voice.gender, muted, persona.name],
+    [session.accent, voice.speed, voice.gender, muted, persona.id, t],
   );
 
   // record the fixed lines (interview questions, objections) while the learner speaks, so they play instantly
   useEffect(() => {
-    void prewarmExaminer(ownSentences(scenario), stockFor(scenario), { accent: session.accent, gender: voice.gender });
+    void prewarmExaminer(ownSentences(scenario), stockFor(scenario), { accent: session.accent, gender: voice.gender, persona: persona.id });
   }, [scenario.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = useCallback(

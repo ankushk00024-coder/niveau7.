@@ -41,13 +41,9 @@ describe("expressive examiner delivery", async () => {
   const { buildTtsBody } = await import("./tts");
   const { transcriptMatches } = await import("./tts-check");
   const line = [{ speaker: "", gender: "f" as const, text: "D’accord, je vois. Vous habitez où ?" }];
-  it("styled examiner request carries the human direction; bare carries only the French", () => {
-    const styled = JSON.stringify(buildTtsBody(line, "qc", "styled", "examiner"));
-    expect(styled).toContain("Say curiously:");
-    expect(styled).toContain("Vous habitez où ?");
-    const bare = JSON.stringify(buildTtsBody(line, "qc", "bare", "examiner"));
-    expect(bare).not.toContain("examiner");
-    expect(bare).toContain("Vous habitez où ?");
+  it("a request for one voice in bare mode carries only the French", () => {
+    const body = buildTtsBody(line, "qc", "bare") as { contents: { parts: { text: string }[] }[] };
+    expect(body.contents[0].parts[0].text).toBe(line[0].text);
   });
   it("a take that reads the direction aloud is rejected; a clean take passes", () => {
     expect(transcriptMatches(line[0].text, "Say warmly. D'accord, je vois. Vous habitez où ?").ok).toBe(false);
@@ -58,8 +54,6 @@ describe("expressive examiner delivery", async () => {
 
 describe("one voice from sentence to sentence", async () => {
   const { polishSpeech } = await import("./tts-polish");
-  const { examinerCue } = await import("./tts");
-  const { REACT, FRIEND } = await import("@/lib/speaking/examiner-lines");
   /** silence, then a tone, then silence */
   const take = (amp: number, lead: number, talk: number, tail: number) => {
     const rate = 24000;
@@ -97,13 +91,5 @@ describe("one voice from sentence to sentence", async () => {
     expect(polishSpeech(silent)).toBe(silent);
     const other = new Uint8Array(9000);
     expect(polishSpeech(other)).toBe(other);
-  });
-  it("the feeling fits the line, and every cue is caught if it is read aloud", () => {
-    expect(examinerCue(REACT.positive[0])).toBe("Say cheerfully:");
-    expect(examinerCue(REACT.empathy[0])).toBe("Say gently:");
-    expect(examinerCue(FRIEND.weak[0])).toBe("Say playfully:");
-    expect(examinerCue("Qu’est-ce que vous faites dans la vie ?")).toBe("Say curiously:");
-    expect(examinerCue("Le loyer est de 1 650 $ par mois.")).toBe("Say warmly:");
-    for (const t of [REACT.positive[0], REACT.empathy[0], FRIEND.weak[0], "Vous habitez où ?"]) expect(transcriptMatches(t, `${examinerCue(t)} ${t}`).ok, t).toBe(false);
   });
 });

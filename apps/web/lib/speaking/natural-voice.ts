@@ -1,30 +1,35 @@
 "use client";
 /**
- * The examiner's natural voice. Every examiner line is split into sentences; each sentence is one shared recording
- * (Gemini speech, made once, stored, the same for every learner and every examiner of that voice), so the fixed
- * sentences — openings, interview questions, objections, answers, acknowledgements — play instantly once recorded.
- * Sentences are fetched in parallel and played one after another. A sentence that isn't ready within a short wait
- * is spoken by the device voice instead (from that sentence on), so the examiner never leaves the learner waiting.
+ * The examiner's voice. Every examiner line is split into sentences; each sentence is one recording, made once and stored. One
+ * session plays one set of recordings from start to end: the character's own voice ("cast"), or the earlier shared pair. A line starts
+ * when all of its sentences are here, so there is no hole in the middle, and a character who has been heard never turns into the
+ * device's robotic voice: a missing sentence is left to be read on screen instead.
  */
 import { data } from "@/lib/data";
+import { castId, type VoiceSet } from "@/lib/speaking/cast";
 import { examinerSentences } from "@/lib/speaking/examiner";
 import { FRIEND, REACT, THINKING, THINKING_TU } from "@/lib/speaking/examiner-lines";
-import { speak } from "@/lib/speaking/tts";
+import { estimateSpeechMs, speak } from "@/lib/speaking/tts";
 import type { Accent, Stimulus, VoiceStyle } from "@/lib/types";
 
 const REACTIONS = new Set([...Object.values(REACT).flat(), ...FRIEND.strong, ...FRIEND.weak, ...FRIEND.pass, ...THINKING, ...THINKING_TU, "Bonne question."].flatMap((l) => examinerSentences(l)));
 
-type Opts = { accent: Accent; gender: "f" | "m"; speaker?: string; style: VoiceStyle; speed: number; muted?: boolean;
-  /** a learner asked for a slow version: play the recording at `speed` even below the examiner's usual range */ slow?: boolean;
-  /** the first sound starts now (until then the recording is on its way) */ onStart?: () => void };
+type Voice = { accent: Accent; gender: "f" | "m"; /** who is speaking (persona id) */ persona?: string };
+type Opts = Voice & { style: VoiceStyle; speed: number; muted?: boolean;
+  /** a learner asked for a slow version: play the recording at `speed` */ slow?: boolean;
+  /** the device voice may always step in (a lesson's Listen button must answer) */ device?: boolean;
+  /** the first sound starts now (until then the recording is on its way) */ onStart?: () => void;
+  /** part of the line has no sound: it has to be read */ onMissing?: () => void };
 
-/** One recording per sentence + accent + voice (no speaker name: every examiner with this voice shares it). */
-function asStim(text: string, o: Pick<Opts, "accent" | "gender">): Stimulus {
-  return { id: "examiner", delivery: "examiner", skill: "listening", kind: "dialogue", title: "", theme: "", accent: o.accent, level: 0, text, lines: [{ speaker: "", gender: o.gender, text }], glossary: [] };
+const who = (o: Voice) => castId(o.persona, o.gender);
+const keyOf = (text: string, o: Voice) => `${who(o)}|${text}`;
+// the set each character uses, fixed for the whole visit once chosen
+const sets = new Map<string, VoiceSet>();
+const heard = new Set<string>();
+
+function asStim(text: string, o: Voice): Stimulus {
+  return { id: "examiner", delivery: "examiner", cast: who(o), voice_set: sets.get(who(o)) ?? "shared", skill: "listening", kind: "dialogue", title: "", theme: "", accent: o.accent, level: 0, text, lines: [{ speaker: "", gender: o.gender, text }], glossary: [] };
 }
-
-type Voice = Pick<Opts, "accent" | "gender">;
-const keyOf = (text: string, o: Voice) => `${o.gender}|${text}`;
 // addresses of finished recordings (null = asked, not recorded yet) and the audio already on this device
 const urls = new Map<string, string | null>();
 const audio = new Map<string, Promise<Blob | null>>();
@@ -38,8 +43,11 @@ const recordingPaused = () => Date.now() < downUntil;
 async function lookUp(sentences: string[], o: Voice) {
   const ask = [...new Set(sentences)].filter((s) => !urls.get(keyOf(s, o)) && !audio.has(keyOf(s, o)));
   if (!ask.length) return;
-  const found = await data.examinerClipUrls(ask, o.gender).catch(() => ask.map(() => null));
-  ask.forEach((s, i) => urls.set(keyOf(s, o), found[i] ?? null));
+  const found = await data.examinerClipUrls(ask, o.gender, who(o), sets.get(who(o))).catch(() => null);
+  if (!found) return; // offline: ask again next time
+  if (!sets.has(who(o))) sets.set(who(o), found.set);
+  if (sets.get(who(o)) !== found.set) return; // two first requests at once: the one that chose the set wins
+  ask.forEach((s, i) => urls.set(keyOf(s, o), found.urls[i] ?? null));
 }
 
 /** The recording of one sentence: finished file if there is one, else a new recording (`live` = a learner is waiting for it). */
@@ -95,11 +103,8 @@ export async function prewarmExaminer(own: string[], stock: string[], o: Voice) 
 
 const timeout = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
 
-/**
- * Says one examiner line: recorded sentences played back to back. A small reaction with no recording is left out rather than
- * said in the robotic device voice; the device voice is only the last resort for a line that matters.
- */
-export function sayExaminer(text: string, o: Opts, budgetMs = 4000, nextBudgetMs = 5000): { done: Promise<void>; cancel: () => void } {
+/** Says one examiner line: its recordings back to back. */
+export function sayExaminer(text: string, o: Opts, budgetMs = 6000): { done: Promise<void>; cancel: () => void } {
   let cancelled = false;
   let stop: () => void = () => {};
   let started = false;
@@ -113,36 +118,56 @@ export function sayExaminer(text: string, o: Opts, budgetMs = 4000, nextBudgetMs
     stop = s.cancel;
     await s.done;
   };
+  /** time to read the missing words on screen, in silence */
+  const toRead = (t: string) => {
+    begin();
+    o.onMissing?.();
+    return new Promise<void>((resolve) => {
+      const id = setTimeout(resolve, Math.min(6000, estimateSpeechMs(t)));
+      stop = () => (clearTimeout(id), resolve());
+    });
+  };
+  const play = async (blob: Blob) => {
+    const url = URL.createObjectURL(blob);
+    const player = shared ?? new Audio();
+    player.onended = player.onerror = null;
+    player.src = url;
+    // a character's own voice is played as recorded; the shared pair is told apart a little by speed
+    player.playbackRate = o.slow ? Math.max(0.6, o.speed) : sets.get(who(o)) === "cast" ? 1 : Math.max(0.85, Math.min(1.15, o.speed));
+    const ok = await new Promise<boolean>((resolve) => {
+      stop = () => {
+        player.pause();
+        resolve(true);
+      };
+      player.onended = () => resolve(true);
+      player.onerror = () => resolve(false);
+      player.play().then(begin, () => resolve(false));
+    });
+    URL.revokeObjectURL(url);
+    return ok;
+  };
   const done = (async () => {
     const sentences = examinerSentences(text);
     if (o.muted || !sentences.length) return device(text);
     await Promise.race([lookUp(sentences, o), timeout(1500)]);
+    // a small reaction is only played if its recording exists; it is never waited for
     const optional = (i: number) => i < sentences.length - 1 && REACTIONS.has(sentences[i]);
-    // all in parallel; a reaction is only played if its recording exists (never made live)
-    const jobs = sentences.map((s, i) => (optional(i) && !urls.get(keyOf(s, o)) && !audio.has(keyOf(s, o)) ? Promise.resolve(null) : clip(s, o, true)));
-    for (let i = 0; i < sentences.length; i++) {
+    const found: (Blob | null)[] = sentences.map(() => null);
+    const jobs = sentences.map((s, i) => (optional(i) && !urls.get(keyOf(s, o)) && !audio.has(keyOf(s, o)) ? Promise.resolve(null) : clip(s, o, true)).then((b) => (found[i] = b)));
+    await Promise.race([Promise.all(jobs), timeout(budgetMs)]);
+    if (cancelled) return;
+    const parts = sentences.map((s, i) => ({ s, blob: found[i], optional: optional(i) })).filter((p) => p.blob || !p.optional);
+    if (parts.every((p) => !p.blob) && (o.device || !heard.has(who(o)))) return device(text);
+    for (const p of parts) {
       if (cancelled) return;
-      const blob = await Promise.race([jobs[i], timeout(i === 0 ? budgetMs : nextBudgetMs)]);
+      if (p.blob && (await play(p.blob))) {
+        heard.add(who(o));
+        continue;
+      }
       if (cancelled) return;
-      if (!blob && optional(i)) continue;
-      if (!blob) return device(sentences.slice(i).join(" "));
-      const url = URL.createObjectURL(blob);
-      const player = shared ?? new Audio();
-      player.onended = player.onerror = null;
-      player.src = url;
-      player.playbackRate = Math.max(o.slow ? 0.6 : 0.85, Math.min(1.15, o.speed));
-      const played = await new Promise<boolean>((resolve) => {
-        stop = () => {
-          player.pause();
-          resolve(true);
-        };
-        player.onended = () => resolve(true);
-        player.onerror = () => resolve(false);
-        player.play().then(begin, () => resolve(false));
-      });
-      URL.revokeObjectURL(url);
-      if (cancelled) return;
-      if (!played) return device(sentences.slice(i).join(" "));
+      // the browser refused to play at all, or this sentence never arrived
+      if (o.device || (p.blob && !heard.has(who(o)))) await device(p.s);
+      else await toRead(p.s);
     }
   })();
   return {

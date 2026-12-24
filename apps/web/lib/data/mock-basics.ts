@@ -98,7 +98,7 @@ export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "d
     return null; // preview: no server; the browser's own recogniser is used
   },
   async examinerClipUrls(sentences) {
-    return sentences.map(() => null);
+    return { urls: sentences.map(() => null), set: "shared" };
   },
   async naturalClip() {
     return null; // preview: the device's own French voice

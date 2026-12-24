@@ -5,6 +5,7 @@ import { Loader2, Mic, Pause, Play } from "lucide-react";
 import { data } from "@/lib/data";
 import { PageHead } from "@/components/admin/bits";
 import { Badge, Card, CardHead, btnPrimary } from "@/components/admin/control/ui";
+import { CharacterVoices } from "@/components/admin/CharacterVoices";
 import { shippedClips } from "@/lib/ai/tts-clips";
 import { ACCENT_LABEL } from "@/lib/mcq/bank";
 import type { Stimulus } from "@/lib/types";
@@ -57,17 +58,18 @@ export default function VoicesPage() {
   return (
     <div className="space-y-5">
       <PageHead
-        title="Listening voices"
-        sub="Every listening clip is recorded once with a natural voice and shared by all learners. Missing clips are recorded automatically every 15 minutes; you can record and check them here."
+        title="Voices"
+        sub="The speaking characters and the listening clips. Every listening clip is recorded once with a natural voice and shared by all learners. Missing clips are recorded automatically every 15 minutes; you can record and check them here."
         right={
-          <button onClick={recordAll} disabled={busy} className={btnPrimary} data-testid="warm-all">
+          <button onClick={recordAll} disabled={busy} className={`${btnPrimary} shrink-0 whitespace-nowrap`} data-testid="warm-all">
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Mic size={16} />} {busy ? `Recording… ${ready}/${clips.length}` : "Record or check all clips"}
           </button>
         }
       />
+      <CharacterVoices />
       <Card>
         <CardHead title={`${clips.length} clips`} sub={`${ready} ready · ${failed} failed this session · a failed clip usually means the voice model was busy; try again in a few minutes.`} />
-        <ul className="divide-y divide-navy/[0.06]">
+        <ul className="divide-y divide-navy/[0.06] px-4 sm:px-5">
           {clips.map((c) => {
             const s = state[c.id] ?? "unknown";
             return (

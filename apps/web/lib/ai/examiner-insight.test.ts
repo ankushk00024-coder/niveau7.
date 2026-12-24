@@ -30,12 +30,11 @@ describe("what the AI understood is validated before the engine uses it", () => 
 });
 
 describe("examiner recordings", () => {
-  it("3.8 models never get the cue they read aloud; a waiting learner gets the bare text at once", () => {
+  it("the speech model only ever gets the French sentence, so no direction can be read aloud", () => {
     const m = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
     const plan = examinerPlan(m);
-    expect(plan[0]).toEqual({ model: "gemini-3.1-flash-tts-preview", mode: "styled" });
-    expect(plan.filter((x) => x.mode === "styled").some((x) => x.model.includes("3.8"))).toBe(false);
-    expect(examinerPlan(m, true).every((x) => x.mode === "bare")).toBe(true);
+    expect(plan[0]).toEqual({ model: "gemini-3.1-flash-tts-preview", mode: "bare" });
+    expect(plan.every((x) => x.mode === "bare")).toBe(true);
   });
   it("the recording job covers every sentence of every scenario, TCF first", () => {
     const clips = examinerClips();

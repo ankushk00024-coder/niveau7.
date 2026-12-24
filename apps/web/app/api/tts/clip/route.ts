@@ -6,7 +6,9 @@
  */
 import { json, requireUser } from "@/lib/billing/server/user";
 import { userRpc } from "@/lib/billing/server/db";
-import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
+import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, examinerSets, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
+import { castAvailable, castConfigured, castPath, CastUnavailable, speakAs } from "@/lib/ai/eleven";
+import { CAST } from "@/lib/speaking/cast";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
@@ -21,27 +23,42 @@ export async function POST(req: Request) {
   if (user instanceof Response) return user;
   const raw = await req.text().catch(() => "");
   if (!raw || raw.length > 20_000) return json({ error: "bad_request" }, 400);
-  let body: { lines?: unknown; accent?: unknown; delivery?: unknown; fast?: unknown; ready?: unknown; gender?: unknown };
+  let body: { lines?: unknown; accent?: unknown; delivery?: unknown; fast?: unknown; ready?: unknown; gender?: unknown; cast?: unknown; set?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
     return json({ error: "bad_request" }, 400);
   }
+  const cast = typeof body.cast === "string" && Object.hasOwn(CAST, body.cast) ? body.cast : null;
   // { ready: [sentences], gender } → which examiner sentences are already recorded (one request for a whole session)
   if (Array.isArray(body.ready)) {
     const gender = body.gender === "m" ? "m" : "f";
+    // the session's set of recordings is chosen here once and sent back with every later request
+    // the character's own voice is chosen when (nearly) everything it says in this session is recorded, so nobody waits
+    if (cast && body.set !== "shared") {
+      const own = await Promise.all(
+        body.ready.slice(0, 120).map(async (t) => {
+          const l = cleanLines([{ speaker: "", gender, text: t }]);
+          const p = l ? await castPath(cast, l[0].text) : null;
+          return p && (await clipExists(p)) ? clipUrl(p) : null;
+        }),
+      );
+      const there = own.filter(Boolean).length;
+      const few = own.length < 5; // one sentence to listen to again: it can be made on the spot
+      if (body.set === "cast" || (castConfigured() && (there >= own.length * 0.9 || (few && castAvailable())))) return json({ urls: own, set: "cast" });
+    }
     const urls = await Promise.all(
       body.ready.slice(0, 120).map(async (t) => {
         const l = cleanLines([{ speaker: "", gender, text: t }]);
         if (!l) return null;
-        for (const version of [EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE]) {
+        for (const version of examinerSets(l[0])) {
           const p = `clips/${await clipKey(l, EXAMINER_ACCENT, version)}.wav`;
           if (await clipExists(p)) return clipUrl(p);
         }
         return null;
       }),
     );
-    return json({ urls });
+    return json({ urls, set: "shared" });
   }
   const lines = cleanLines(body.lines);
   // speaking-examiner lines: warm, expressive human delivery, in their own file set
@@ -49,11 +66,13 @@ export async function POST(req: Request) {
   const accent = delivery ? EXAMINER_ACCENT : isAccent(body.accent) ? body.accent : "qc";
   if (!lines) return json({ error: "bad_request" }, 400);
 
-  const path = `clips/${await clipKey(lines, accent, delivery ? EXAMINER_CLIPS : undefined)}.wav`;
+  const own = delivery && cast && body.set === "cast" && lines.length === 1 ? cast : null;
+  const path = own ? await castPath(own, lines[0].text) : `clips/${await clipKey(lines, accent, delivery ? examinerSets(lines[0])[0] : undefined)}.wav`;
   if (await clipExists(path)) return json({ url: clipUrl(path), cached: true });
-  if (delivery) {
-    const before = `clips/${await clipKey(lines, accent, EXAMINER_CLIPS_BEFORE)}.wav`;
-    if (await clipExists(before)) return json({ url: clipUrl(before), cached: true });
+  if (delivery && !own) {
+    const older = examinerSets(lines[0])[1];
+    const before = older ? `clips/${await clipKey(lines, accent, older)}.wav` : "";
+    if (before && (await clipExists(before))) return json({ url: clipUrl(before), cached: true });
   }
 
   let job = inflight.get(path);
@@ -73,13 +92,13 @@ export async function POST(req: Request) {
     inflight.delete(path);
     if (reused) return json({ url: reused, cached: true });
     // every speech model is resting (rate limit / quota): answer at once, without using the learner's allowance
-    if (ttsResting()) return json({ error: "tts_unavailable" }, 503);
+    if (own ? !castAvailable() : ttsResting()) return json({ error: "tts_unavailable" }, 503);
     // a new recording: take one unit of today's allowance first (it runs as the learner, RLS-safe)
     const ok = await userRpc<boolean>(user.token, "ai_quota_take", { p_kind: "tts" }).catch(() => null);
     if (ok === null) return json({ error: "quota_check_failed" }, 503);
     if (!ok) return json({ error: "daily_limit" }, 429);
     job = (async () => {
-      const { wav } = await synthesize(lines, accent, undefined, delivery, Boolean(delivery) && body.fast === true);
+      const wav = own ? await speakAs(own, lines[0].text, { check: false, budgetMs: 12_000 }) : (await synthesize(lines, accent, undefined, delivery, Boolean(delivery) && body.fast === true)).wav;
       await saveClip(path, wav);
       return clipUrl(path);
     })();
@@ -90,6 +109,6 @@ export async function POST(req: Request) {
     return json({ url: await job, cached: false });
   } catch (e) {
     console.warn(JSON.stringify({ scope: "tts", msg: "clip_failed", why: e instanceof TtsUnavailable ? e.attempts.map((a) => `${a.model}:${a.status}`).join(",") : String((e as Error)?.message ?? e).slice(0, 200) }));
-    return json({ error: e instanceof TtsUnavailable ? "tts_unavailable" : "tts_failed" }, 503);
+    return json({ error: e instanceof TtsUnavailable || e instanceof CastUnavailable ? "tts_unavailable" : "tts_failed" }, 503);
   }
 }

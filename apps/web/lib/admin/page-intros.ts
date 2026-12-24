@@ -86,9 +86,9 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     ],
   },
   "/admin/voices": {
-    title: "Listening voices",
-    about: "Every listening clip in the app is read by a natural AI voice, recorded once and shared by all learners. This page shows which clips already have their recording.",
-    points: ["Listen to any clip", "Record missing clips now with one button", "Missing clips are also recorded automatically every 15 minutes"],
+    title: "Voices",
+    about: "The voices learners hear: the speaking characters and the listening clips. Every sentence is recorded once with an AI voice and shared by all learners.",
+    points: ["Hear each speaking character and see how many sentences are recorded", "Listen to any listening clip", "Record missing listening clips now with one button", "Missing clips are also recorded automatically every 15 minutes"],
   },
   "/admin/subscriptions": {
     title: "Subscriptions",

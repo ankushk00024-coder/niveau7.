@@ -294,7 +294,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Soya AI, the French tutor — never inside a test, an exam or a lesson */}
-      {!focus && <Soya />}
+      {!focus && !/^\/app\/speak\/(TEF|TCF)_/.test(path) && <Soya />}
 
       <MenuSheet open={menu} onClose={closeMenu} path={path} isAdmin={ADMIN_ROLES.includes(profile.role)} onSignOut={signOut} name={profile.display_name ?? profile.email} email={profile.email} tier={tier} />
     </div>

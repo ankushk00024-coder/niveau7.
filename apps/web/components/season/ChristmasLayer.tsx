@@ -360,7 +360,7 @@ export default function ChristmasLayer() {
   if (!season || off === null) return null;
 
   const admin = path.startsWith("/admin");
-  const focus = isFocusRoute(path) || /^\/app\/(speak\/session|mock\/)/.test(path);
+  const focus = isFocusRoute(path) || /^\/app\/(speak\/(session|TEF_|TCF_)|mock\/)/.test(path);
   const calm = admin || focus;
   const appTabs = path.startsWith("/app") && !focus;
 

@@ -1174,23 +1174,22 @@ export const supabaseSource: DataSource = {
       clearTimeout(timer);
     }
   },
-  async examinerClipUrls(sentences, gender) {
-    const none = sentences.map(() => null);
+  async examinerClipUrls(sentences, gender, cast, set) {
     const token = await accessToken();
-    if (!token || !sentences.length) return none;
-    const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ ready: sentences, gender }) }).catch(() => null);
-    const j = r && r.ok ? ((await r.json().catch(() => null)) as { urls?: (string | null)[] } | null) : null;
-    return j?.urls?.length === sentences.length ? j.urls : none;
+    if (!token || !sentences.length) return null;
+    const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ ready: sentences, gender, cast, set }) }).catch(() => null);
+    const j = r && r.ok ? ((await r.json().catch(() => null)) as { urls?: (string | null)[]; set?: string } | null) : null;
+    return j?.urls?.length === sentences.length ? { urls: j.urls, set: j.set === "cast" ? "cast" : "shared" } : null;
   },
   async naturalClip(stim) {
     const lines = (stim.lines?.length ? stim.lines : [{ speaker: "", gender: "f" as const, text: stim.text }]).map((l) => ({ speaker: l.speaker ?? "", gender: l.gender ?? "f", text: l.text }));
-    const k = `${stim.accent ?? "qc"}|${stim.delivery ?? ""}|${JSON.stringify(lines)}`;
+    const k = `${stim.accent ?? "qc"}|${stim.delivery ?? ""}|${stim.voice_set === "cast" ? stim.cast : ""}|${JSON.stringify(lines)}`;
     let job = clipCache.get(k);
     if (!job) {
       job = (async () => {
         const token = await accessToken();
         if (!token) return null;
-        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc", ...(stim.delivery ? { delivery: stim.delivery, fast: stim.live === true } : {}) }) }).catch(() => null);
+        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc", ...(stim.delivery ? { delivery: stim.delivery, fast: stim.live === true, cast: stim.cast, set: stim.voice_set } : {}) }) }).catch(() => null);
         const j = r && r.ok ? ((await r.json().catch(() => null)) as { url?: string } | null) : null;
         if (!j?.url) return null;
         const a = await fetch(j.url).catch(() => null);

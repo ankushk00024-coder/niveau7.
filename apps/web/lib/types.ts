@@ -676,6 +676,9 @@ export interface GlossEntry {
 export interface Stimulus {
   /** "examiner": a speaking-examiner line, recorded with a warm, expressive human delivery (own file set) */
   delivery?: "examiner";
+  /** examiner lines: which character speaks, and which set of recordings this session uses */
+  cast?: string;
+  voice_set?: "cast" | "shared";
   /** a learner is waiting for this examiner line right now: the quickest natural recording */
   live?: boolean;
   id: string;

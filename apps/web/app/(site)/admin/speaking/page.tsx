@@ -177,7 +177,7 @@ export default function SpeakingAdminPage() {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-navy/[0.05] px-4 py-3 text-[12px] text-slate-ink">voice_id values are placeholders until ElevenLabs voices are chosen. The preview uses the browser’s French speech synthesis.</p>
+          <p className="border-t border-navy/[0.05] px-4 py-3 text-[12px] text-slate-ink">The voice each character really speaks with, and its recordings, are on the Voices page. The play button here uses the browser’s own French voice.</p>
         </section>
       )}
     </div>

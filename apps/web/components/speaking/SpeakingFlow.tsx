@@ -88,7 +88,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   // record the examiner's opening line while the learner reads the task, so it plays the moment they start
   useEffect(() => {
     if (!scenario || !persona) return;
-    void prewarmExaminer(ownSentences(scenario), stockFor(scenario), { accent, gender: voiceFor(persona.id, accent).gender }); // opening first, then every fixed line
+    void prewarmExaminer(ownSentences(scenario), stockFor(scenario), { accent, gender: voiceFor(persona.id, accent).gender, persona: persona.id }); // opening first, then every fixed line
   }, [scenario?.id, accent]); // eslint-disable-line react-hooks/exhaustive-deps
   const needsConsent = inputMode === "voice" && !profile?.consent_voice;
 
