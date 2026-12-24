@@ -9,7 +9,7 @@ export type CastVoice = { voiceId: string; voice: string; gender: "f" | "m";
 
 export const CAST: Record<string, CastVoice> = {
   elise: { voiceId: "d3AXX0BlgJHYFCuH9X88", voice: "Emilie", gender: "f", speed: 0.8 },
-  marc: { voiceId: "eOwAMwUJEGkP44SKOXIH", voice: "Julien", gender: "m", speed: 0.88, stability: 0.6 },
+  marc: { voiceId: "eOwAMwUJEGkP44SKOXIH", voice: "Julien", gender: "m", speed: 0.75, stability: 0.6 },
   nadia: { voiceId: "NEjemlRxgWmL5ZGJetsB", voice: "Claire", gender: "f", speed: 0.78 },
   jp: { voiceId: "Xy5q4w05TJGcKXPWeWoz", voice: "Max Doré", gender: "m", speed: 0.84 },
   amina: { voiceId: "WW0JfNPk5DgcQdM0d6X6", voice: "Claudia (Québec)", gender: "f", speed: 0.9 },
