@@ -2,7 +2,7 @@
  * GET /api/email/status — is transactional e-mail ready? Booleans only (never the key, never account details).
  * Checks the Brevo key, that the sender address is an active Brevo sender or on an authenticated domain, and does one
  * sandbox send (X-Sib-Sandbox: drop) to the sender's own address: Brevo validates it but delivers nothing.
- * POST (Vault cron key) — asks Brevo to authenticate the sender's domain now (its DNS records must already be in place) and
+ * POST (Vault cron key) — adds the sender's domain to the Brevo account if it is missing, asks Brevo to authenticate the sender's domain now (its DNS records must already be in place) and
  * returns what Brevo sees, record by record.
  */
 import { json } from "@/lib/billing/server/user";
@@ -76,16 +76,20 @@ export async function POST(req: Request) {
   if (!(await ownerAllowed(req))) return json({ error: "not_allowed" }, 403);
   if (!emailConfigured()) return json({ configured: false });
   const domain = SENDER().email.split("@")[1]?.toLowerCase() ?? "";
-  const call = async (method: string, path: string) => {
-    const r = await fetch(`https://api.brevo.com/v3/senders/domains/${encodeURIComponent(domain)}${path}`, {
+  const call = async (method: string, path: string, body?: unknown) => {
+    const r = await fetch(`https://api.brevo.com/v3/senders/domains${path}`, {
       method,
-      headers: { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json" },
+      headers: { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
     return { status: r?.status ?? 0, body: r ? await r.json().catch(() => null) : null };
   };
-  const authenticate = await call("PUT", "/authenticate");
-  return json({ domain, authenticate, now: await call("GET", "") });
+  const one = `/${encodeURIComponent(domain)}`;
+  // a new Brevo account knows the sender address but not its domain: add it, which also returns the DNS records it needs
+  const added = (await call("GET", one)).status === 404 ? await call("POST", "", { name: domain }) : null;
+  const authenticate = await call("PUT", `${one}/authenticate`);
+  return json({ domain, added, authenticate, now: await call("GET", one) });
 }
 
 async function ownerAllowed(req: Request) {
