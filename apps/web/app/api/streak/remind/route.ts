@@ -10,8 +10,9 @@ import { billingDbConfigured, DbError, serviceRpc } from "@/lib/billing/server/d
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
 import { appUrl, bulkAllowed, bulkRoom, emailConfigured, sendEmail } from "@/lib/email/brevo";
-import { emailDay } from "@/lib/email/budget";
+import { STREAK_SHARE } from "@/lib/email/budget";
 import { render } from "@/lib/email/templates";
+import { stopUrl } from "@/lib/email/unsubscribe";
 import { reminderCopy } from "@/lib/engage/duo-streak";
 import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
@@ -22,6 +23,7 @@ export const maxDuration = 60;
 
 type Due = {
   id: string;
+  user_id?: string;
   kind: "practice" | "at_risk";
   current: number;
   freezes_left: number;
@@ -54,9 +56,10 @@ export async function POST(req: Request) {
   const base = appUrl();
   const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, instructor_digests: 0 };
 
-  // e-mail part of the streak reminders: at most half of the day's allowance, "practice" every third day per learner
-  let room = due.length && emailConfigured() ? await bulkRoom(0.5) : 0;
-  const today = new Date().toISOString().slice(0, 10);
+  // a streak that can still be saved gets its e-mail every day, longest streak first, and is first in line for the day's e-mails.
+  // A streak that has already ended gets the notification only: the come-back e-mails take over.
+  let room = due.length && emailConfigured() ? await bulkRoom(STREAK_SHARE) : 0;
+  due.sort((a, b) => b.current - a.current);
   await Promise.all(
     due.map(async (d) => {
       const locale = d.locale === "fr" ? "fr" : "en";
@@ -75,11 +78,12 @@ export async function POST(req: Request) {
           await serviceRpc("push_result", { p_id: s.id, p_ok: r.ok, p_gone: r.gone }).catch(() => {});
         }
       }
-      if (d.email && emailConfigured() && d.kind === "practice" && !emailDay(d.email, today)) result.email = "other_day";
+      if (d.email && emailConfigured() && d.current <= 0) result.email = "streak_over";
       else if (d.email && emailConfigured() && room-- <= 0) result.email = "skipped_daily_limit";
       else if (d.email && emailConfigured()) {
-        const mail = render(d.kind === "at_risk" ? "streak_at_risk" : "streak_practice", { locale, name: d.name, appUrl: base, streak: d.current, freezesLeft: d.freezes_left });
-        const r = await sendEmail({ email: d.email, name: d.name }, mail, `streak_${d.kind}`);
+        const stop = await stopUrl(base, d.user_id, locale);
+        const mail = render(d.kind === "at_risk" ? "streak_at_risk" : "streak_practice", { locale, name: d.name, appUrl: base, streak: d.current, freezesLeft: d.freezes_left, notifications: d.push.length > 0, stopUrl: stop });
+        const r = await sendEmail({ email: d.email, name: d.name }, mail, `streak_${d.kind}`, { stopUrl: stop });
         result.email = r.ok ? "sent" : "failed";
         if (r.ok) rep.email_ok++;
         else rep.email_failed++;
@@ -94,7 +98,8 @@ export async function POST(req: Request) {
       for (const a of asks) {
         const locale = a.locale === "fr" ? "fr" : "en";
         if (!(await bulkAllowed())) break;
-        const r = await sendEmail({ email: a.email, name: a.name }, render("review_request", { locale, name: a.name, appUrl: base }), "review_request");
+        const stop = await stopUrl(base, a.user_id, locale);
+        const r = await sendEmail({ email: a.email, name: a.name }, render("review_request", { locale, name: a.name, appUrl: base, stopUrl: stop }), "review_request", { stopUrl: stop });
         if (r.ok) rep.review_emails++;
       }
     } catch (e) {
@@ -102,8 +107,8 @@ export async function POST(req: Request) {
     }
   }
   // engagement intelligence (public.engage_messages_claim decides who, what and when, in each learner's own time zone):
-  // install the app (every 3 days, at most 6), "you use Parlé 7 a lot" → Premium (every 5 days, at most 4), come back
-  // after 1–30 days without practice (push morning + evening, e-mail on days 2/4/7/14/21/30), and win-back for people who turned
+  // install the app (push, every 2 days), turn on notifications (e-mail every 2 days while practising), "you use Parlé 7 a lot" →
+  // Premium, come back (push daily, e-mail on days 2/4/7/9/12/14/30 away; at most one reminder e-mail a day), and win-back for people who turned
   // auto-pay off (day 1, then every 3 days, at most 3, while they still have access) or whose subscription ended (days 1, 7, 21).
   // It replaces the old one-time install reminder (its sends still count, so nobody gets a double).
   // The claim gets the number of e-mails that may still go out, so nobody uses up their turn on an e-mail that can't be sent
@@ -149,8 +154,10 @@ export async function POST(req: Request) {
           installed: (m.data.installed as boolean | undefined) ?? null,
           nth: (m.data.nth as number | undefined) ?? null,
           date: (m.data.ends_at as string | undefined) ?? null,
+          notifications: (m.data.notifications as boolean | undefined) ?? null,
+          stopUrl: await stopUrl(base, m.user_id, locale),
         } as const;
-        const r = await sendEmail({ email: m.email, name: m.name }, render(kind, vars), kind);
+        const r = await sendEmail({ email: m.email, name: m.name }, render(kind, vars), kind, { stopUrl: vars.stopUrl });
         result.email = r.ok ? "sent" : "failed";
       }
       rep.engage_messages++;

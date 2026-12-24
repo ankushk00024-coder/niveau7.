@@ -885,3 +885,14 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   notifications + home screen" every 5 days (was 2), come-back on days 2/7/21 (was 2/4/7/14/21/30), streak every third day; about 110 a day against 129
   of room. Push, the in-app pop-up and the home-screen reminder keep their pace. Codes ignore the pacing, keep the last 1,000 credits with payments, and a failed send is retried once before
   Supabase's own mailer. Migration 20261224000200 (rules only).
+- 2026-12-24 (g): **Smart reminder e-mails + review card on Home** (owner: streak e-mail every day, "turn on" every 2 days, more come-back days, only
+  if 5,000 a month holds). At most ONE reminder e-mail per person per day, in this order: (1) a streak that can still be saved = every day at their
+  reminder time, longest first, may pass the day's allowance by half (`STREAK_SHARE`), never the 1,000 reserve; a streak that already ended gets the
+  push only; (2) practised today/yesterday with notifications off = "turn on notifications + home screen" every 2 days; (3) away 2+ days = come-back
+  on days 2, 4, 7, 9, 12, 14, 30, carrying the same phone steps (`phoneSteps`), moved by up to 2 days on a full day, people away < 4 days first. Why: the
+  "turn on" e-mail went to 259 people and 7 turned them on, so it goes to people who are practising. Reminder e-mails carry a signed one-tap
+  "Stop these e-mails" link + List-Unsubscribe headers (`lib/email/unsubscribe.ts`, `/api/email/stop`; GET only shows a button), so people don't
+  press "spam" (codes come from the same address). `ReviewCard` = first thing on Home from the 2nd day of use until a review is sent (✕ = hidden
+  today), source `home` in /admin/ratings; it replaces the automatic pop-up (sheet still opens from the e-mail and the profile).
+  Migration 20261224000300_smart_reminder_emails: tested locally, WAITING FOR THE OWNER'S APPROVAL to apply live (the code works without it:
+  old come-back days, card from the 3rd day, no stop link).

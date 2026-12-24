@@ -19,7 +19,8 @@ begin
 
   -- used the app on 2 days: still not asked; 3rd day: asked
   insert into public.app_opens (user_id, opened_at) values (learner, now() - interval '3 days'), (learner, now() - interval '2 days');
-  assert (public.review_state()->>'show')::boolean = false, '2 days is not enough'; n := n + 1;
+  assert (public.review_state()->>'show')::boolean = false, '2 days is not enough for the review e-mail'; n := n + 1;
+  assert (public.review_state()->>'card')::boolean, 'the Home card shows from the second day'; n := n + 1;
   insert into public.practice_results (user_id, kind, module, completed, ref, created_at) values (learner, 'practice', 'basics', true, 'basics:u1l1:t', now());
   st := public.review_state();
   assert (st->>'active_days')::int = 3 and (st->>'show')::boolean, 'asked after 3 active days'; n := n + 1;
@@ -36,6 +37,7 @@ begin
   r := public.review_submit(4, '  More listening for beginners please  ', 'popup', 'ios', 'en');
   st := public.review_state();
   assert (st->>'reviewed')::boolean and (st->>'rating')::int = 4 and st->>'comment' = 'More listening for beginners please', 'review saved and trimmed'; n := n + 1;
+  assert (st->>'card')::boolean = false, 'the Home card goes once a review is sent'; n := n + 1;
   assert exists (select 1 from public.admin_notifications where kind = 'review' and user_id = learner), 'staff are notified'; n := n + 1;
 
   -- learners can't read the admin list

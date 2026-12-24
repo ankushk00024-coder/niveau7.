@@ -1,29 +1,74 @@
 "use client";
 
 /**
- * "How would you rate Parlé 7?" — asked once a learner has used the app on 3 different days (the database decides),
- * from the review e-mail (/app?review=1), or from the profile ("Rate Parlé 7"). Stars out of 5 + an optional suggestion.
- * Closing it waits 7 days before asking again, and never after 2 closes. Never shown during a lesson or a question set.
+ * "How would you rate Parlé 7?" as a sheet: opened from the review e-mail (/app?review=1) or the profile ("Rate Parlé 7").
+ * Everyone else is asked by the card at the top of Home (ReviewCard). Also holds the shared stars.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { CheckCircle2, Loader2, Star, X } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
-import { isFocusRoute } from "@/lib/nav";
 import { cn } from "@/lib/cn";
 
 export const OPEN_REVIEW_EVENT = "p7:review";
+/** A review was sent from the sheet: the Home card can go. */
+export const REVIEW_SENT_EVENT = "p7:reviewed";
 /** Open the rating sheet from anywhere (e.g. the profile). */
 export function openReview() {
   window.dispatchEvent(new CustomEvent(OPEN_REVIEW_EVENT));
 }
 
-const CHECKED_KEY = "n7.reviewChecked"; // once per browser session
 const MAX = 2000;
 
-type Source = "popup" | "email" | "profile";
+type Source = "email" | "profile";
+
+/** Five stars with their meaning in words; arrow keys work too. */
+export function StarPicker({ value, onChange, firstRef, className, compact }: { value: number; onChange: (n: number) => void; firstRef?: Ref<HTMLButtonElement>; className?: string; compact?: boolean }) {
+  const { t } = useI18n();
+  const reduce = useReducedMotion();
+  const [hover, setHover] = useState(0);
+  const labels = [
+    t({ en: "Not good", fr: "Pas bien" }),
+    t({ en: "Could be better", fr: "Peut mieux faire" }),
+    t({ en: "Okay", fr: "Correct" }),
+    t({ en: "Good", fr: "Bien" }),
+    t({ en: "Love it!", fr: "J’adore !" }),
+  ];
+  const shown = hover || value;
+  return (
+    <div className={cn("flex flex-col", className)}>
+      <div className={cn("flex", compact ? "gap-0.5" : "gap-1.5 sm:gap-2.5")} role="radiogroup" aria-label={t({ en: "Your rating out of 5", fr: "Votre note sur 5" })} onMouseLeave={() => setHover(0)}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <motion.button
+            key={n}
+            ref={n === 1 ? firstRef : undefined}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} / 5 · ${labels[n - 1]}`}
+            data-testid={`review-star-${n}`}
+            onClick={() => onChange(n)}
+            onMouseEnter={() => setHover(n)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowUp") onChange(Math.min(5, value + 1));
+              if (e.key === "ArrowLeft" || e.key === "ArrowDown") onChange(Math.max(1, (value || 2) - 1));
+            }}
+            animate={reduce ? undefined : value === n ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className={cn("grid place-items-center rounded-2xl transition hover:bg-light", compact ? "h-12 w-12" : "h-12 w-12 sm:h-14 sm:w-14")}
+          >
+            <Star size={36} strokeWidth={1.8} className={cn("transition-colors", n <= shown ? "fill-gold text-[#a87900]" : "fill-transparent text-[#8b97b3]")} />
+          </motion.button>
+        ))}
+      </div>
+      <p className={cn("text-[15px] font-bold text-navy", compact ? "pl-2" : "mt-1 h-6 text-center", compact && shown && "mt-0.5 pb-1.5")} aria-live="polite">
+        {shown ? labels[shown - 1] : ""}
+      </p>
+    </div>
+  );
+}
 
 export function ReviewPrompt() {
   const { t, locale } = useI18n();
@@ -33,13 +78,11 @@ export function ReviewPrompt() {
   const router = useRouter();
   const [open, setOpen] = useState<Source | null>(null);
   const [rating, setRating] = useState(0);
-  const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const firstStar = useRef<HTMLButtonElement>(null);
-  const focus = isFocusRoute(path);
 
   // from the e-mail link: open straight away (unless they already reviewed)
   useEffect(() => {
@@ -54,30 +97,6 @@ export function ReviewPrompt() {
       })
       .catch(() => setOpen("email"));
   }, [sp, path, router]);
-
-  // the regular prompt: once per session, a few seconds after landing on a calm page
-  useEffect(() => {
-    if (focus || open) return;
-    let checked = false;
-    try {
-      checked = sessionStorage.getItem(CHECKED_KEY) === "1";
-    } catch {
-      /* fine */
-    }
-    if (checked) return;
-    const id = setTimeout(() => {
-      try {
-        sessionStorage.setItem(CHECKED_KEY, "1");
-      } catch {
-        /* fine */
-      }
-      data
-        .getReviewState()
-        .then((s) => s.show && setOpen("popup"))
-        .catch(() => {});
-    }, 3500);
-    return () => clearTimeout(id);
-  }, [focus, open]);
 
   // from the profile
   useEffect(() => {
@@ -101,14 +120,12 @@ export function ReviewPrompt() {
   }, [open, done]);
 
   const close = useCallback(() => {
-    if (open === "popup" && !done) void data.dismissReview().catch(() => {});
     setOpen(null);
     setError(null);
     setTimeout(() => {
       setDone(false);
-      setHover(0);
     }, 300);
-  }, [open, done]);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -124,6 +141,7 @@ export function ReviewPrompt() {
     try {
       await data.submitReview({ rating, comment: comment.trim() || null, source: open });
       setDone(true);
+      window.dispatchEvent(new CustomEvent(REVIEW_SENT_EVENT));
       setTimeout(() => setOpen(null), 2600);
     } catch (e) {
       setError(
@@ -135,15 +153,6 @@ export function ReviewPrompt() {
       setSending(false);
     }
   }
-
-  const labels = [
-    t({ en: "Not good", fr: "Pas bien" }),
-    t({ en: "Could be better", fr: "Peut mieux faire" }),
-    t({ en: "Okay", fr: "Correct" }),
-    t({ en: "Good", fr: "Bien" }),
-    t({ en: "Love it!", fr: "J’adore !" }),
-  ];
-  const shown = hover || rating;
 
   return (
     <AnimatePresence>
@@ -188,36 +197,7 @@ export function ReviewPrompt() {
                 </h2>
                 <p className="mt-1 text-[14.5px] text-slate-ink">{t({ en: "Out of 5 stars. It takes 10 seconds.", fr: "Sur 5 étoiles. Cela prend 10 secondes." })}</p>
 
-                <div className="mt-5 flex justify-center gap-1.5 sm:gap-2.5" role="radiogroup" aria-label={t({ en: "Your rating out of 5", fr: "Votre note sur 5" })} onMouseLeave={() => setHover(0)}>
-                  {[1, 2, 3, 4, 5].map((n) => {
-                    const lit = n <= shown;
-                    return (
-                      <motion.button
-                        key={n}
-                        ref={n === 1 ? firstStar : undefined}
-                        type="button"
-                        role="radio"
-                        aria-checked={rating === n}
-                        aria-label={`${n} / 5 · ${labels[n - 1]}`}
-                        data-testid={`review-star-${n}`}
-                        onClick={() => setRating(n)}
-                        onMouseEnter={() => setHover(n)}
-                        onKeyDown={(e) => {
-                          if (e.key === "ArrowRight" || e.key === "ArrowUp") setRating((r) => Math.min(5, (r || 0) + 1));
-                          if (e.key === "ArrowLeft" || e.key === "ArrowDown") setRating((r) => Math.max(1, (r || 2) - 1));
-                        }}
-                        animate={reduce ? undefined : rating === n ? { scale: [1, 1.25, 1] } : { scale: 1 }}
-                        transition={{ duration: 0.3 }}
-                        className="grid h-12 w-12 place-items-center rounded-2xl transition hover:bg-light sm:h-14 sm:w-14"
-                      >
-                        <Star size={36} strokeWidth={1.8} className={cn("transition-colors", lit ? "fill-gold text-[#a87900]" : "fill-transparent text-[#b9c3d6]")} />
-                      </motion.button>
-                    );
-                  })}
-                </div>
-                <p className="mt-1 h-6 text-center text-[15px] font-bold text-navy" aria-live="polite">
-                  {shown ? labels[shown - 1] : ""}
-                </p>
+                <StarPicker value={rating} onChange={setRating} firstRef={firstStar} className="mt-5 items-center" />
 
                 <label htmlFor="review-comment" className="mt-3 block text-[14.5px] font-bold text-navy">
                   {t({ en: "Any suggestions? (optional)", fr: "Des suggestions ? (facultatif)" })}

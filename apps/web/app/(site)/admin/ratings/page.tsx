@@ -12,7 +12,7 @@ import type { AdminReviews } from "@/lib/admin/types";
 import { cn } from "@/lib/cn";
 
 const PAGE = 25;
-const SOURCE: Record<string, string> = { popup: "In-app pop-up", email: "From the e-mail", profile: "From the profile" };
+const SOURCE: Record<string, string> = { home: "Card on Home", popup: "In-app pop-up", email: "From the e-mail", profile: "From the profile" };
 const PLATFORM: Record<string, string> = { ios: "iPhone (browser)", ios_app: "iPhone (home-screen app)", android: "Android (browser)", android_app: "Android (app)", desktop: "Computer", desktop_app: "Computer (app)" };
 
 export default function RatingsPage() {
@@ -61,7 +61,7 @@ function Ratings() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[1.5rem] font-semibold sm:text-[1.75rem] tracking-[-0.02em] text-navy">Reviews &amp; suggestions</h1>
-          <p className="mt-1 text-[14px] text-slate-ink">Ratings out of 5 and suggestions from learners. They’re asked once they have used Parlé 7 on 3 different days (a pop-up in the app and one e-mail).</p>
+          <p className="mt-1 text-[14px] text-slate-ink">Ratings out of 5 and suggestions from learners. A card at the top of Home asks everyone from their second day of use until they send one; after 3 days of use they also get one e-mail.</p>
         </div>
         <button type="button" onClick={exportCsv} disabled={!r?.rows.length} className={btnGhost}>
           <Download size={16} /> Export CSV
@@ -158,7 +158,7 @@ function Ratings() {
             ))
           )}
         </ul>
-        {r && !r.rows.length && <Empty title="No reviews yet" sub="Learners are asked after 3 days of use. New reviews also appear in Notifications." icon={<Star size={22} />} />}
+        {r && !r.rows.length && <Empty title="No reviews yet" sub="Learners see a card on Home from their second day. New reviews also appear in Notifications." icon={<Star size={22} />} />}
         {r && (page > 0 || (page + 1) * PAGE < r.total) && (
           <div className="flex items-center justify-end gap-2 border-t border-navy/[0.06] px-4 py-3 text-[13px] text-slate-ink">
             {page * PAGE + 1}–{Math.min(r.total, (page + 1) * PAGE)} of {r.total}

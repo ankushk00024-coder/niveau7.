@@ -1335,7 +1335,7 @@ export interface SquadInvitePreview {
   already_member: boolean;
 }
 
-/** Rating pop-up state: asked once the learner has used the app on 3 different days. */
+/** Has this learner reviewed Parlé 7, and should we ask? */
 export interface ReviewState {
   eligible: boolean;
   active_days: number;
@@ -1343,6 +1343,8 @@ export interface ReviewState {
   rating: number | null;
   comment: string | null;
   dismissed: number;
+  /** the card at the top of Home: from the second day of use until a review is sent */
+  card: boolean;
   /** show the pop-up now */
   show: boolean;
 }

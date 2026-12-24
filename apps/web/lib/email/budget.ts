@@ -30,8 +30,8 @@ export function dailyAllowance(i: BudgetInput): number {
 }
 
 /**
- * How many more reminders may go out now. `share` < 1 stops one kind early in the day so the others still get their part: the day (UTC)
- * starts with the evening streak reminders in Canada, which would otherwise use all of it before the daytime e-mails.
+ * How many more reminders may go out now. `share` lets one kind stop earlier (< 1) or later (> 1) than the
+ * day's allowance; the reserve is never touched.
  */
 export function reminderRoom(i: BudgetInput, share = 1): number {
   return Math.max(0, Math.min(i.left - i.reserve, Math.floor(dailyAllowance(i) * share) - i.sentToday));
@@ -41,9 +41,8 @@ export function reminderFits(i: BudgetInput): boolean {
   return reminderRoom(i) > 0;
 }
 
-/** Daily streak e-mails go every third day per learner (a third of them each day); the phone notification stays daily. */
-export function emailDay(email: string, day: string): boolean {
-  let h = 0;
-  for (const c of email.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return (h + Math.floor(Date.parse(`${day}T00:00:00Z`) / DAY)) % 3 === 0;
-}
+/**
+ * Streaks that can still be saved are first in line: they may go past the day's allowance by half (never into the reserve), so a day
+ * full of other reminders can't stop them. The allowance is worked out again every day, so the month still adds up.
+ */
+export const STREAK_SHARE = 1.5;

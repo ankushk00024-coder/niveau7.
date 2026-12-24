@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyAllowance, daysToRenewal, emailDay, reminderFits, reminderRoom } from "./budget";
+import { dailyAllowance, daysToRenewal, reminderFits, reminderRoom, STREAK_SHARE } from "./budget";
 
 const now = Date.parse("2026-12-24T12:00:00Z");
 const base = { reserve: 1000, renewsAt: "2027-01-24", now };
@@ -31,16 +31,10 @@ describe("monthly e-mail pacing", () => {
     expect(left).toBeGreaterThanOrEqual(1000);
     expect(left).toBeLessThan(1100);
   });
-  it("streak e-mails leave half of the day for the others", () => {
-    expect(reminderRoom({ ...base, left: 5000, sentToday: 0 }, 0.5)).toBe(64);
-    expect(reminderRoom({ ...base, left: 4930, sentToday: 70 }, 0.5)).toBe(0);
-    expect(reminderRoom({ ...base, left: 4930, sentToday: 70 })).toBe(59);
-  });
-  it("each learner gets the streak e-mail exactly every third day", () => {
-    for (const e of ["a@example.com", "b@example.com", "Long.Name+x@example.org"]) {
-      const days = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"].map((d) => emailDay(e, d));
-      expect(days.slice(0, 3).filter(Boolean)).toHaveLength(1);
-      expect(days[0]).toBe(days[3]);
-    }
+  it("streak e-mails still go when the other reminders have used the day, never into the reserve", () => {
+    expect(reminderRoom({ ...base, left: 4871, sentToday: 129 })).toBe(0);
+    expect(reminderRoom({ ...base, left: 4871, sentToday: 129 }, STREAK_SHARE)).toBe(64);
+    expect(reminderRoom({ ...base, left: 1010, sentToday: 129 }, STREAK_SHARE)).toBeLessThanOrEqual(10);
+    expect(reminderRoom({ ...base, left: 1000, sentToday: 0 }, STREAK_SHARE)).toBe(0);
   });
 });

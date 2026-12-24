@@ -65,6 +65,10 @@ export interface EmailVars {
   method?: string | null;
   /** already on the home screen of one of their devices (push_on adds the home-screen steps when false) */
   installed?: boolean | null;
+  /** false = notifications are off on every device: streak and come-back e-mails say how to turn them on */
+  notifications?: boolean | null;
+  /** reminders only: signed link that switches reminder e-mails off */
+  stopUrl?: string | null;
   /** engagement e-mails: free sessions so far, days without practice, already paying */
   sessions?: number | null;
   idleDays?: number | null;
@@ -306,7 +310,7 @@ function content(kind: EmailKind, v: EmailVars): Block {
         subject: c.title,
         preheader: c.body,
         heading: c.title,
-        paras: [c.body.replace(/\s*🔥$/, ""), ...(freeze ? [freeze] : [])],
+        paras: [c.body.replace(/\s*🔥$/, ""), ...(freeze ? [freeze] : []), ...phoneSteps(v, l)],
         rows: n > 0 ? [[tr(l, { en: "Current streak", fr: "Série actuelle" }), tr(l, { en: `${n} day${n > 1 ? "s" : ""}`, fr: `${n} jour${n > 1 ? "s" : ""}` })]] : undefined,
         cta: { label: tr(l, { en: "Do a lesson", fr: "Faire une leçon" }), url: `${v.appUrl}/app` },
         note: settings,
@@ -561,6 +565,7 @@ function content(kind: EmailKind, v: EmailVars): Block {
           v.paying
             ? tr(l, { en: "Your Premium is active: every feature is waiting, including the speaking examiner.", fr: "Votre Premium est actif : toutes les fonctions vous attendent, y compris l’examinateur oral." })
             : tr(l, { en: "Writing, listening and vocabulary stay free.", fr: "L’écrit, l’écoute et le vocabulaire restent gratuits." }),
+          ...phoneSteps(v, l),
         ],
         cta: { label: tr(l, { en: "Practise for 5 minutes ✨", fr: "Pratiquer 5 minutes ✨" }), url: `${v.appUrl}/app` },
         footer: tr(l, {
@@ -682,6 +687,21 @@ function termText(months: number, l: "en" | "fr") {
   return l === "fr" ? `${months} mois` : `${months} months`;
 }
 
+/** One more step for learners without notifications (or without the home-screen app), added to streak and come-back e-mails. */
+function phoneSteps(v: EmailVars, l: "en" | "fr"): string[] {
+  const home = v.installed === false && !!v.method && v.method !== "none";
+  const off = v.notifications === false;
+  if (!home && !off) return [];
+  return [
+    home
+      ? off
+        ? tr(l, { en: "📲 Two quick things so you never lose your place: put Parlé 7 on your home screen, then allow notifications.", fr: "📲 Deux petites choses pour ne jamais perdre le fil : mettez Parlé 7 sur votre écran d’accueil, puis autorisez les notifications." })
+        : tr(l, { en: "📲 Put Parlé 7 on your home screen, so it opens like an app:", fr: "📲 Mettez Parlé 7 sur votre écran d’accueil, pour l’ouvrir comme une app :" })
+      : tr(l, { en: "🔔 Notifications are off on your phone. Open Parlé 7 and tap “Allow” for one reminder a day, at the time you choose.", fr: "🔔 Les notifications sont désactivées sur votre téléphone. Ouvrez Parlé 7 et touchez « Autoriser » pour un rappel par jour, à l’heure que vous choisissez." }),
+    ...(home ? installSteps(v.method, l).map((x, i) => `${i + 1}. ${x}`) : []),
+  ];
+}
+
 export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
   const l = v.locale === "fr" ? "fr" : "en";
   const vv = { ...v, locale: l } as EmailVars;
@@ -694,6 +714,7 @@ export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
     en: "You’re getting this because it’s about your Parlé 7 account. Parlé 7 · hello@parle7.com",
     fr: "Vous recevez ce courriel parce qu’il concerne votre compte Parlé 7. Parlé 7 · hello@parle7.com",
   });
+  const stopLabel = tr(l, { en: "Stop these e-mails", fr: "Arrêter ces courriels" });
   const rows = (b.rows ?? []).filter(([, val]) => val);
 
   const html = `<!doctype html><html lang="${l}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
@@ -728,7 +749,7 @@ ${
 }
 ${b.note ? `<tr><td style="padding:20px 32px 0 32px;font-family:${FONT};font-size:14px;line-height:1.5;color:${C.slate};">${esc(b.note)}</td></tr>` : ""}
 ${test ? `<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:13px;color:#6b4b00;">${esc(test)}</td></tr>` : ""}
-<tr><td style="padding:28px 32px 28px 32px;"><div style="border-top:1px solid ${C.line};padding-top:16px;font-family:${FONT};font-size:12px;line-height:1.5;color:${C.slate};">${esc(footer)}</div></td></tr>
+<tr><td style="padding:28px 32px 28px 32px;"><div style="border-top:1px solid ${C.line};padding-top:16px;font-family:${FONT};font-size:12px;line-height:1.5;color:${C.slate};">${esc(footer)}${v.stopUrl ? ` <a href="${esc(v.stopUrl)}" style="color:${C.slate};">${esc(stopLabel)}</a>` : ""}</div></td></tr>
 </table></td></tr></table></body></html>`;
 
   const text = [
@@ -744,6 +765,7 @@ ${test ? `<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:
     "",
     "—",
     footer,
+    ...(v.stopUrl ? [`${stopLabel}: ${v.stopUrl}`] : []),
   ].join("\n");
 
   return { subject, html, text };

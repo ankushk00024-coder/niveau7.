@@ -20,6 +20,7 @@ import { SKILL_LABEL } from "@/lib/goals";
 import { WeekRow } from "@/components/streak/bits";
 import { BasicsCard } from "@/components/course/BasicsCard";
 import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
+import { ReviewCard } from "@/components/review/ReviewCard";
 import { AdventCard } from "@/components/season/Advent";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -95,6 +96,7 @@ export default function HomePage() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-5">
+      <ReviewCard />
       <motion.div variants={item} className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[13px] capitalize text-slate-ink">{dateLabel}</div>
@@ -148,7 +150,7 @@ export default function HomePage() {
 
       {/* hero: meter + continue */}
       <motion.section variants={item} className="relative isolate overflow-hidden rounded-[30px] bg-ink-900 p-5 text-white sm:p-7">
-        <div className="relative grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-[22px] bg-white/[0.04] p-5 ring-1 ring-white/10">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 text-[11px] font-semibold text-white/60">
@@ -209,7 +211,7 @@ export default function HomePage() {
         </div>
       </motion.section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
         <motion.section variants={item} className="rounded-[24px] border border-navy/[0.06] bg-white p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <h3 className="text-[15px] font-semibold text-navy">{t({ en: "Today’s missions", fr: "Missions du jour" })}</h3>

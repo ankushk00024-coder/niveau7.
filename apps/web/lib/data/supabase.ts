@@ -949,7 +949,7 @@ export const supabaseSource: DataSource = {
     const { data, error } = await supabase().rpc("review_state");
     if (error || !data) return mockSource.getReviewState();
     const d = data as Partial<ReviewState>;
-    return { eligible: !!d.eligible, active_days: d.active_days ?? 0, reviewed: !!d.reviewed, rating: d.rating ?? null, comment: d.comment ?? null, dismissed: d.dismissed ?? 0, show: !!d.show };
+    return { eligible: !!d.eligible, active_days: d.active_days ?? 0, reviewed: !!d.reviewed, rating: d.rating ?? null, comment: d.comment ?? null, dismissed: d.dismissed ?? 0, show: !!d.show, card: d.card ?? !!d.show }; // a database without migration 20261224000300 has no `card`
   },
   async submitReview({ rating, comment, source }) {
     const { error } = await supabase().rpc("review_submit", { p_rating: rating, p_comment: comment, p_source: source, p_platform: devicePlatform(), p_locale: read<Profile>(KEY_PROFILE)?.ui_locale ?? null });

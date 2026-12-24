@@ -48,3 +48,11 @@ records) or verify hello@parle7.com as a sender — otherwise Brevo rejects or s
 The package is 5,000 e-mails a month. The last 1,000 are kept for sign-in codes and payment e-mails. Reminders share the rest equally over
 the days until renewal (`lib/email/budget.ts`) and stop for the day once that number of e-mails of any kind has gone out. Check it with
 `GET /api/email/status` (Vault cron key) → `budget`. `POST` on the same address authenticates the sender's domain in Brevo.
+
+## Who gets a reminder e-mail (at most one a day per person)
+1. A streak that can still be saved: every day, first in line. A streak that already ended: notification only.
+2. Practised today or yesterday, notifications off: "turn on notifications + home screen", every 2 days.
+3. Away 2 days or more: come-back e-mail on days 2, 4, 7, 9, 12, 14 and 30, with the same phone steps; a full day moves it by up to 2 days.
+
+Every reminder has a signed "Stop these e-mails" link (`/api/email/stop`) and the one-click unsubscribe headers Gmail and Yahoo ask for.
+Codes and payment e-mails never have it and always go.

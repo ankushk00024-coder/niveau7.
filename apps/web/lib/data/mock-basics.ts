@@ -44,6 +44,7 @@ export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "d
       rating: r?.rating ?? null,
       comment: r?.comment ?? null,
       dismissed: p.dismissed,
+      card: days >= 2 && !r,
       show: eligible && !r && p.dismissed < 2 && Date.now() - p.at > 7 * 86_400_000,
     };
   },

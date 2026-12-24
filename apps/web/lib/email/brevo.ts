@@ -93,9 +93,14 @@ export interface SendResult {
   permanent?: boolean;
 }
 
-export async function sendEmail(to: { email: string; name?: string | null }, mail: RenderedEmail, tag: string, opts: { sandbox?: boolean } = {}): Promise<SendResult> {
+export async function sendEmail(to: { email: string; name?: string | null }, mail: RenderedEmail, tag: string, opts: { sandbox?: boolean; stopUrl?: string | null } = {}): Promise<SendResult> {
   if (!emailConfigured()) return { ok: false, error: "email_not_configured" };
   const sandbox = opts.sandbox || process.env.EMAIL_SANDBOX === "1";
+  const extra: Record<string, string> = {
+    ...(sandbox ? { "X-Sib-Sandbox": "drop" } : {}),
+    // reminders only: Gmail and Yahoo show their own "Unsubscribe" button (RFC 8058), which beats being marked as spam
+    ...(opts.stopUrl ? { "List-Unsubscribe": `<${opts.stopUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : {}),
+  };
   const body = {
     sender: SENDER(),
     replyTo: { email: SENDER().email, name: SENDER().name },
@@ -104,7 +109,7 @@ export async function sendEmail(to: { email: string; name?: string | null }, mai
     htmlContent: mail.html,
     textContent: mail.text,
     tags: [tag],
-    ...(sandbox ? { headers: { "X-Sib-Sandbox": "drop" } } : {}),
+    ...(Object.keys(extra).length ? { headers: extra } : {}),
   };
   let res: Response;
   try {
@@ -138,5 +143,7 @@ export async function sendEmail(to: { email: string; name?: string | null }, mai
   } catch {}
   // 400 invalid_parameter / missing_parameter = this message will never be accepted; 401/403/429/5xx = try again later
   const permanent = res.status === 400 && /invalid_parameter|missing_parameter|duplicate_parameter/.test(code);
+  // never lose a reminder over the unsubscribe header (the link is in the e-mail too)
+  if (res.status === 400 && opts.stopUrl && /header/i.test(message)) return sendEmail(to, mail, tag, { ...opts, stopUrl: null });
   return { ok: false, error: `brevo ${res.status} ${code} ${message}`.trim().slice(0, 300), permanent };
 }
