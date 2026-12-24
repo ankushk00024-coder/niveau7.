@@ -34,6 +34,8 @@ export interface GenerateOpts {
   turns?: { role: "user" | "assistant"; content: string }[];
   /** override the model chain (e.g. fast models for live conversation) */
   models?: string[];
+  /** "minimal" = answer straight away (someone is waiting); omitted = the model's own default */
+  thinking?: "minimal" | "low";
 }
 /** Low-latency chain for live conversation turns. */
 export const FAST_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
@@ -81,6 +83,7 @@ export async function generate<T = unknown>(o: GenerateOpts): Promise<{ data: T;
           generationConfig: {
             temperature: o.temperature ?? 0.2,
             maxOutputTokens: o.maxTokens ?? 4096,
+            ...(o.thinking ? { thinkingConfig: { thinkingLevel: o.thinking } } : {}),
             ...(o.schema ? { responseMimeType: "application/json", responseSchema: o.schema } : {}),
           },
         }),
