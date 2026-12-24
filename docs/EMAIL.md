@@ -43,3 +43,8 @@ disputes, $0 invoices. Stripe test-mode events say "[Test] … no real money mov
 `GET /api/email/status` reports (booleans only) whether the key works, the sender is active / the domain authenticated,
 and whether a sandbox send is accepted. **Before real sending:** authenticate `parle7.com` in Brevo (DKIM + DMARC DNS
 records) or verify hello@parle7.com as a sender — otherwise Brevo rejects or spam-folders the messages.
+
+## Monthly allowance
+The package is 5,000 e-mails a month. The last 1,000 are kept for sign-in codes and payment e-mails. Reminders share the rest equally over
+the days until renewal (`lib/email/budget.ts`) and stop for the day once that number of e-mails of any kind has gone out. Check it with
+`GET /api/email/status` (Vault cron key) → `budget`. `POST` on the same address authenticates the sender's domain in Brevo.

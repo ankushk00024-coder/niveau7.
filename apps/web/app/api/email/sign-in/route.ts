@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   if (user instanceof Response) return user;
   if (!emailConfigured()) return json({ sent: false, reason: "email_not_configured" });
   // a nice-to-have alert: never at the expense of sign-in codes when the day's e-mail allowance runs low
-  if (!(await bulkAllowed(100))) return json({ sent: false, reason: "daily_limit" });
+  if (!(await bulkAllowed(100, { paced: false }))) return json({ sent: false, reason: "daily_limit" });
   const device = deviceLabel(req.headers.get("user-agent"));
   let claim: { id: string; email: string; name: string | null; locale: string | null; timezone: string | null } | null;
   try {

@@ -871,3 +871,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   "Say warmly:" cue (`examinerPlan`), live lines use `fast`. Warm order: TCF, TEF, story, listening.
   E-mail: on a paid Brevo plan the last 1,000 credits are kept for codes and payments (`MONTHLY_RESERVE`); `/api/email/status` with the cron
   key adds `codes_7_days` (sent/delivered/opened).
+- 2026-12-24 (d): **Brevo = the paid account (Starter, 5,000 e-mails a month)**; `BREVO_API_KEY` in Vercel replaced on 24 Dec, templates and
+  sender unchanged. Reminders are paced (`lib/email/budget.ts`, tested): (left − 1,000 kept for codes and payments) ÷ days to renewal = the
+  day's total after which reminder/review/engagement e-mails wait until tomorrow; codes and payment e-mails always go; sign-in alerts and
+  the instructor digest only respect the 1,000 reserve. `/api/email/status` with the cron key shows `budget` and `domain_listed`; `POST` (cron
+  key) asks Brevo to authenticate parle7.com and returns each DNS record's state (DMARC is `quarantine`, so an unauthenticated domain = spam).

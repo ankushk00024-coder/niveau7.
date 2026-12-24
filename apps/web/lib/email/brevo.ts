@@ -5,6 +5,7 @@
  */
 if (typeof window !== "undefined") throw new Error("email is server-only");
 
+import { dailyAllowance, reminderFits } from "./budget";
 import type { RenderedEmail } from "./templates";
 
 export const SENDER = () => ({
@@ -26,17 +27,31 @@ export function appUrl() {
  * counted down locally as we send); null = a paid plan with no daily cap, or unknown → no limit applied.
  * Bulk mail (reminders, nudges, alerts) asks `bulkAllowed(reserve)` first, so codes and payment e-mails always have room.
  */
-let credits: { at: number; left: number | null; paid: boolean } | null = null;
+let credits: { at: number; left: number | null; paid: boolean; sentToday: number; renewsAt: string | null } | null = null;
 export async function emailCreditsLeft(): Promise<number | null> {
   if (!emailConfigured()) return null;
   if (credits && Date.now() - credits.at < 60_000) return credits.left;
   try {
-    const r = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+    const headers = { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json" };
+    const day = new Date().toISOString().slice(0, 10);
+    const [r, st] = await Promise.all([
+      fetch("https://api.brevo.com/v3/account", { headers, signal: AbortSignal.timeout(6000) }),
+      fetch(`https://api.brevo.com/v3/smtp/statistics/aggregatedReport?startDate=${day}&endDate=${day}`, { headers, signal: AbortSignal.timeout(6000) }).catch(() => null),
+    ]);
     if (!r.ok) return credits?.left ?? null;
-    const j = (await r.json()) as { plan?: { type?: string; credits?: number; creditsType?: string }[] };
+    const j = (await r.json()) as { plan?: { type?: string; credits?: number; creditsType?: string; endDate?: string }[] };
     // an account can list several entries (the free allowance next to a bought package): what can be sent is their sum
     const caps = (j.plan ?? []).filter((p) => p.creditsType === "sendLimit" && typeof p.credits === "number");
-    credits = { at: Date.now(), left: caps.length ? Math.max(0, caps.reduce((n, p) => n + p.credits!, 0)) : null, paid: (j.plan ?? []).some((p) => p.type && p.type !== "free" && p.type !== "sms") };
+    const stats = st?.ok ? ((await st.json().catch(() => null)) as { requests?: number } | null) : null;
+    // the report can lag a few minutes behind what this server has just sent: never count backwards within a day
+    const before = credits && new Date(credits.at).toISOString().slice(0, 10) === day ? credits.sentToday : 0;
+    credits = {
+      at: Date.now(),
+      left: caps.length ? Math.max(0, caps.reduce((n, p) => n + p.credits!, 0)) : null,
+      paid: (j.plan ?? []).some((p) => p.type && p.type !== "free" && p.type !== "sms"),
+      sentToday: Math.max(before, stats?.requests ?? 0),
+      renewsAt: caps.find((p) => p.endDate)?.endDate ?? null,
+    };
     return credits.left;
   } catch {
     return credits?.left ?? null;
@@ -44,13 +59,23 @@ export async function emailCreditsLeft(): Promise<number | null> {
 }
 /**
  * Reminders and other non-essential mail: only while more than `reserve` e-mails are left, so sign-in codes and payment e-mails
- * always have room. A monthly package must last until it renews: its last 1,000 are kept for codes and payments.
+ * always have room. A monthly package must last until it renews: its last 1,000 are kept for codes and payments, and reminders are
+ * spread over the days left (budget.ts). `paced: false` = more important than a reminder (sign-in alert, instructor digest): reserve only.
  */
 export const BULK_RESERVE = 150;
 export const MONTHLY_RESERVE = 1000;
-export async function bulkAllowed(reserve = BULK_RESERVE): Promise<boolean> {
+export async function bulkAllowed(reserve = BULK_RESERVE, { paced = true }: { paced?: boolean } = {}): Promise<boolean> {
   const left = await emailCreditsLeft();
-  return left === null || left > (credits?.paid ? Math.max(reserve, MONTHLY_RESERVE) : reserve);
+  if (left === null) return true;
+  if (!credits?.paid) return left > reserve;
+  const keep = Math.max(reserve, MONTHLY_RESERVE);
+  return paced ? reminderFits({ left, sentToday: credits.sentToday, renewsAt: credits.renewsAt, reserve: keep }) : left > keep;
+}
+/** Today's numbers for the status route; null on a plan without a monthly package. */
+export async function reminderBudget() {
+  const left = await emailCreditsLeft();
+  if (left === null || !credits?.paid) return null;
+  return { sent_today: credits.sentToday, reminders_stop_at: dailyAllowance({ left, sentToday: credits.sentToday, renewsAt: credits.renewsAt, reserve: MONTHLY_RESERVE }), kept_for_codes_and_payments: MONTHLY_RESERVE, renews: credits.renewsAt };
 }
 
 export interface SendResult {
@@ -86,7 +111,10 @@ export async function sendEmail(to: { email: string; name?: string | null }, mai
     return { ok: false, error: `network: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300) };
   }
   const text = await res.text();
-  if (res.ok && !sandbox && credits && credits.left !== null) credits.left = Math.max(0, credits.left - 1);
+  if (res.ok && !sandbox && credits && credits.left !== null) {
+    credits.left = Math.max(0, credits.left - 1);
+    credits.sentToday++;
+  }
   if (res.ok) {
     let id: string | undefined;
     try {

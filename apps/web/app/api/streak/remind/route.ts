@@ -150,7 +150,7 @@ export async function POST(req: Request) {
     const digests = (await serviceRpc<{ id: string; name: string; email: string; unread: number }[]>("instructor_digest_claim", {})) ?? [];
     if (digests.length && emailConfigured()) {
       for (const d of digests) {
-        if (!(await bulkAllowed(40))) break; // instructors: more important than reminders, still never at the codes' expense
+        if (!(await bulkAllowed(40, { paced: false }))) break; // instructors: more important than reminders, still never at the codes' expense
         const r = await sendEmail({ email: d.email, name: d.name }, render("instructor_messages", { locale: "en", name: d.name, appUrl: base, unread: d.unread }), "instructor_messages");
         if (r.ok) rep.instructor_digests++;
       }
