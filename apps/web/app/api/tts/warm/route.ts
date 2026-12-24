@@ -37,7 +37,8 @@ export async function POST(req: Request) {
         // the same cleaning the learner route applies, so both name the same file
         const lines = cleanLines(c.lines);
         if (!lines) return null;
-        const path = `clips/${await clipKey(lines, c.accent)}.wav`;
+        const delivery = "delivery" in c ? (c.delivery as "examiner") : undefined;
+        const path = `clips/${await clipKey(lines, c.accent, delivery ? "v3-examiner" : undefined)}.wav`;
         return { c, lines, path, exists: await clipExists(path) };
       }),
     );
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
           blog("info", "tts_clip_reused", { clip: c.id });
           continue;
         }
-        const { wav, model } = await synthesize(lines, c.accent, Math.max(5_000, 52_000 - (Date.now() - started)));
+        const { wav, model } = await synthesize(lines, c.accent, Math.max(5_000, 52_000 - (Date.now() - started)), "delivery" in c ? (c.delivery as "examiner") : undefined);
         await saveClip(path, wav);
         ready++;
         made++;

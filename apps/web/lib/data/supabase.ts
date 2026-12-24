@@ -1123,13 +1123,13 @@ export const supabaseSource: DataSource = {
   },
   async naturalClip(stim) {
     const lines = (stim.lines?.length ? stim.lines : [{ speaker: "", gender: "f" as const, text: stim.text }]).map((l) => ({ speaker: l.speaker ?? "", gender: l.gender ?? "f", text: l.text }));
-    const k = `${stim.accent ?? "qc"}|${JSON.stringify(lines)}`;
+    const k = `${stim.accent ?? "qc"}|${stim.delivery ?? ""}|${JSON.stringify(lines)}`;
     let job = clipCache.get(k);
     if (!job) {
       job = (async () => {
         const token = await accessToken();
         if (!token) return null;
-        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc" }) }).catch(() => null);
+        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc", ...(stim.delivery ? { delivery: stim.delivery } : {}) }) }).catch(() => null);
         const j = r && r.ok ? ((await r.json().catch(() => null)) as { url?: string } | null) : null;
         if (!j?.url) return null;
         const a = await fetch(j.url).catch(() => null);

@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (user instanceof Response) return user;
   const raw = await req.text().catch(() => "");
   if (!raw || raw.length > 20_000) return json({ error: "bad_request" }, 400);
-  let body: { lines?: unknown; accent?: unknown };
+  let body: { lines?: unknown; accent?: unknown; delivery?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -29,15 +29,18 @@ export async function POST(req: Request) {
   }
   const lines = cleanLines(body.lines);
   const accent = isAccent(body.accent) ? body.accent : "qc";
+  // speaking-examiner lines: warm, expressive human delivery, in their own file set
+  const delivery = body.delivery === "examiner" ? ("examiner" as const) : undefined;
   if (!lines) return json({ error: "bad_request" }, 400);
 
-  const path = `clips/${await clipKey(lines, accent)}.wav`;
+  const path = `clips/${await clipKey(lines, accent, delivery ? "v3-examiner" : undefined)}.wav`;
   if (await clipExists(path)) return json({ url: clipUrl(path), cached: true });
 
   let job = inflight.get(path);
   if (!job) {
     // an earlier recording that passes today's check is reused (no new recording, no allowance used)
     const adopted = (async () => {
+      if (delivery) return null; // examiner recordings are all new: nothing earlier to reuse
       const old = await adoptEarlier(lines, clipUrl(`clips/${await clipKey(lines, accent, "v1")}.wav`));
       if (!old) return null;
       await saveClip(path, old);
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
     if (ok === null) return json({ error: "quota_check_failed" }, 503);
     if (!ok) return json({ error: "daily_limit" }, 429);
     job = (async () => {
-      const { wav } = await synthesize(lines, accent);
+      const { wav } = await synthesize(lines, accent, undefined, delivery);
       await saveClip(path, wav);
       return clipUrl(path);
     })();

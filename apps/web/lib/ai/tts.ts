@@ -53,13 +53,19 @@ export function isAccent(x: unknown): x is ListenAccent {
  * text (dialogues keep the bare minimum needed for two voices). A long English paragraph got read aloud once: keep these short,
  * and every recording is checked before it is stored (`verifyRecording`).
  */
-export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled") {
+export type Delivery = "examiner";
+/** The speaking examiner: a real person across the table — warm, expressive, natural intonation (questions rise, reactions sound genuine). */
+const EXAMINER_DIRECTION = (accent: ListenAccent) =>
+  `Say this like a warm, friendly examiner chatting with a candidate, with real human expression and natural intonation, in ${STYLE[accent].en}:`;
+
+export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled", delivery?: Delivery) {
   const names = [...new Set(lines.map((l) => l.speaker || "_"))];
   if (names.length < 2) {
     const g = lines[0].gender;
     const text = lines.map((l) => l.text).join("\n");
+    const direction = delivery === "examiner" ? EXAMINER_DIRECTION(accent) : `Say in a warm, natural voice, in ${STYLE[accent].en}:`;
     return {
-      contents: [{ parts: [{ text: mode === "styled" ? `Say in a warm, natural voice, in ${STYLE[accent].en}:\n${text}` : text }] }],
+      contents: [{ parts: [{ text: mode === "styled" ? `${direction}\n${text}` : text }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICES[g][0] } } } },
     };
   }
@@ -217,7 +223,7 @@ export async function verifyRecording(lines: TtsLine[], wav: Uint8Array, bareSin
  * every recording (verifyRecording): a styled attempt that reads its direction aloud is thrown away and the clip is made
  * again from the French text alone. If nothing passes, it fails — the learner hears the device voice, never a bad file.
  */
-export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetMs = 50_000): Promise<{ wav: Uint8Array; model: string }> {
+export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetMs = 50_000, delivery?: Delivery): Promise<{ wav: Uint8Array; model: string }> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new TtsUnavailable([{ model: "-", status: "not_configured" }]);
   const started = Date.now();
@@ -229,9 +235,11 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
   if (!live.length) throw new TtsUnavailable([{ model: "all", status: "cooling_down" }]);
   // one voice: the bare French text only (nothing in the request can be read aloud, and it's faster); a conversation needs
   // the speaker directions ("styled"), then the bare speaker script as a second try
-  const modes = single ? (["bare"] as const) : (["styled", "bare"] as const);
+  // an examiner line gets its expressive direction first (every take is transcribed and thrown away if any of the direction
+  // was read aloud), then the bare text as a safe second try
+  const modes = single && delivery !== "examiner" ? (["bare"] as const) : (["styled", "bare"] as const);
   for (const mode of modes) {
-    const body = JSON.stringify(buildTtsBody(lines, accent, mode));
+    const body = JSON.stringify(buildTtsBody(lines, accent, mode, delivery));
     let rejected = 0;
     for (const model of live) {
       if ((cooldown.get(model) ?? 0) > Date.now()) continue;

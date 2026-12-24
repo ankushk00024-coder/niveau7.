@@ -42,6 +42,7 @@ const LEAK = new Set([
   "read", "following", "aloud", "speaker", "speakers", "voice", "accent", "natural", "naturally", "warm", "relaxed", "radio",
   "conversation", "exactly", "written", "text", "say", "says", "tone", "style", "canadian", "quebecois", "intonation", "robotic",
   "clear", "slow", "between", "labels", "everyday", "rhythm", "feeling", "calls", "french", "only", "the", "please", "instruction",
+  "examiner", "friendly", "candidate", "chatting", "human", "expression", "like", "this", "with", "real", "canada", "quebec", "standard", "from",
 ]);
 
 /**

@@ -648,6 +648,8 @@ export interface GlossEntry {
   fr: string;
 }
 export interface Stimulus {
+  /** "examiner": a speaking-examiner line, recorded with a warm, expressive human delivery (own file set) */
+  delivery?: "examiner";
   id: string;
   skill: McqSkill;
   kind: StimulusKind;

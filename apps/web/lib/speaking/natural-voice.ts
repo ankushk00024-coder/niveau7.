@@ -15,7 +15,7 @@ type Opts = { accent: Accent; gender: "f" | "m"; speaker?: string; style: VoiceS
 
 /** One recording per sentence + accent + voice (no speaker name: every examiner with this voice shares it). */
 function asStim(text: string, o: Pick<Opts, "accent" | "gender">): Stimulus {
-  return { id: "examiner", skill: "listening", kind: "dialogue", title: "", theme: "", accent: o.accent, level: 0, text, lines: [{ speaker: "", gender: o.gender, text }], glossary: [] };
+  return { id: "examiner", delivery: "examiner", skill: "listening", kind: "dialogue", title: "", theme: "", accent: o.accent, level: 0, text, lines: [{ speaker: "", gender: o.gender, text }], glossary: [] };
 }
 
 // recordings already fetched on this device (blob promises), so a sentence asked twice is fetched once

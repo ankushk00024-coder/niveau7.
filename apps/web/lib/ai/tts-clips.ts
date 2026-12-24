@@ -36,10 +36,10 @@ export function shippedClips(): { id: string; title: string; accent: ListenAccen
  * voices — the same requests the speaking screen makes (speaker "" so every examiner of a voice shares them). Recorded
  * first by the warm job so a learner's first conversation already starts instantly. Québec first (the default accent).
  */
-export function examinerClips(): { id: string; title: string; accent: ListenAccent; lines: TtsLine[] }[] {
-  const out: { id: string; title: string; accent: ListenAccent; lines: TtsLine[] }[] = [];
+export function examinerClips(): { id: string; title: string; accent: ListenAccent; lines: TtsLine[]; delivery: "examiner" }[] {
+  const out: { id: string; title: string; accent: ListenAccent; lines: TtsLine[]; delivery: "examiner" }[] = [];
   for (const accent of ["qc", "fr_eu", "acadian"] as const)
     for (const gender of ["f", "m"] as const)
-      for (const [i, text] of [...new Set(EXAMINER_STOCK)].entries()) out.push({ id: `examiner-${accent}-${gender}-${i}`, title: text, accent, lines: [{ speaker: "", gender, text }] });
+      for (const [i, text] of [...new Set(EXAMINER_STOCK)].entries()) out.push({ id: `examiner-${accent}-${gender}-${i}`, title: text, accent, lines: [{ speaker: "", gender, text }], delivery: "examiner" });
   return out;
 }
