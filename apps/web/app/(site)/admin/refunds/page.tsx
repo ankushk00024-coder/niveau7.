@@ -121,9 +121,9 @@ function Refunds() {
           <Empty title={page ? "No more refunds" : "No refunds yet"} sub={page ? undefined : "When you refund someone, it is saved here with the amount, the date and who sent it."} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-left text-[13.5px]" data-testid="refund-history">
+            <table className="w-full min-w-[940px] text-left text-[13.5px]" data-testid="refund-history">
               <thead className="bg-light/60 text-[12.5px] text-slate-ink">
-                <tr><th className="px-5 py-2.5 font-semibold">User</th><th className="px-3 py-2.5 font-semibold">Amount</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-3 py-2.5 font-semibold">Date</th><th className="px-3 py-2.5 font-semibold">Reason</th><th className="px-3 py-2.5 font-semibold">Sent by</th><th className="px-3 py-2.5 font-semibold">E-mail</th><th className="px-3 py-2.5 font-semibold">Stripe</th></tr>
+                <tr><th className="px-5 py-2.5 font-semibold">User</th><th className="px-3 py-2.5 font-semibold">Amount</th><th className="px-3 py-2.5 font-semibold">Status</th><th className="px-3 py-2.5 font-semibold">Sent</th><th className="px-3 py-2.5 font-semibold">Reason</th><th className="px-3 py-2.5 font-semibold whitespace-nowrap">E-mail</th><th className="px-3 py-2.5 font-semibold">Stripe</th></tr>
               </thead>
               <tbody className="divide-y divide-navy/[0.06]">
                 {list.rows.map((r) => <HistoryRow key={r.id} r={r} />)}
@@ -198,12 +198,11 @@ function HistoryRow({ r }: { r: RefundRow }) {
         {!r.livemode && <Badge tone="gold" className="ml-1.5">test</Badge>}
         {r.error && <span className="mt-0.5 block max-w-[240px] text-[12px] text-slate-ink">{errorText(r.error)}</span>}
       </div></td>
-      <td className="px-3 py-2.5 text-slate-ink">{fmtDate(r.at, true)}</td>
+      <td className="px-3 py-2.5 text-slate-ink"><div><span className="whitespace-nowrap">{fmtDate(r.at, true)}</span><span className="block text-[12px]">{r.by ? `by ${r.by}` : "inside Stripe"}</span></div></td>
       <td className="px-3 py-2.5 text-slate-ink"><div>
         {r.reason ? REFUND_REASON[r.reason] : "—"}
         {r.note && <span className="block max-w-[240px] text-[12px]">“{r.note}”</span>}
       </div></td>
-      <td className="px-3 py-2.5 text-slate-ink">{r.by ?? "Inside Stripe"}</td>
       <td className="px-3 py-2.5 text-slate-ink">{r.email_status ? EMAIL[r.email_status] : "—"}</td>
       <td className="px-3 py-2.5">
         {r.payment_ref ? (
