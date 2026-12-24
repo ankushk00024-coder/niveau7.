@@ -5,7 +5,7 @@
  */
 if (typeof window !== "undefined") throw new Error("email is server-only");
 
-import { dailyAllowance, reminderFits } from "./budget";
+import { dailyAllowance, reminderFits, reminderRoom } from "./budget";
 import type { RenderedEmail } from "./templates";
 
 export const SENDER = () => ({
@@ -70,6 +70,13 @@ export async function bulkAllowed(reserve = BULK_RESERVE, { paced = true }: { pa
   if (!credits?.paid) return left > reserve;
   const keep = Math.max(reserve, MONTHLY_RESERVE);
   return paced ? reminderFits({ left, sentToday: credits.sentToday, renewsAt: credits.renewsAt, reserve: keep }) : left > keep;
+}
+/** How many reminders may still go out now (`share`: part of the day's allowance this kind may use). No package = the reserve only. */
+export async function bulkRoom(share = 1): Promise<number> {
+  const left = await emailCreditsLeft();
+  if (left === null) return 1000;
+  if (!credits?.paid) return Math.max(0, left - BULK_RESERVE);
+  return reminderRoom({ left, sentToday: credits.sentToday, renewsAt: credits.renewsAt, reserve: MONTHLY_RESERVE }, share);
 }
 /** Today's numbers for the status route; null on a plan without a monthly package. */
 export async function reminderBudget() {

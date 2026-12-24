@@ -29,6 +29,21 @@ export function dailyAllowance(i: BudgetInput): number {
   return Math.max(0, Math.floor((atStartOfDay - i.reserve) / daysToRenewal(i.renewsAt, i.now)));
 }
 
+/**
+ * How many more reminders may go out now. `share` < 1 stops one kind early in the day so the others still get their part: the day (UTC)
+ * starts with the evening streak reminders in Canada, which would otherwise use all of it before the daytime e-mails.
+ */
+export function reminderRoom(i: BudgetInput, share = 1): number {
+  return Math.max(0, Math.min(i.left - i.reserve, Math.floor(dailyAllowance(i) * share) - i.sentToday));
+}
+
 export function reminderFits(i: BudgetInput): boolean {
-  return i.left > i.reserve && i.sentToday < dailyAllowance(i);
+  return reminderRoom(i) > 0;
+}
+
+/** Daily streak e-mails go every other day per learner (half of them each day); the phone notification stays daily. */
+export function emailDay(email: string, day: string): boolean {
+  let h = 0;
+  for (const c of email.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (h + Math.floor(Date.parse(`${day}T00:00:00Z`) / DAY)) % 2 === 0;
 }

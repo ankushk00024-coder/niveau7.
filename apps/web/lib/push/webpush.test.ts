@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { b64u, decryptPayload, encryptPayload, generateVapid, unb64u, vapidAuth } from "./webpush";
+import { b64u, decryptPayload, encryptPayload, generateVapid, unb64u, vapidAuth, pushTopic } from "./webpush";
 
 async function browserSub() {
   const ua = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"])) as CryptoKeyPair;
@@ -39,5 +39,13 @@ describe("web push", () => {
     const pub = await crypto.subtle.importKey("raw", unb64u(m[4]), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
     const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pub, unb64u(m[3]), new TextEncoder().encode(`${m[1]}.${m[2]}`));
     expect(ok).toBe(true);
+  });
+  it("sends a Topic every push service accepts (Apple refuses lengths of 4n + 1)", () => {
+    for (const tag of ["daily", "winback", "streak-practice", "streak-at_risk", "install-app", "upgrade", "push-on", "cancel-ended", "cancel-autopay", "payment", "instr-3f0c6b1e-6a52-4a51-9b0e-0d4a5a1f2c3d"]) {
+      const t = pushTopic(tag);
+      expect(t).toMatch(/^[A-Za-z0-9_-]{1,32}$/);
+      expect(t.length % 4).not.toBe(1);
+    }
+    expect(pushTopic("winback")).toBe("winback");
   });
 });

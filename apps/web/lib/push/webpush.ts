@@ -96,6 +96,15 @@ export async function decryptPayload(body: Uint8Array, ua: CryptoKeyPair, authSe
   return plain.slice(0, end);
 }
 
+/**
+ * The `Topic` header (replaces an unread notification of the same kind). RFC 8030: at most 32 base64url characters; Apple also decodes it
+ * and answers 400 when the length is impossible for base64 (4n + 1), so "daily" lost every morning notification on iPhone.
+ */
+export function pushTopic(tag: string) {
+  const t = tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+  return t.length % 4 === 1 ? `${t}-` : t;
+}
+
 export type PushMessage = { title: string; body: string; url: string; tag?: string };
 export type PushOutcome = { ok: boolean; gone: boolean; status: number };
 
@@ -112,7 +121,7 @@ export async function sendPush(sub: PushSub, msg: PushMessage, keys: VapidKeys, 
         "Content-Type": "application/octet-stream",
         TTL: String(ttlSeconds),
         Urgency: "high",
-        ...(msg.tag ? { Topic: msg.tag.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) } : {}),
+        ...(msg.tag && pushTopic(msg.tag) ? { Topic: pushTopic(msg.tag) } : {}),
       },
       body: buf(body),
     });

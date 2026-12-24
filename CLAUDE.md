@@ -876,3 +876,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   day's total after which reminder/review/engagement e-mails wait until tomorrow; codes and payment e-mails always go; sign-in alerts and
   the instructor digest only respect the 1,000 reserve. `/api/email/status` with the cron key shows `budget` and `domain_listed`; `POST` (cron
   key) asks Brevo to authenticate parle7.com and returns each DNS record's state (DMARC is `quarantine`, so an unauthenticated domain = spam).
+- 2026-12-24 (e): **Reminders check**: iPhones refused every morning push (Apple answers 400 when the `Topic` header can't be base64: "daily" has
+  5 characters) → `pushTopic()` pads it. The "turn on notifications" e-mail now also carries the home-screen steps for anyone who hasn't added
+  Parlé 7 there (one e-mail, not two). Streak e-mails use at most half of the day's allowance and "practice" ones go every other day per learner
+  (push stays daily). Migration 20261224000100 (`engage_messages_claim(p_limit, p_emails)`: an e-mail that can't be sent no longer uses up the
+  learner's turn; longest-waiting first) is written but NOT applied until the owner approves; the route falls back to the old call (PGRST202).

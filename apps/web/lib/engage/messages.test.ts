@@ -69,13 +69,19 @@ describe("engagement e-mails", () => {
         }
   });
   it("turn-on-notifications e-mail: 4 different subjects, iPhone gets home-screen steps, button opens the pop-up", () => {
-    const subjects = [1, 2, 3, 4].map((nth) => render("push_on", { ...base, locale: "en", nth }).subject);
+    const subjects = [1, 2, 3, 15].map((nth) => render("push_on", { ...base, locale: "en", nth }).subject);
     expect(new Set(subjects).size).toBe(4);
     const ios = render("push_on", { ...base, locale: "en", nth: 1, method: "ios_safari" });
     expect(ios.text).toContain("home screen");
     expect(ios.html).toContain("/app?push=1");
     const android = render("push_on", { ...base, locale: "fr", nth: 2, method: "android_chrome" });
     expect(android.text).toContain("Autoriser");
+    expect(render("push_on", { ...base, locale: "en", nth: 4 }).subject).not.toContain("Last reminder"); // up to 15 are sent
+    // not on the home screen yet: the same e-mail also shows how to add Parlé 7 there
+    const both = render("push_on", { ...base, locale: "en", nth: 1, method: "android_chrome", installed: false }).text;
+    expect(both).toContain("Allow notifications");
+    expect(both).toContain("Add to home screen");
+    expect(render("push_on", { ...base, locale: "en", nth: 1, method: "android_chrome", installed: true }).text).not.toContain("Add to home screen");
     expect(engagePush("msg_push", "en", {}).url).toBe("/app?push=1");
   });
 });
