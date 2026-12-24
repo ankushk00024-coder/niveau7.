@@ -29,7 +29,8 @@ import { EMPTY_BILLING, type BillingState, type CheckoutConfirmation, type Check
 import { read, write } from "./store";
 import { markAiPending, patchAttemptResult, patchSpeakingResult } from "./mock-writing";
 import { mergeAiSpeaking, type AiSpeaking } from "@/lib/ai/speaking";
-import { setExaminerPhraser } from "./mock-speaking";
+import { setExaminerListener } from "./mock-speaking";
+import type { ExaminerInsight } from "@/lib/types";
 import { mergeAiWriting, type AiWriting } from "@/lib/ai/writing";
 
 const KEY_SESSION = "n7.mock.session";
@@ -1121,6 +1122,14 @@ export const supabaseSource: DataSource = {
       clearTimeout(timer);
     }
   },
+  async examinerClipUrls(sentences, gender) {
+    const none = sentences.map(() => null);
+    const token = await accessToken();
+    if (!token || !sentences.length) return none;
+    const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ ready: sentences, gender }) }).catch(() => null);
+    const j = r && r.ok ? ((await r.json().catch(() => null)) as { urls?: (string | null)[] } | null) : null;
+    return j?.urls?.length === sentences.length ? j.urls : none;
+  },
   async naturalClip(stim) {
     const lines = (stim.lines?.length ? stim.lines : [{ speaker: "", gender: "f" as const, text: stim.text }]).map((l) => ({ speaker: l.speaker ?? "", gender: l.gender ?? "f", text: l.text }));
     const k = `${stim.accent ?? "qc"}|${stim.delivery ?? ""}|${JSON.stringify(lines)}`;
@@ -1129,7 +1138,7 @@ export const supabaseSource: DataSource = {
       job = (async () => {
         const token = await accessToken();
         if (!token) return null;
-        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc", ...(stim.delivery ? { delivery: stim.delivery } : {}) }) }).catch(() => null);
+        const r = await fetch("/api/tts/clip", { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ lines, accent: stim.accent ?? "qc", ...(stim.delivery ? { delivery: stim.delivery, fast: stim.live === true } : {}) }) }).catch(() => null);
         const j = r && r.ok ? ((await r.json().catch(() => null)) as { url?: string } | null) : null;
         if (!j?.url) return null;
         const a = await fetch(j.url).catch(() => null);
@@ -1259,14 +1268,11 @@ export const supabaseSource: DataSource = {
   },
 };
 
-// AI examiner phrasing is OFF (23 Dec, learner complaints): the rewrite echoed the learner's words before every question
-// and made each line a new sentence that had to be recorded live (5–7 s before the examiner spoke). The examiner now says
-// the exam engine's own lines, which are recorded ahead of time and play at once. Set NEXT_PUBLIC_AI_EXAMINER=1 to re-enable.
-if (typeof window !== "undefined" && supabaseEnabled && process.env.NEXT_PUBLIC_DATA_SOURCE !== "mock" && process.env.NEXT_PUBLIC_AI_EXAMINER === "1") {
-  setExaminerPhraser(async (c) => {
-    const r = await callAi<{ reply_fr?: string }>("/api/ai/examiner", { scenario_id: c.scenarioId, blueprint_id: c.blueprintId, persona_id: c.personaId, pressure: c.pressure, history: c.history.slice(-8), planned_reply_fr: c.planned, should_end: c.shouldEnd }, 7000);
-    return r?.reply_fr?.trim() || null;
-  });
+// The examiner listens: a fast AI reads the learner's last answer and tells the engine what it meant (which fact was asked,
+// what is already answered, how to react). The engine still speaks prepared, recorded lines, so the voice stays instant.
+// Late or unavailable → the engine's own rules decide (24 Dec; the older AI rephrasing echoed learners and was slow).
+if (typeof window !== "undefined" && supabaseEnabled && process.env.NEXT_PUBLIC_DATA_SOURCE !== "mock") {
+  setExaminerListener((c) => callAi<ExaminerInsight>("/api/ai/examiner", c, 3500));
 }
 
 // keep the mock mirror in step with token refreshes / sign-outs in other tabs

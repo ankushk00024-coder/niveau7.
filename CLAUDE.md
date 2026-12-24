@@ -859,3 +859,15 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   candidate, with real human expression and natural intonation, in <accent>:" — always transcribed and rejected if any direction word is heard
   (LEAK list extended, tested) — then the bare French text as the safe second try. Listening clips unchanged. Warm job records examinerClips()
   with the same delivery.
+- 2026-12-24 (c): **TCF/TEF examiner rebuilt** (user: TCF repeats the same follow-up, doesn't answer like a human, robotic voices).
+  `lib/speaking/examiner.ts` chooses among prepared lines (`examiner-lines.ts` reaction/follow-up banks; `tcf.ts` = 22 TCF scenarios) and
+  never says a sentence twice in a session (`ExaminerState.said`, `pickFresh`) unless asked to repeat. Task 1 has one tailored follow-up per
+  answer (`follow`), thin-answer limits depend on the level, `tutoie` sets tu/vous, `closing_fr` closes. The AI only LISTENS
+  (`/api/ai/examiner` → `ExaminerInsight`: wants, mood, thin, covered, choice, slots, answer_fr; 3.5 s, fast models, validated in
+  `lib/ai/examiner-insight.ts`); late or down → rules alone. `NEXT_PUBLIC_AI_EXAMINER` is gone. `lib/speaking/pick.ts` rotates topics
+  (`p7.speak.recent`). `POST /api/ai/examiner/selftest` (Vault cron key) plays a session and lists sentences said twice.
+  Voices: one shared set for all accents (`EXAMINER_ACCENT`), finished recordings always play (`{ready}` lookup on /api/tts/clip; the 2-minute
+  pause now only stops NEW recordings), an unrecorded reaction is skipped rather than said by the device voice, 3.8 speech models never get the
+  "Say warmly:" cue (`examinerPlan`), live lines use `fast`. Warm order: TCF, TEF, story, listening.
+  E-mail: on a paid Brevo plan the last 1,000 credits are kept for codes and payments (`MONTHLY_RESERVE`); `/api/email/status` with the cron
+  key adds `codes_7_days` (sent/delivered/opened).

@@ -30,6 +30,10 @@ export async function GET(req: Request) {
     get("/account"),
     get(`/smtp/statistics/aggregatedReport?startDate=${today}&endDate=${today}`),
   ]);
+  // Sign-in codes over the last 7 days, by outcome (counts only, for a caller holding the Vault cron key).
+  const owner = await ownerAllowed(req);
+  const week = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+  const codes = owner ? await get(`/smtp/statistics/aggregatedReport?startDate=${week}&endDate=${today}&tag=sign_in_code`) : null;
   // Plan and credits (counts only) + today's delivery numbers: the free plan caps sending per day and holds the rest.
   const plans = ((account?.plan as { type?: string; credits?: number; creditsType?: string }[] | undefined) ?? []).map((p) => ({ type: p.type ?? null, credits: p.credits ?? null, credits_type: p.creditsType ?? null }));
   const pick = (k: string) => (stats && typeof stats[k] === "number" ? (stats[k] as number) : null);
@@ -54,10 +58,11 @@ export async function GET(req: Request) {
     sandbox_send_ok: probe.ok,
     plan: plans,
     // which Brevo login owns the key: only for a caller holding the Vault cron key (never shown publicly)
-    ...((await ownerAllowed(req)) && account && !("__status" in account)
+    ...(owner && account && !("__status" in account)
       ? { account: { email: account.email ?? null, first_name: account.firstName ?? null, last_name: account.lastName ?? null, company: account.companyName ?? null } }
       : {}),
     today: today_stats,
+    ...(codes && !("__status" in codes) ? { codes_7_days: { sent: codes.requests ?? null, delivered: codes.delivered ?? null, opened: codes.uniqueOpens ?? null, clicked: codes.uniqueClicks ?? null, blocked: codes.blocked ?? null, hard_bounces: codes.hardBounces ?? null, soft_bounces: codes.softBounces ?? null } } : {}),
     sandbox_error: probe.ok ? null : (probe.error ?? "").replace(/xkeysib-[A-Za-z0-9-]+/g, "[redacted]").slice(0, 160),
   });
 }

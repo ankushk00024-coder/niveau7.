@@ -1,9 +1,10 @@
 /** Every listening clip that ships with the app (item bank + story), as natural-voice requests. Shared by the warm job and admin. */
 import { LISTENING_STIMULI } from "@/lib/mcq/bank";
-import { SEASON_1 } from "@/lib/story/season1";
-import type { ListenAccent, Stimulus } from "@/lib/types";
-import type { TtsLine } from "./tts";
-import { EXAMINER_STOCK } from "@/lib/speaking/examiner";
+import { SEASON_1, STORY_SCENARIOS } from "@/lib/story/season1";
+import type { ListenAccent, SpeakingScenario, Stimulus } from "@/lib/types";
+import { EXAMINER_ACCENT, type TtsLine } from "./tts";
+import { ownSentences, stockFor } from "@/lib/speaking/examiner";
+import { SPEAKING_SCENARIOS, voiceFor } from "@/lib/speaking/content";
 
 export function clipLines(stim: Pick<Stimulus, "lines" | "text">): TtsLine[] {
   const lines = stim.lines?.length ? stim.lines : [{ speaker: "", gender: "f" as const, text: stim.text }];
@@ -32,14 +33,26 @@ export function shippedClips(): { id: string; title: string; accent: ListenAccen
 }
 
 /**
- * The examiner's stock sentences (acknowledgements, follow-ups, pushbacks, closings) for every speaking accent and both
- * voices — the same requests the speaking screen makes (speaker "" so every examiner of a voice shares them). Recorded
- * first by the warm job so a learner's first conversation already starts instantly. Québec first (the default accent).
+ * The examiner's sentences, in the voice (woman / man) of the scenario they belong to — the same requests the speaking
+ * screen makes (speaker "", so every examiner with that voice shares them). One set for every accent choice: the voices are
+ * neutral, so recording the same line three times would only use up the daily speech allowance. TCF first (its
+ * scenarios, then its shared reactions), then TEF, then the Canada Life story.
  */
 export function examinerClips(): { id: string; title: string; accent: ListenAccent; lines: TtsLine[]; delivery: "examiner" }[] {
-  const out: { id: string; title: string; accent: ListenAccent; lines: TtsLine[]; delivery: "examiner" }[] = [];
-  for (const accent of ["qc", "fr_eu", "acadian"] as const)
-    for (const gender of ["f", "m"] as const)
-      for (const [i, text] of [...new Set(EXAMINER_STOCK)].entries()) out.push({ id: `examiner-${accent}-${gender}-${i}`, title: text, accent, lines: [{ speaker: "", gender, text }], delivery: "examiner" });
-  return out;
+  const seen = new Map<string, { id: string; title: string; accent: ListenAccent; lines: TtsLine[]; delivery: "examiner" }>();
+  const add = (text: string, gender: "f" | "m") => {
+    const k = `${gender}|${text}`;
+    if (!seen.has(k)) seen.set(k, { id: `examiner-${gender}-${seen.size}`, title: text, accent: EXAMINER_ACCENT, lines: [{ speaker: "", gender, text }], delivery: "examiner" });
+  };
+  const order = ["TCF_EO_T1", "TCF_EO_T2", "TCF_EO_T3", "TEF_EO_A", "TEF_EO_B"];
+  const all = [...SPEAKING_SCENARIOS].sort((a, b) => order.indexOf(a.blueprint_id) - order.indexOf(b.blueprint_id));
+  const g = (sc: SpeakingScenario) => voiceFor(sc.persona_id, "qc").gender;
+  for (const exam of ["TCF", "TEF"]) {
+    const list = all.filter((sc) => sc.blueprint_id.startsWith(exam));
+    for (const sc of list) ownSentences(sc).forEach((t) => add(t, g(sc)));
+    for (const sc of list) stockFor(sc).forEach((t) => add(t, g(sc)));
+  }
+  for (const sc of STORY_SCENARIOS) stockFor(sc).forEach((t) => add(t, g(sc)));
+  for (const sc of STORY_SCENARIOS) ownSentences(sc).forEach((t) => add(t, g(sc)));
+  return [...seen.values()];
 }

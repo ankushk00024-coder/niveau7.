@@ -6,7 +6,7 @@
  */
 import { json, requireUser } from "@/lib/billing/server/user";
 import { userRpc } from "@/lib/billing/server/db";
-import { adoptEarlier, clipKey, cleanLines, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
+import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, EXAMINER_CLIPS, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
@@ -21,19 +21,32 @@ export async function POST(req: Request) {
   if (user instanceof Response) return user;
   const raw = await req.text().catch(() => "");
   if (!raw || raw.length > 20_000) return json({ error: "bad_request" }, 400);
-  let body: { lines?: unknown; accent?: unknown; delivery?: unknown };
+  let body: { lines?: unknown; accent?: unknown; delivery?: unknown; fast?: unknown; ready?: unknown; gender?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
     return json({ error: "bad_request" }, 400);
   }
+  // { ready: [sentences], gender } → which examiner sentences are already recorded (one request for a whole session)
+  if (Array.isArray(body.ready)) {
+    const gender = body.gender === "m" ? "m" : "f";
+    const urls = await Promise.all(
+      body.ready.slice(0, 120).map(async (t) => {
+        const l = cleanLines([{ speaker: "", gender, text: t }]);
+        if (!l) return null;
+        const p = `clips/${await clipKey(l, EXAMINER_ACCENT, EXAMINER_CLIPS)}.wav`;
+        return (await clipExists(p)) ? clipUrl(p) : null;
+      }),
+    );
+    return json({ urls });
+  }
   const lines = cleanLines(body.lines);
-  const accent = isAccent(body.accent) ? body.accent : "qc";
   // speaking-examiner lines: warm, expressive human delivery, in their own file set
   const delivery = body.delivery === "examiner" ? ("examiner" as const) : undefined;
+  const accent = delivery ? EXAMINER_ACCENT : isAccent(body.accent) ? body.accent : "qc";
   if (!lines) return json({ error: "bad_request" }, 400);
 
-  const path = `clips/${await clipKey(lines, accent, delivery ? "v4-examiner" : undefined)}.wav`;
+  const path = `clips/${await clipKey(lines, accent, delivery ? EXAMINER_CLIPS : undefined)}.wav`;
   if (await clipExists(path)) return json({ url: clipUrl(path), cached: true });
 
   let job = inflight.get(path);
@@ -59,7 +72,7 @@ export async function POST(req: Request) {
     if (ok === null) return json({ error: "quota_check_failed" }, 503);
     if (!ok) return json({ error: "daily_limit" }, 429);
     job = (async () => {
-      const { wav } = await synthesize(lines, accent, undefined, delivery);
+      const { wav } = await synthesize(lines, accent, undefined, delivery, Boolean(delivery) && body.fast === true);
       await saveClip(path, wav);
       return clipUrl(path);
     })();

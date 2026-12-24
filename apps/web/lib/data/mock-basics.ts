@@ -28,7 +28,7 @@ export function withLesson(p: CourseProgress, id: string, r: { correct: number; 
 
 export const DEFAULT_REMINDERS: ReminderPrefs = { enabled: true, remind_at: "19:00", email: true, push: true, push_devices: 0 };
 
-export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "dismissReview" | "setStartMode" | "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush" | "sendTestPush" | "naturalClip" | "transcribeSpeech"> = {
+export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "dismissReview" | "setStartMode" | "getPracticeProfile" | "getCourseProgress" | "completeLesson" | "getReminderPrefs" | "setReminderPrefs" | "enablePush" | "sendTestPush" | "naturalClip" | "examinerClipUrls" | "transcribeSpeech"> = {
   async getCourseProgress() {
     return deviceCourse();
   },
@@ -95,6 +95,9 @@ export const basicsMock: Pick<DataSource, "getReviewState" | "submitReview" | "d
   },
   async transcribeSpeech() {
     return null; // preview: no server; the browser's own recogniser is used
+  },
+  async examinerClipUrls(sentences) {
+    return sentences.map(() => null);
   },
   async naturalClip() {
     return null; // preview: the device's own French voice

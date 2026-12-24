@@ -6,7 +6,7 @@
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
-import { adoptEarlier, cleanLines, clipKey, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS, synthesize, TtsUnavailable } from "@/lib/ai/tts";
 import { examinerClips, shippedClips } from "@/lib/ai/tts-clips";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   const started = Date.now();
-  // the examiner's stock sentences first (speaking waits on them live), then the listening clips
+  // the examiner's sentences first (speaking waits on them live), then the listening clips
   const clips = [...examinerClips(), ...shippedClips()];
   let ready = 0;
   let made = 0;
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
         const lines = cleanLines(c.lines);
         if (!lines) return null;
         const delivery = "delivery" in c ? (c.delivery as "examiner") : undefined;
-        const path = `clips/${await clipKey(lines, c.accent, delivery ? "v4-examiner" : undefined)}.wav`;
+        const path = `clips/${await clipKey(lines, c.accent, delivery ? EXAMINER_CLIPS : undefined)}.wav`;
         return { c, lines, path, exists: await clipExists(path) };
       }),
     );

@@ -17,7 +17,8 @@ import { TranslateToEnglish } from "@/components/practice/TranslateToEnglish";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, warmUpVoices } from "@/lib/speaking/tts";
 import { prewarmExaminer, unlockExaminerAudio } from "@/lib/speaking/natural-voice";
-import { scenarioSentences } from "@/lib/speaking/examiner";
+import { pickNewScenario, recentScenarios, rememberScenario } from "@/lib/speaking/pick";
+import { ownSentences, stockFor } from "@/lib/speaking/examiner";
 import { voiceFor } from "@/lib/speaking/content";
 import { ACCENTS, personaById, SPEAKING_BLUEPRINTS } from "@/lib/speaking/content";
 import type { Accent, AttemptContext, SpeakingMode, SpeakingScenario, SpeakingSession } from "@/lib/types";
@@ -59,11 +60,9 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       // a scenario at the learner's level, and a gentler examiner for beginners (exam/story keep their own setting)
       if (mockId && mockLevel != null && list.length && fixed < 0) {
         // practice exam: the scenario nearest the level chosen for the paper, and a tougher examiner from C1 up
-        const best = Math.min(...list.map((x) => Math.abs(x.level_target - mockLevel)));
-        const near = list.map((x, k) => [x, k] as const).filter(([x]) => Math.abs(x.level_target - mockLevel) - best < 0.01).map(([, k]) => k);
-        setIdx(near[Math.floor(Math.random() * near.length)]);
+        setIdx(pickNewScenario(list, mockLevel, recentScenarios(), { nearest: true }));
         setPressure(mockLevel >= 9 ? 5 : mockLevel <= 3.5 ? 2 : mockLevel <= 5.5 ? 3 : 4);
-      } else setIdx(fixed >= 0 ? fixed : pickIndexForLevel(list, (s) => s.level_target, level));
+      } else setIdx(fixed >= 0 ? fixed : pickNewScenario(list, level, recentScenarios()));
       if (!mockId && defaultMode !== "story" && defaultMode !== "confidence") setPressure(pressureForLevel(level));
     });
   }, [blueprintId, fixedScenarioId]);
@@ -89,7 +88,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
   // record the examiner's opening line while the learner reads the task, so it plays the moment they start
   useEffect(() => {
     if (!scenario || !persona) return;
-    prewarmExaminer(scenarioSentences(scenario), { accent, gender: voiceFor(persona.id, accent).gender }); // opening first, then every fixed line
+    void prewarmExaminer(ownSentences(scenario), stockFor(scenario), { accent, gender: voiceFor(persona.id, accent).gender }); // opening first, then every fixed line
   }, [scenario?.id, accent]); // eslint-disable-line react-hooks/exhaustive-deps
   const needsConsent = inputMode === "voice" && !profile?.consent_voice;
 
@@ -142,6 +141,7 @@ export function SpeakingFlow({ blueprintId, context, fixedScenarioId, defaultMod
       }
       const s = await data.startSpeaking({ scenarioId: scenario.id, mode, pressure, accent, context: mockId ? "mock" : missionId ? "mission" : context, privateNoScore, inputMode, missionId, mockId, ghostOf });
       setSession(s);
+      rememberScenario(scenario.id);
       // Calm practice has no timers at all, so it skips the prep countdown
       setStage(bp.prep_time_sec > 0 && mode !== "confidence" ? "prep" : "talk");
     } catch (e) {

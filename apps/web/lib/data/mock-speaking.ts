@@ -4,7 +4,7 @@
  * scorer, latency logs, speaking gold samples and audio retention.
  * TODO(supabase): /api/v1/speaking/* + Storage `audio` bucket + score_speaking queue.
  */
-import type { Attempt, GoldSample, LatencyLog, Profile, SpeakingSession, SpeakingTurn } from "@/lib/types";
+import type { Attempt, ExaminerInsight, GoldSample, LatencyLog, Profile, SpeakingSession, SpeakingTurn } from "@/lib/types";
 import type { DataSource, Session } from "./source";
 import { applyCalibration } from "./calib-runtime";
 import { read, uuid, wait, write } from "./store";
@@ -16,11 +16,11 @@ import { providerFor } from "@/lib/speaking/voice-provider";
 import { flagOn } from "@/lib/flags";
 import { examinerReply, openingTurn } from "@/lib/speaking/examiner";
 
-/** Optional AI phrasing of the examiner's next line (set by the Supabase data source when the gateway is on). */
-export type ExaminerPhraser = (c: { scenarioId: string; blueprintId: string; personaId: string; pressure: number; history: { speaker: string; text: string }[]; planned: string; shouldEnd: boolean }) => Promise<string | null>;
-let phraser: ExaminerPhraser | null = null;
-export function setExaminerPhraser(fn: ExaminerPhraser | null) {
-  phraser = fn;
+/** The AI that tells the engine what the learner's last answer meant (set by the Supabase data source). */
+export type ExaminerListener = (c: { scenario_id: string; asked: string[]; history: { speaker: string; text: string }[] }) => Promise<ExaminerInsight | null>;
+let listener: ExaminerListener | null = null;
+export function setExaminerListener(fn: ExaminerListener | null) {
+  listener = fn;
 }
 import { scoreSpeaking } from "@/lib/speaking/scorer";
 import { deleteAllClips, purgeOlderThan } from "@/lib/speaking/audio-store";
@@ -124,7 +124,7 @@ export const speakingMock: Pick<
     const provider = providerFor(s.voice_provider === "realtime");
     const lat = provider.latency([rnd(seed), rnd(seed + 1), rnd(seed + 2)], input.input === "typed");
     // simulated latency only in the offline demo (never on the live app: the examiner answers at once)
-    if (!phraser && process.env.NEXT_PUBLIC_DATA_SOURCE === "mock") await wait(Math.min(1800, lat.stt_ms + lat.llm_ms));
+    if (!listener && process.env.NEXT_PUBLIC_DATA_SOURCE === "mock") await wait(Math.min(1800, lat.stt_ms + lat.llm_ms));
     const sc = scenarioById(s.scenario_id)!;
     const persona = personaById(s.persona_id);
     const learner: SpeakingTurn = {
@@ -138,12 +138,9 @@ export const speakingMock: Pick<
       words: input.input === "voice" ? estimateTimings(text, input.durationMs) : [],
       input: input.input,
     };
-    const out = examinerReply({ scenario: sc, blueprintId: s.blueprint_id, persona, pressure: s.pressure_level, mode: s.mode, state: s.state, learnerText: text, timeRemainingSec: input.timeRemainingSec });
-    // Model Gateway: the engine picks the move, the AI phrases it (falls back to the engine's line)
-    if (phraser) {
-      const ai = await phraser({ scenarioId: sc.id, blueprintId: s.blueprint_id, personaId: persona.id, pressure: s.pressure_level, history: [...s.turns, learner].map((t) => ({ speaker: t.speaker, text: t.text })), planned: out.reply_fr, shouldEnd: out.should_end }).catch(() => null);
-      if (ai) out.reply_fr = ai;
-    }
+    // the AI says what the learner meant (null when late: the rules decide alone); TEF section B judges arguments by its own rules
+    const insight = listener && s.blueprint_id !== "TEF_EO_B" ? await listener({ scenario_id: sc.id, asked: s.state.asked, history: [...s.turns, learner].slice(-6).map((t) => ({ speaker: t.speaker, text: t.text })) }).catch(() => null) : null;
+    const out = examinerReply({ scenario: sc, blueprintId: s.blueprint_id, persona, pressure: s.pressure_level, mode: s.mode, state: s.state, learnerText: text, timeRemainingSec: input.timeRemainingSec, insight });
     const reply: SpeakingTurn = { idx: s.turns.length + 1, speaker: "examiner", text: out.reply_fr, started_ms: learner.ended_ms + lat.total_ms, ended_ms: learner.ended_ms + lat.total_ms, audio_key: null, stt_confidence: null, words: [], input: "examiner", latency: lat, voice_style: out.voice_style };
     const next: SpeakingSession = { ...s, state_history: [...(s.state_history ?? []), s.state], state: out.state, turns: [...s.turns, learner, reply] };
     save(next);

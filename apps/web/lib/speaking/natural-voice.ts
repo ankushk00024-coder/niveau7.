@@ -8,8 +8,11 @@
  */
 import { data } from "@/lib/data";
 import { examinerSentences } from "@/lib/speaking/examiner";
+import { FRIEND, REACT, THINKING, THINKING_TU } from "@/lib/speaking/examiner-lines";
 import { speak } from "@/lib/speaking/tts";
 import type { Accent, Stimulus, VoiceStyle } from "@/lib/types";
+
+const REACTIONS = new Set([...Object.values(REACT).flat(), ...FRIEND.strong, ...FRIEND.weak, ...FRIEND.pass, ...THINKING, ...THINKING_TU, "Bonne question."].flatMap((l) => examinerSentences(l)));
 
 type Opts = { accent: Accent; gender: "f" | "m"; speaker?: string; style: VoiceStyle; speed: number; muted?: boolean };
 
@@ -18,29 +21,43 @@ function asStim(text: string, o: Pick<Opts, "accent" | "gender">): Stimulus {
   return { id: "examiner", delivery: "examiner", skill: "listening", kind: "dialogue", title: "", theme: "", accent: o.accent, level: 0, text, lines: [{ speaker: "", gender: o.gender, text }], glossary: [] };
 }
 
-// recordings already fetched on this device (blob promises), so a sentence asked twice is fetched once
-const cache = new Map<string, Promise<Blob | null>>();
-// when the voice service keeps failing (e.g. its daily quota is used up), stop asking for 2 minutes: the device voice
-// speaks at once instead of after a wait, and background recordings pause
+type Voice = Pick<Opts, "accent" | "gender">;
+const keyOf = (text: string, o: Voice) => `${o.gender}|${text}`;
+// addresses of finished recordings (null = asked, not recorded yet) and the audio already on this device
+const urls = new Map<string, string | null>();
+const audio = new Map<string, Promise<Blob | null>>();
+// Recording NEW sentences pauses for 2 minutes when the voice service keeps failing (rate limit). Finished recordings are plain
+// files and always play — before 24 Dec the pause silenced those too, and a whole session fell back to the robotic voice.
 let fails = 0;
 let downUntil = 0;
-const voiceDown = () => Date.now() < downUntil;
-function clip(text: string, o: Pick<Opts, "accent" | "gender">): Promise<Blob | null> {
-  const k = `${o.accent}|${o.gender}|${text}`;
-  let p = cache.get(k);
-  if (!p) {
-    if (voiceDown()) return Promise.resolve(null);
-    p = data.naturalClip(asStim(text, o)).catch(() => null);
-    void p.then((b) => {
-      if (b) fails = 0;
-      else {
-        cache.delete(k); // failed: allow a later retry
-        if (++fails >= 2) downUntil = Date.now() + 120_000;
-      }
-    });
-    cache.set(k, p);
-  }
-  return p;
+const recordingPaused = () => Date.now() < downUntil;
+
+/** Asks once, for a whole session's sentences, which are already recorded. */
+async function lookUp(sentences: string[], o: Voice) {
+  const ask = [...new Set(sentences)].filter((s) => !urls.get(keyOf(s, o)) && !audio.has(keyOf(s, o)));
+  if (!ask.length) return;
+  const found = await data.examinerClipUrls(ask, o.gender).catch(() => ask.map(() => null));
+  ask.forEach((s, i) => urls.set(keyOf(s, o), found[i] ?? null));
+}
+
+/** The recording of one sentence: finished file if there is one, else a new recording (`live` = a learner is waiting for it). */
+function clip(text: string, o: Voice, live = false): Promise<Blob | null> {
+  const k = keyOf(text, o);
+  const have = audio.get(k);
+  if (have) return have;
+  const url = urls.get(k);
+  if (!url && recordingPaused()) return Promise.resolve(null);
+  const job = url
+    ? fetch(url).then((r) => (r.ok ? r.blob() : null)).catch(() => null)
+    : data.naturalClip({ ...asStim(text, o), live }).catch(() => null);
+  audio.set(k, job);
+  void job.then((b) => {
+    if (!b) audio.delete(k); // failed: allow a later retry
+    if (url) return;
+    if (b) fails = 0;
+    else if (++fails >= 2) downUntil = Date.now() + 120_000;
+  });
+  return job;
 }
 
 // one audio element, unlocked inside the learner's tap (iPhone only lets a page play sound it started from a tap)
@@ -53,33 +70,33 @@ export function unlockExaminerAudio() {
   void shared.play().catch(() => {});
 }
 
+async function inParallel(list: string[], n: number, run: (s: string) => Promise<unknown>, stop?: () => boolean) {
+  const queue = [...list];
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      while (queue.length && !stop?.()) await run(queue.shift()!);
+    }),
+  );
+}
+
 /**
- * Records these sentences in the background — at most 2 at a time, so the speech service isn't flooded — in the order
- * given (put what is said first, first). Already-recorded sentences come back from the shared store at once.
+ * Gets a session's voice ready: downloads every finished recording, then records what is missing of the scenario's `own`
+ * lines (2 at a time, in the order given). Missing shared reactions are left to the server's own recording job.
  */
-export function prewarmExaminer(texts: (string | null | undefined)[], o: Pick<Opts, "accent" | "gender">) {
-  const queue = [...new Set(texts.flatMap((t) => (t && t.trim() ? examinerSentences(t) : [])))];
-  let running = 0;
-  const next = () => {
-    while (running < 2 && queue.length && !voiceDown()) {
-      const s = queue.shift()!;
-      running++;
-      void clip(s, o).finally(() => {
-        running--;
-        next();
-      });
-    }
-  };
-  next();
+export async function prewarmExaminer(own: string[], stock: string[], o: Voice) {
+  await lookUp([...own, ...stock], o);
+  const done = (s: string) => Boolean(urls.get(keyOf(s, o)));
+  await inParallel([...own.filter(done), ...stock.filter(done)], 4, (s) => clip(s, o));
+  await inParallel(own.filter((s) => !done(s)), 2, (s) => clip(s, o), recordingPaused);
 }
 
 const timeout = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null), ms));
 
 /**
- * Says one examiner line: recorded sentences played back to back; a sentence not ready within `budgetMs` (first) or
- * `nextBudgetMs` (later ones) is spoken with the device voice together with the rest of the line.
+ * Says one examiner line: recorded sentences played back to back. A small reaction with no recording is left out rather than
+ * said in the robotic device voice; the device voice is only the last resort for a line that matters.
  */
-export function sayExaminer(text: string, o: Opts, budgetMs = 2500, nextBudgetMs = 1500): { done: Promise<void>; cancel: () => void } {
+export function sayExaminer(text: string, o: Opts, budgetMs = 4000, nextBudgetMs = 5000): { done: Promise<void>; cancel: () => void } {
   let cancelled = false;
   let stop: () => void = () => {};
   const device = async (t: string) => {
@@ -90,25 +107,29 @@ export function sayExaminer(text: string, o: Opts, budgetMs = 2500, nextBudgetMs
   const done = (async () => {
     const sentences = examinerSentences(text);
     if (o.muted || !sentences.length) return device(text);
-    const jobs = sentences.map((s) => clip(s, o)); // all in parallel
+    await Promise.race([lookUp(sentences, o), timeout(1500)]);
+    const optional = (i: number) => i < sentences.length - 1 && REACTIONS.has(sentences[i]);
+    // all in parallel; a reaction is only played if its recording exists (never made live)
+    const jobs = sentences.map((s, i) => (optional(i) && !urls.get(keyOf(s, o)) && !audio.has(keyOf(s, o)) ? Promise.resolve(null) : clip(s, o, true)));
     for (let i = 0; i < sentences.length; i++) {
       if (cancelled) return;
       const blob = await Promise.race([jobs[i], timeout(i === 0 ? budgetMs : nextBudgetMs)]);
       if (cancelled) return;
+      if (!blob && optional(i)) continue;
       if (!blob) return device(sentences.slice(i).join(" "));
       const url = URL.createObjectURL(blob);
-      const audio = shared ?? new Audio();
-      audio.onended = audio.onerror = null;
-      audio.src = url;
-      audio.playbackRate = Math.max(0.85, Math.min(1.15, o.speed));
+      const player = shared ?? new Audio();
+      player.onended = player.onerror = null;
+      player.src = url;
+      player.playbackRate = Math.max(0.85, Math.min(1.15, o.speed));
       const played = await new Promise<boolean>((resolve) => {
         stop = () => {
-          audio.pause();
+          player.pause();
           resolve(true);
         };
-        audio.onended = () => resolve(true);
-        audio.onerror = () => resolve(false);
-        audio.play().catch(() => resolve(false));
+        player.onended = () => resolve(true);
+        player.onerror = () => resolve(false);
+        player.play().catch(() => resolve(false));
       });
       URL.revokeObjectURL(url);
       if (cancelled) return;

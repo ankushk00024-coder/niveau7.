@@ -21,12 +21,12 @@ export function appUrl() {
 }
 
 /**
- * Daily sending budget. Brevo's free plan allows 300 e-mails a day; past that, mail is accepted but not delivered, so sign-in
+ * Sending budget. A paid plan reports the e-mails left this month, the free plan those left today. Brevo's free plan allows 300 a day; past that, mail is accepted but not delivered, so sign-in
  * codes requested late in the day never arrived (23 Dec). `emailCreditsLeft()` reads what is left today (cached for a minute,
  * counted down locally as we send); null = a paid plan with no daily cap, or unknown → no limit applied.
  * Bulk mail (reminders, nudges, alerts) asks `bulkAllowed(reserve)` first, so codes and payment e-mails always have room.
  */
-let credits: { at: number; left: number | null } | null = null;
+let credits: { at: number; left: number | null; paid: boolean } | null = null;
 export async function emailCreditsLeft(): Promise<number | null> {
   if (!emailConfigured()) return null;
   if (credits && Date.now() - credits.at < 60_000) return credits.left;
@@ -34,18 +34,23 @@ export async function emailCreditsLeft(): Promise<number | null> {
     const r = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json" }, signal: AbortSignal.timeout(6000) });
     if (!r.ok) return credits?.left ?? null;
     const j = (await r.json()) as { plan?: { type?: string; credits?: number; creditsType?: string }[] };
-    const daily = (j.plan ?? []).find((p) => p.creditsType === "sendLimit" && typeof p.credits === "number");
-    credits = { at: Date.now(), left: daily ? Math.max(0, daily.credits!) : null };
+    // an account can list several entries (the free allowance next to a bought package): what can be sent is their sum
+    const caps = (j.plan ?? []).filter((p) => p.creditsType === "sendLimit" && typeof p.credits === "number");
+    credits = { at: Date.now(), left: caps.length ? Math.max(0, caps.reduce((n, p) => n + p.credits!, 0)) : null, paid: (j.plan ?? []).some((p) => p.type && p.type !== "free" && p.type !== "sms") };
     return credits.left;
   } catch {
     return credits?.left ?? null;
   }
 }
-/** Reminders and other non-essential mail: only while more than `reserve` e-mails are left today (codes always keep room). */
+/**
+ * Reminders and other non-essential mail: only while more than `reserve` e-mails are left, so sign-in codes and payment e-mails
+ * always have room. A monthly package must last until it renews: its last 1,000 are kept for codes and payments.
+ */
 export const BULK_RESERVE = 150;
+export const MONTHLY_RESERVE = 1000;
 export async function bulkAllowed(reserve = BULK_RESERVE): Promise<boolean> {
   const left = await emailCreditsLeft();
-  return left === null || left > reserve;
+  return left === null || left > (credits?.paid ? Math.max(reserve, MONTHLY_RESERVE) : reserve);
 }
 
 export interface SendResult {

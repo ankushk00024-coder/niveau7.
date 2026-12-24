@@ -1,10 +1,10 @@
 /**
- * PREVIEW EXAMINER (A2 stand-in). Deterministic, rule-based behaviour per blueprint so the
- * Examiner Twin can be built and tested before the Model Gateway exists. Same output contract
- * as the PRD agent: { reply_fr (≤ 60 words), voice_style, should_end, internal_note }.
- * TODO(M4 backend): replace with packages/agents/examiner (LLM, streaming) behind the same API.
+ * The speaking examiner. It chooses among prepared, pre-recorded lines, so the voice is instant and human; the AI only
+ * tells it what the learner meant (`insight`: mood, what was already answered, which fact was asked, a live answer to an
+ * unexpected question). Without an insight the rules decide alone. No line is ever said twice unless the learner asks.
  */
-import type { ExaminerState, Persona, SpeakingMode, SpeakingScenario, VoiceStyle } from "@/lib/types";
+import { ASK, CLOSE, FRIEND, OPENING_WARM, OPENING_WARM_TU, PLAIN, REACT, THINKING, THINKING_TU } from "./examiner-lines";
+import type { ExaminerInsight, ExaminerState, Persona, SpeakingMode, SpeakingScenario, VoiceStyle } from "@/lib/types";
 
 export interface ExaminerTurn {
   reply_fr: string;
@@ -23,6 +23,8 @@ export interface ExaminerInput {
   state: ExaminerState;
   learnerText: string;
   timeRemainingSec: number | null; // null = no timer (Confidence Mode)
+  /** what the AI understood (null = not available in time: the rules decide alone) */
+  insight?: ExaminerInsight | null;
 }
 
 export const MAX_REPLY_WORDS = 60;
@@ -69,10 +71,6 @@ export function argumentQuality(text: string) {
   return 1;
 }
 
-function pick<T>(arr: T[], i: number) {
-  return arr[((i % arr.length) + arr.length) % arr.length];
-}
-
 /** Trim to ≤ MAX_REPLY_WORDS, ending on a sentence boundary when possible. */
 export function cap(text: string) {
   const words = text.split(/\s+/);
@@ -88,112 +86,169 @@ function styleFor(persona: Persona, pressure: number, mode: SpeakingMode): Voice
   return persona.temperament === "warm" ? "warm" : "neutral";
 }
 
-const WARM_ACK = ["Très bien.", "Merci, c’est clair.", "D’accord, je vois.", "Parfait.", "C’est intéressant."];
-const NEUTRAL_ACK = ["D’accord.", "Je vois.", "Bien.", "Hmm."];
+const reg = (sc: SpeakingScenario): "tu" | "vous" => (sc.tutoie || sc.blueprint_id === "TEF_EO_B" ? "tu" : "vous");
+
+/** A line from the bank that this examiner hasn't said yet; when all were said, "" (or the one said longest ago if `required`). */
+export function pickFresh(bank: readonly string[], state: ExaminerState, seed: number, required = false): string {
+  const said = state.said ?? [];
+  const at = (line: string) => Math.max(...examinerSentences(line).map((x) => said.lastIndexOf(x)));
+  const left = bank.filter((l) => at(l) < 0);
+  if (left.length) return left[Math.abs(seed) % left.length];
+  return required ? [...bank].sort((x, y) => at(x) - at(y))[0] : "";
+}
+
+const REPEAT = /(repet|redire|redites|redis|reformul|plus lentement|pas (bien |tout )?(compris|entendu|saisi)|(^| )pardon ?\?|comprends pas)/;
+/** "Pouvez-vous répéter ?" — short requests only, so a long answer containing "je n'ai pas compris…" isn't one. */
+export function isRepeatRequest(text: string) {
+  return text.trim().split(/\s+/).length <= 12 && REPEAT.test(norm(text));
+}
+const BYE = /(au revoir|bonne journee|bonne soiree|a bientot|c'est tout\b|plus de question|(pas|aucune) (d')?autres? question)/;
+function isGoodbye(text: string) {
+  return BYE.test(norm(text)) && !text.includes("?");
+}
+/** Fewer words than this is a thin answer — a beginner's short sentence is a full answer at their level. */
+export function thinBelow(level: number) {
+  return level <= 2.5 ? 2 : level <= 3.5 ? 4 : level <= 5 ? 7 : 12;
+}
 
 export function openingTurn(scenario: SpeakingScenario, persona: Persona, pressure: number, mode: SpeakingMode): ExaminerTurn {
   const warm = mode === "confidence" || pressure <= 2;
-  const reply = warm ? `${scenario.opening_fr} Prenez votre temps, il n’y a pas de piège.` : scenario.opening_fr;
-  return { reply_fr: cap(reply), voice_style: styleFor(persona, pressure, mode), should_end: false, internal_note: `open:${scenario.blueprint_id}`, state: initialState() };
+  const reply = cap(warm ? `${scenario.opening_fr} ${reg(scenario) === "tu" ? OPENING_WARM_TU : OPENING_WARM}` : scenario.opening_fr);
+  return { reply_fr: reply, voice_style: styleFor(persona, pressure, mode), should_end: false, internal_note: `open:${scenario.blueprint_id}`, state: { ...initialState(), said: examinerSentences(reply), last: scenario.opening_fr } };
 }
 
 export function examinerReply(input: ExaminerInput): ExaminerTurn {
   const { scenario, persona, pressure, mode, learnerText, timeRemainingSec } = input;
-  const state: ExaminerState = { ...input.state, asked: [...input.state.asked], notes: [...input.state.notes], turns: input.state.turns + 1 };
+  const ai = input.insight ?? null;
+  const state: ExaminerState = { ...input.state, asked: [...input.state.asked], notes: [...input.state.notes], said: [...(input.state.said ?? [])], turns: input.state.turns + 1 };
   const style = styleFor(persona, pressure, mode);
   const warm = style === "warm";
-  const tutoie = scenario.blueprint_id === "TEF_EO_B" || scenario.blueprint_id === "TCF_EO_T2";
-  const done = (reply: string, note: string): ExaminerTurn => ({ reply_fr: cap(reply), voice_style: style, should_end: true, internal_note: note, state: { ...state, ended: true } });
-  const say = (reply: string, note: string): ExaminerTurn => ({ reply_fr: cap(reply), voice_style: style, should_end: false, internal_note: note, state });
+  const r = reg(scenario);
+  const seed = state.turns * 7 + learnerText.length;
+  const make = (reply: string, note: string, end: boolean): ExaminerTurn => {
+    const line = cap(reply.replace(/\s+/g, " ").trim());
+    state.said = [...(state.said ?? []), ...examinerSentences(line)];
+    return { reply_fr: line, voice_style: style, should_end: end, internal_note: note, state: end ? { ...state, ended: true } : state };
+  };
+  const done = (reply: string, note: string) => make(reply, note, true);
+  const say = (reply: string, note: string) => make(reply, note, false);
+  /** say it and remember it as the thing to repeat on request */
+  const ask = (before: string, line: string, note: string) => {
+    state.last = line;
+    return say(`${before} ${line}`, note);
+  };
+  const fresh = (bank: readonly string[], required = false) => pickFresh(bank, state, seed, required);
 
   // Time is up → close cleanly (PRD: session ends cleanly on time)
-  if (timeRemainingSec != null && timeRemainingSec <= 12) {
-    return done(tutoie ? "On doit s’arrêter là. Merci, c’était une bonne discussion !" : "Nous allons nous arrêter ici. Merci beaucoup, c’est terminé.", "time_up");
-  }
+  if (timeRemainingSec != null && timeRemainingSec <= 12) return done(ASK.timeUp[r][0], "time_up");
   const words = learnerText.trim().split(/\s+/).filter(Boolean).length;
-  const interrupt = pressure >= 4 && mode !== "confidence" && words > 80 ? (tutoie ? "Attends, attends — " : "Pardon de vous interrompre — ") : "";
+  const interrupt = pressure >= 4 && mode !== "confidence" && words > 80 ? fresh(ASK.interrupt[r]) : "";
+  const wantsRepeat = isRepeatRequest(learnerText) || (ai?.wants === "repeat" && words <= 15);
 
   switch (scenario.blueprint_id) {
     case "TEF_EO_A":
     case "TCF_EO_T2": {
       const info = scenario.info ?? [];
       const t = norm(learnerText);
-      const matches = info.filter((s) => s.keywords.some((k) => hasWord(t, norm(k))));
-      const fresh = matches.filter((m) => !state.asked.includes(m.slot)).slice(0, 2);
-      if (fresh.length) {
-        fresh.forEach((m) => state.asked.push(m.slot));
-        const polite = isPolite(learnerText);
-        const praise = polite && warm && state.turns % 3 === 1 ? "Bonne question. " : "";
-        const brisk = pressure >= 4 && state.turns % 3 === 0 ? (tutoie ? " Autre chose ?" : " Autre chose ? Je n’ai pas beaucoup de temps.") : "";
-        const remaining = info.length - state.asked.length;
-        if (remaining === 0) return say(`${interrupt}${praise}${fresh.map((m) => m.answer_fr).join(" ")} Je crois que je vous ai tout dit. Vous avez d’autres questions ?`.replace("vous ai", tutoie ? "t’ai" : "vous ai").replace("Vous avez", tutoie ? "Tu as" : "Vous avez"), `revealed:${fresh.map((f) => f.slot).join(",")};all_revealed`);
-        return say(`${interrupt}${praise}${fresh.map((m) => m.answer_fr).join(" ")}${brisk}`, `revealed:${fresh.map((f) => f.slot).join(",")};polite:${polite}`);
+      const byWord = info.filter((s) => s.keywords.some((k) => hasWord(t, norm(k))));
+      // what the AI understood wins over keywords (it knows "ça revient à combien ?" is about the price)
+      const matches = ai ? info.filter((s) => ai.slots.includes(s.slot)) : byWord;
+      const news = matches.filter((m) => !state.asked.includes(m.slot)).slice(0, 2);
+      const closing = scenario.closing_fr ?? CLOSE.info[r][0];
+      if (news.length) {
+        news.forEach((m) => state.asked.push(m.slot));
+        const praise = isPolite(learnerText) && warm && state.turns % 3 === 1 ? fresh(["Bonne question."]) : "";
+        const answer = news.map((m) => m.answer_fr).join(" ");
+        const all = info.every((x) => state.asked.includes(x.slot));
+        const tail = all ? fresh(ASK.allTold[r]) : pressure >= 4 && state.turns % 3 === 0 ? fresh(["Autre chose ?"]) : "";
+        state.last = answer;
+        return say(`${interrupt} ${praise} ${answer} ${tail}`, `revealed:${news.map((f) => f.slot).join(",")}${all ? ";all_revealed" : ""}`);
       }
-      if (matches.length) return say(`Comme je ${tutoie ? "te" : "vous"} l’ai dit, ${matches[0].answer_fr.charAt(0).toLowerCase()}${matches[0].answer_fr.slice(1)}`, `repeat:${matches[0].slot}`);
-      if (state.asked.length === info.length && state.asked.length > 0) return done(tutoie ? "Bon, je pense que tu sais tout ! Bon voyage, et raconte-moi au retour." : "Très bien, je pense que vous avez toutes les informations. Merci de votre appel, au revoir !", "complete");
-      if (!isQuestion(learnerText))
-        return say(pressure >= 4 ? (tutoie ? "Oui… et ta question ?" : "Oui… et votre question, c’est quoi ?") : warm ? (tutoie ? "Prends ton temps. Qu’est-ce que tu veux savoir ?" : "Prenez votre temps. Qu’est-ce que vous voulez savoir ?") : tutoie ? "Qu’est-ce que tu veux savoir exactement ?" : "Que souhaitez-vous savoir exactement ?", "not_a_question");
-      return say(pressure >= 4 ? "Je ne suis pas sûr de comprendre la question." : tutoie ? "Hmm, ça je ne sais pas trop. Autre chose ?" : "Hmm, je n’ai pas cette information. Autre chose ?", "unknown_slot");
+      if (wantsRepeat && !matches.length && state.last) return ask(fresh(ASK.repeat[r], true), state.last, "repeat_request");
+      if (matches.length) {
+        state.last = matches[0].answer_fr;
+        return say(`${fresh(ASK.already[r], true)} ${matches[0].answer_fr}`, `repeat:${matches[0].slot}`);
+      }
+      if (state.asked.length > 0 && (isGoodbye(learnerText) || ai?.wants === "bye")) return done(scenario.closing_fr ?? ASK.bye[r][0], "goodbye");
+      // a real question the prepared facts don't cover: the AI answers it in character
+      if (ai?.answer_fr) {
+        state.last = ai.answer_fr;
+        return say(`${fresh(r === "tu" ? THINKING_TU : THINKING)} ${ai.answer_fr}`, "answered_live");
+      }
+      if (info.length > 0 && info.every((x) => state.asked.includes(x.slot))) return done(closing, "complete");
+      if (ai ? ai.wants !== "unclear" && !isQuestion(learnerText) : !isQuestion(learnerText)) return say(fresh(ASK.question[r], true), "not_a_question");
+      if (ai?.wants === "unclear") return say(fresh(ASK.unclear[r], true), "unclear");
+      return say(fresh(ASK.unknown[r], true), "unknown_slot");
     }
 
     case "TEF_EO_B": {
       const obj = scenario.objections ?? [];
       const q = argumentQuality(learnerText);
       const idx = state.objection_idx;
+      if (wantsRepeat && state.last) return ask(fresh(ASK.repeat.tu, true), state.last, "repeat_request");
       const tries = state.asked.filter((a) => a === `try:${idx}`).length;
       // The bar rises with pressure: 1–2 accept a weak argument, 3 needs a real one, 4–5 need an example
       const needed = mode === "confidence" || pressure <= 2 ? 1 : pressure === 3 ? 2 : 3;
       const ok = q >= needed || (q >= needed - 1 && tries >= (pressure >= 4 ? 2 : 1));
-      if (ok) {
-        state.conceded++;
+      const giveUp = !ok && tries >= 2; // never circle on one objection: change the subject, without conceding
+      if (ok || giveUp) {
+        if (ok) state.conceded++;
         state.objection_idx = idx + 1;
-        const concede = pick(q >= 3 ? ["Bon, là, tu marques un point.", "Ah oui, je n’y avais pas pensé.", "D’accord, c’est un bon argument."] : ["Mouais, admettons.", "Bon, si tu le dis.", "D’accord, peut-être."], state.turns);
+        const concede = fresh(giveUp ? FRIEND.pass : q >= 3 ? FRIEND.strong : FRIEND.weak);
         if (state.objection_idx >= obj.length) {
-          const convinced = pressure >= 5 ? state.conceded >= obj.length : true;
-          return done(`${interrupt}${concede} ${convinced ? "Bon, d’accord, tu m’as convaincu. On essaie ensemble !" : "Je vais quand même y réfléchir…"}`, `final:conceded=${state.conceded}/${obj.length}`);
+          const convinced = pressure >= 5 ? state.conceded >= obj.length : state.conceded * 2 >= obj.length;
+          return done(`${interrupt} ${concede} ${convinced ? FRIEND.won : FRIEND.maybe}`, `final:conceded=${state.conceded}/${obj.length}`);
         }
-        return say(`${interrupt}${concede} ${obj[state.objection_idx]}`, `concede:${idx};q=${q}`);
+        return ask(`${interrupt} ${concede}`, obj[state.objection_idx], `${ok ? "concede" : "pass"}:${idx};q=${q}`);
       }
       state.asked.push(`try:${idx}`);
-      if (q === 0) return say(`${interrupt}${warm ? "Je ne suis pas sûr de comprendre. " : "Tu ne réponds pas vraiment à ma question. "}${obj[idx]}`, `no_answer:${idx}`);
-      const push =
-        pressure >= 4
-          ? pick(["Non, ça ne me convainc pas du tout. Donne-moi un exemple concret.", "C’est un peu facile, ça. Tu as des preuves ?", "Je ne suis vraiment pas convaincu. Pourquoi ce serait vrai ?"], state.turns)
-          : warm
-            ? pick(["Hmm, peux-tu m’expliquer un peu plus ?", "Ah oui ? Pourquoi tu dis ça ?"], state.turns)
-            : pick(["Mouais, pas très convaincant…", "C’est tout ? Il me faut un meilleur argument.", "Hmm, je ne sais pas…"], state.turns);
-      return say(`${interrupt}${push}`, `push:${idx};q=${q};needed=${needed}`);
+      if (q === 0) return say(`${interrupt} ${fresh(warm ? FRIEND.offTopicWarm : FRIEND.offTopic, true)}`, `no_answer:${idx}`);
+      return say(`${interrupt} ${fresh(pressure >= 4 ? FRIEND.hard : warm ? FRIEND.soft : FRIEND.mid, true)}`, `push:${idx};q=${q};needed=${needed}`);
     }
 
-    case "TCF_EO_T1": {
-      const qs = scenario.questions ?? [];
-      const i = state.objection_idx;
-      const followed = state.asked.includes(`follow:${i}`);
-      if (words < 12 && !followed) {
-        state.asked.push(`follow:${i}`);
-        return say(warm ? "Pouvez-vous m’en dire un peu plus ? Prenez votre temps." : "Pouvez-vous développer un peu ?", `follow_up:${i}`);
-      }
-      state.objection_idx = i + 1;
-      if (i >= qs.length) return done("Très bien, merci. Nous allons passer à la suite.", "interview_complete");
-      const ack = pick(warm ? WARM_ACK : NEUTRAL_ACK, state.turns);
-      return say(`${ack} ${qs[i]}`, `question:${i}`);
-    }
-
+    case "TCF_EO_T1":
     case "TCF_EO_T3": {
-      const probes = scenario.objections ?? [];
-      const i = state.objection_idx;
-      const q = argumentQuality(learnerText);
-      if (q === 0 && !state.asked.includes(`dev:${i}`)) {
-        state.asked.push(`dev:${i}`);
-        return say(warm ? "Prenez votre temps. Pouvez-vous développer votre idée ?" : "Développez un peu, s’il vous plaît.", `develop:${i}`);
+      const opinion = scenario.blueprint_id === "TCF_EO_T3";
+      const lines = (opinion ? scenario.objections : scenario.questions) ?? [];
+      const asked = lines.map((_, k) => k).filter((k) => state.asked.includes(`q:${k}`));
+      const step = asked.length; // 0 = the learner just answered the opening line
+      const current = step ? Number([...state.asked].reverse().find((a) => a.startsWith("q:"))!.slice(2)) : -1;
+      if (wantsRepeat && state.last) return ask(fresh(ASK.repeat[r], true), state.last, "repeat_request");
+      if (ai?.wants === "unclear" && !state.asked.includes(`unclear:${step}`)) {
+        state.asked.push(`unclear:${step}`);
+        const line = fresh(ASK.unclear[r]);
+        if (line) return say(line, `unclear:${step}`);
       }
-      state.objection_idx = i + 1;
-      if (i >= probes.length) return done("Merci, vous avez bien défendu votre point de vue. C’est terminé.", "probes_complete");
-      const ack = pick(warm ? WARM_ACK : NEUTRAL_ACK, state.turns);
-      return say(`${interrupt}${pressure >= 4 && i >= 2 ? "" : `${ack} `}${probes[i]}`, `probe:${i};q=${q}`);
+      // a warm, fitting reaction — the mood comes from what the learner really said
+      const mood = ai?.mood ?? "neutral";
+      const empty = words < 6 || /(sais pas|aucune idee)/.test(norm(learnerText).slice(0, 40));
+      const reaction = empty && mood === "neutral" ? fresh(PLAIN) : (fresh(opinion && mood === "neutral" ? REACT.debate : REACT[mood]) || fresh(REACT.neutral));
+      const left = lines.map((_, k) => k).filter((k) => !asked.includes(k));
+      // don't ask what was already answered (but never cut the interview shorter than three questions)
+      const open = left.filter((k) => !ai?.covered.includes(k));
+      const pool = open.length || step >= 3 ? open : left.slice(-1);
+      const skipped = left.filter((k) => !pool.includes(k));
+
+      // a thin answer gets one follow-up about that very topic — once per question, never the same words twice
+      const thin = ai ? ai.thin || words < Math.min(4, thinBelow(scenario.level_target)) : opinion && scenario.level_target >= 5 ? argumentQuality(learnerText) === 0 : words < thinBelow(scenario.level_target);
+      const follows = state.asked.filter((a) => a.startsWith("follow:")).length;
+      if (thin && !state.asked.includes(`follow:${step}`) && follows < (opinion ? 2 : 3)) {
+        const tailored = !opinion ? scenario.follow?.[current + 1] : undefined;
+        const line = (tailored && pickFresh([tailored], state, 0)) || fresh(ASK.more[r]);
+        if (line) {
+          state.asked.push(`follow:${step}`);
+          return ask(words >= 3 ? reaction : "", line, `follow_up:${step}`);
+        }
+      }
+      if (!pool.length) return done(`${reaction} ${(opinion ? CLOSE.opinion : CLOSE.interview)[r][0]}`, opinion ? "probes_complete" : "interview_complete");
+      const k = opinion && ai?.choice != null && pool.includes(ai.choice) ? ai.choice : pool[0];
+      skipped.forEach((x) => state.asked.push(`q:${x}`));
+      state.asked.push(`q:${k}`);
+      state.objection_idx = step + 1;
+      return ask(`${interrupt} ${interrupt ? "" : reaction}`, lines[k], `${opinion ? "probe" : "question"}:${k}`);
     }
   }
-  return say("D’accord. Continuez.", "fallback");
+  return say(fresh(REACT.neutral, true), "fallback");
 }
 
 // ── fixed sentences the examiner can say (recorded ahead of time so the voice starts at once) ──────────────────
@@ -207,58 +262,29 @@ export function examinerSentences(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Sentences any scenario can use (acknowledgements, follow-ups, pushbacks, closings). */
-export const EXAMINER_STOCK: string[] = [
-  ...WARM_ACK,
-  ...NEUTRAL_ACK,
-  "On doit s’arrêter là. Merci, c’était une bonne discussion !",
-  "Nous allons nous arrêter ici. Merci beaucoup, c’est terminé.",
-  "Bonne question.",
-  "Autre chose ?",
-  "Autre chose ? Je n’ai pas beaucoup de temps.",
-  "Je crois que je vous ai tout dit. Vous avez d’autres questions ?",
-  "Je crois que je t’ai tout dit. Tu as d’autres questions ?",
-  "Bon, je pense que tu sais tout ! Bon voyage, et raconte-moi au retour.",
-  "Très bien, je pense que vous avez toutes les informations. Merci de votre appel, au revoir !",
-  "Oui… et ta question ?",
-  "Oui… et votre question, c’est quoi ?",
-  "Prends ton temps. Qu’est-ce que tu veux savoir ?",
-  "Prenez votre temps. Qu’est-ce que vous voulez savoir ?",
-  "Qu’est-ce que tu veux savoir exactement ?",
-  "Que souhaitez-vous savoir exactement ?",
-  "Je ne suis pas sûr de comprendre la question.",
-  "Hmm, ça je ne sais pas trop. Autre chose ?",
-  "Hmm, je n’ai pas cette information. Autre chose ?",
-  "Bon, là, tu marques un point.",
-  "Ah oui, je n’y avais pas pensé.",
-  "D’accord, c’est un bon argument.",
-  "Mouais, admettons.",
-  "Bon, si tu le dis.",
-  "D’accord, peut-être.",
-  "Bon, d’accord, tu m’as convaincu. On essaie ensemble !",
-  "Je vais quand même y réfléchir…",
-  "Je ne suis pas sûr de comprendre.",
-  "Tu ne réponds pas vraiment à ma question.",
-  "Non, ça ne me convainc pas du tout. Donne-moi un exemple concret.",
-  "C’est un peu facile, ça. Tu as des preuves ?",
-  "Je ne suis vraiment pas convaincu. Pourquoi ce serait vrai ?",
-  "Hmm, peux-tu m’expliquer un peu plus ?",
-  "Ah oui ? Pourquoi tu dis ça ?",
-  "Mouais, pas très convaincant…",
-  "C’est tout ? Il me faut un meilleur argument.",
-  "Hmm, je ne sais pas…",
-  "Pouvez-vous m’en dire un peu plus ? Prenez votre temps.",
-  "Pouvez-vous développer un peu ?",
-  "Très bien, merci. Nous allons passer à la suite.",
-  "Prenez votre temps. Pouvez-vous développer votre idée ?",
-  "Développez un peu, s’il vous plaît.",
-  "Merci, vous avez bien défendu votre point de vue. C’est terminé.",
-  "D’accord. Continuez.",
-  "Prenez votre temps, il n’y a pas de piège.",
-].flatMap(examinerSentences);
+const uniq = (lines: readonly string[]) => [...new Set(lines.flatMap((l) => examinerSentences(l)))];
 
-/** The sentences one scenario can say: its opening, questions, objections and answers, plus the stock. */
+/** Shared sentences one scenario may need (reactions, follow-ups, closings) — only those of its task and register. */
+export function stockFor(scenario: SpeakingScenario): string[] {
+  const r = reg(scenario);
+  const base = [r === "tu" ? OPENING_WARM_TU : OPENING_WARM, ...ASK.repeat[r], ...ASK.timeUp[r], ...ASK.interrupt[r]];
+  switch (scenario.blueprint_id) {
+    case "TCF_EO_T1":
+      return uniq([...REACT.neutral, ...REACT.positive, ...REACT.empathy, ...REACT.surprise, ...ASK.more[r], ...ASK.unclear[r], ...CLOSE.interview[r], ...base]);
+    case "TCF_EO_T3":
+      return uniq([...REACT.debate, ...REACT.neutral, ...REACT.positive, ...REACT.empathy, ...REACT.surprise, ...ASK.more[r], ...ASK.unclear[r], ...CLOSE.opinion[r], ...base]);
+    case "TEF_EO_B":
+      return uniq([...FRIEND.strong, ...FRIEND.weak, ...FRIEND.pass, ...FRIEND.offTopicWarm, ...FRIEND.offTopic, ...FRIEND.hard, ...FRIEND.soft, ...FRIEND.mid, FRIEND.won, FRIEND.maybe, ...base]);
+    default:
+      return uniq([...(r === "tu" ? THINKING_TU : THINKING), ...ASK.question[r], ...ASK.unknown[r], ...ASK.unclear[r], ...ASK.already[r], ...ASK.allTold[r], ...ASK.bye[r], "Bonne question.", "Autre chose ?", ...CLOSE.info[r], ...base]);
+  }
+}
+
+/** The scenario's own sentences: opening, questions, follow-ups, objections, answers, closing. */
+export function ownSentences(sc: SpeakingScenario): string[] {
+  return uniq([sc.opening_fr, ...(sc.questions ?? []), ...(sc.objections ?? []), ...(sc.info ?? []).map((i) => i.answer_fr), ...(sc.follow ?? []), ...(sc.closing_fr ? [sc.closing_fr] : [])]);
+}
+/** Every sentence a session on this scenario can say (live answers excepted). */
 export function scenarioSentences(scenario: SpeakingScenario): string[] {
-  const own = [scenario.opening_fr, ...(scenario.questions ?? []), ...(scenario.objections ?? []), ...(scenario.info ?? []).map((i) => i.answer_fr)];
-  return [...new Set([...own.flatMap((t) => examinerSentences(cap(t))), ...EXAMINER_STOCK])];
+  return [...new Set([...ownSentences(scenario), ...stockFor(scenario)])];
 }

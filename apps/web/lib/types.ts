@@ -402,6 +402,12 @@ export interface SpeakingScenario {
   objections?: string[];
   /** TCF T1: interview questions */
   questions?: string[];
+  /** TCF T1: one tailored follow-up per answer — [0] after the opening, [i + 1] after questions[i] */
+  follow?: string[];
+  /** the examiner plays a friend and says "tu" (TEF B always does) */
+  tutoie?: boolean;
+  /** what the examiner says to close (TEF A / TCF T2) */
+  closing_fr?: string;
   opening_fr: string;
 }
 
@@ -426,6 +432,26 @@ export interface ExaminerState {
   turns: number;
   notes: string[];
   ended: boolean;
+  /** every sentence the examiner has said, so nothing is said twice */
+  said?: string[];
+  /** last question or answer, for "pouvez-vous répéter ?" */
+  last?: string;
+}
+
+/** What the AI understood in the learner's last answer. It chooses among the examiner's prepared lines. */
+export interface ExaminerInsight {
+  wants: "answer" | "repeat" | "bye" | "unclear";
+  mood: "positive" | "empathy" | "surprise" | "neutral";
+  /** the answer was too short or empty for this level */
+  thin: boolean;
+  /** T1/T3: indexes of prepared questions the learner has already answered */
+  covered: number[];
+  /** T3: the prepared question that follows best from what was said */
+  choice: number | null;
+  /** TEF A / T2: facts the learner asked about */
+  slots: string[];
+  /** TEF A / T2: answer to a question the prepared facts don't cover */
+  answer_fr: string | null;
 }
 
 export interface SpeakingSession {
@@ -650,6 +676,8 @@ export interface GlossEntry {
 export interface Stimulus {
   /** "examiner": a speaking-examiner line, recorded with a warm, expressive human delivery (own file set) */
   delivery?: "examiner";
+  /** a learner is waiting for this examiner line right now: the quickest natural recording */
+  live?: boolean;
   id: string;
   skill: McqSkill;
   kind: StimulusKind;

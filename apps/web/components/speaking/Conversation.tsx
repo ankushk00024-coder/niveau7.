@@ -12,7 +12,7 @@ import { useRecorder } from "@/lib/speaking/useRecorder";
 import { primeSpeech, speak } from "@/lib/speaking/tts";
 import { audioKey, getClip, saveClip } from "@/lib/speaking/audio-store";
 import { prewarmExaminer, sayExaminer } from "@/lib/speaking/natural-voice";
-import { scenarioSentences } from "@/lib/speaking/examiner";
+import { ownSentences, stockFor } from "@/lib/speaking/examiner";
 import { chime } from "@/lib/speaking/chime";
 import { typedDurationMs } from "@/lib/ml/speech";
 import { ACCENTS, voiceFor, type SpeakingBlueprint } from "@/lib/speaking/content";
@@ -88,7 +88,7 @@ export function Conversation({
 
   // record the fixed lines (interview questions, objections) while the learner speaks, so they play instantly
   useEffect(() => {
-    prewarmExaminer(scenarioSentences(scenario), { accent: session.accent, gender: voice.gender });
+    void prewarmExaminer(ownSentences(scenario), stockFor(scenario), { accent: session.accent, gender: voice.gender });
   }, [scenario.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = useCallback(

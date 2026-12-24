@@ -204,6 +204,8 @@ export interface DataSource {
   enablePush(): Promise<"granted" | "denied" | "unsupported" | "error">;
   /** A natural-voice recording of a listening clip (made once on the server, shared), or null to use the device voice. */
   naturalClip(stim: Stimulus): Promise<Blob | null>;
+  /** examiner sentences already recorded in this voice: their audio addresses, null where there is no recording yet */
+  examinerClipUrls(sentences: string[], gender: "f" | "m"): Promise<(string | null)[]>;
   /** Creator referrals: the public offer behind a link, crediting the signed-in learner, and their own offer. */
   referralInfo(slug: string): Promise<{ slug: string; offer: Offer | null } | null>;
   referralAttach(slug: string, source: string | null): Promise<{ slug: string; offer: Offer | null } | null>;
