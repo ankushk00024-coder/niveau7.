@@ -12,6 +12,12 @@ const MODEL = "eleven_multilingual_v2"; // their most consistent model; one mode
 const SETTINGS = { stability: 0.5, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true };
 const VERSION = "el1";
 
+/** The shared settings plus what this character's voice needs (only what differs, so untouched voices keep their recordings). */
+function settingsOf(cast: string) {
+  const { speed, stability } = CAST[cast];
+  return { ...SETTINGS, ...(stability ? { stability } : {}), ...(speed ? { speed } : {}) };
+}
+
 const key = () => process.env.ELEVENLABS_API_KEY?.trim() ?? "";
 let restingUntil = 0;
 export const castConfigured = () => Boolean(key());
@@ -38,7 +44,7 @@ export function spoken(text: string): string {
 
 /** File name of one character's sentence; anything that changes the sound changes the name. */
 export async function castPath(cast: string, text: string): Promise<string> {
-  const data = new TextEncoder().encode(JSON.stringify([VERSION, MODEL, SETTINGS, CAST[cast].voiceId, text]));
+  const data = new TextEncoder().encode(JSON.stringify([VERSION, MODEL, settingsOf(cast), CAST[cast].voiceId, text]));
   const h = await crypto.subtle.digest("SHA-256", data);
   return `clips/${[...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("")}.wav`;
 }
@@ -50,7 +56,7 @@ async function take(cast: string, text: string, seed: number, budgetMs: number, 
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${CAST[cast].voiceId}?output_format=pcm_24000`, {
       method: "POST",
       headers: { "content-type": "application/json", "xi-api-key": key() },
-      body: JSON.stringify({ text: spoken(text), model_id: MODEL, voice_settings: SETTINGS, seed }),
+      body: JSON.stringify({ text: spoken(text), model_id: MODEL, voice_settings: settingsOf(cast), seed }),
       signal: ctl.signal,
     });
     if (!r.ok) {
@@ -88,5 +94,7 @@ export async function speakAs(cast: string, text: string, o: { check: boolean; b
   const v = await verifyRecording(lines, first, false);
   if (v.ok || v.why === "unverified") return polishSpeech(first);
   console.warn(JSON.stringify({ scope: "cast", msg: "retake", cast, why: v.why, text: text.slice(0, 80) }));
-  return polishSpeech(await take(cast, text, 77, o.budgetMs ?? 20_000));
+  const second = await take(cast, text, 77, o.budgetMs ?? 20_000).catch(() => null);
+  // still not matching (a sigh or "18 h 30" is written down in many ways): the first take stays unless the second one is better
+  return polishSpeech(second && (await verifyRecording(lines, second, false)).ok ? second : first);
 }
