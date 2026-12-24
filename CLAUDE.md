@@ -850,3 +850,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   plays every scenario and checks every spoken sentence is in its prewarm list. Single-voice recordings are made from the bare French
   text only (no direction that could be read aloud) and checked by length only. Conversations always use server transcription
   (`useRecorder({ serverFirst })`, browser text only as a 9 s backup); transcribe route budget 14 s / 8 s per model.
+- 2026-12-24: **New Gemini key** (owner's new Google AI Studio project; billing being added). `GEMINI_API_KEY` in Vercel replaced on 24 Dec
+  (the old key is no longer used anywhere — every AI route reads only this variable). Verified live after redeploy: /api/ai/status lists 5 text +
+  5 speech models; Soya self-test 8/8 (0.7–2.2 s); speech self-test: natural recording → AI listener heard it verbatim (92%), wrong-sentence 4%;
+  warm job recording examiner sentences (free-tier 429s until billing is on; it stops and resumes every 15 min). Warm job now records 4 at a time.
