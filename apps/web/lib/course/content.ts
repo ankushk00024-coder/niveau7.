@@ -622,7 +622,7 @@ export const UNITS: Unit[] = [
         icon: "run",
         items: [
           { fr: "parler", en: "to speak" },
-          { fr: "travailler", en: "to work" },
+          { fr: "travailler", en: "to work (do a job)" },
           { fr: "habiter", en: "to live (somewhere)" },
           { fr: "aimer", en: "to like / to love" },
           { fr: "étudier", en: "to study" },
@@ -645,7 +645,7 @@ export const UNITS: Unit[] = [
           { fr: "tu vas", en: "you go" },
           { fr: "il va", en: "he goes" },
           { fr: "je fais", en: "I do / I make" },
-          { fr: "au travail", en: "to work", emoji: "💼" },
+          { fr: "au travail", en: "to / at work (the place)", emoji: "💼" },
           { fr: "à l’école", en: "to school", emoji: "🏫" },
         ],
         sentences: [

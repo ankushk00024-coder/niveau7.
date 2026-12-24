@@ -51,5 +51,5 @@ export default function LessonPage() {
       </div>,
     );
 
-  return shell(<LessonPlayer id={id} title={isCheckpoint ? t({ en: "Final checkpoint", fr: "Test final" }) : lesson!.title} exercises={exercises} checkpoint={isCheckpoint} onExit={() => router.push("/app/basics")} />);
+  return shell(<LessonPlayer id={id} title={isCheckpoint ? t({ en: "Final checkpoint", fr: "Test final" }) : lesson!.title} exercises={exercises} checkpoint={isCheckpoint} resume={!isCheckpoint} onExit={() => router.push("/app/basics")} />);
 }

@@ -395,7 +395,28 @@ function devicePlatform() {
   return home ? `${base}_app` : base;
 }
 
+/** Finished lessons whose save failed (offline, network drop): sent again the next time the course is read. Same `ref` = never counted twice. */
+const LESSONS_PENDING = "n7.mock.basicsPending";
+async function sendLesson(p: PracticeRecord): Promise<boolean> {
+  for (let n = 0; n < 2; n++) {
+    try {
+      const { error } = await supabase().rpc("practice_record", { p });
+      if (!error || error.code === "22023") return true; // saved (or never acceptable: don't keep retrying)
+    } catch {
+      /* network */
+    }
+    if (n === 0) await new Promise((r) => setTimeout(r, 700));
+  }
+  return false;
+}
+async function flushLessons() {
+  for (const p of read<PracticeRecord[]>(LESSONS_PENDING) ?? []) {
+    if (!(await sendLesson(p))) return;
+    write(LESSONS_PENDING, (read<PracticeRecord[]>(LESSONS_PENDING) ?? []).filter((x) => x.ref !== p.ref));
+  }
+}
 async function serverCourse(): Promise<CourseProgress> {
+  await flushLessons();
   const { data, error } = await supabase().rpc("basics_progress");
   let p = deviceCourse();
   if (error || !data) return p;
@@ -973,7 +994,8 @@ export const supabaseSource: DataSource = {
     const before = lastStreak ?? (await serverStreak());
     await mockSource.completeLesson(id, r); // device copy (works offline)
     const total = Math.max(0, Math.min(500, Math.round(r.total)));
-    await recordPracticeNow({ kind: "practice", module: "basics", correct: Math.max(0, Math.min(total, Math.round(r.correct))), total, duration_s: Math.max(1, Math.min(21600, Math.round(r.seconds))), ref: `basics:${id}:${Date.now().toString(36)}` });
+    const rec: PracticeRecord = { kind: "practice", module: "basics", correct: Math.max(0, Math.min(total, Math.round(r.correct))), total, duration_s: Math.max(1, Math.min(21600, Math.round(r.seconds))), ref: `basics:${id}:${Date.now().toString(36)}` };
+    if (!(await sendLesson(rec))) write(LESSONS_PENDING, [...(read<PracticeRecord[]>(LESSONS_PENDING) ?? []), rec].slice(-40));
     const [progress, streak] = await Promise.all([serverCourse(), serverStreak()]);
     return { progress, before, streak, xp: id === CHECKPOINT_ID ? 0 : xpFor(r.total ? r.correct / r.total : 0) };
   },

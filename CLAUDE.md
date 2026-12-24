@@ -895,3 +895,13 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   press "spam" (codes come from the same address). `ReviewCard` = first thing on Home from the 2nd day of use until a review is sent (✕ = hidden
   today), source `home` in /admin/ratings; it replaces the automatic pop-up (sheet still opens from the e-mail and the profile).
   Migration 20261224000300_smart_reminder_emails applied live 24 Dec.
+- 2026-12-24 (h): **"Start from zero" first everywhere** (owner: it is the feature people choose). Laptop sidebar: `components/course/StartZeroLink.tsx`,
+  the only coloured row, above Home (ordinary row once the course is complete; `short:` variant tightens the sidebar on ≤ 760 px screens). Home: the
+  green card right under the greeting; the advent gift card is gone from Home (`/app/advent` still exists). Path page: one big Start / Continue button.
+  Nudges (`MotivationRunner`): notifications on → real notification through the service worker, nothing inside the app; off → small white
+  phone-style banner at the top, phones only; laptops only the bell. Lessons: place kept on the device (`lib/course/resume.ts`,
+  `n7.mock.lessonPlace`, 7 days; not the final test); a save that fails is queued (`n7.mock.basicsPending`) and sent on the next read (same `ref`);
+  speaking stops by itself at 7 s, says when nothing was heard, and "I said it, continue" goes on without a mic (not scored); a browser
+  transcript that would be marked wrong gets a second listen on the server; "10 $", "8 h", "20" count as the French words
+  (`digitsToWords`); options never hold two right answers (`sameMeaning`: hi/hello, mother/the mother). Lesson audio is still the device's
+  French voice. Of ~140 people who opened the course in 14 days ~67 never finished lesson 1, half of them left in under a minute.

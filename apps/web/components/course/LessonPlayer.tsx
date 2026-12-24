@@ -41,6 +41,7 @@ import {
 } from "./Exercises";
 import { chime, stopSound } from "./sound";
 import { JUST_DONE_KEY } from "@/lib/course/road";
+import { clearPlace, loadPlace, savePlace, type Outcome } from "@/lib/course/resume";
 
 type Feedback = {
   ok: boolean;
@@ -48,7 +49,6 @@ type Feedback = {
   note?: string;
   answer?: string;
 } | null;
-type Outcome = "correct" | "wrong" | "skipped";
 type Finished = {
   correct: number;
   wrong: number;
@@ -56,8 +56,10 @@ type Finished = {
   total: number;
   seconds: number;
   xp: number;
-  before: StreakInfo;
-  after: StreakInfo;
+  before: StreakInfo | null;
+  after: StreakInfo | null;
+  /** the result could not be saved: offer "Try again" */
+  failed?: boolean;
   /** every question was skipped: nothing is saved and the lesson stays open */
   unsaved?: boolean;
 };
@@ -85,6 +87,7 @@ export function LessonPlayer({
   onExit,
   onFinish,
   doneTitle,
+  resume = false,
 }: {
   id: string;
   title: string;
@@ -95,19 +98,23 @@ export function LessonPlayer({
   onFinish?: SessionFinish;
   /** headline on the result screen instead of "Lesson complete!" */
   doneTitle?: string;
+  /** keep the learner's place on this device and pick up there next time (course lessons) */
+  resume?: boolean;
 }) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const [queue, setQueue] = useState<Exercise[]>(exercises);
-  const [i, setI] = useState(0);
+  const [place] = useState(() => (resume ? loadPlace(id) : null));
+  const [resumed, setResumed] = useState(!!place);
+  const [queue, setQueue] = useState<Exercise[]>(place?.queue ?? exercises);
+  const [i, setI] = useState(place?.i ?? 0);
   const [pick, setPick] = useState<Pick>(null);
   const [fb, setFb] = useState<Feedback>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<Finished | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
-  const results = useRef(new Map<string, Outcome>()); // first try per exercise
-  const retried = useRef(new Set<string>()); // each exercise comes back at most once
-  const started = useRef(Date.now());
+  const results = useRef(new Map<string, Outcome>(place?.results)); // first try per exercise
+  const retried = useRef(new Set<string>(place?.retried)); // each exercise comes back at most once
+  const started = useRef(Date.now() - (place?.seconds ?? 0) * 1000);
   const graded = useMemo(
     () => exercises.filter((e) => e.kind !== "intro").length,
     [exercises],
@@ -116,6 +123,26 @@ export function LessonPlayer({
   const progress = Math.min(1, i / queue.length);
 
   useEffect(() => () => stopSound(), []);
+
+  // remember the place after every answer (an answered question isn't asked again)
+  useEffect(() => {
+    if (!resume || done || saving) return;
+    const at = fb && i + 1 < queue.length ? i + 1 : i;
+    if (at < 1) return;
+    savePlace({ id, queue, i: at, results: [...results.current], retried: [...retried.current], seconds: Math.round((Date.now() - started.current) / 1000), at: Date.now() });
+  }, [resume, id, i, fb, queue, done, saving]);
+
+  const restart = () => {
+    clearPlace(id);
+    results.current.clear();
+    retried.current.clear();
+    started.current = Date.now();
+    setQueue(exercises);
+    setI(0);
+    setFb(null);
+    setPick(null);
+    setResumed(false);
+  };
 
   const finish = useCallback(async () => {
     setSaving(true);
@@ -129,7 +156,8 @@ export function LessonPlayer({
     if (correct + wrong === 0 && all.length > 0) {
       // all skipped: show the result, but it doesn't finish the lesson or count for the streak
       const s = await data.getStreak().catch(() => null);
-      if (s) setDone({ ...counts, xp: 0, before: s, after: s, unsaved: true });
+      clearPlace(id);
+      setDone({ ...counts, xp: 0, before: s, after: s, unsaved: true });
       setSaving(false);
       return;
     }
@@ -140,6 +168,7 @@ export function LessonPlayer({
         return;
       }
       const r = await data.completeLesson(id, { correct, total, seconds });
+      clearPlace(id);
       setDone({ ...counts, xp: r.xp, before: r.before, after: r.streak });
       try {
         sessionStorage.setItem(
@@ -158,7 +187,7 @@ export function LessonPlayer({
       }
     } catch {
       const s = await data.getStreak().catch(() => null);
-      if (s) setDone({ ...counts, xp: 0, before: s, after: s });
+      setDone({ ...counts, xp: 0, before: s, after: s, failed: true });
     } finally {
       setSaving(false);
     }
@@ -168,6 +197,7 @@ export function LessonPlayer({
     stopSound();
     setFb(null);
     setPick(null);
+    setResumed(false);
     if (i + 1 >= queue.length) void finish();
     else setI(i + 1);
   }, [i, queue.length, finish]);
@@ -202,6 +232,8 @@ export function LessonPlayer({
           true,
           t({ en: "Watch the accents:", fr: "Attention aux accents :" }),
         );
+      if (v === "digits")
+        return grade(true, t({ en: "Right. In words:", fr: "Exact. En lettres :" }));
       if (v === "typo")
         return grade(
           true,
@@ -249,7 +281,18 @@ export function LessonPlayer({
   }, [fb, ex, pick, next, check, done, confirmExit]);
 
   if (done)
-    return <LessonDone r={done} checkpoint={checkpoint} onExit={onExit} doneTitle={doneTitle} />;
+    return (
+      <LessonDone
+        r={done}
+        checkpoint={checkpoint}
+        onExit={onExit}
+        doneTitle={doneTitle}
+        onRetry={() => {
+          setDone(null);
+          void finish();
+        }}
+      />
+    );
   if (!ex || saving)
     return (
       <div className="grid min-h-[60vh] place-items-center">
@@ -270,6 +313,15 @@ export function LessonPlayer({
     // "can't speak now": skip this one and drop the other speaking questions from this lesson
     setQueue((q) => q.filter((x, j) => j <= i || x.kind !== "speak"));
     skip();
+  };
+  /** no microphone here: the learner said it out loud anyway. Not scored, and no more speaking questions in this lesson. */
+  const saidIt = () => {
+    stopSound();
+    const q = queue.filter((x, j) => j <= i || x.kind !== "speak");
+    setQueue(q);
+    setPick(null);
+    if (i + 1 >= q.length) void finish();
+    else setI(i + 1);
   };
 
   return (
@@ -306,6 +358,15 @@ export function LessonPlayer({
           </span>
         )}
       </div>
+
+      {resumed && (
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 text-center text-[14px] text-slate-ink" data-testid="lesson-resumed">
+          {t({ en: "You’re back where you left off.", fr: "Vous reprenez où vous étiez." })}
+          <button type="button" onClick={restart} className="py-1 font-bold text-navy underline underline-offset-4">
+            {t({ en: "Start again", fr: "Recommencer" })}
+          </button>
+        </p>
+      )}
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -361,6 +422,7 @@ export function LessonPlayer({
               setPick={setPick}
               locked={!!fb}
               onSkip={skipSpeak}
+              onSaid={saidIt}
             />
           )}
         </motion.div>
@@ -492,13 +554,18 @@ export function LessonPlayer({
         >
           <div className="w-full rounded-t-[28px] bg-white p-6 pb-[max(env(safe-area-inset-bottom),24px)] text-center sm:max-w-sm sm:rounded-[28px]">
             <h2 id="quit-title" className="text-[20px] font-bold text-navy">
-              {t({ en: "Wait, don’t go!", fr: "Attendez, ne partez pas !" })}
+              {resume ? t({ en: "Take a break?", fr: "Faire une pause ?" }) : t({ en: "Wait, don’t go!", fr: "Attendez, ne partez pas !" })}
             </h2>
             <p className="mt-2 text-[15px] text-slate-ink">
-              {t({
-                en: "You’ll lose your progress in this lesson.",
-                fr: "Vous perdrez votre progression dans cette leçon.",
-              })}
+              {resume
+                ? t({
+                    en: "Your place is saved. You can finish this lesson later, right from here.",
+                    fr: "Votre place est gardée. Vous pourrez finir cette leçon plus tard, à partir d’ici.",
+                  })
+                : t({
+                    en: "You’ll lose your progress in this lesson.",
+                    fr: "Vous perdrez votre progression dans cette leçon.",
+                  })}
             </p>
             <button
               type="button"
@@ -512,7 +579,7 @@ export function LessonPlayer({
               onClick={onExit}
               className="mt-3 h-12 w-full rounded-2xl text-[15px] font-bold text-maple"
             >
-              {t({ en: "End lesson", fr: "Terminer la leçon" })}
+              {resume ? t({ en: "Leave for now", fr: "Quitter pour l’instant" }) : t({ en: "End lesson", fr: "Terminer la leçon" })}
             </button>
           </div>
         </div>
@@ -634,7 +701,9 @@ function LessonDone({
   checkpoint,
   onExit,
   doneTitle,
+  onRetry,
 }: {
+  onRetry: () => void;
   r: Finished;
   checkpoint: boolean;
   onExit: () => void;
@@ -642,16 +711,17 @@ function LessonDone({
 }) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const extended = !r.before.practiced_today && r.after.practiced_today;
+  const after = r.after;
+  const extended = !!r.before && !!after && !r.before.practiced_today && after.practiced_today;
   const [step, setStep] = useState<"stats" | "streak">("stats");
   const acc = Math.round((r.correct / Math.max(1, r.total)) * 100);
   const passed =
     !checkpoint || r.correct / Math.max(1, r.total) >= CHECKPOINT_PASS;
   const mins = Math.floor(r.seconds / 60);
   const secs = String(r.seconds % 60).padStart(2, "0");
-  const ms = milestoneToday(r.after);
+  const ms = after ? milestoneToday(after) : null;
 
-  if (step === "streak") {
+  if (step === "streak" && after) {
     return (
       <div
         className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center text-center"
@@ -670,12 +740,12 @@ function LessonDone({
           transition={{ delay: 0.3 }}
           className="mt-2 text-[5rem] font-bold leading-none text-maple-400"
         >
-          {r.after.current}
+          {after.current}
         </motion.div>
         <div className="text-[1.5rem] font-bold text-maple">
           {t({
             en: "day streak!",
-            fr: r.after.current > 1 ? "jours de série !" : "jour de série !",
+            fr: after.current > 1 ? "jours de série !" : "jour de série !",
           })}
         </div>
         {ms && (
@@ -684,10 +754,10 @@ function LessonDone({
           </div>
         )}
         <div className="mt-6 w-full rounded-2xl border-2 border-mist p-4">
-          <WeekRow s={r.after} />
+          <WeekRow s={after} />
         </div>
         <p className="mt-4 text-[15.5px] text-slate-ink">
-          {r.after.current === 1
+          {after.current === 1
             ? t({
                 en: "Day one. Come back tomorrow to keep it going.",
                 fr: "Premier jour. Revenez demain pour continuer.",
@@ -758,6 +828,14 @@ function LessonDone({
             fr: "Vous avez les bases. Toutes les fonctions de Parlé 7 vous attendent : commencez par l’écoute et l’écrit.",
           })}
         </p>
+      )}
+      {r.failed && (
+        <div className="mt-4 w-full rounded-2xl bg-[#FFDFE0] p-4 text-[15px] text-[#7a0a10]" role="alert" data-testid="lesson-save-failed">
+          {t({ en: "Your result isn’t saved yet. Check your internet connection.", fr: "Votre résultat n’est pas encore enregistré. Vérifiez votre connexion internet." })}
+          <button type="button" onClick={onRetry} className="mt-2 block w-full rounded-xl bg-[#a10e15] py-3 font-bold text-white">
+            {t({ en: "Try again", fr: "Réessayer" })}
+          </button>
+        </div>
       )}
       <Breakdown r={r} />
       <div className="mt-4 grid w-full grid-cols-3 gap-3">

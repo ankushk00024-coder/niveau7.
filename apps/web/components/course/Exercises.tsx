@@ -3,12 +3,12 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Mic, Snail, Square, Volume2 } from "lucide-react";
-import type { Exercise } from "@/lib/course/engine";
+import { SPEAK_PASS, spokenScore, type Exercise } from "@/lib/course/engine";
 import { useI18n } from "@/lib/i18n";
 import { data } from "@/lib/data";
 import { micAvailable, useRecorder } from "@/lib/speaking/useRecorder";
 import { cn } from "@/lib/cn";
-import { primeSpeech, sayFr } from "./sound";
+import { primeSpeech, sayFr, stopSound } from "./sound";
 
 export type Pick = string | string[] | null;
 
@@ -135,9 +135,9 @@ export function ChooseEx({ ex, pick, setPick, locked }: { ex: Extract<Exercise, 
   return (
     <div>
       <Prompt>{ex.promptLang === "fr" ? t({ en: "What does this mean?", fr: "Que veut dire ce mot ?" }) : t({ en: "How do you say this in French?", fr: "Comment le dire en français ?" })}</Prompt>
-      <div className="my-6 flex items-center gap-4">
+      <div className="my-6 flex flex-wrap items-center gap-3 sm:gap-4">
         {ex.emoji && <span className="text-[52px] leading-none">{ex.emoji}</span>}
-        <div className="rounded-2xl border-2 border-mist px-4 py-3">
+        <div className="min-w-0 rounded-2xl border-2 border-mist px-4 py-3">
           <div className="text-[1.6rem] font-bold text-navy" lang={ex.promptLang}>
             {ex.prompt}
           </div>
@@ -377,27 +377,57 @@ export function TypeEx({ ex, pick, setPick, locked, onEnter }: { ex: Extract<Exe
   );
 }
 
-export function SpeakEx({ ex, setPick, locked, onSkip }: { ex: Extract<Exercise, { kind: "speak" }>; setPick: (p: Pick) => void; locked: boolean; onSkip: () => void }) {
+/** longest spoken answer: the server accepts 8 s for a lesson sentence */
+const SPEAK_MAX_MS = 7000;
+
+export function SpeakEx({ ex, setPick, locked, onSkip, onSaid }: { ex: Extract<Exercise, { kind: "speak" }>; setPick: (p: Pick) => void; locked: boolean; onSkip: () => void; onSaid: () => void }) {
   const { t } = useI18n();
   const rec = useRecorder({ lang: "fr-FR", transcribe: (wav) => data.transcribeSpeech(wav, "lesson") });
   const [heard, setHeard] = useState("");
   const [busy, setBusy] = useState(false);
+  const [missed, setMissed] = useState(false);
+  const alive = useRef(true);
+  const auto = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const supported = typeof window !== "undefined" && micAvailable();
-  useEffect(() => setHeard(""), [ex.key]);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      clearTimeout(auto.current);
+    };
+  }, []);
+
+  async function finish() {
+    clearTimeout(auto.current);
+    setBusy(true);
+    let text = "";
+    try {
+      const r = await rec.stop();
+      text = (r.transcript || "").trim();
+      // the browser's own recogniser often mishears an accent: before calling it wrong, our server listens too
+      if (text && r.wav && rec.sttSupported && spokenScore(text, ex.fr) < SPEAK_PASS) {
+        const second = await data.transcribeSpeech(r.wav, "lesson").catch(() => null);
+        if (second && spokenScore(second, ex.fr) > spokenScore(text, ex.fr)) text = second;
+      }
+    } catch {
+      /* treated as "not heard" below */
+    }
+    if (!alive.current) return;
+    setBusy(false);
+    setHeard(text);
+    setMissed(!text);
+    setPick(text || null);
+  }
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
 
   async function toggle() {
-    if (rec.recording) {
-      setBusy(true);
-      const r = await rec.stop();
-      setBusy(false);
-      const text = (r.transcript || "").trim();
-      setHeard(text);
-      setPick(text || null);
-    } else {
-      setHeard("");
-      setPick(null);
-      await rec.start();
-    }
+    if (rec.recording) return finish();
+    stopSound(); // don't record our own voice
+    setHeard("");
+    setMissed(false);
+    setPick(null);
+    if (await rec.start()) auto.current = setTimeout(() => void finishRef.current(), SPEAK_MAX_MS);
   }
 
   return (
@@ -412,38 +442,62 @@ export function SpeakEx({ ex, setPick, locked, onSkip }: { ex: Extract<Exercise,
           <div className="text-[15px] text-slate-ink">{ex.en}</div>
         </div>
       </div>
-      {supported && rec.status !== "denied" ? (
+      {supported && rec.status !== "denied" && rec.status !== "unsupported" ? (
         <div className="flex flex-col items-center gap-3">
           <button
             type="button"
-            disabled={locked || busy}
+            disabled={locked || busy || rec.status === "requesting"}
             onClick={toggle}
+            data-testid="speak-mic"
             className={cn("flex h-16 w-full max-w-sm items-center justify-center gap-3 rounded-2xl border-2 border-b-4 text-[17px] font-bold", rec.recording ? "border-maple bg-maple text-white" : "border-[#9cc4f5] bg-[#DDEBFF] text-navy")}
           >
             {busy ? <Loader2 className="animate-spin" size={22} /> : rec.recording ? <Square size={20} /> : <Mic size={22} />}
-            {rec.recording ? t({ en: "Tap when you’re done", fr: "Touchez quand vous avez fini" }) : t({ en: "Tap to speak", fr: "Touchez pour parler" })}
+            {busy
+              ? t({ en: "Listening to you…", fr: "On vous écoute…" })
+              : rec.recording
+                ? t({ en: "Tap when you’re done", fr: "Touchez quand vous avez fini" })
+                : heard || missed
+                  ? t({ en: "Say it again", fr: "Redites-le" })
+                  : t({ en: "Tap to speak", fr: "Touchez pour parler" })}
           </button>
           {rec.recording && rec.interim && <p className="text-[15px] text-slate-ink">{rec.interim}</p>}
-          {heard && !rec.recording && (
-            <p className="text-[15px] text-slate-ink">
-              {t({ en: "We heard:", fr: "Nous avons entendu :" })} <span className="font-bold text-navy">{heard}</span>
-            </p>
-          )}
+          <div aria-live="polite" className="text-center text-[15px] text-slate-ink">
+            {heard && !rec.recording && (
+              <p>
+                {t({ en: "We heard:", fr: "Nous avons entendu :" })} <span className="font-bold text-navy">{heard}</span>
+              </p>
+            )}
+            {missed && !rec.recording && !busy && <p data-testid="speak-missed">{t({ en: "We couldn’t hear you. Move closer to the phone or mic and try once more.", fr: "Nous n’avons rien entendu. Rapprochez-vous du téléphone ou du micro et réessayez." })}</p>}
+          </div>
+          {missed && !locked && !rec.recording && !busy && <SaidIt onSaid={onSaid} />}
         </div>
       ) : (
-        <p className="rounded-2xl bg-light p-4 text-[14.5px] text-slate-ink">
-          {rec.status === "denied"
-            ? t({ en: "The microphone is blocked. Say the sentence out loud anyway, then continue.", fr: "Le micro est bloqué. Dites la phrase à voix haute quand même, puis continuez." })
-            : t({ en: "This browser can’t listen to you. Say the sentence out loud anyway, then continue.", fr: "Ce navigateur ne peut pas vous écouter. Dites la phrase à voix haute quand même, puis continuez." })}
-        </p>
+        <div className="rounded-2xl bg-light p-4 text-center" data-testid="speak-no-mic">
+          <p className="mb-3 text-[15px] text-slate-ink">
+            {rec.status === "denied"
+              ? t({ en: "The microphone is off for Parlé 7. That’s fine: listen, say the sentence out loud, then go on.", fr: "Le micro est désactivé pour Parlé 7. Pas de souci : écoutez, dites la phrase à voix haute, puis continuez." })
+              : t({ en: "This browser can’t listen to you. That’s fine: listen, say the sentence out loud, then go on.", fr: "Ce navigateur ne peut pas vous écouter. Pas de souci : écoutez, dites la phrase à voix haute, puis continuez." })}
+          </p>
+          {!locked && <SaidIt onSaid={onSaid} />}
+        </div>
       )}
       {!locked && (
         <div className="mt-4 text-center">
-          <button type="button" onClick={onSkip} className="text-[14px] font-bold text-slate-ink underline underline-offset-4">
+          <button type="button" onClick={onSkip} className="py-2 text-[14px] font-bold text-slate-ink underline underline-offset-4">
             {t({ en: "Can’t speak now", fr: "Je ne peux pas parler maintenant" })}
           </button>
         </div>
       )}
     </div>
+  );
+}
+
+/** Moves on without a score when the microphone can't be used. */
+function SaidIt({ onSaid }: { onSaid: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button type="button" onClick={onSaid} data-testid="speak-said" className="h-12 rounded-2xl bg-ink-900 px-6 text-[15.5px] font-bold text-white">
+      {t({ en: "I said it, continue", fr: "Je l’ai dit, continuer" })}
+    </button>
   );
 }

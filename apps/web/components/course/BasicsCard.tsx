@@ -27,7 +27,7 @@ export function BasicsCard() {
 
   if (!beginner)
     return (
-      <Link href="/app/basics" className="flex items-center gap-3 rounded-[20px] border border-navy/[0.06] bg-white px-4 py-3 text-[14.5px] text-navy transition hover:border-navy/20" data-testid="basics-card">
+      <Link href="/app/basics" className="flex items-center gap-3 rounded-[20px] bg-[#e6f3ec] px-4 py-3.5 text-[14.5px] font-semibold text-[#14532f] transition hover:bg-[#d8ecdf]" data-testid="basics-card">
         <Sprout size={18} className="text-[#1d6b47]" />
         <span className="flex-1">{t({ en: "New to French? Learn the basics from zero.", fr: "Nouveau en français ? Apprenez les bases depuis zéro." })}</span>
         <ArrowRight size={16} />
@@ -41,7 +41,7 @@ export function BasicsCard() {
           <Sprout size={24} />
         </span>
         <div>
-          <h2 className="text-[18px] font-bold">{t({ en: "French from zero", fr: "Le français depuis zéro" })}</h2>
+          <h2 className="text-[18px] font-bold">{t({ en: "Start from zero", fr: "Partir de zéro" })}</h2>
           <p className="mt-0.5 text-[14.5px] text-white/90">
             {done === 0
               ? t({ en: "Letters, numbers, first words and simple sentences. 3-minute lessons.", fr: "Lettres, nombres, premiers mots et phrases simples. Leçons de 3 minutes." })

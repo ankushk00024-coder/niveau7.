@@ -21,7 +21,6 @@ import { WeekRow } from "@/components/streak/bits";
 import { BasicsCard } from "@/components/course/BasicsCard";
 import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
 import { ReviewCard } from "@/components/review/ReviewCard";
-import { AdventCard } from "@/components/season/Advent";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
 import { progressToTarget, startingLevel, weakestOf } from "@/lib/core/progress";
@@ -122,7 +121,7 @@ export default function HomePage() {
       </motion.div>
 
       <motion.div variants={item}>
-        <AdventCard />
+        <BasicsCard />
       </motion.div>
 
       {goal === null && (
@@ -140,10 +139,6 @@ export default function HomePage() {
         <InstallCard />
       </motion.div>
       <InstallCoach />
-
-      <motion.div variants={item}>
-        <BasicsCard />
-      </motion.div>
 
       <DrawDayBanner />
       <WeeklyReset />

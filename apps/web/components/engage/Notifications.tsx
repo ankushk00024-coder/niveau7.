@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Bell, X } from "lucide-react";
+import { Bell } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import type { AppNotification } from "@/lib/types";
@@ -39,13 +39,30 @@ export function NotificationBell({ className, withLabel = false }: { className?:
   );
 }
 
+/** A real notification on this device (through the service worker: Android accepts nothing else). False = not possible here. */
+async function showOnDevice(title: string, body: string, tag: string, url: string) {
+  try {
+    if (typeof Notification === "undefined" || Notification.permission !== "granted" || !("serviceWorker" in navigator)) return false;
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    if (!reg?.active) return false;
+    await reg.showNotification(title, { body, tag, icon: "/icons/icon-192.png", badge: "/icons/badge-96.png", data: { url } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Runs the Motivation agent once per app open (the `motivation_send` job in production) and shows
- * a nudge, if one was allowed, as an in-app toast — plus a system notification when the learner
- * enabled push on this device.
+ * Runs the Motivation agent once per app open. A nudge, if one was allowed:
+ *  - notifications on for this device → goes straight to the phone / computer as a real notification, nothing inside the app;
+ *  - notifications off → a small banner at the top of the screen, phones only, that looks like a phone notification.
+ * On a laptop without notifications nothing pops up. It is always in the inbox (bell). `quiet` = task screens: inbox only.
  */
-export function MotivationRunner() {
+export function MotivationRunner({ quiet = false }: { quiet?: boolean }) {
+  const quietRef = useRef(quiet);
+  quietRef.current = quiet;
   const { t } = useI18n();
+  const reduce = useReducedMotion();
   const [toast, setToast] = useState<AppNotification | null>(null);
   useEffect(() => {
     // the timer is the guard: a remount (React dev double-mount) clears it and starts one fresh run; the job itself
@@ -57,14 +74,10 @@ export function MotivationRunner() {
         window.dispatchEvent(new Event(EVT));
         data.track({ name: "nudge_sent", props: { arm: r.sent.arm ?? r.sent.kind } });
         const fr = document.documentElement.lang === "fr";
-        if (r.sent.channel === "push" && typeof Notification !== "undefined" && Notification.permission === "granted") {
-          try {
-            new Notification(fr ? r.sent.title_fr : r.sent.title_en, { body: fr ? r.sent.body_fr : r.sent.body_en, tag: r.sent.id });
-          } catch {
-            /* some browsers only allow notifications from a service worker */
-          }
-        }
-        setToast(r.sent);
+        const n = r.sent;
+        if (await showOnDevice(fr ? n.title_fr : n.title_en, fr ? n.body_fr : n.body_en, n.id, n.href ?? "/app")) return;
+        if (quietRef.current || !window.matchMedia("(max-width: 1023px)").matches) return;
+        setToast(n);
       } catch {
         /* never block the app on a nudge */
       }
@@ -75,7 +88,7 @@ export function MotivationRunner() {
   // auto-dismiss after a few seconds; it stays in the inbox
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => setToast(null), 9000);
+    const id = setTimeout(() => setToast(null), 7000);
     return () => clearTimeout(id);
   }, [toast]);
 
@@ -90,20 +103,31 @@ export function MotivationRunner() {
   return (
     <AnimatePresence>
       {toast && (
-        <motion.div initial={{ y: -120 }} animate={{ y: 0 }} exit={{ y: -120 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md sm:inset-x-auto sm:right-6 sm:top-6" role="status" data-testid="nudge-toast">
-          <div className="flex items-start gap-3 rounded-2xl bg-ink-900 p-4 text-white shadow-[0_24px_60px_-20px_rgba(10,16,34,0.8)] ring-1 ring-white/10">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-maple">
-              <Bell size={16} />
+        <motion.div
+          initial={reduce ? { opacity: 0 } : { y: -140 }}
+          animate={reduce ? { opacity: 1 } : { y: 0 }}
+          exit={reduce ? { opacity: 0 } : { y: -140 }}
+          transition={{ type: "spring", stiffness: 300, damping: 32 }}
+          drag={reduce ? false : "y"}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0.8, bottom: 0.05 }}
+          onDragEnd={(_, d) => d.offset.y < -24 && setToast(null)}
+          className="fixed inset-x-2 top-[max(8px,env(safe-area-inset-top))] z-[70] mx-auto max-w-md touch-none lg:hidden"
+          role="status"
+          data-testid="nudge-toast"
+        >
+          {/* reading is enough: tapping marks it read and closes it, it never takes the learner elsewhere; swipe up also closes it */}
+          <button type="button" onClick={open} className="flex w-full items-center gap-3 rounded-[22px] border border-navy/[0.06] bg-white p-3 text-left shadow-[0_10px_30px_rgba(10,26,80,0.16)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-[10px]" draggable={false} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-navy">{t({ en: toast.title_en, fr: toast.title_fr })}</span>
+                <span className="shrink-0 text-[12px] text-slate-ink">{t({ en: "now", fr: "maintenant" })}</span>
+              </span>
+              <span className="mt-0.5 line-clamp-2 block text-[14px] leading-snug text-navy/85">{t({ en: toast.body_en, fr: toast.body_fr })}</span>
             </span>
-            {/* reading is enough: tapping marks it read and closes it, it never takes the learner elsewhere */}
-            <button type="button" onClick={open} className="min-w-0 flex-1 text-left">
-              <div className="text-[12px] font-semibold text-white/75">{t({ en: toast.title_en, fr: toast.title_fr })}</div>
-              <div className="text-[14px] leading-snug">{t({ en: toast.body_en, fr: toast.body_fr })}</div>
-            </button>
-            <button onClick={() => setToast(null)} className="text-white/75 hover:text-white" aria-label={t({ en: "Dismiss", fr: "Fermer" })}>
-              <X size={16} />
-            </button>
-          </div>
+          </button>
         </motion.div>
       )}
     </AnimatePresence>

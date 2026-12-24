@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* short laptop screens (720 px high): the sidebar tightens so it never scrolls */
+@custom-variant short (@media (max-height: 760px));
+
 /* ───────────────────────── Parlé 7 design tokens ─────────────────────────
    Brand identity sheet v1.0: French Blue #002654 + white as the base, Signal Red #F91D27 as the accent,
    Ink Navy #0A1A50 for text and the 7. Quicksand (Bold for headlines/UI titles, Regular for body).

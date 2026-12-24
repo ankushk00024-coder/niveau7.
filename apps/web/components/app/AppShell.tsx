@@ -28,6 +28,7 @@ import { ReviewPrompt } from "@/components/review/ReviewPrompt";
 import { hasStoredSession } from "@/lib/auth-hint";
 import type { AccountState } from "@/lib/data/source";
 import { clearRef, readRef } from "@/lib/referral/client";
+import { StartZeroLink } from "@/components/course/StartZeroLink";
 import { PushPrompt } from "@/components/engage/PushPrompt";
 import { EngageGate } from "@/components/engage/EngageGate";
 import { CancelAsk } from "@/components/billing/CancelAsk";
@@ -121,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const f = featureOf(path);
     const next = f ? pushRecent(saved ?? [], f.href) : saved;
     if (f) write("n7.nav.recent", next);
-    if (next?.length) setRecent([...next, ...DEFAULT_RECENT.filter((h) => !next.includes(h))].slice(0, 4));
+    if (next?.length) setRecent([...next, ...DEFAULT_RECENT.filter((h) => !next.includes(h))].filter((h) => h !== "/app/basics").slice(0, 4));
   }, [path]);
   const [acct, setAcct] = useState(false);
   useEffect(() => setAcct(false), [path]);
@@ -145,11 +146,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link href="/app" className="px-2 py-2">
           <Logo />
         </Link>
-        <nav className="-mx-1 mt-6 flex-1 space-y-1 overflow-y-auto px-1 pb-4" aria-label={t({ en: "Main", fr: "Principal" })}>
+        <nav className="-mx-1 mt-4 flex-1 space-y-1 overflow-y-auto px-1 pb-1 short:space-y-0.5" aria-label={t({ en: "Main", fr: "Principal" })}>
+          <StartZeroLink path={path} />
           {tabs.map((tab) => {
-            const on = active(tab.href);
+            const on = active(tab.href) && !path.startsWith("/app/basics"); // that page has its own row above
             return (
-              <Link key={tab.href} href={tab.href} aria-current={on ? "page" : undefined} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium transition", on ? "text-white" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}>
+              <Link key={tab.href} href={tab.href} aria-current={on ? "page" : undefined} className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium short:py-2 transition", on ? "text-white" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}>
                 {on && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-xl bg-navy shadow-[0_8px_24px_-8px_rgba(20,33,61,0.6)]" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
                 <tab.icon size={18} className="relative" />
                 <span className="relative">{tab.label}</span>
@@ -159,31 +161,31 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             href="/app/instructors"
             aria-current={path.startsWith("/app/instructors") ? "page" : undefined}
-            className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium transition", path.startsWith("/app/instructors") ? "bg-navy/[0.07] text-navy" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}
+            className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium short:py-2 transition", path.startsWith("/app/instructors") ? "bg-navy/[0.07] text-navy" : "text-navy/70 hover:bg-navy/[0.04] hover:text-navy")}
             data-testid="sidebar-instructors"
           >
             <GraduationCap size={18} /> {t({ en: "Instructors", fr: "Professeurs" })}
             <span className="ml-auto rounded-full bg-maple-400 px-1.5 py-0.5 text-[10.5px] font-bold leading-none text-white">{t({ en: "New", fr: "Nouveau" })}</span>
           </Link>
           {ADMIN_ROLES.includes(profile.role) && (
-            <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy">
+            <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium short:py-2 text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy">
               <Shield size={18} /> Admin
             </Link>
           )}
-          <div className="pt-5">
+          <div className="pt-4 short:pt-2">
             <div className="px-3 pb-1 text-[12px] font-semibold text-slate-ink">{t({ en: "Jump back in", fr: "Reprendre" })}</div>
-            {recent.map((href) => {
+            {recent.map((href, k) => {
               const it = ALL_ITEMS.find((x) => x.href === href);
               if (!it) return null;
               const on = itemActive(it.href, path);
               return (
-                <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-1.5 text-[14px] transition", on ? "bg-navy/[0.07] font-semibold text-navy" : "text-navy/75 hover:bg-navy/[0.04] hover:text-navy")}>
+                <Link key={it.href} href={it.href} aria-current={on ? "page" : undefined} className={cn("flex items-center gap-3 rounded-lg px-3 py-1.5 text-[14px] transition", k === 3 && "short:hidden", on ? "bg-navy/[0.07] font-semibold text-navy" : "text-navy/75 hover:bg-navy/[0.04] hover:text-navy")}>
                   <it.icon size={16} className="shrink-0" />
                   {t(it.label)}
                 </Link>
               );
             })}
-            <Link href="/app/train" className="mt-1 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13.5px] font-semibold text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy" data-testid="sidebar-all-practice">
+            <Link href="/app/train" className="mt-1 flex items-center gap-1.5 rounded-lg short:hidden px-3 py-1.5 text-[13.5px] font-semibold text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy" data-testid="sidebar-all-practice">
               {t({ en: "All practice", fr: "Toute la pratique" })} <ArrowRight size={14} />
             </Link>
           </div>
@@ -255,7 +257,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <MotivationRunner />
+      <MotivationRunner quiet={focus} />
       <EngageGate />
       {!focus && <CancelAsk />}
       <Suspense fallback={null}>

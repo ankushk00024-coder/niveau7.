@@ -209,20 +209,20 @@ export function PushPrompt() {
       )}
       {show && !modal && (
         <motion.div key="push-blocked" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden" data-testid="push-prompt">
-          <div className="mx-auto mb-4 flex max-w-5xl items-start gap-3 rounded-2xl bg-ink-900 p-3.5 text-white sm:p-4" role="region" aria-label={t({ en: "Notifications", fr: "Notifications" })}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-maple-400 text-white">
+          <div className="mx-auto mb-4 flex max-w-5xl items-start gap-3 rounded-2xl border border-navy/[0.08] bg-white p-3.5 text-navy sm:p-4" role="region" aria-label={t({ en: "Notifications", fr: "Notifications" })}>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-light text-navy">
               <BellRing size={19} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[14.5px] font-bold">{t({ en: "Notifications are blocked", fr: "Les notifications sont bloquées" })}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-white/80">
+              <p className="mt-0.5 text-[13px] leading-relaxed text-slate-ink">
                 {t({
                   en: "Tap the lock or ⓘ next to the address (or long-press the Parlé 7 icon › App info › Notifications), allow notifications, then reopen Parlé 7.",
                   fr: "Touchez le cadenas ou ⓘ à côté de l’adresse (ou appui long sur l’icône Parlé 7 › Infos sur l’app › Notifications), autorisez les notifications, puis rouvrez Parlé 7.",
                 })}
               </p>
             </div>
-            <button type="button" onClick={close} className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white" aria-label={t({ en: "Later", fr: "Plus tard" })}>
+            <button type="button" onClick={close} className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-ink hover:bg-light" aria-label={t({ en: "Later", fr: "Plus tard" })}>
               <X size={17} />
             </button>
           </div>

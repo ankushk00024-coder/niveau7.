@@ -133,3 +133,59 @@ describe("distractors", () => {
     }
   });
 });
+
+import { digitsToWords, numberWords, sameMeaning } from "./engine";
+import { usablePlace, type LessonPlace } from "./resume";
+describe("numbers written as digits by a recogniser or a learner", () => {
+  it("matches every number taught in the course", () => {
+    const nums = ALL_LESSONS.filter((l) => l.kind === "numbers").flatMap((l) => l.items);
+    for (const n of nums) expect(norm(numberWords(Number(n.en)))).toBe(norm(n.fr));
+    expect([71, 75, 81, 91, 99].map(numberWords)).toEqual(["soixante et onze", "soixante-quinze", "quatre-vingt-un", "quatre-vingt-onze", "quatre-vingt-dix-neuf"]);
+  });
+  it("speaking: prices, ages and times count when transcribed as digits", () => {
+    expect(digitsToWords("Ça coûte 10 $")).toBe("Ça coûte dix dollars");
+    expect(spokenScore("Ça coûte 10 $.", "Ça coûte dix dollars.")).toBe(1);
+    expect(spokenScore("Ça coûte 15$", "Ça coûte quinze dollars.")).toBe(1);
+    expect(spokenScore("Il est 8 h.", "Il est huit heures.")).toBe(1);
+    expect(spokenScore("il est 8h00", "Il est huit heures.")).toBe(1);
+    expect(spokenScore("J'ai 20 ans", "J’ai vingt ans.")).toBe(1);
+    expect(spokenScore("Ça coûte 12 $", "Ça coûte dix dollars.")).toBeLessThan(1);
+  });
+  it("typing: digits are understood, a different number is not", () => {
+    expect(checkTyped("17", "dix-sept")).toBe("digits");
+    expect(checkTyped("16", "dix-sept")).toBe("wrong");
+    expect(checkTyped("J’ai 30 ans", "J’ai trente ans.")).toBe("digits");
+  });
+});
+describe("course content: one right answer per question", () => {
+  it("no option is a second right answer, no duplicates, over many shuffles", () => {
+    const bad = new Set<string>();
+    for (let s = 0; s < 25; s++)
+      for (const e of [...ALL_LESSONS.flatMap((l) => buildLesson(l, s)), ...buildCheckpoint(s)]) {
+        if (e.kind !== "choose" && e.kind !== "listen") continue;
+        if (new Set(e.options.map(norm)).size !== e.options.length || !e.options.includes(e.answer) || e.options.length !== 4) bad.add(`${e.key} ${e.options}`);
+        if (e.kind === "choose")
+          for (const o of e.options) if (o !== e.answer && Number.isNaN(Number(o)) && sameMeaning(o, e.answer)) bad.add(`${e.prompt}: ${e.answer} / ${o}`);
+      }
+    expect([...bad]).toEqual([]);
+  });
+});
+it("knows which meanings are the same answer", () => {
+  expect(sameMeaning("hi", "hello")).toBe(true);
+  expect(sameMeaning("salut", "bonjour")).toBe(true);
+  expect(sameMeaning("mother", "the mother")).toBe(true);
+  expect(sameMeaning("you are (friend)", "you are (polite)")).toBe(false);
+  expect(sameMeaning("merci", "bonjour")).toBe(false);
+});
+describe("lesson place", () => {
+  const queue = buildLesson(ALL_LESSONS[0], 1);
+  const p: LessonPlace = { id: "u1l1", queue, i: 5, results: [], retried: [], seconds: 30, at: 1000 };
+  it("is used only for the same lesson, within 7 days, with a valid position", () => {
+    expect(usablePlace(p, "u1l1", 2000)).toBe(p);
+    expect(usablePlace(p, "u1l2", 2000)).toBeNull();
+    expect(usablePlace(p, "u1l1", 1000 + 8 * 86_400_000)).toBeNull();
+    expect(usablePlace({ ...p, i: queue.length }, "u1l1", 2000)).toBeNull();
+    expect(usablePlace({ ...p, queue: [{} as never, {} as never], i: 1 }, "u1l1", 2000)).toBeNull();
+    expect(usablePlace(null, "u1l1")).toBeNull();
+  });
+});

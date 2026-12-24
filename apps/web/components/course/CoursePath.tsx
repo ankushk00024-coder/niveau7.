@@ -35,6 +35,7 @@ import {
   CHECKPOINT_ID,
   COURSE_TITLE,
   LESSON_COUNT,
+  lessonById,
   UNITS,
   type Lesson,
   type Unit,
@@ -445,7 +446,7 @@ export function CoursePath() {
             </h1>
             <p className="mt-1 text-[15px] text-slate-ink">
               {t({
-                en: "Letters, numbers, first words and simple sentences — the basics you need before exam practice.",
+                en: "Letters, numbers, first words and simple sentences: the basics you need before exam practice.",
                 fr: "Lettres, nombres, premiers mots et phrases simples : les bases avant la préparation à l’examen.",
               })}
             </p>
@@ -492,6 +493,17 @@ export function CoursePath() {
             {xp} XP
           </span>
         </div>
+        {next && (
+          <Link
+            href={`/app/basics/${next}`}
+            data-testid="course-cta"
+            className="mt-4 flex min-h-14 items-center justify-center rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] px-5 py-3 text-center text-[17px] font-bold text-white transition active:translate-y-[2px] active:border-b-2"
+          >
+            {done === 0
+              ? t({ en: "Start lesson 1", fr: "Commencer la leçon 1" })
+              : t({ en: `Continue: ${lessonById(next)?.title}`, fr: `Continuer : ${lessonById(next)?.title}` })}
+          </Link>
+        )}
         {complete && (
           <p className="mt-4 rounded-2xl bg-[#D7FFB8] p-3 text-[14.5px] font-semibold text-[#245c06]">
             {t({
