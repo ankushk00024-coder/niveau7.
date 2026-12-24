@@ -27,6 +27,7 @@ export type EmailKind =
   | "engage_winback"
   | "cancel_why"
   | "push_on"
+  | "speaking_news"
   | "instructor_received"
   | "instructor_status"
   | "instructor_dashboard"
@@ -531,6 +532,36 @@ function content(kind: EmailKind, v: EmailVars): Block {
         footer: tr(l, {
           en: "We send this from time to time, only while notifications are off. Turn off practice e-mails in your Parlé 7 profile to stop it. Parlé 7 · hello@parle7.com",
           fr: "Nous l’envoyons de temps en temps, seulement tant que les notifications sont désactivées. Désactivez les courriels de pratique dans votre profil Parlé 7 pour l’arrêter. Parlé 7 · hello@parle7.com",
+        }),
+      };
+    }
+    case "speaking_news": {
+      // one-off news to everyone who tried speaking, sent twice a day apart (nth = 1, 2)
+      const again = v.nth === 2;
+      return {
+        subject: again
+          ? tr(l, { en: "🎙️ Have you tried the new Parlé 7 speaking yet?", fr: "🎙️ Avez-vous essayé le nouvel oral de Parlé 7 ?" })
+          : tr(l, { en: "🎙️ We’ve made Parlé 7 speaking much better", fr: "🎙️ Nous avons beaucoup amélioré l’oral de Parlé 7" }),
+        preheader: tr(l, { en: "Clearer voices, a better microphone and faster corrections. Come and try it again.", fr: "Voix plus claires, micro plus fiable et corrections plus rapides. Venez l’essayer de nouveau." }),
+        heading: again ? tr(l, { en: "Say one sentence and see the difference", fr: "Dites une phrase et voyez la différence" }) : tr(l, { en: "Speaking is much better now", fr: "L’oral est bien meilleur maintenant" }),
+        paras: [
+          again
+            ? tr(l, { en: "Yesterday we told you about the new speaking practice on Parlé 7. If you haven’t had a minute yet, here is what’s waiting for you:", fr: "Hier, nous vous avons parlé du nouvel entraînement à l’oral sur Parlé 7. Si vous n’avez pas encore eu une minute, voici ce qui vous attend :" })
+            : tr(l, {
+                en: "You tried speaking on Parlé 7 before, and it may not have worked as well as it should. We’re sorry about that. We listened to your feedback and rebuilt a big part of it:",
+                fr: "Vous avez déjà essayé l’oral sur Parlé 7, et il n’a peut-être pas fonctionné aussi bien qu’il aurait dû. Nous en sommes désolés. Nous avons écouté vos commentaires et refait une grande partie :",
+              }),
+          tr(l, { en: "🗣️ Natural examiner voices, and the same voice from start to finish.", fr: "🗣️ Des voix d’examinateur naturelles, et la même voix du début à la fin." }),
+          tr(l, { en: "🎙️ A microphone that starts on the first tap and stops when you finish your sentence.", fr: "🎙️ Un micro qui démarre au premier toucher et s’arrête quand vous finissez votre phrase." }),
+          tr(l, { en: "✍️ What you say is written down, even when it’s wrong, so you can see what to fix.", fr: "✍️ Ce que vous dites est écrit, même quand c’est faux, pour voir quoi corriger." }),
+          tr(l, { en: "⚡ Much faster corrections.", fr: "⚡ Des corrections beaucoup plus rapides." }),
+          tr(l, { en: "🌱 New Guided Speaking: 20 short lessons, one sentence at a time.", fr: "🌱 Nouveau : l’oral guidé, 20 courtes leçons, une phrase à la fois." }),
+        ],
+        cta: { label: tr(l, { en: "Try speaking now", fr: "Essayer l’oral" }), url: `${v.appUrl}/app/speak` },
+        note: tr(l, { en: "Something still not right? Reply to this e-mail and tell us. We read every answer.", fr: "Quelque chose ne va toujours pas ? Répondez à ce courriel et dites-le-nous. Nous lisons chaque réponse." }),
+        footer: tr(l, {
+          en: "You get this because you tried speaking on Parlé 7. Parlé 7 · hello@parle7.com",
+          fr: "Vous recevez ce courriel parce que vous avez essayé l’oral sur Parlé 7. Parlé 7 · hello@parle7.com",
         }),
       };
     }

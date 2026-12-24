@@ -955,3 +955,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   payment = plan cancelled at once; otherwise a tick turns auto-pay off. E-mail says "sent, 5–10 business days, reply with your statement if it isn't there" (never
   "deposited": only the bank knows). Fixed on the way: a partial refund removed the whole payment from revenue, a failed refund stayed deducted, refunding an old payment ended
   the current period. Migration 20261224000500_admin_refunds; details in docs/billing.md.
+- 2026-12-24 (o): **Speaking news to everyone who tried speaking** (owner request, one-off). `POST /api/engage/speaking-news {"round":1|2}` (Vault cron key; `{"dry":true}` only counts)
+  → e-mail `speaking_news` + push + in-app message for learners with a speaking or pronunciation session; e-mail and push choices respected. No migration: the in-app row in
+  `notifications` has a fixed id per person and round (sha256), so inserting it is the claim and nobody gets a round twice; `bucket` = `speaking_news_1|2`, `arm` = sent / failed / off
+  (failed ones are tried again on the next call). Round 1 on 24 Dec, round 2 a day later by a one-time pg_cron job. These e-mails keep the 1,000 reserve but don't
+  count in the day's reminder allowance (`SPEAKING_NEWS_TAG`), so streak e-mails still go out. Logic + tests: `lib/engage/server/speaking-news.ts`.

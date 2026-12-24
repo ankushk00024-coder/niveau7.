@@ -60,3 +60,16 @@ export function serviceRpc<T>(fn: string, args: Record<string, unknown>) {
 export function userRpc<T>(token: string, fn: string, args: Record<string, unknown> = {}) {
   return call<T>(fn, args, { apikey: PUBLIC_KEY(), authorization: `Bearer ${token}` });
 }
+
+/** Reads or writes rows with the server's key (service role: skips row security, so only from server routes that decide who may ask). */
+export async function serviceRest<T>(path: string, init: { method?: "GET" | "POST" | "PATCH"; body?: unknown; prefer?: string } = {}): Promise<T> {
+  const res = await fetch(`${URL_()}/${path}`, {
+    method: init.method ?? "GET",
+    headers: { ...serverHeaders(), "content-type": "application/json", ...(init.prefer ? { prefer: init.prefer } : {}) },
+    ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new DbError(`${path.split("?")[0]}: ${text}`.slice(0, 300), res.status);
+  return (text ? JSON.parse(text) : null) as T;
+}

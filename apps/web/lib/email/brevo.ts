@@ -21,6 +21,8 @@ export function appUrl() {
   return (process.env.APP_URL || "https://www.parle7.com").replace(/\/+$/, "");
 }
 
+/** The one-off "speaking is better" news is not a reminder: it must not use up the day's streak and come-back e-mails. */
+export const SPEAKING_NEWS_TAG = "speaking_news";
 /**
  * Sending budget. A paid plan reports the e-mails left this month, the free plan those left today. Brevo's free plan allows 300 a day; past that, mail is accepted but not delivered, so sign-in
  * codes requested late in the day never arrived (23 Dec). `emailCreditsLeft()` reads what is left today (cached for a minute,
@@ -34,22 +36,25 @@ export async function emailCreditsLeft(): Promise<number | null> {
   try {
     const headers = { "api-key": process.env.BREVO_API_KEY ?? "", accept: "application/json" };
     const day = new Date().toISOString().slice(0, 10);
-    const [r, st] = await Promise.all([
+    const report = (tag = "") => fetch(`https://api.brevo.com/v3/smtp/statistics/aggregatedReport?startDate=${day}&endDate=${day}${tag && `&tag=${tag}`}`, { headers, signal: AbortSignal.timeout(6000) }).catch(() => null);
+    const [r, st, news] = await Promise.all([
       fetch("https://api.brevo.com/v3/account", { headers, signal: AbortSignal.timeout(6000) }),
-      fetch(`https://api.brevo.com/v3/smtp/statistics/aggregatedReport?startDate=${day}&endDate=${day}`, { headers, signal: AbortSignal.timeout(6000) }).catch(() => null),
+      report(),
+      report(SPEAKING_NEWS_TAG),
     ]);
     if (!r.ok) return credits?.left ?? null;
     const j = (await r.json()) as { plan?: { type?: string; credits?: number; creditsType?: string; endDate?: string }[] };
     // an account can list several entries (the free allowance next to a bought package): what can be sent is their sum
     const caps = (j.plan ?? []).filter((p) => p.creditsType === "sendLimit" && typeof p.credits === "number");
     const stats = st?.ok ? ((await st.json().catch(() => null)) as { requests?: number } | null) : null;
+    const oneOff = news?.ok ? ((await news.json().catch(() => null)) as { requests?: number } | null) : null;
     // the report can lag a few minutes behind what this server has just sent: never count backwards within a day
     const before = credits && new Date(credits.at).toISOString().slice(0, 10) === day ? credits.sentToday : 0;
     credits = {
       at: Date.now(),
       left: caps.length ? Math.max(0, caps.reduce((n, p) => n + p.credits!, 0)) : null,
       paid: (j.plan ?? []).some((p) => p.type && p.type !== "free" && p.type !== "sms"),
-      sentToday: Math.max(before, stats?.requests ?? 0),
+      sentToday: Math.max(before, (stats?.requests ?? 0) - (oneOff?.requests ?? 0)),
       renewsAt: caps.find((p) => p.endDate)?.endDate ?? null,
     };
     return credits.left;
@@ -125,7 +130,7 @@ export async function sendEmail(to: { email: string; name?: string | null }, mai
   const text = await res.text();
   if (res.ok && !sandbox && credits && credits.left !== null) {
     credits.left = Math.max(0, credits.left - 1);
-    credits.sentToday++;
+    if (tag !== SPEAKING_NEWS_TAG) credits.sentToday++;
   }
   if (res.ok) {
     let id: string | undefined;

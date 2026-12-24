@@ -3,7 +3,7 @@
  * Warm, personal and hopeful — the learner's own goal (NCLC 7, life in Canada) is the hook. Never guilt, never fake urgency.
  * Lines rotate by day so the same person doesn't read the same sentence twice in a row.
  */
-export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push";
+export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking";
 type L = "en" | "fr";
 type Push = { title: string; body: string; url: string; tag: string };
 
@@ -53,6 +53,21 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
         url: "/app?push=1",
         tag: "push-on",
       };
+    case "msg_speaking":
+      // one-off news to everyone who tried speaking, sent twice (nth = 1, 2)
+      return Number(d.nth) === 2
+        ? {
+            title: hi(fr ? "🎙️ Avez-vous essayé le nouvel oral{n} ?" : "🎙️ Have you tried the new speaking{n}?"),
+            body: fr ? "Dites une phrase en français et voyez votre correction en quelques secondes." : "Say one sentence in French and see your correction in seconds.",
+            url: "/app/speak",
+            tag: "speaking-news",
+          }
+        : {
+            title: hi(fr ? "🎙️ L’oral s’est beaucoup amélioré{n}" : "🎙️ Speaking is much better now{n}"),
+            body: fr ? "Voix plus claires, micro plus fiable, corrections plus rapides. Venez l’essayer de nouveau." : "Clearer voices, a better microphone and faster corrections. Come and try it again.",
+            url: "/app/speak",
+            tag: "speaking-news",
+          };
     case "msg_cancel": {
       // auto-pay off (still has access until ends_at) or cancelled (paid subscription ended); nth = 1, 2, 3
       const nth = Math.max(1, Number(d.nth) || 1);
