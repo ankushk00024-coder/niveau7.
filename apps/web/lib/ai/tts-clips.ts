@@ -3,7 +3,8 @@ import { LISTENING_STIMULI } from "@/lib/mcq/bank";
 import { SEASON_1, STORY_SCENARIOS } from "@/lib/story/season1";
 import type { ListenAccent, SpeakingScenario, Stimulus } from "@/lib/types";
 import { EXAMINER_ACCENT, type TtsLine } from "./tts";
-import { ownSentences, stockFor } from "@/lib/speaking/examiner";
+import { GUIDED_LESSONS, type GuidedLevel } from "@/lib/guided/lessons";
+import { examinerSentences, ownSentences, stockFor } from "@/lib/speaking/examiner";
 import { SPEAKING_SCENARIOS, voiceFor } from "@/lib/speaking/content";
 
 export function clipLines(stim: Pick<Stimulus, "lines" | "text">): TtsLine[] {
@@ -54,5 +55,16 @@ export function examinerClips(): { id: string; title: string; accent: ListenAcce
   }
   for (const sc of STORY_SCENARIOS) stockFor(sc).forEach((t) => add(t, g(sc)));
   for (const sc of STORY_SCENARIOS) ownSentences(sc).forEach((t) => add(t, g(sc)));
+  return [...seen.values()];
+}
+
+/** The Guided Speaking model sentences of some levels, as the lesson player asks for them (the paragraph is played from the same ones). */
+export function guidedClips(levels: GuidedLevel[]): ReturnType<typeof examinerClips> {
+  const seen = new Map<string, ReturnType<typeof examinerClips>[number]>();
+  for (const l of GUIDED_LESSONS.filter((x) => levels.includes(x.level)))
+    for (const text of l.steps.flatMap((s) => examinerSentences(s.fr))) {
+      const k = `${l.voice}|${text}`;
+      if (!seen.has(k)) seen.set(k, { id: `examiner-guided-${l.id}-${seen.size}`, title: text, accent: EXAMINER_ACCENT, lines: [{ speaker: "", gender: l.voice, text }], delivery: "examiner" });
+    }
   return [...seen.values()];
 }

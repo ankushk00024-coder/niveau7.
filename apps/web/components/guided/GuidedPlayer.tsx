@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { Check, Loader2, Mic, Play, RotateCcw, Square, Volume2, X } from "lucide-react";
+import { Check, Loader2, Mic, Play, RotateCcw, Snail, Square, Volume2, X } from "lucide-react";
 import { Waveform } from "@/components/speaking/Waveform";
+import { DECK_BG } from "@/components/vocab/deck-style";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { data } from "@/lib/data";
 import { feedbackFrom, type Feedback } from "@/lib/guided/feedback";
 import { flow, onParagraph, startFlow } from "@/lib/guided/flow";
-import { nextLesson, type GuidedLesson } from "@/lib/guided/lessons";
+import { GUIDED_LESSONS, nextLesson, type GuidedLesson } from "@/lib/guided/lessons";
 import { loadStep, saveStep } from "@/lib/guided/place";
 import { useI18n } from "@/lib/i18n";
+import { cheer } from "@/lib/season/cheer";
 import { PHONEME_TIP } from "@/lib/shadow/phonemes";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { NO_FEEDBACK } from "./messages";
+import { useModelVoice } from "./useModelVoice";
 import { usePlayer } from "./usePlayer";
 
 /** A recording left running stops by itself: a sentence takes a few seconds; 120 s is the recorder's own limit. */
@@ -34,7 +37,12 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentFailed, setConsentFailed] = useState(false);
   const rec = useRecorder({ lang: "fr-CA", browserStt: false });
-  const { play, stop: silence, playing, failed } = usePlayer();
+  const { play, stop: stopMine, playing } = usePlayer();
+  const { say, hush, saying } = useModelVoice(lesson, f.step);
+  const silence = useCallback(() => {
+    stopMine();
+    hush();
+  }, [stopMine, hush]);
   const now = useRef(f);
   now.current = f;
   const check = useRef<AbortController | null>(null);
@@ -44,6 +52,8 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
   const saved = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLElement>(null);
+  const you = useRef<HTMLDivElement>(null);
 
   const paragraph = onParagraph(f);
   const step = paragraph ? lesson.paragraph : lesson.steps[f.step];
@@ -77,11 +87,17 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
   // opening the lesson and each new sentence: keyboard and screen-reader focus goes there, not to the menu behind
   useEffect(() => {
     if (!f.done) saveStep(lesson.id, f.step);
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
+    top.current?.scrollIntoView();
   }, [f.step, f.done, lesson.id]);
   useEffect(() => {
-    if (f.phase === "result") panel.current?.focus();
+    if (f.phase !== "result") return;
+    panel.current?.focus({ preventScroll: true });
+    you.current?.scrollIntoView({ block: "nearest" }); // its scroll margin keeps it above the panel
   }, [f.phase, f.attempt]);
+  useEffect(() => {
+    if (f.outcome?.kind === "clear") cheer();
+  }, [f.outcome]);
 
   useEffect(() => {
     if (!f.done || saved.current) return;
@@ -152,12 +168,14 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
     forget();
     setResumed(false);
     send({ type: "advance", from: f.step });
+    // listen, then repeat: the next sentence plays by itself (the tap on Continue allows the sound)
+    if (f.step + 1 < n) say(lesson.steps[f.step + 1].fr);
   }
   function retry() {
     silence();
     forget();
     send({ type: "retry" });
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
   }
 
   async function allowVoice() {
@@ -176,135 +194,206 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
   const o = f.outcome;
   const noFeedback = o?.kind === "none";
   const goOn = paragraph ? (noFeedback ? t({ en: "Finish anyway", fr: "Terminer quand même" }) : t({ en: "Finish", fr: "Terminer" })) : noFeedback ? t({ en: "Continue anyway", fr: "Continuer quand même" }) : t({ en: "Continue", fr: "Continuer" });
+  const waiting = f.phase === "starting" || f.phase === "checking";
+  const secondary = "inline-flex h-12 items-center gap-2 rounded-2xl px-3.5 text-[15px] sm:px-4 font-bold transition disabled:opacity-60";
+  const listen = (slow: boolean) => {
+    const on = saying?.slow === slow;
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          stopMine();
+          if (on) hush();
+          else say(step.fr, slow);
+        }}
+        disabled={busy}
+        className={cn(secondary, slow ? "border-2 border-white/40 text-white hover:bg-white/10" : "bg-white text-navy hover:bg-light")}
+        data-testid={slow ? "guided-slow" : "guided-model"}
+        data-state={on ? (saying?.started ? "playing" : "loading") : "idle"}
+      >
+        {on ? saying?.started ? <Square size={15} className="fill-current" aria-hidden /> : <Loader2 size={17} className="animate-spin" aria-hidden /> : slow ? <Snail size={19} aria-hidden /> : <Volume2 size={19} aria-hidden />}
+        {on ? t({ en: "Stop", fr: "Arrêter" }) : slow ? t({ en: "Slowly", fr: "Lentement" }) : t({ en: "Listen", fr: "Écouter" })}
+      </button>
+    );
+  };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-16px)] max-w-2xl flex-col" data-testid="guided-player" data-step={f.step} data-phase={f.phase}>
-      <header className="flex items-center gap-3 py-2">
-        <Link href="/app/speak/guided" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-ink hover:bg-light hover:text-navy" aria-label={t({ en: "Leave the lesson", fr: "Quitter la leçon" })}>
+    <div className="flex min-h-[calc(100dvh-8px)] flex-col" data-testid="guided-player" data-step={f.step} data-phase={f.phase}>
+      <header ref={top} className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-2 sm:px-6">
+        <Link href="/app/speak/guided" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-ink hover:bg-white hover:text-navy" aria-label={t({ en: "Leave the lesson", fr: "Quitter la leçon" })}>
           <X size={22} aria-hidden />
         </Link>
-        <div className="h-3 flex-1 overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuemin={0} aria-valuemax={n + 1} aria-valuenow={f.step} aria-label={t(lesson.title)}>
-          <div className="h-full rounded-full bg-mint transition-[width] duration-300" style={{ width: `${(f.step / (n + 1)) * 100}%` }} />
+        {/* one mark per sentence, a longer one for the paragraph */}
+        <div className="flex flex-1 gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={n + 1} aria-valuenow={f.step} aria-label={t(lesson.title)}>
+          {Array.from({ length: n + 1 }, (_, i) => (
+            <span key={i} className={cn("h-2.5 rounded-full transition-colors duration-300", i === n ? "flex-[2.5]" : "flex-1", i < f.step ? "bg-mint" : i === f.step ? "bg-navy" : "bg-[#d3dcea]")} />
+          ))}
         </div>
       </header>
 
-      <div className="flex-1 pb-6 pt-4">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-5 px-4 py-5 sm:gap-7 sm:px-6">
         {resumed && (
-          <p className="mb-4 text-[14px] text-slate-ink" data-testid="guided-resumed">
+          <p className="text-center text-[14px] text-slate-ink" data-testid="guided-resumed">
             {t({ en: "You’re back where you left off.", fr: "Vous reprenez là où vous étiez." })}{" "}
             <button type="button" onClick={() => (silence(), setResumed(false), send({ type: "restart" }))} className="min-h-10 font-bold text-navy underline underline-offset-4">
               {t({ en: "Start again", fr: "Recommencer" })}
             </button>
           </p>
         )}
-        <p className="text-[14.5px] font-semibold text-slate-ink" data-testid="guided-progress">
-          {paragraph ? t({ en: "Put it together", fr: "Tout ensemble" }) : t({ en: `Sentence ${f.step + 1} of ${n}`, fr: `Phrase ${f.step + 1} sur ${n}` })}
-        </p>
-        {paragraph && <p className="mt-2 text-[17px] font-bold leading-snug text-navy">{t(lesson.paragraph.prompt)}</p>}
-        <h1 ref={heading} tabIndex={-1} lang="fr" className={cn("break-words font-bold text-navy outline-none", paragraph ? "mt-4 rounded-2xl bg-light p-4 text-[18px] leading-relaxed" : "mt-2 text-[clamp(1.7rem,7vw,2.4rem)] leading-tight")} data-testid="guided-french">
-          {step.fr}
-        </h1>
-        <p lang="en" className={cn("text-slate-ink", paragraph ? "mt-3 px-1 text-[14.5px] leading-relaxed" : "mt-2 text-[17px]")}>
-          {step.en}
-        </p>
+        {paragraph && <p className="text-[clamp(1.35rem,5vw,1.8rem)] font-bold leading-snug text-navy">{t(lesson.paragraph.prompt)}</p>}
 
-        <button
-          type="button"
-          onClick={() => (playing === step.clip ? silence() : play(step.clip))}
-          disabled={busy}
-          className="mt-5 inline-flex h-12 items-center gap-2 rounded-2xl bg-light px-5 text-[15px] font-bold text-navy transition hover:bg-mist disabled:opacity-50"
-          data-testid="guided-model"
-        >
-          {playing === step.clip ? <Square size={16} className="fill-current" aria-hidden /> : <Volume2 size={18} aria-hidden />}
-          {playing === step.clip ? t({ en: "Stop", fr: "Arrêter" }) : paragraph ? t({ en: "Listen to the example", fr: "Écouter l’exemple" }) : t({ en: "Listen", fr: "Écouter" })}
-        </button>
-        {failed === step.clip && (
-          <p role="alert" className="mt-3 text-[14px] text-navy" data-testid="guided-audio-missing">
-            {t({ en: "This recording can’t be played right now. You can still read the sentence and say it.", fr: "Cet enregistrement ne peut pas être lu pour le moment. Vous pouvez quand même lire la phrase et la dire." })}
-          </p>
-        )}
-
-        {!canRecord ? (
-          <div className="mt-6 rounded-2xl border border-navy/10 p-4" data-testid="voice-consent">
-            <p className="text-[14.5px] leading-relaxed text-navy">
-              {t({
-                en: "To practise out loud we need your permission to record. Each sentence is checked once and not kept. Your final paragraph stays on this device until you leave the lesson.",
-                fr: "Pour pratiquer à voix haute, il nous faut votre accord pour enregistrer. Chaque phrase est vérifiée une fois et n’est pas conservée. Votre paragraphe final reste sur cet appareil jusqu’à ce que vous quittiez la leçon.",
-              })}
+        {/* the model speaks */}
+        <section className="flex items-end gap-2.5 sm:gap-4">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-[24px] max-[359px]:hidden sm:h-16 sm:w-16 sm:text-[32px]" aria-hidden>
+            {lesson.emoji}
+          </span>
+          <div className={cn("min-w-0 flex-1 rounded-[28px] rounded-bl-[6px] p-5 text-white sm:p-7", DECK_BG[lesson.color])}>
+            <p className="text-[14.5px] font-semibold text-white/90" data-testid="guided-progress">
+              {paragraph ? t({ en: "The example, all together", fr: "L’exemple en entier" }) : t({ en: `Sentence ${f.step + 1} of ${n}`, fr: `Phrase ${f.step + 1} sur ${n}` })}
             </p>
-            <button type="button" onClick={allowVoice} disabled={consentBusy} className="mt-3 inline-flex h-12 items-center gap-2 rounded-2xl bg-navy px-5 text-[15px] font-bold text-white disabled:opacity-60">
-              {consentBusy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Mic size={16} aria-hidden />} {t({ en: "Allow the microphone", fr: "Autoriser le micro" })}
-            </button>
-            {consentFailed && (
-              <p role="alert" className="mt-2 text-[14px] text-navy">
-                {t({ en: "That couldn’t be saved. Check your connection and try again.", fr: "Impossible d’enregistrer ce choix. Vérifiez votre connexion et réessayez." })}
-              </p>
+            <h1 ref={heading} tabIndex={-1} lang="fr" className={cn("break-words font-bold outline-none", paragraph ? "mt-2 text-[17px] leading-relaxed sm:text-[19px]" : "mt-1.5 text-[clamp(1.6rem,6.5vw,2.6rem)] leading-[1.15] tracking-[-0.01em] [text-wrap:balance]")} data-testid="guided-french">
+              {step.fr}
+            </h1>
+            {paragraph ? (
+              <details className="mt-3 text-[14.5px] leading-relaxed text-white/90">
+                <summary className="min-h-8 cursor-pointer font-bold">{t({ en: "Show English", fr: "Afficher l’anglais" })}</summary>
+                <p lang="en" className="mt-1">{step.en}</p>
+              </details>
+            ) : (
+              <p lang="en" className="mt-2 text-[16.5px] text-white/90 sm:text-[18px]">{step.en}</p>
             )}
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              {listen(false)}
+              {listen(true)}
+            </div>
           </div>
-        ) : (
-          f.phase !== "result" && (
-            <div className="mt-8 flex items-center gap-4">
+        </section>
+
+        {/* the learner answers */}
+        {canRecord && (
+          <section className="flex justify-end pl-12 sm:pl-24">
+            <div
+              ref={you}
+              className={cn(
+                "min-h-[76px] w-full scroll-mb-[270px] md:scroll-mb-[150px] max-w-lg rounded-[28px] rounded-br-[6px] px-5 py-4 transition-colors",
+                f.phase === "ready" || f.phase === "starting" ? "border-2 border-dashed border-[#b9c6dc]" : "bg-white",
+              )}
+              data-testid="guided-you"
+            >
+              {f.phase === "recording" ? (
+                <Waveform level={rec.level} color="bg-maple" bars={56} />
+              ) : f.phase === "checking" ? (
+                <Waveform active color="bg-[#9fb3d9]" bars={56} />
+              ) : f.phase === "result" && o ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {o.kind === "clear" || o.kind === "tip" ? <Said text={step.fr} word={o.kind === "tip" ? o.word : null} /> : <span className="text-[16px] font-semibold text-slate-ink">{o.kind === "saved" ? t({ en: "Your version", fr: "Votre version" }) : t({ en: "Your turn", fr: "À vous" })}</span>}
+                  {mine && (
+                    <button type="button" onClick={() => (playing === mine ? stopMine() : (hush(), play(mine)))} className="inline-flex h-11 items-center gap-2 rounded-xl bg-light px-4 text-[14.5px] font-bold text-navy hover:bg-mist" data-testid="guided-mine">
+                      {playing === mine ? <Square size={14} className="fill-current" aria-hidden /> : <Play size={15} className="fill-current" aria-hidden />}
+                      {playing === mine ? t({ en: "Stop", fr: "Arrêter" }) : t({ en: "Hear yourself", fr: "Vous réécouter" })}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <p className="flex min-h-10 items-center text-[16px] font-semibold text-slate-ink">{paragraph ? t({ en: "Your turn: say it with your own details", fr: "À vous : dites-le avec vos informations" }) : t({ en: "Your turn: say it out loud", fr: "À vous : dites-la à voix haute" })}</p>
+              )}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* everything to tap sits at the bottom, under the thumb */}
+      <footer className={cn("sticky bottom-0 border-t-2 pb-[max(env(safe-area-inset-bottom),14px)] pt-4 transition-colors", f.phase !== "result" || !o || o.kind === "none" ? "border-mist bg-white" : o.kind === "tip" ? "border-[#f3d98a] bg-[#fff6dc]" : "border-[#bfe5d0] bg-[#e6f6ed]")}>
+        <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
+          {!canRecord ? (
+            <div data-testid="voice-consent">
+              <p className="text-[14.5px] leading-relaxed text-navy">
+                {t({
+                  en: "To practise out loud we need your permission to record. Each sentence is checked once and not kept. Your final version stays on this device until you leave the lesson.",
+                  fr: "Pour pratiquer à voix haute, il nous faut votre accord pour enregistrer. Chaque phrase est vérifiée une fois et n’est pas conservée. Votre version finale reste sur cet appareil jusqu’à ce que vous quittiez la leçon.",
+                })}
+              </p>
+              {consentFailed && (
+                <p role="alert" className="mt-2 text-[14px] font-semibold text-navy">
+                  {t({ en: "That couldn’t be saved. Check your connection and try again.", fr: "Impossible d’enregistrer ce choix. Vérifiez votre connexion et réessayez." })}
+                </p>
+              )}
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={allowVoice} disabled={consentBusy} className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-navy px-5 text-[16px] font-bold text-white disabled:opacity-60">
+                  {consentBusy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Mic size={18} aria-hidden />} {t({ en: "Allow the microphone", fr: "Autoriser le micro" })}
+                </button>
+                <button type="button" onClick={advance} className="h-14 rounded-2xl px-5 text-[16px] font-bold text-navy hover:bg-light" data-testid="guided-continue">
+                  {paragraph ? t({ en: "Finish anyway", fr: "Terminer quand même" }) : t({ en: "Continue anyway", fr: "Continuer quand même" })}
+                </button>
+              </div>
+            </div>
+          ) : f.phase === "result" && o ? (
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div ref={panel} tabIndex={-1} role="status" className="min-w-0 flex-1 outline-none" data-testid="guided-result" data-kind={o.kind} data-reason={o.kind === "none" ? o.reason : undefined}>
+                <Result o={o} />
+              </div>
+              <div className="flex gap-3 md:shrink-0">
+                <button type="button" onClick={retry} className="inline-flex h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-navy/15 bg-white px-3.5 text-[15.5px] sm:px-5 sm:text-[16px] font-bold text-navy hover:bg-light" data-testid="guided-retry">
+                  <RotateCcw size={17} aria-hidden /> {t({ en: "Retry", fr: "Réessayer" })}
+                </button>
+                <button type="button" onClick={advance} className={cn("h-14 min-w-0 flex-1 rounded-2xl px-3 text-[15.5px] font-bold leading-tight text-white sm:text-[16px] md:flex-none md:px-8", o.kind === "clear" || o.kind === "saved" ? "bg-[#1d6b47] hover:bg-[#185a3c]" : "bg-navy hover:bg-ink-800")} data-testid="guided-continue">
+                  {goOn}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2.5">
               <button
                 type="button"
                 onClick={f.phase === "recording" ? () => void stopRecording() : () => void record()}
-                aria-disabled={f.phase === "starting" || f.phase === "checking"} // not `disabled`: that would drop keyboard focus
-                className={cn("grid h-[72px] w-[72px] shrink-0 place-items-center rounded-full text-white transition active:scale-95 aria-disabled:opacity-60", f.phase === "recording" ? "bg-maple" : "bg-navy")}
+                aria-disabled={waiting} // not `disabled`: that would drop keyboard focus
+                className={cn("grid h-[84px] w-[84px] place-items-center rounded-full text-white transition active:scale-95 aria-disabled:opacity-60", f.phase === "recording" ? "bg-navy" : "bg-maple hover:bg-[#b00f17]")}
+                style={f.phase === "recording" ? { boxShadow: `0 0 0 ${6 + Math.round(rec.level * 18)}px rgb(10 26 80 / 0.14)` } : undefined}
                 aria-label={f.phase === "recording" ? t({ en: "Stop recording", fr: "Arrêter l’enregistrement" }) : t({ en: "Record", fr: "Enregistrer" })}
                 data-testid="guided-mic"
               >
-                {f.phase === "recording" ? <Square size={24} className="fill-current" aria-hidden /> : f.phase === "ready" ? <Mic size={28} aria-hidden /> : <Loader2 size={26} className="animate-spin" aria-hidden />}
+                {f.phase === "recording" ? <Square size={28} className="fill-current" aria-hidden /> : f.phase === "ready" ? <Mic size={34} aria-hidden /> : <Loader2 size={30} className="animate-spin" aria-hidden />}
               </button>
-              <div className="min-w-0 flex-1">
-                {f.phase === "recording" && <Waveform level={rec.level} color="bg-maple" />}
-                <p className="text-[15px] font-semibold text-navy" role="status" data-testid="guided-status">
-                  {f.phase === "ready" && (paragraph ? t({ en: "Tap the mic and say your own version.", fr: "Touchez le micro et dites votre version." }) : t({ en: "Tap the mic and say it.", fr: "Touchez le micro et dites-la." }))}
-                  {f.phase === "starting" && t({ en: "Opening the mic. Your browser may ask for permission.", fr: "Ouverture du micro. Votre navigateur peut demander l’autorisation." })}
-                  {f.phase === "recording" && t({ en: "Recording. Tap to stop.", fr: "Enregistrement. Touchez pour arrêter." })}
-                  {f.phase === "checking" && (paragraph ? t({ en: "Getting your recording ready…", fr: "Préparation de votre enregistrement…" }) : t({ en: "Checking your pronunciation…", fr: "Vérification de votre prononciation…" }))}
-                </p>
-              </div>
+              <p className="text-center text-[15px] font-semibold text-navy" role="status" data-testid="guided-status">
+                {f.phase === "ready" && t({ en: "Tap to speak", fr: "Touchez pour parler" })}
+                {f.phase === "starting" && t({ en: "Opening the mic. Your browser may ask for permission.", fr: "Ouverture du micro. Votre navigateur peut demander l’autorisation." })}
+                {f.phase === "recording" && t({ en: "We’re listening. Tap when you’ve finished.", fr: "Nous vous écoutons. Touchez quand vous avez fini." })}
+                {f.phase === "checking" && (paragraph ? t({ en: "Getting your recording ready…", fr: "Préparation de votre enregistrement…" }) : t({ en: "Checking how it sounded…", fr: "Vérification de votre prononciation…" }))}
+              </p>
+              {waiting && (
+                <button type="button" onClick={advance} className="min-h-11 px-4 text-[15px] font-bold text-slate-ink underline underline-offset-4 hover:text-navy" data-testid="guided-continue">
+                  {paragraph ? t({ en: "Finish anyway", fr: "Terminer quand même" }) : t({ en: "Continue anyway", fr: "Continuer quand même" })}
+                </button>
+              )}
             </div>
-          )
-        )}
-
-        {f.phase === "result" && o && (
-          <div ref={panel} tabIndex={-1} role="status" className={cn("mt-8 rounded-2xl p-4 outline-none sm:p-5", o.kind === "clear" || o.kind === "saved" ? "bg-[#eef8f2]" : o.kind === "tip" ? "bg-gold/15" : "bg-light")} data-testid="guided-result" data-kind={o.kind} data-reason={o.kind === "none" ? o.reason : undefined}>
-            <Result o={o} />
-            {mine && (
-              <button type="button" onClick={() => (playing === mine ? silence() : play(mine))} className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl border border-navy/15 bg-white px-4 text-[14.5px] font-bold text-navy" data-testid="guided-mine">
-                {playing === mine ? <Square size={14} className="fill-current" aria-hidden /> : <Play size={15} aria-hidden />}
-                {playing === mine ? t({ en: "Stop", fr: "Arrêter" }) : t({ en: "Play my recording", fr: "Écouter mon enregistrement" })}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {(f.phase === "result" || f.phase === "checking" || f.phase === "starting" || !canRecord) && (
-        <footer className="sticky bottom-0 -mx-4 flex gap-3 border-t border-mist bg-white px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 sm:mx-0 sm:px-0">
-          {f.phase === "result" ? (
-            <>
-              <button type="button" onClick={retry} className="inline-flex h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-mist px-5 text-[16px] font-bold text-navy hover:bg-light" data-testid="guided-retry">
-                <RotateCcw size={17} aria-hidden /> {t({ en: "Retry", fr: "Réessayer" })}
-              </button>
-              <button type="button" onClick={advance} className="h-14 flex-1 rounded-2xl bg-navy px-3 text-[16px] font-bold text-white" data-testid="guided-continue">
-                {goOn}
-              </button>
-            </>
-          ) : (
-            <button type="button" onClick={advance} className="h-14 flex-1 rounded-2xl border-2 border-mist px-3 text-[16px] font-bold text-navy hover:bg-light" data-testid="guided-continue">
-              {paragraph ? t({ en: "Finish anyway", fr: "Terminer quand même" }) : t({ en: "Continue anyway", fr: "Continuer quand même" })}
-            </button>
           )}
-        </footer>
-      )}
+        </div>
+      </footer>
     </div>
+  );
+}
+
+/** What the learner said, with the one word to work on marked. */
+function Said({ text, word }: { text: string; word: string | null }) {
+  const at = word ? text.indexOf(word) : -1;
+  return (
+    <p lang="fr" className="text-[18px] font-bold leading-snug text-navy">
+      {at < 0 || !word ? (
+        text
+      ) : (
+        <>
+          {text.slice(0, at)}
+          <mark className="rounded-md bg-[#ffe08a] px-1 text-navy">{word}</mark>
+          {text.slice(at + word.length)}
+        </>
+      )}
+    </p>
   );
 }
 
 function Result({ o }: { o: Feedback | { kind: "saved" } }) {
   const { t } = useI18n();
-  if (o.kind === "clear") return <p className="flex items-center gap-2 text-[17px] font-bold text-[#1d6b47]"><Check size={20} aria-hidden /> {t({ en: "Clear! We understood every word.", fr: "Très clair ! Nous avons compris chaque mot." })}</p>;
+  if (o.kind === "clear") return <p className="flex items-center gap-2.5 text-[19px] font-bold text-[#185a3c]"><Check size={24} strokeWidth={3} aria-hidden /> {t({ en: "Clear! We understood every word.", fr: "Très clair ! Nous avons compris chaque mot." })}</p>;
   if (o.kind === "saved")
     return (
       <>
@@ -339,27 +428,40 @@ function Complete({ lesson }: { lesson: GuidedLesson }) {
   const { t } = useI18n();
   const next = nextLesson(lesson.id);
   const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => title.current?.focus(), []);
-  const cta = "inline-flex h-14 w-full items-center justify-center rounded-2xl px-6 text-[16px] font-bold";
+  useEffect(() => {
+    title.current?.focus();
+    cheer();
+  }, []);
   return (
-    <div className="mx-auto max-w-sm pt-[18vh] text-center" data-testid="guided-complete">
-      <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-mint text-white">
-        <Check size={40} aria-hidden />
+    <div className="mx-auto flex min-h-[calc(100dvh-8px)] max-w-md flex-col justify-center px-4 py-8 text-center sm:px-6" data-testid="guided-complete">
+      <span className={cn("relative mx-auto grid h-28 w-28 place-items-center rounded-full text-[56px]", DECK_BG[lesson.color])} aria-hidden>
+        {lesson.emoji}
+        <span className="absolute -bottom-1 -right-1 grid h-11 w-11 place-items-center rounded-full border-4 border-light bg-mint text-white">
+          <Check size={22} strokeWidth={3} />
+        </span>
       </span>
-      <h1 ref={title} tabIndex={-1} className="mt-6 text-[1.8rem] font-bold leading-tight text-navy outline-none">
+      <h1 ref={title} tabIndex={-1} className="mt-6 text-[2rem] font-bold leading-tight tracking-[-0.02em] text-navy outline-none">
         {t({ en: "Lesson complete", fr: "Leçon terminée" })}
       </h1>
-      <p className="mt-2 text-[16px] text-slate-ink">{t({ en: `You’ve been through all of “${lesson.title.en}”. Repeat it whenever you like.`, fr: `Vous avez parcouru toute la leçon « ${lesson.title.fr} ». Refaites-la quand vous voulez.` })}</p>
-      <div className="mt-8 space-y-3">
-        {next && (
-          <Link href={`/app/speak/guided/${next.id}`} className={cn(cta, "bg-navy text-white")} data-testid="guided-next">
-            {t({ en: `Next lesson: ${next.title.en}`, fr: `Leçon suivante : ${next.title.fr}` })}
-          </Link>
-        )}
-        <Link href="/app/speak/guided" className={cn(cta, next ? "border-2 border-mist text-navy" : "bg-navy text-white")} data-testid="guided-back">
-          {t({ en: "Back to lessons", fr: "Retour aux leçons" })}
+      <p className="mt-2 text-[16.5px] leading-relaxed text-slate-ink">
+        {t({ en: `You said all of “${lesson.title.en}” out loud. That’s lesson ${lesson.order} of ${GUIDED_LESSONS.length}.`, fr: `Vous avez dit toute la leçon « ${lesson.title.fr} » à voix haute. C’est la leçon ${lesson.order} sur ${GUIDED_LESSONS.length}.` })}
+      </p>
+      {next && (
+        <Link href={`/app/speak/guided/${next.id}`} className="mt-8 flex items-center gap-4 rounded-[24px] bg-navy p-4 text-left text-white transition hover:bg-ink-800" data-testid="guided-next">
+          <span className={cn("grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-[28px]", DECK_BG[next.color])} aria-hidden>
+            {next.emoji}
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[14px] font-semibold text-white/85">
+              {t({ en: "Now open", fr: "Maintenant ouverte" })}
+            </span>
+            <span className="block text-[18px] font-bold leading-snug">{t({ en: `Next lesson: ${next.title.en}`, fr: `Leçon suivante : ${next.title.fr}` })}</span>
+          </span>
         </Link>
-      </div>
+      )}
+      <Link href="/app/speak/guided" className={cn("inline-flex h-14 w-full items-center justify-center rounded-2xl px-6 text-[16px] font-bold", next ? "mt-3 text-navy hover:bg-white" : "mt-8 bg-navy text-white")} data-testid="guided-back">
+        {t({ en: "Back to lessons", fr: "Retour aux leçons" })}
+      </Link>
     </div>
   );
 }

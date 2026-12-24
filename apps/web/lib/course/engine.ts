@@ -203,9 +203,12 @@ export function numberWords(n: number): string {
   const rest = n - tens * 10;
   return !rest ? TENS_FR[tens] : rest === 1 || rest === 11 ? `${TENS_FR[tens]} et ${numberWords(rest)}` : `${TENS_FR[tens]}-${numberWords(rest)}`;
 }
-/** Speech recognisers write "10 $", "8 h", "20 ans": back to words before comparing. */
+const ORDINALS_FR = ["", "premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième", "neuvième", "dixième"];
+/** Speech recognisers write "10 $", "8 h", "20 ans", "2e étage": back to words before comparing. */
 export function digitsToWords(s: string) {
   return s
+    .replace(/(?<!\d)1(?:re|ère)(?!\p{L})/gu, "première")
+    .replace(/(?<!\d)(10|[1-9])(?:er|ᵉʳ|e|ᵉ|è|ème|eme)(?!\p{L})/gu, (_, d) => ORDINALS_FR[Number(d)])
     .replace(/\$\s*(\d+)/g, "$1 dollars")
     .replace(/(\d+)\s*(?:\$|CAD\b)/g, "$1 dollars")
     .replace(/(\d+)\s*h(?:\s*00)?(?![\p{L}\d])/gu, "$1 heures")

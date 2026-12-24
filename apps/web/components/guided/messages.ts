@@ -14,6 +14,6 @@ export const NO_FEEDBACK: Record<NoFeedback, Bi> = {
   failed: { en: "The check didn’t work this time. The problem is on our side, not your speaking.", fr: "La vérification n’a pas fonctionné. Le problème vient de nous, pas de votre façon de parler." },
   timeout: { en: "The check took too long, so we stopped waiting.", fr: "La vérification a pris trop de temps, nous avons arrêté d’attendre." },
   offline: { en: "Your recording couldn’t be sent. Check your connection.", fr: "Votre enregistrement n’a pas pu être envoyé. Vérifiez votre connexion." },
-  daily_limit: { en: "You’ve used today’s pronunciation checks. You can still listen, repeat and finish the lesson.", fr: "Vous avez utilisé les vérifications du jour. Vous pouvez encore écouter, répéter et finir la leçon." },
+  daily_limit: { en: "You’ve reached today’s limit for checks. It starts again tomorrow. You can still listen, repeat and finish the lesson.", fr: "Vous avez atteint la limite de vérifications du jour. Elle repart demain. Vous pouvez encore écouter, répéter et finir la leçon." },
   no_access: { en: "Pronunciation checks aren’t open on your plan right now. You can still finish the lesson.", fr: "Les vérifications ne sont pas ouvertes avec votre forfait pour le moment. Vous pouvez quand même finir la leçon." },
 };

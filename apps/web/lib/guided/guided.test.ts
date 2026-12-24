@@ -1,49 +1,56 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AcousticScore } from "@/lib/types";
 import { checkAgainstBlind, normaliseAiPron } from "@/lib/speech/ai-pronunciation";
 import { feedbackFrom } from "./feedback";
 import { flow, onParagraph, startFlow, type Flow, type FlowEvent } from "./flow";
-import { GUIDED_LESSONS, clipPath, clipsOf, inOrder, nextLesson, playableLesson, type GuidedEntry, type GuidedLesson } from "./lessons";
+import { guidedClips } from "@/lib/ai/tts-clips";
+import { examinerSentences } from "@/lib/speaking/examiner";
+import { currentLesson, findLesson, GUIDED_LESSONS, isOpen, nextLesson } from "./lessons";
 
-const intro = playableLesson("introduction")!;
-const testLesson = (id: string, order: number, n: number): GuidedLesson => ({ ...intro, id, order, steps: Array.from({ length: n }, (_, i) => ({ id: `s${i}`, fr: `Phrase ${i}`, en: `Sentence ${i}`, clip: clipPath(id, `s${i}`) })) });
+const intro = findLesson("introduction")!;
 
 describe("lessons", () => {
-  const available = GUIDED_LESSONS.filter((l): l is GuidedLesson => l.availability === "available");
-  it("have unique ids, 10–15 sentences and one clip per sentence plus the paragraph", () => {
-    expect(new Set(GUIDED_LESSONS.map((l) => l.id)).size).toBe(GUIDED_LESSONS.length);
-    for (const l of available) {
+  it("20 lessons with unique ids, 10–15 sentences each, easiest level first", () => {
+    expect(GUIDED_LESSONS).toHaveLength(20);
+    expect(new Set(GUIDED_LESSONS.map((l) => l.id)).size).toBe(20);
+    expect(GUIDED_LESSONS.map((l) => l.level)).toEqual([...GUIDED_LESSONS.map((l) => l.level)].sort());
+    for (const l of GUIDED_LESSONS) {
       expect(l.steps.length).toBeGreaterThanOrEqual(10);
       expect(l.steps.length).toBeLessThanOrEqual(15);
-      expect(new Set(l.steps.map((s) => s.id)).size).toBe(l.steps.length);
-      expect(new Set(clipsOf(l)).size).toBe(l.steps.length + 1);
-      // the checking route takes at most 300 characters
-      for (const s of l.steps) expect(s.fr.length).toBeLessThanOrEqual(300);
+      expect(new Set(l.steps.map((s) => s.fr)).size).toBe(l.steps.length);
+      for (const s of l.steps) {
+        expect(s.fr.length).toBeLessThanOrEqual(80); // one breath, and far below the checking route's 300
+        expect(s.fr).toMatch(/[.!?]$/);
+        expect(s.fr).not.toMatch(/'| [!?:;]/); // French apostrophes and spacing
+      }
     }
   });
   it("the paragraph is built only from sentences the learner practised", () => {
-    for (const l of available) {
+    for (const l of GUIDED_LESSONS) {
       let left = l.paragraph.fr;
       for (const s of l.steps) left = left.replace(s.fr, "");
       expect(left.trim()).toBe("");
+      expect(l.paragraph.fr.length).toBeGreaterThan(80);
     }
   });
-  it("only available lessons open; planned ones are never the next lesson", () => {
-    expect(playableLesson("buying-a-coffee")).toBeNull();
-    expect(playableLesson("more")).toBeNull();
-    expect(playableLesson("nope")).toBeNull();
-    expect(nextLesson("introduction")).toBeNull();
-    const list: GuidedEntry[] = [testLesson("test-b", 5, 15), ...GUIDED_LESSONS];
-    expect(inOrder(list).map((l) => l.id)).toEqual(["introduction", "buying-a-coffee", "test-b", "more"]);
-    expect(nextLesson("introduction", list)?.id).toBe("test-b"); // skips the planned one
-    expect(nextLesson("test-b", list)).toBeNull();
+  it("every sentence, and every piece of every paragraph, has its recording in the server's list", () => {
+    const list = new Set(guidedClips(["A1", "A2", "B1"]).map((c) => `${c.lines[0].gender}|${c.lines[0].text}`));
+    for (const l of GUIDED_LESSONS) for (const t of [...l.steps.map((s) => s.fr), l.paragraph.fr].flatMap(examinerSentences)) expect(list).toContain(`${l.voice}|${t}`);
   });
-  // RELEASE BLOCKER: fluent review + 11 approved recordings. Shows as "todo" until every file exists, then it is checked for good.
-  const missing = available.flatMap(clipsOf).filter((c) => !existsSync(path.resolve(__dirname, "../../public", `.${c}`)));
-  if (missing.length) it.todo(`approved recordings: ${missing.length} still missing from public/audio/guided`);
-  else it("every approved recording is in place", () => expect(missing).toEqual([]));
+  it("lessons open one by one, and a finished one stays open", () => {
+    const [a, b, c] = GUIDED_LESSONS.map((l) => l.id);
+    expect(GUIDED_LESSONS.filter((l) => isOpen(l.id, [])).map((l) => l.id)).toEqual([a]);
+    expect(GUIDED_LESSONS.filter((l) => isOpen(l.id, [a])).map((l) => l.id)).toEqual([a, b]);
+    expect(isOpen(c, [a, b])).toBe(true);
+    expect(isOpen(b, [b])).toBe(true);
+    expect(isOpen("nope", [a])).toBe(false);
+    expect(currentLesson([])?.id).toBe(a);
+    expect(currentLesson([a, b])?.id).toBe(c);
+    expect(currentLesson(GUIDED_LESSONS.map((l) => l.id))).toBeNull();
+    expect(nextLesson(a)?.id).toBe(b);
+    expect(nextLesson(GUIDED_LESSONS[19].id)).toBeNull();
+    expect(nextLesson("nope")).toBeNull();
+  });
 });
 
 const run = (f: Flow, ...e: FlowEvent[]) => e.reduce(flow, f);
@@ -100,12 +107,26 @@ const listen = (sentence: string, blind: string | null, scores: Record<string, n
 const fb = (s: AcousticScore) => feedbackFrom({ ok: true, score: s });
 
 describe("feedback", () => {
-  it("every sentence of the lesson is clear when it is said and transcribed as written", () => {
-    for (const s of intro.steps) expect([s.fr, fb(listen(s.fr, s.fr))]).toEqual([s.fr, { kind: "clear" }]);
+  it("every sentence of every lesson is clear when it is said and transcribed as written", () => {
+    for (const s of GUIDED_LESSONS.flatMap((l) => l.steps)) expect([s.fr, fb(listen(s.fr, s.fr))]).toEqual([s.fr, { kind: "clear" }]);
   });
   it("a transcript that writes the age in digits is not a mistake", () => {
     for (const heard of ["J'ai 23 ans.", "j'ai vingt trois ans", "J’ai vingt-trois ans"]) expect([heard, fb(listen("J’ai vingt-trois ans.", heard))]).toEqual([heard, { kind: "clear" }]);
     expect(fb(listen("J’ai vingt-trois ans.", "J'ai 24 ans.")).kind).toBe("tip");
+  });
+  it.each([
+    ["Je me lève à sept heures.", "Je me lève à 7 heures."],
+    ["Je me lève à sept heures.", "Je me lève à 7h."],
+    ["Je travaille jusqu’à cinq heures.", "je travaille jusqu'à 5 heures"],
+    ["Il a dix-huit ans.", "Il a 18 ans."],
+    ["Le film commence à dix-neuf heures.", "Le film commence à 19h."],
+    ["Je peux passer jeudi après dix-sept heures.", "Je peux passer jeudi après 17 heures."],
+    ["J’ai une table et quatre chaises.", "J'ai une table et 4 chaises."],
+    ["Il est au deuxième étage.", "Il est au 2e étage."],
+    ["Je cherche un logement pour le premier juillet.", "Je cherche un logement pour le 1er juillet."],
+    ["Bonjour, j’ai un rendez-vous à dix heures.", "Bonjour, j'ai un rendez vous à 10 heures."],
+  ])("numbers written as digits are not mistakes: %s / %s", (target, heard) => {
+    expect(fb(listen(target.replace(/ ([!?])/g, "\u00a0$1"), heard))).toEqual({ kind: "clear" });
   });
   it("gives one correction: the weakest word", () => {
     const f = fb(listen("J’aime la musique.", "J'aime la musique", { "J’aime": 65, "musique.": 45 }));

@@ -14,7 +14,9 @@ import type { Accent, Stimulus, VoiceStyle } from "@/lib/types";
 
 const REACTIONS = new Set([...Object.values(REACT).flat(), ...FRIEND.strong, ...FRIEND.weak, ...FRIEND.pass, ...THINKING, ...THINKING_TU, "Bonne question."].flatMap((l) => examinerSentences(l)));
 
-type Opts = { accent: Accent; gender: "f" | "m"; speaker?: string; style: VoiceStyle; speed: number; muted?: boolean };
+type Opts = { accent: Accent; gender: "f" | "m"; speaker?: string; style: VoiceStyle; speed: number; muted?: boolean;
+  /** a learner asked for a slow version: play the recording at `speed` even below the examiner's usual range */ slow?: boolean;
+  /** the first sound starts now (until then the recording is on its way) */ onStart?: () => void };
 
 /** One recording per sentence + accent + voice (no speaker name: every examiner with this voice shares it). */
 function asStim(text: string, o: Pick<Opts, "accent" | "gender">): Stimulus {
@@ -100,7 +102,13 @@ const timeout = (ms: number) => new Promise<null>((r) => setTimeout(() => r(null
 export function sayExaminer(text: string, o: Opts, budgetMs = 4000, nextBudgetMs = 5000): { done: Promise<void>; cancel: () => void } {
   let cancelled = false;
   let stop: () => void = () => {};
+  let started = false;
+  const begin = () => {
+    if (!started) o.onStart?.();
+    started = true;
+  };
   const device = async (t: string) => {
+    begin();
     const s = speak(t, { accent: o.accent, style: o.style, speed: o.speed, gender: o.gender, muted: o.muted });
     stop = s.cancel;
     await s.done;
@@ -122,7 +130,7 @@ export function sayExaminer(text: string, o: Opts, budgetMs = 4000, nextBudgetMs
       const player = shared ?? new Audio();
       player.onended = player.onerror = null;
       player.src = url;
-      player.playbackRate = Math.max(0.85, Math.min(1.15, o.speed));
+      player.playbackRate = Math.max(o.slow ? 0.6 : 0.85, Math.min(1.15, o.speed));
       const played = await new Promise<boolean>((resolve) => {
         stop = () => {
           player.pause();
@@ -130,7 +138,7 @@ export function sayExaminer(text: string, o: Opts, budgetMs = 4000, nextBudgetMs
         };
         player.onended = () => resolve(true);
         player.onerror = () => resolve(false);
-        player.play().catch(() => resolve(false));
+        player.play().then(begin, () => resolve(false));
       });
       URL.revokeObjectURL(url);
       if (cancelled) return;

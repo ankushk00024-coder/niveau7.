@@ -7,7 +7,7 @@ import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
 import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE, synthesize, TtsUnavailable } from "@/lib/ai/tts";
-import { examinerClips, shippedClips } from "@/lib/ai/tts-clips";
+import { examinerClips, guidedClips, shippedClips } from "@/lib/ai/tts-clips";
 import { polishSpeech } from "@/lib/ai/tts-polish";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
@@ -26,8 +26,9 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   const started = Date.now();
-  // the examiner's sentences first (speaking waits on them live), then the listening clips
-  const clips = [...examinerClips(), ...shippedClips()];
+  // the first Guided Speaking lessons (everyone starts there), the examiner's sentences (speaking waits on them live), the later
+  // lessons, then the listening clips
+  const clips = [...guidedClips(["A1"]), ...examinerClips(), ...guidedClips(["A2", "B1"]), ...shippedClips()];
   let ready = 0;
   let made = 0;
   const failed: string[] = [];

@@ -920,3 +920,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   argument; TEF B skips objections already answered (max 2) and really says the first prepared one; a reaction never starts with the same word as the
   next line. The silent unlock clip was an empty WAV that Firefox refused. `/api/speech/selftest` also reports silence and noise (`guided`).
   Browser tests: Firefox (conda-forge build + geckodriver) and WebKitGTK (`webkit2gtk-driver`, Safari's engine, not Safari itself) over WebDriver.
+- 2026-12-24 (k): **Guided Speaking v2** (team test: Listen silent, empty-looking screen, checks run out, only one lesson). 20 lessons (A1 8 · A2 7 · B1 5, 10
+  sentences each, `lib/guided/lessons.ts`), opened one by one (`isOpen`: first, finished, or right after a finished one); the picker looks like Vocabulary.
+  Model voice = the examiner's natural recordings (`useModelVoice` → `sayExaminer`, `slow` = 0.7×, device voice only as the last resort), prepared for the whole
+  lesson on opening and by the warm job (`guidedClips`: A1 first, then the examiner, then A2/B1); this replaces "never a computer voice". The next sentence plays by itself after
+  Continue. Player = two speech bubbles + everything to tap at the bottom. "1er / 2e" count as words in the checker. The French of lessons 2–20 still needs a
+  fluent speaker's review. Pronunciation checks are still 15 a day per person: `supabase/migrations/20261224000400_pronunciation_quota.sql` (40 free, 300 on a
+  plan, 600 staff; test `pronunciation_quota_test.sql`) is written but NOT applied, it waits for the owner's approval.

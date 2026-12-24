@@ -30,7 +30,7 @@ export const FEATURE_INTROS: Record<string, FeatureIntro> = {
     steps: [
       { en: "Listen to a sentence, then say it into the mic.", fr: "Écoutez une phrase, puis dites-la au micro." },
       { en: "When we can check it, you get one tip. Try again or continue, as you like.", fr: "Quand nous pouvons vérifier, vous recevez un conseil. Réessayez ou continuez, à vous de choisir." },
-      { en: "At the end, say the whole paragraph with your own details.", fr: "À la fin, dites tout le paragraphe avec vos propres informations." },
+      { en: "At the end, say it all with your own details. That opens the next lesson.", fr: "À la fin, dites le tout avec vos propres informations. La leçon suivante s’ouvre." },
     ],
   },
   "/app/speak/exam": {
