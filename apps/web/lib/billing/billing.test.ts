@@ -96,7 +96,9 @@ describe("free vs Premium", () => {
   });
   it("puts every other feature behind Premium", () => {
     for (const [path, f] of [
-      ["/app/speak", "speaking"],
+      ["/app/speak/exam", "speaking"],
+      ["/app/speak/TCF_EO_T1", "speaking"],
+      ["/app/speak/guided/introduction", "pronunciation"],
       ["/app/speak/session/1", "speaking"],
       ["/app/read", "reading"],
       ["/app/mock/1", "mock"],
@@ -111,7 +113,7 @@ describe("free vs Premium", () => {
     }
   });
   it("leaves the shell open (home, plan, practice list, profile, billing)", () => {
-    for (const p of ["/app", "/app/plan", "/app/train", "/app/me", "/app/billing", "/app/notifications"]) expect(featureForPath(p)).toBeNull();
+    for (const p of ["/app", "/app/plan", "/app/train", "/app/me", "/app/billing", "/app/notifications", "/app/speak", "/app/speak/guided"]) expect(featureForPath(p)).toBeNull();
   });
   it("does not match look-alike prefixes", () => {
     expect(featureForPath("/app/writer")).toBeNull();

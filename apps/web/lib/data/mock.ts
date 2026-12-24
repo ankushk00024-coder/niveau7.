@@ -5,6 +5,7 @@ import { writingMock } from "./mock-writing";
 import { deleteAllClips, speakingMock } from "./mock-speaking";
 import { entitlement, planMock } from "./mock-plan";
 import { basicsMock } from "./mock-basics";
+import { guidedMock } from "./mock-guided";
 import { soyaMock } from "./mock-soya";
 import { vocabMock } from "./mock-vocab";
 import { pdfMock } from "./mock-pdfs";
@@ -170,6 +171,7 @@ export const mockSource: DataSource = {
   ...speakingMock,
   ...planMock,
   ...basicsMock,
+  ...guidedMock,
   ...soyaMock,
   // the browser preview has no creators: links show no offer
   referralInfo: async () => null,

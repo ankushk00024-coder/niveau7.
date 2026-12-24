@@ -43,7 +43,7 @@ describe("expressive examiner delivery", async () => {
   const line = [{ speaker: "", gender: "f" as const, text: "D’accord, je vois. Vous habitez où ?" }];
   it("styled examiner request carries the human direction; bare carries only the French", () => {
     const styled = JSON.stringify(buildTtsBody(line, "qc", "styled", "examiner"));
-    expect(styled).toContain("Say warmly:");
+    expect(styled).toContain("Say curiously:");
     expect(styled).toContain("Vous habitez où ?");
     const bare = JSON.stringify(buildTtsBody(line, "qc", "bare", "examiner"));
     expect(bare).not.toContain("examiner");
@@ -53,5 +53,57 @@ describe("expressive examiner delivery", async () => {
     expect(transcriptMatches(line[0].text, "Say warmly. D'accord, je vois. Vous habitez où ?").ok).toBe(false);
     expect(transcriptMatches(line[0].text, "Chatting with a candidate, d'accord je vois, vous habitez où").ok).toBe(false);
     expect(transcriptMatches(line[0].text, "D'accord, je vois. Vous habitez où ?").ok).toBe(true);
+  });
+});
+
+describe("one voice from sentence to sentence", async () => {
+  const { polishSpeech } = await import("./tts-polish");
+  const { examinerCue } = await import("./tts");
+  const { REACT, FRIEND } = await import("@/lib/speaking/examiner-lines");
+  /** silence, then a tone, then silence */
+  const take = (amp: number, lead: number, talk: number, tail: number) => {
+    const rate = 24000;
+    const n = Math.round((lead + talk + tail) * rate);
+    const pcm = new Uint8Array(n * 2);
+    const v = new DataView(pcm.buffer);
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      v.setInt16(i * 2, t > lead && t < lead + talk ? Math.round(Math.sin(t * 2 * Math.PI * 200) * amp * 32767) : 0, true);
+    }
+    return pcmToWav(pcm, rate);
+  };
+  const loudness = (w: Uint8Array) => {
+    const v = new DataView(w.buffer);
+    let e = 0;
+    let peak = 0;
+    const n = (w.length - 44) / 2;
+    for (let i = 0; i < n; i++) {
+      const s = v.getInt16(44 + i * 2, true) / 32768;
+      e += s * s;
+      peak = Math.max(peak, Math.abs(s));
+    }
+    return { rms: Math.sqrt(e / n), peak };
+  };
+  it("quiet and loud takes end up equally loud, with the same short pause, never clipped", () => {
+    const a = polishSpeech(take(0.05, 0.34, 2, 0.6));
+    const b = polishSpeech(take(0.9, 0, 2, 0.05));
+    expect(20 * Math.log10(loudness(a).rms / loudness(b).rms)).toBeCloseTo(0, 0);
+    expect(Math.max(loudness(a).peak, loudness(b).peak)).toBeLessThan(0.9);
+    expect(wavSeconds(a)).toBeCloseTo(2.23, 1);
+    expect(new DataView(a.buffer).getUint32(40, true)).toBe(a.length - 44);
+  });
+  it("leaves silence and unknown files alone", () => {
+    const silent = take(0, 0, 1, 0);
+    expect(polishSpeech(silent)).toBe(silent);
+    const other = new Uint8Array(9000);
+    expect(polishSpeech(other)).toBe(other);
+  });
+  it("the feeling fits the line, and every cue is caught if it is read aloud", () => {
+    expect(examinerCue(REACT.positive[0])).toBe("Say cheerfully:");
+    expect(examinerCue(REACT.empathy[0])).toBe("Say gently:");
+    expect(examinerCue(FRIEND.weak[0])).toBe("Say playfully:");
+    expect(examinerCue("Qu’est-ce que vous faites dans la vie ?")).toBe("Say curiously:");
+    expect(examinerCue("Le loyer est de 1 650 $ par mois.")).toBe("Say warmly:");
+    for (const t of [REACT.positive[0], REACT.empathy[0], FRIEND.weak[0], "Vous habitez où ?"]) expect(transcriptMatches(t, `${examinerCue(t)} ${t}`).ok, t).toBe(false);
   });
 });

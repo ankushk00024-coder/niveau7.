@@ -90,6 +90,7 @@ const ROUTES: [string, Feature][] = [
   ["/app/tools/exam-fit", "strategy"],
   ["/app/tools/booking", "strategy"],
   ["/app/speak", "speaking"],
+  ["/app/speak/guided", "pronunciation"], // same checker, so the same daily use as Pronunciation
   ["/app/read", "reading"],
   ["/app/mock", "mock"],
   ["/app/diagnostic", "diagnostic"],
@@ -108,7 +109,11 @@ const ROUTES: [string, Feature][] = [
   ["/app/vocab", "vocab"],
 ];
 
+/** Menus: choosing between Guided Speaking and Exam Practice, or picking a lesson, never uses up the day's free minutes. */
+const MENUS = new Set(["/app/speak", "/app/speak/guided"]);
+
 export function featureForPath(path: string): Feature | null {
+  if (MENUS.has(path)) return null;
   let best: [string, Feature] | null = null;
   for (const r of ROUTES) {
     if ((path === r[0] || path.startsWith(r[0] + "/")) && (!best || r[0].length > best[0].length)) best = r;

@@ -6,7 +6,7 @@
  */
 import { json, requireUser } from "@/lib/billing/server/user";
 import { userRpc } from "@/lib/billing/server/db";
-import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, EXAMINER_CLIPS, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
+import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
@@ -34,8 +34,11 @@ export async function POST(req: Request) {
       body.ready.slice(0, 120).map(async (t) => {
         const l = cleanLines([{ speaker: "", gender, text: t }]);
         if (!l) return null;
-        const p = `clips/${await clipKey(l, EXAMINER_ACCENT, EXAMINER_CLIPS)}.wav`;
-        return (await clipExists(p)) ? clipUrl(p) : null;
+        for (const version of [EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE]) {
+          const p = `clips/${await clipKey(l, EXAMINER_ACCENT, version)}.wav`;
+          if (await clipExists(p)) return clipUrl(p);
+        }
+        return null;
       }),
     );
     return json({ urls });
@@ -48,6 +51,10 @@ export async function POST(req: Request) {
 
   const path = `clips/${await clipKey(lines, accent, delivery ? EXAMINER_CLIPS : undefined)}.wav`;
   if (await clipExists(path)) return json({ url: clipUrl(path), cached: true });
+  if (delivery) {
+    const before = `clips/${await clipKey(lines, accent, EXAMINER_CLIPS_BEFORE)}.wav`;
+    if (await clipExists(before)) return json({ url: clipUrl(before), cached: true });
+  }
 
   let job = inflight.get(path);
   if (!job) {

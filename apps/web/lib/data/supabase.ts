@@ -16,6 +16,8 @@ import { view, type StreakState } from "@/lib/engage/duo-streak";
 import { xpFor, type CourseProgress } from "@/lib/course/engine";
 import { CHECKPOINT_ID } from "@/lib/course/content";
 import { deviceCourse, withLesson } from "./mock-basics";
+import { deviceGuided, saveDeviceGuided } from "./mock-guided";
+import type { NoFeedback, PronunciationCheck } from "@/lib/guided/feedback";
 import { saveDeviceCourse } from "./course-store";
 import { deviceVocab, mergeVocab, saveDeviceVocab } from "./mock-vocab";
 import type { VocabCards } from "@/lib/vocab/engine";
@@ -259,11 +261,17 @@ export function speechAvailable() {
 
 /** Sound-based pronunciation scores for one recording (null → fall back to the transcript-based score). */
 async function scorePronunciation(audio: Blob, sentence: string, givenWav: Blob | null = null): Promise<AcousticScore | null> {
-  if (audio.size < 1000) return null;
+  const c = await checkPronunciation(audio, sentence, givenWav);
+  return c.ok ? c.score : null;
+}
+/** The same check, saying why when there is no result. `signal` = the learner moved on. */
+async function checkPronunciation(audio: Blob, sentence: string, givenWav: Blob | null, signal?: AbortSignal): Promise<PronunciationCheck> {
+  const no = (reason: NoFeedback): PronunciationCheck => ({ ok: false, reason });
+  if (audio.size < 1000) return no("too_short");
   const st = await gatewayStatus();
-  if (!st.speech && !st.configured) return null;
+  if (!st.speech && !st.configured) return no("failed");
   const token = await accessToken();
-  if (!token) return null;
+  if (!token) return no("failed");
   // a WAV copy lets the AI listener score it when the sound-by-sound scorer can't (and works from every phone's format)
   const wav = givenWav ?? (audio.type === "audio/wav" ? audio : await import("@/lib/speaking/wav").then((m) => m.toWav16k(audio, 60)).catch(() => null));
   const form = new FormData();
@@ -271,16 +279,21 @@ async function scorePronunciation(audio: Blob, sentence: string, givenWav: Blob 
   if (wav) form.append("wav", wav, "speech.wav");
   form.append("sentence", sentence);
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 25_000);
+  let late = false;
+  const timer = setTimeout(() => ((late = true), ctl.abort()), 25_000);
+  const leave = () => ctl.abort();
+  signal?.addEventListener("abort", leave);
+  if (signal?.aborted) leave();
   try {
     const r = await fetch("/api/speech/pronunciation", { method: "POST", body: form, signal: ctl.signal, headers: { authorization: `Bearer ${token}` } });
-    if (!r.ok) return null;
+    if (!r.ok) return no(r.status === 429 ? "daily_limit" : r.status === 402 ? "no_access" : "failed");
     const a = (await r.json()) as AcousticScore;
-    return a && Array.isArray(a.words) ? a : null;
+    return a && Array.isArray(a.words) ? { ok: true, score: a } : no("failed");
   } catch {
-    return null;
+    return no(late ? "timeout" : "offline");
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener("abort", leave);
   }
 }
 /** POST to a billing route as the signed-in learner. Errors carry the server's error code (e.g. "billing_not_configured"). */
@@ -989,6 +1002,23 @@ export const supabaseSource: DataSource = {
   },
   async getCourseProgress() {
     return serverCourse();
+  },
+  async checkPronunciation({ sentence, audio, wav, signal }) {
+    const main = audio ?? wav;
+    return main ? checkPronunciation(main, sentence, wav, signal) : { ok: false, reason: "too_short" };
+  },
+  async getGuidedDone() {
+    const s = await currentSession();
+    if (!s) return deviceGuided();
+    await flushLessons();
+    const { data } = await supabase().from("practice_results").select("ref").eq("user_id", s.userId).eq("module", "speaking").like("ref", "guided:%").limit(500);
+    if (data) saveDeviceGuided([...deviceGuided(), ...(data as { ref: string }[]).map((r) => r.ref.split(":")[1])]);
+    return deviceGuided();
+  },
+  async completeGuided(id, seconds) {
+    await mockSource.completeGuided(id, seconds); // device copy (works offline)
+    const rec: PracticeRecord = { kind: "practice", module: "speaking", skill: "speaking", duration_s: Math.max(1, Math.min(21600, Math.round(seconds))), ref: `guided:${id}:${Date.now().toString(36)}` };
+    if (!(await sendLesson(rec))) write(LESSONS_PENDING, [...(read<PracticeRecord[]>(LESSONS_PENDING) ?? []), rec].slice(-40));
   },
   async completeLesson(id, r) {
     const before = lastStreak ?? (await serverStreak());

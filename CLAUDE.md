@@ -905,3 +905,18 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   transcript that would be marked wrong gets a second listen on the server; "10 $", "8 h", "20" count as the French words
   (`digitsToWords`); options never hold two right answers (`sameMeaning`: hi/hello, mother/the mother). Lesson audio is still the device's
   French voice. Of ~140 people who opened the course in 14 days ~67 never finished lesson 1, half of them left in under a minute.
+- 2026-12-24 (i): **Guided Speaking v1** (released 24 Dec at the owner's request; the 11 approved recordings are still missing, so "Listen" says so). `/app/speak` = two choices: Guided Speaking
+  (`/app/speak/guided` picker → `/guided/[lesson]`) and Exam Practice (the old hub, now `/app/speak/exam`; task and session links unchanged).
+  Lessons are data only (`lib/guided/lessons.ts`; ids are permanent, planned lessons never open); one player for all (`components/guided/GuidedPlayer.tsx`),
+  flow = `lib/guided/flow.ts` (attempt numbers, so late answers are ignored). Feedback = `lib/guided/feedback.ts`: clear / ONE word / none + reason, never a
+  score; only the AI listener with its blind transcript counts (not Lingolix). The paragraph is never checked (own name, age, city would come out as
+  mistakes): record, play back, finish. Model clips = approved files in `public/audio/guided/<lesson>/<step>.mp3`; never a computer voice.
+  Complete = `practice_results` ref `guided:<lesson>:<stamp>`, no score. Access = Pronunciation's daily use; the two menus are free.
+- 2026-12-24 (j): **Examiner voice + exam fixes**. Measured: only 271 of 578 examiner sentences had a recording (TEF almost none), so TEF
+  used the device's robotic voice; loudness varied by about 9 dB between sentences with ~0.6 s of silence between them. Now `lib/ai/tts-polish.ts` gives every
+  recording the same loudness and a short pause; `EXAMINER_CLIPS` = v5, and v4 files keep playing until each has its v5 (the warm job polishes the old
+  recording, no new one is made); one-word feelings per kind of line (`examinerCue`: cheerfully / gently / playfully / curiously / warmly, all in the
+  read-aloud check); warm job runs up to 5 minutes instead of 50 s. Engine: "c'est combien déjà ?" gets that fact again; no "chouette" for an
+  argument; TEF B skips objections already answered (max 2) and really says the first prepared one; a reaction never starts with the same word as the
+  next line. The silent unlock clip was an empty WAV that Firefox refused. `/api/speech/selftest` also reports silence and noise (`guided`).
+  Browser tests: Firefox (conda-forge build + geckodriver) and WebKitGTK (`webkit2gtk-driver`, Safari's engine, not Safari itself) over WebDriver.

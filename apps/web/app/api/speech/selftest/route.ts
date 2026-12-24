@@ -4,11 +4,20 @@
  */
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { json } from "@/lib/billing/server/user";
-import { synthesize } from "@/lib/ai/tts";
+import { pcmToWav, synthesize } from "@/lib/ai/tts";
 import { scoreAi, scoreLingolix } from "@/lib/speech/server/score";
+import { feedbackFrom } from "@/lib/guided/feedback";
 import { errText } from "@/lib/billing/server/log";
 
 export const dynamic = "force-dynamic";
+
+/** Three seconds at 16 kHz with nobody speaking: level 0 = silence, else hiss. */
+function nobody(level: number) {
+  const pcm = new Uint8Array(3 * 16000 * 2);
+  const v = new DataView(pcm.buffer);
+  for (let i = 0; i < pcm.length; i += 2) v.setInt16(i, Math.round((Math.random() * 2 - 1) * level * 32767), true);
+  return pcmToWav(pcm, 16000);
+}
 
 export async function POST(req: Request) {
   if (!billingDbConfigured()) return json({ error: "not_configured" }, 503);
@@ -32,7 +41,9 @@ export async function POST(req: Request) {
   const ai = await scoreAi(wav, sentence);
   const t2 = Date.now();
   // strictness: the same recording scored against a DIFFERENT sentence must come out low
-  const mismatch = await scoreAi(wav, "Il pleut souvent à Vancouver en novembre.");
+  // …and Guided Speaking must give no feedback at all when nobody spoke or something else was said
+  const [mismatch, silence, noise] = await Promise.all([scoreAi(wav, "Il pleut souvent à Vancouver en novembre."), scoreAi(nobody(0), sentence), scoreAi(nobody(0.08), sentence)]);
+  const guided = (r: Awaited<ReturnType<typeof scoreAi>>) => feedbackFrom("score" in r ? { ok: true, score: r.score } : { ok: false, reason: "failed" });
   const sum = (r: Awaited<ReturnType<typeof scoreAi>>) => ("score" in r ? { ok: true, accuracy: Math.round(r.score.accuracy * 100), words: r.score.words.map((w) => `${w.word} ${Math.round(w.accuracy * 100)}`), heard: r.score.text } : { ok: false, ...r });
-  return json({ sentence, bytes: wav.length, lingolix: { ms: t1 - t0, ...sum(lx) }, ai: { ms: t2 - t1, ...sum(ai) }, ai_wrong_sentence: sum(mismatch) });
+  return json({ sentence, bytes: wav.length, lingolix: { ms: t1 - t0, ...sum(lx) }, ai: { ms: t2 - t1, ...sum(ai) }, ai_wrong_sentence: sum(mismatch), guided: { spoken: guided(ai), wrong_sentence: guided(mismatch), silence: guided(silence), noise: guided(noise) } });
 }

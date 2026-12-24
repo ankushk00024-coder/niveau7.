@@ -6,12 +6,14 @@
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
-import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS, synthesize, TtsUnavailable } from "@/lib/ai/tts";
+import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS, EXAMINER_CLIPS_BEFORE, synthesize, TtsUnavailable } from "@/lib/ai/tts";
 import { examinerClips, shippedClips } from "@/lib/ai/tts-clips";
+import { polishSpeech } from "@/lib/ai/tts-polish";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+// one sentence takes the speech models 10–30 s: a 50-second run made only 2, so the examiner's set would have taken days
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   if (!billingDbConfigured() || !clipStoreConfigured()) return json({ error: "not_configured" }, 503);
@@ -48,13 +50,31 @@ export async function POST(req: Request) {
       else todo.push(b);
     }
   }
+  // examiner sentences recorded before the sound was evened out: polish the same recording (no new one, no speech allowance)
+  let polished = 0;
+  const older = todo.filter((t) => "delivery" in t.c);
+  let o = 0;
+  const upgrade = async () => {
+    while (o < older.length && Date.now() - started < 60_000) {
+      const t = older[o++];
+      const r = await fetch(clipUrl(`clips/${await clipKey(t.lines, t.c.accent, EXAMINER_CLIPS_BEFORE)}.wav`)).catch(() => null);
+      if (!r || !r.ok) continue;
+      const done = await saveClip(t.path, polishSpeech(new Uint8Array(await r.arrayBuffer()))).then(() => true, () => false);
+      if (!done) continue;
+      todo.splice(todo.indexOf(t), 1);
+      ready++;
+      polished++;
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, upgrade));
+  const missing = todo.length;
   // record 2 clips at a time (one at a time took ~9 hours of runs for the examiner sentences); all workers stop as soon
   // as the speech models refuse (rate limit / used-up quota) or the run's time is up — the next run carries on
   let next = 0;
   let stop = false;
   const work = async () => {
     while (!stop && next < todo.length) {
-      if (Date.now() - started > 40_000) return; // leave the rest for the next run
+      if (Date.now() - started > 240_000) return; // leave the rest for the next run
       const { c, lines, path } = todo[next++];
       try {
         // only listening clips can have a recording from before the checks (examiner sentences are new files)
@@ -66,7 +86,7 @@ export async function POST(req: Request) {
           blog("info", "tts_clip_reused", { clip: c.id });
           continue;
         }
-        const { wav, model } = await synthesize(lines, c.accent, Math.max(5_000, 52_000 - (Date.now() - started)), "delivery" in c ? (c.delivery as "examiner") : undefined);
+        const { wav, model } = await synthesize(lines, c.accent, Math.min(50_000, 285_000 - (Date.now() - started)), "delivery" in c ? (c.delivery as "examiner") : undefined);
         await saveClip(path, wav);
         ready++;
         made++;
@@ -81,7 +101,7 @@ export async function POST(req: Request) {
   };
   // 2 at a time: the speech models' per-minute limit is shared with learners speaking live right now — never take it all
   await Promise.all([work(), work()]);
-  const out = { total: clips.length, ready, missing: todo.length - made, made, failed: failed.length, ms: Date.now() - started };
+  const out = { total: clips.length, ready, missing: missing - made, made, polished, failed: failed.length, ms: Date.now() - started };
   blog("info", "tts_warm", out);
   return json(out);
 }

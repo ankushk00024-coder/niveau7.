@@ -223,6 +223,11 @@ export interface DataSource {
   /** What the learner said, transcribed on the server from their recording (null = couldn't). */
   /** server transcription; "lesson" = a short sentence in the free course (no Premium needed) */
   transcribeSpeech(recording: Blob, purpose?: "lesson"): Promise<string | null>;
+  /** One recording checked against the exact sentence that was shown. Says why when there is no result; the audio is not stored. */
+  checkPronunciation(input: { sentence: string; audio: Blob | null; wav: Blob | null; signal?: AbortSignal }): Promise<import("@/lib/guided/feedback").PronunciationCheck>;
+  /** Guided Speaking: ids of the lessons this learner has completed, and marking one complete (complete, not mastered: no score). */
+  getGuidedDone(): Promise<string[]>;
+  completeGuided(id: string, seconds: number): Promise<void>;
   /** Send one test notification to this learner's browsers (server: at most one a minute). */
   sendTestPush(locale: "en" | "fr"): Promise<"sent" | "no_device" | "too_soon" | "error">;
   getRestWeekdays(): Promise<number[]>;

@@ -83,9 +83,10 @@ describe("examiner behaviour (preview agent)", () => {
     expect(replies[0].voice_style).toBe("brisk");
   });
   it("TEF B: objections strengthen with pressure — strong arguments win at every level", () => {
+    // the opening line, then the five prepared objections
     for (const p of [1, 3, 5]) {
-      const { state } = run("s-tefb-1", p, [strong, strong, strong, strong, strong]);
-      expect(state.conceded).toBe(5);
+      const { state } = run("s-tefb-1", p, [strong, strong, strong, strong, strong, strong]);
+      expect(state.conceded).toBe(6);
       expect(state.ended).toBe(true);
     }
     // weak arguments: more concessions at low pressure than at high pressure

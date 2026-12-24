@@ -1014,6 +1014,8 @@ export interface AcousticScore {
   fluency: number | null;
   speaking_rate: number | null;
   text: string;
+  /** the AI listener's scores were compared with a transcript made without seeing the sentence */
+  blind_checked?: boolean;
   words: { word: string; accuracy: number; syllables: { text: string; expected: string; heard: string; accuracy: number; missing: boolean }[] }[];
 }
 export interface ShadowResult {

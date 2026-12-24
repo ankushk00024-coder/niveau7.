@@ -45,3 +45,50 @@ describe("examiner recordings", () => {
     expect(clips.length).toBeLessThan(700); // each one costs a call of a small daily speech allowance
   });
 });
+
+describe("moments that sounded unnatural in the live sessions of 24 Dec", async () => {
+  const { examinerReply, openingTurn, notEchoing } = await import("@/lib/speaking/examiner");
+  const { personaById, scenarioById } = await import("@/lib/speaking/content");
+  const { FRIEND, REACT } = await import("@/lib/speaking/examiner-lines");
+  type Insight = import("@/lib/types").ExaminerInsight;
+  const base: Insight = { wants: "answer", mood: "neutral", thin: false, covered: [], choice: null, slots: [], answer_fr: null };
+  const talk = (id: string, turns: [string, Partial<Insight>][]) => {
+    const scenario = scenarioById(id)!;
+    const persona = personaById(scenario.persona_id);
+    let state = openingTurn(scenario, persona, 3, "exam").state;
+    return turns.map(([learnerText, i]) => {
+      const t = examinerReply({ scenario, blueprintId: scenario.blueprint_id, persona, pressure: 3, mode: "exam", state, learnerText, timeRemainingSec: 200, insight: { ...base, ...i } });
+      state = t.state;
+      return t;
+    });
+  };
+  it("TCF task 2: « ça coûte combien déjà ? » gets the price again, not the last answer again", () => {
+    const r = talk("s-tcf2-1", [
+      ["Et ça coûte combien ?", { slots: ["budget"] }],
+      ["On peut payer en plusieurs fois ?", { answer_fr: "Je crois que tout se paye sur place." }],
+      ["Ça coûte combien déjà ?", { wants: "repeat" }],
+      ["Pardon, vous pouvez répéter ?", { wants: "repeat" }],
+    ]);
+    expect(r[2].reply_fr).toContain("neuf cents dollars");
+    expect(r[2].reply_fr).not.toContain("sur place");
+    expect(r[3].reply_fr).toContain("neuf cents dollars");
+  });
+  it("TCF task 3: an argument is never called « chouette »", () => {
+    const r = talk("s-tcf3-1", [["Oui, parce que les notes ont monté dans la classe de ma fille.", { mood: "positive" }]]);
+    expect(REACT.positive.some((l) => r[0].reply_fr.startsWith(l))).toBe(false);
+    expect(REACT.debate.some((l) => r[0].reply_fr.startsWith(l))).toBe(true);
+  });
+  it("TEF B: an objection the learner has already answered is skipped, at most two in a debate", () => {
+    const good = "Le club est gratuit parce que la ville paie tout, par exemple les vélos et les casques, donc tu ne dépenses rien.";
+    expect(talk("s-tefb-1", [[good, {}]])[0].reply_fr).toContain("il pleut"); // the first prepared objection is really said
+    const r = talk("s-tefb-1", [[good, { covered: [0, 1] }]]);
+    expect(r[0].reply_fr).not.toContain("coûte combien");
+    expect(r[0].reply_fr).toContain("épuisé");
+    const all = talk("s-tefb-1", [[good, { covered: [0, 1, 2, 3, 4] }]]);
+    expect(all[0].should_end).toBe(false);
+  });
+  it("no reaction starts with the same word as the line after it", () => {
+    expect(notEchoing(FRIEND.weak, "D’accord, mais ça coûte combien ?")).not.toContain("D’accord, peut-être.");
+    expect(notEchoing(["D’accord."], "D’accord, mais…")).toEqual(["D’accord."]);
+  });
+});

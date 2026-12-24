@@ -57,7 +57,7 @@ export function wordAccuracies(target: string[], a: AcousticScore): (number | nu
   });
 }
 
-const status = (acc: number): ShadowWord["status"] => (acc >= 0.7 ? "ok" : acc >= 0.35 ? "changed" : "missed");
+export const wordStatus = (acc: number): ShadowWord["status"] => (acc >= 0.7 ? "ok" : acc >= 0.35 ? "changed" : "missed");
 
 /** Re-score a transcript-based result with what the audio actually sounded like. */
 export function mergeAcoustic(r: ShadowResult, sentenceFr: string, a: AcousticScore): ShadowResult {
@@ -83,7 +83,7 @@ export function mergeAcoustic(r: ShadowResult, sentenceFr: string, a: AcousticSc
   const wordsOut: ShadowWord[] = target.map((w, i) => {
     const t = r.words[i];
     if (acc[i] == null) return heardEmpty ? { word: w, status: "missed", heard: null } : (t ?? { word: w, status: "missed", heard: null });
-    return { word: w, status: status(acc[i]!), heard: t?.heard ?? (acc[i]! >= 0.35 ? w : null) };
+    return { word: w, status: wordStatus(acc[i]!), heard: t?.heard ?? (acc[i]! >= 0.35 ? w : null) };
   });
   return { ...r, heard: heardEmpty ? a.text : r.heard, words: wordsOut, accuracy: Math.round(a.accuracy * 100), phonemes, acoustic: a };
 }

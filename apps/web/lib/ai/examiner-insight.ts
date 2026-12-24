@@ -9,6 +9,8 @@ import { personaById } from "@/lib/speaking/content";
 import type { ExaminerInsight, SpeakingScenario } from "@/lib/types";
 
 const INFO = new Set(["TEF_EO_A", "TCF_EO_T2"]);
+/** The examiner's own lines the learner may already have answered: objections in a debate, questions in an interview. */
+const linesOf = (sc: SpeakingScenario) => (sc.blueprint_id === "TCF_EO_T3" || sc.blueprint_id === "TEF_EO_B" ? sc.objections : sc.questions) ?? [];
 export const isInfoTask = (sc: SpeakingScenario) => INFO.has(sc.blueprint_id);
 
 export function insightSchema(sc: SpeakingScenario): Schema {
@@ -33,12 +35,12 @@ export function insightPrompt(sc: SpeakingScenario, asked: string[], history: { 
 Task: the learner asks questions and ${persona.name} answers. Situation: ${sc.task_fr}
 Facts ${persona.name} knows (id: fact):
 ${(sc.info ?? []).map((i) => `${i.slot}: ${i.answer_fr}`).join("\n")}
-"slots": ids of the facts that really answer the learner's LAST message (max 2, [] if none). Do not include a fact just because a word matches.
+"slots": ids of the facts that really answer the learner's LAST message (max 2, [] if none). Asking for one of these facts again ("c'est combien déjà ?") is "answer" with that fact's id. Do not include a fact just because a word matches.
 "answer_fr": null when slots is not empty or when the learner asked nothing. If they asked something the facts do not cover, answer as ${persona.name} would out loud: one natural, spoken French sentence of 6 to 18 words, addressing the learner as "${tu}", plausible and consistent with every fact above, with no question, no greeting and no repetition of the learner's words.`,
       user: `${talk}\n\nAnalyse the last LEARNER message.`,
     };
   }
-  const lines = (sc.blueprint_id === "TCF_EO_T3" ? sc.objections : sc.questions) ?? [];
+  const lines = linesOf(sc);
   const left = lines.map((l, i) => ({ l, i })).filter(({ i }) => !asked.includes(`q:${i}`));
   return {
     system: `${common}
@@ -59,7 +61,7 @@ export function cleanInsight(raw: unknown, sc: SpeakingScenario): ExaminerInsigh
   const o = raw as Record<string, unknown>;
   const wants = (["answer", "repeat", "bye", "unclear"] as const).find((w) => w === o.wants);
   if (!wants) return null;
-  const n = ((sc.blueprint_id === "TCF_EO_T3" ? sc.objections : sc.questions) ?? []).length;
+  const n = linesOf(sc).length;
   const idx = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) < n;
   const ids = new Set((sc.info ?? []).map((i) => i.slot));
   const slots = isInfoTask(sc) && Array.isArray(o.slots) ? [...new Set(o.slots.filter((s): s is string => typeof s === "string" && ids.has(s)))].slice(0, 2) : [];

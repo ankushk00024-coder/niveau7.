@@ -9,7 +9,7 @@ import { BasicsCard } from "@/components/course/BasicsCard";
 type Tile = { icon: typeof Mic; title: Bi; line: Bi; href: string; grad: string };
 
 const SKILLS: Tile[] = [
-  { icon: Mic, title: { en: "Speak", fr: "Parler" }, line: { en: "With an AI examiner", fr: "Avec un examinateur IA" }, href: "/app/speak", grad: "bg-maple" },
+  { icon: Mic, title: { en: "Speak", fr: "Parler" }, line: { en: "Guided lessons and AI examiner", fr: "Leçons guidées et examinateur IA" }, href: "/app/speak", grad: "bg-maple" },
   { icon: PenLine, title: { en: "Write", fr: "Écrire" }, line: { en: "Get it corrected", fr: "Corrigé pour vous" }, href: "/app/write", grad: "bg-gold" },
   { icon: Headphones, title: { en: "Listen", fr: "Écouter" }, line: { en: "Real Canadian accents", fr: "Vrais accents canadiens" }, href: "/app/listen", grad: "bg-teal" },
   { icon: BookOpen, title: { en: "Read", fr: "Lire" }, line: { en: "Timed, at your level", fr: "Chronométré, à votre niveau" }, href: "/app/read", grad: "bg-navy-600" },

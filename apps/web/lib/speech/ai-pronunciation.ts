@@ -6,6 +6,7 @@
 import type { AcousticScore } from "@/lib/types";
 import type { Schema } from "@/lib/ai/gemini";
 import { words as splitWords } from "@/lib/shadow/phonemes";
+import { digitsToWords } from "@/lib/course/engine";
 
 export const AI_PRON_SCHEMA: Schema = {
   type: "OBJECT",
@@ -95,17 +96,20 @@ function near(a: string, b: string) {
  */
 export function checkAgainstBlind(a: AcousticScore, blind: string | null): AcousticScore {
   if (blind == null) return a;
-  const heard = blind.split(/\s+/).map(fold).filter(Boolean);
-  if (!heard.length) return { ...a, accuracy: 0, completeness: 0, words: a.words.map((w) => ({ ...w, accuracy: 0, syllables: w.syllables.map((s) => ({ ...s, accuracy: 0, missing: true })) })) };
+  // transcripts write "23 ans" for « vingt-trois ans »
+  const heard = digitsToWords(blind).split(/\s+/).map(fold).filter(Boolean);
+  if (!heard.length) return { ...a, blind_checked: true, text: "", accuracy: 0, completeness: 0, words: a.words.map((w) => ({ ...w, accuracy: 0, syllables: w.syllables.map((s) => ({ ...s, accuracy: 0, missing: true })) })) };
   let j = 0;
   let found = 0;
   const words = a.words.map((w) => {
     const t = fold(w.word);
     let ok = false;
     for (let k = j; k < Math.min(heard.length, j + 4); k++) {
-      if (near(heard[k], t)) {
+      // one written word can be transcribed as two ("vingt trois")
+      const two = k + 1 < heard.length && heard[k] + heard[k + 1] === t;
+      if (two || near(heard[k], t)) {
         ok = true;
-        j = k + 1;
+        j = k + (two ? 2 : 1);
         break;
       }
     }
@@ -115,5 +119,5 @@ export function checkAgainstBlind(a: AcousticScore, blind: string | null): Acous
   });
   const completeness = Math.min(a.completeness, found / Math.max(1, words.length));
   const mean = words.length ? words.reduce((x, w) => x + w.accuracy, 0) / words.length : 0;
-  return { ...a, words, completeness, accuracy: Math.round(mean * Math.min(1, completeness + 0.15) * 1000) / 1000, text: blind.slice(0, 400) };
+  return { ...a, blind_checked: true, words, completeness, accuracy: Math.round(mean * Math.min(1, completeness + 0.15) * 1000) / 1000, text: blind.slice(0, 400) };
 }

@@ -43,7 +43,7 @@ export default function AttemptPage({ params }: { params: Promise<{ id: string }
   const pending = attempt.status === "queued" || attempt.status === "processing" || attempt.status === "draft";
   const speaking = attempt.skill === "speaking";
   const target = goal?.target_nclc?.[attempt.skill] ?? 7;
-  const back = speaking ? { href: "/app/speak", label: "AI examiner" } : { href: "/app/write", label: "Writing feedback" };
+  const back = speaking ? { href: "/app/speak/exam", label: "AI examiner" } : { href: "/app/write", label: "Writing feedback" };
 
   return (
     <div>

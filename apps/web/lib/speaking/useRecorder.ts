@@ -36,7 +36,9 @@ function getSR(): (new () => SR) | null {
 }
 
 export type MicStatus = "idle" | "requesting" | "ready" | "denied" | "unsupported";
-export type Recording = { blob: Blob | null; wav: Blob | null; durationMs: number; transcript: string; confidence: number | null };
+/** Why the mic could not be opened (from the browser's own error). */
+export type MicError = "denied" | "no_mic" | "mic_busy" | "unsupported";
+export type Recording = { blob: Blob | null; wav: Blob | null; durationMs: number; transcript: string; confidence: number | null; /** the level meter picked up a voice */ voice: boolean };
 
 /** Chromium on desktop or Android: its recogniser runs fine next to a recording. Everything else uses the server. */
 function chromiumNonIos() {
@@ -59,6 +61,7 @@ export function useRecorder({
   onAutoStop,
   transcribe,
   serverFirst = false,
+  browserStt = true,
 }: {
   lang?: string;
   vad?: boolean;
@@ -70,6 +73,8 @@ export function useRecorder({
    * confidence even when it mishears accented French. Its text is kept only as a backup if the server fails or is slow.
    */
   serverFirst?: boolean;
+  /** false = this screen doesn't need a transcript, so the browser's recogniser never gets the audio */
+  browserStt?: boolean;
 } = {}) {
   const [status, setStatus] = useState<MicStatus>("idle");
   const [recording, setRecording] = useState(false);
@@ -99,14 +104,24 @@ export function useRecorder({
   const serverFirstRef = useRef(serverFirst);
   serverFirstRef.current = serverFirst;
 
+  const micError = useRef<MicError | null>(null);
+  const gone = useRef(false);
+
   const request = useCallback(async () => {
+    micError.current = null;
     if (!micAvailable()) {
+      micError.current = "unsupported";
       setStatus("unsupported");
       return false;
     }
     setStatus("requesting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // the learner left while the browser was still asking: don't keep the mic open
+      if (gone.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
       streamRef.current = stream;
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx();
@@ -125,7 +140,9 @@ export function useRecorder({
       analyser.current = an;
       setStatus("ready");
       return true;
-    } catch {
+    } catch (e) {
+      const name = (e as { name?: string } | null)?.name;
+      micError.current = name === "NotFoundError" || name === "OverconstrainedError" ? "no_mic" : name === "NotReadableError" || name === "AbortError" ? "mic_busy" : "denied";
       setStatus("denied");
       return false;
     }
@@ -195,7 +212,7 @@ export function useRecorder({
       }
     }
     await ctxRef.current?.resume().catch(() => {});
-    const SRC = sttAvailable() ? getSR() : null;
+    const SRC = browserStt && sttAvailable() ? getSR() : null;
     if (SRC) {
       try {
         const sr = new SRC();
@@ -223,7 +240,7 @@ export function useRecorder({
     setRecording(true);
     raf.current = requestAnimationFrame(loop);
     return true;
-  }, [status, request, lang, loop]);
+  }, [status, request, lang, loop, browserStt]);
 
   const stop = useCallback(async (): Promise<Recording> => {
     cancelAnimationFrame(raf.current);
@@ -270,21 +287,23 @@ export function useRecorder({
     }
     if (process.env.NODE_ENV !== "production" && typeof window !== "undefined")
       (window as unknown as { __p7LastRecording?: unknown }).__p7LastRecording = { wav: wav?.size ?? 0, blob: blob?.size ?? 0, blobType: blob?.type ?? null, durationMs, transcript, browserStt: sttAvailable() };
-    return { blob: blob ?? wav, wav, durationMs, transcript, confidence };
+    return { blob: blob ?? wav, wav, durationMs, transcript, confidence, voice: heardVoice.current };
   }, []);
 
   const interimRef = useRef("");
   interimRef.current = interim;
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
       cancelAnimationFrame(raf.current);
       srRef.current?.abort();
+      if (recRef.current && recRef.current.state !== "inactive") recRef.current.stop();
       streamRef.current?.getTracks().forEach((t) => t.stop());
       ctxRef.current?.close().catch(() => {});
-    },
-    [],
-  );
+    };
+  }, []);
 
-  return { status, request, start, stop, recording, level, interim, sttSupported: sttAvailable() };
+  return { status, micError, request, start, stop, recording, level, interim, sttSupported: sttAvailable() };
 }

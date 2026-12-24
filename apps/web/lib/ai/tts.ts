@@ -5,6 +5,8 @@
  */
 import type { ListenAccent } from "@/lib/types";
 import { FAST_MODELS, generate } from "./gemini";
+import { FRIEND, OPENING_WARM, OPENING_WARM_TU, REACT } from "@/lib/speaking/examiner-lines";
+import { polishSpeech } from "./tts-polish";
 import { durationFits, transcriptMatches, wavSeconds } from "./tts-check";
 
 export type TtsLine = { speaker: string; gender: "f" | "m"; text: string };
@@ -57,7 +59,9 @@ export type Delivery = "examiner";
 /** Examiner sentences are one shared set of recordings, filed under this accent whatever accent the learner picked. */
 export const EXAMINER_ACCENT: ListenAccent = "qc";
 /** Version of the examiner recordings (part of the file name). */
-export const EXAMINER_CLIPS = "v4-examiner";
+export const EXAMINER_CLIPS = "v5-examiner";
+/** The set before it: still played until each sentence has its new file, so no session falls back to the device voice. */
+export const EXAMINER_CLIPS_BEFORE = "v4-examiner";
 /**
  * Which speech models speak the examiner, best first. One family leads, so a session keeps the same tone from line to line.
  * The 3.8 models read the "Say warmly:" cue aloud almost every time (24 Dec logs) — they only ever get the bare French text.
@@ -71,14 +75,22 @@ export function examinerPlan(models: string[], fast = false): { model: string; m
 /** The speaking examiner: a real person across the table — warm, expressive, natural intonation (questions rise, reactions sound genuine). */
 // Kept to the short cue form the speech models are trained on ("Say cheerfully: …"): a long direction (13–15 s takes for 1-s
 // sentences, 24 Dec) gets read aloud. The voice and the French text already set the language; the cue only adds warmth.
-const EXAMINER_DIRECTION = (_accent: ListenAccent) => "Say warmly:";
+// One adverb per kind of line, so a reaction sounds pleased, a comforting word soft and a question curious.
+const FRIEND_LINES = Object.values(FRIEND).flat();
+export function examinerCue(text: string): string {
+  const among = (bank: readonly string[]) => bank.some((l) => l.includes(text));
+  if (among(REACT.positive) || among(REACT.surprise)) return "Say cheerfully:";
+  if (among(REACT.empathy) || among([OPENING_WARM, OPENING_WARM_TU])) return "Say gently:";
+  if (among(FRIEND_LINES)) return "Say playfully:";
+  return /\?$/.test(text.trim()) ? "Say curiously:" : "Say warmly:";
+}
 
 export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled", delivery?: Delivery) {
   const names = [...new Set(lines.map((l) => l.speaker || "_"))];
   if (names.length < 2) {
     const g = lines[0].gender;
     const text = lines.map((l) => l.text).join("\n");
-    const direction = delivery === "examiner" ? EXAMINER_DIRECTION(accent) : `Say in a warm, natural voice, in ${STYLE[accent].en}:`;
+    const direction = delivery === "examiner" ? examinerCue(text) : `Say in a warm, natural voice, in ${STYLE[accent].en}:`;
     return {
       contents: [{ parts: [{ text: mode === "styled" ? `${direction}\n${text}` : text }] }],
       generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: TTS_VOICES[g][0] } } } },
@@ -290,7 +302,7 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
         }
         const wav = pcmToWav(pcm, rateOf(part.mimeType));
         const v = await verifyRecording(lines, wav, mode === "bare" && single);
-        if (v.ok) return { wav, model };
+        if (v.ok) return { wav: polishSpeech(wav), model };
         attempts.push({ model, status: `${mode}_rejected:${v.why}` });
         console.warn(JSON.stringify({ scope: "tts", msg: "recording_rejected", mode, model, why: v.why, text: lines.map((l) => l.text).join(" ").slice(0, 120) }));
         rejected[mode]++;

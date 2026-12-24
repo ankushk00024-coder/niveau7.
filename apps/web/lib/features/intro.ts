@@ -25,7 +25,15 @@ export const FEATURE_INTROS: Record<string, FeatureIntro> = {
       { en: "Come back when “to review” shows a number. Five minutes a day is enough.", fr: "Revenez quand « à revoir » affiche un nombre. Cinq minutes par jour suffisent." },
     ],
   },
-  "/app/speak": {
+  "/app/speak/guided": {
+    what: { en: "Practise saying useful French out loud before you meet the examiner.", fr: "Entraînez-vous à dire des phrases utiles à voix haute avant de rencontrer l’examinateur." },
+    steps: [
+      { en: "Listen to a sentence, then say it into the mic.", fr: "Écoutez une phrase, puis dites-la au micro." },
+      { en: "When we can check it, you get one tip. Try again or continue, as you like.", fr: "Quand nous pouvons vérifier, vous recevez un conseil. Réessayez ou continuez, à vous de choisir." },
+      { en: "At the end, say the whole paragraph with your own details.", fr: "À la fin, dites tout le paragraphe avec vos propres informations." },
+    ],
+  },
+  "/app/speak/exam": {
     what: { en: "Speak with an AI examiner who asks real exam-style questions and follows up on your answers.", fr: "Parlez avec un examinateur IA qui pose des questions type examen et rebondit sur vos réponses." },
     steps: [
       { en: "Choose a task and read it. You get preparation time like in the exam.", fr: "Choisissez une tâche et lisez-la. Vous avez un temps de préparation comme à l’examen." },

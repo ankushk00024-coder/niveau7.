@@ -97,6 +97,13 @@ export function pickFresh(bank: readonly string[], state: ExaminerState, seed: n
   return required ? [...bank].sort((x, y) => at(x) - at(y))[0] : "";
 }
 
+/** The lines of a bank that don't start with the same word as the line said right after ("D’accord… D’accord, mais…"). */
+export function notEchoing(bank: readonly string[], next: string): readonly string[] {
+  const first = (l: string) => norm(l).split(/[^a-z0-9']+/).filter(Boolean)[0] ?? "";
+  const left = bank.filter((l) => first(l) !== first(next));
+  return left.length ? left : bank;
+}
+
 const REPEAT = /(repet|redire|redites|redis|reformul|plus lentement|pas (bien |tout )?(compris|entendu|saisi)|(^| )pardon ?\?|comprends pas)/;
 /** "Pouvez-vous répéter ?" — short requests only, so a long answer containing "je n'ai pas compris…" isn't one. */
 export function isRepeatRequest(text: string) {
@@ -152,7 +159,10 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
       const t = norm(learnerText);
       const byWord = info.filter((s) => s.keywords.some((k) => hasWord(t, norm(k))));
       // what the AI understood wins over keywords (it knows "ça revient à combien ?" is about the price)
-      const matches = ai ? info.filter((s) => ai.slots.includes(s.slot)) : byWord;
+      const understood = ai ? info.filter((s) => ai.slots.includes(s.slot)) : byWord;
+      // "C'est combien déjà ?" asks for one fact again, not for the last sentence again
+      const again = ai?.wants === "repeat" && !isRepeatRequest(learnerText) ? byWord.filter((s) => state.asked.includes(s.slot)) : [];
+      const matches = understood.length ? understood : again;
       const news = matches.filter((m) => !state.asked.includes(m.slot)).slice(0, 2);
       const closing = scenario.closing_fr ?? CLOSE.info[r][0];
       if (news.length) {
@@ -184,7 +194,9 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
     case "TEF_EO_B": {
       const obj = scenario.objections ?? [];
       const q = argumentQuality(learnerText);
+      // 0 = the opening line (already an objection), 1 = the first prepared one…
       const idx = state.objection_idx;
+      const next = () => obj[state.objection_idx - 1];
       if (wantsRepeat && state.last) return ask(fresh(ASK.repeat.tu, true), state.last, "repeat_request");
       const tries = state.asked.filter((a) => a === `try:${idx}`).length;
       // The bar rises with pressure: 1–2 accept a weak argument, 3 needs a real one, 4–5 need an example
@@ -194,12 +206,18 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
       if (ok || giveUp) {
         if (ok) state.conceded++;
         state.objection_idx = idx + 1;
-        const concede = fresh(giveUp ? FRIEND.pass : q >= 3 ? FRIEND.strong : FRIEND.weak);
-        if (state.objection_idx >= obj.length) {
-          const convinced = pressure >= 5 ? state.conceded >= obj.length : state.conceded * 2 >= obj.length;
-          return done(`${interrupt} ${concede} ${convinced ? FRIEND.won : FRIEND.maybe}`, `final:conceded=${state.conceded}/${obj.length}`);
+        // a friend who listens doesn't say "c'est cher" just after hearing "c'est gratuit" (at most 2, so the debate stays a debate)
+        while (state.objection_idx < obj.length && ai?.covered.includes(state.objection_idx - 1) && state.asked.filter((a) => a.startsWith("skip:")).length < 2) {
+          state.asked.push(`skip:${state.objection_idx}`);
+          state.conceded++;
+          state.objection_idx++;
         }
-        return ask(`${interrupt} ${concede}`, obj[state.objection_idx], `${ok ? "concede" : "pass"}:${idx};q=${q}`);
+        const concede = fresh(notEchoing(giveUp ? FRIEND.pass : q >= 3 ? FRIEND.strong : FRIEND.weak, next() ?? FRIEND.won));
+        if (state.objection_idx > obj.length) {
+          const convinced = pressure >= 5 ? state.conceded > obj.length : state.conceded * 2 > obj.length;
+          return done(`${interrupt} ${concede} ${convinced ? FRIEND.won : FRIEND.maybe}`, `final:conceded=${state.conceded}/${obj.length + 1}`);
+        }
+        return ask(`${interrupt} ${concede}`, next(), `${ok ? "concede" : "pass"}:${idx};q=${q}`);
       }
       state.asked.push(`try:${idx}`);
       if (q === 0) return say(`${interrupt} ${fresh(warm ? FRIEND.offTopicWarm : FRIEND.offTopic, true)}`, `no_answer:${idx}`);
@@ -222,7 +240,7 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
       // a warm, fitting reaction — the mood comes from what the learner really said
       const mood = ai?.mood ?? "neutral";
       const empty = words < 6 || /(sais pas|aucune idee)/.test(norm(learnerText).slice(0, 40));
-      const reaction = empty && mood === "neutral" ? fresh(PLAIN) : (fresh(opinion && mood === "neutral" ? REACT.debate : REACT[mood]) || fresh(REACT.neutral));
+      const reactTo = (next: string) => (empty && mood === "neutral" ? fresh(notEchoing(PLAIN, next)) : fresh(notEchoing(opinion && (mood === "neutral" || mood === "positive") ? REACT.debate : REACT[mood], next)) || fresh(notEchoing(REACT.neutral, next)));
       const left = lines.map((_, k) => k).filter((k) => !asked.includes(k));
       // don't ask what was already answered (but never cut the interview shorter than three questions)
       const open = left.filter((k) => !ai?.covered.includes(k));
@@ -237,15 +255,16 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
         const line = (tailored && pickFresh([tailored], state, 0)) || fresh(ASK.more[r]);
         if (line) {
           state.asked.push(`follow:${step}`);
-          return ask(words >= 3 ? reaction : "", line, `follow_up:${step}`);
+          return ask(words >= 3 ? reactTo(line) : "", line, `follow_up:${step}`);
         }
       }
-      if (!pool.length) return done(`${reaction} ${(opinion ? CLOSE.opinion : CLOSE.interview)[r][0]}`, opinion ? "probes_complete" : "interview_complete");
+      const close = (opinion ? CLOSE.opinion : CLOSE.interview)[r][0];
+      if (!pool.length) return done(`${reactTo(close)} ${close}`, opinion ? "probes_complete" : "interview_complete");
       const k = opinion && ai?.choice != null && pool.includes(ai.choice) ? ai.choice : pool[0];
       skipped.forEach((x) => state.asked.push(`q:${x}`));
       state.asked.push(`q:${k}`);
       state.objection_idx = step + 1;
-      return ask(`${interrupt} ${interrupt ? "" : reaction}`, lines[k], `${opinion ? "probe" : "question"}:${k}`);
+      return ask(`${interrupt} ${interrupt ? "" : reactTo(lines[k])}`, lines[k], `${opinion ? "probe" : "question"}:${k}`);
     }
   }
   return say(fresh(REACT.neutral, true), "fallback");

@@ -100,7 +100,7 @@ export function itemActive(href: string, path: string) {
  * question and its Back / Check / Next buttons own the screen.
  */
 export function isFocusRoute(path: string) {
-  return /^\/app\/(basics\/(?!guide)[^/]+|vocab\/session|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare|instructors\/messages)$/.test(path);
+  return /^\/app\/(basics\/(?!guide)[^/]+|vocab\/session|sets\/[^/]+|mock\/[^/]+|speak\/session\/[^/]+|speak\/guided\/[^/]+|diagnostic\/(listening|reading|speaking|writing)|write\/[^/]+|story\/[^/]+|reviews\/[^/]+|results\/new|ghost\/compare|instructors\/messages)$/.test(path);
 }
 
 /** Where "Back" goes from a task screen when there is no history (opened from a link). */
@@ -109,6 +109,8 @@ export function parentOf(path: string) {
   if (path.startsWith("/app/vocab/")) return "/app/vocab";
   if (path.startsWith("/app/sets/")) return "/app/train";
   if (path.startsWith("/app/mock/")) return "/app/mock";
+  if (path.startsWith("/app/speak/guided/")) return "/app/speak/guided";
+  if (path.startsWith("/app/speak/session/")) return "/app/speak/exam";
   if (path.startsWith("/app/speak/")) return "/app/speak";
   if (path.startsWith("/app/diagnostic/")) return "/app/diagnostic";
   if (path.startsWith("/app/write/")) return "/app/write";

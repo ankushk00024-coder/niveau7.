@@ -62,7 +62,8 @@ function clip(text: string, o: Voice, live = false): Promise<Blob | null> {
 
 // one audio element, unlocked inside the learner's tap (iPhone only lets a page play sound it started from a tap)
 let shared: HTMLAudioElement | null = null;
-const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+// a tenth of a second of real silence: a WAV with no samples in it is refused by Firefox, so nothing was unlocked there
+const SILENCE = "data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAG" + "A".repeat(2136);
 export function unlockExaminerAudio() {
   if (typeof Audio === "undefined") return;
   shared ??= new Audio();
