@@ -47,30 +47,38 @@ export async function POST(req: Request) {
       else todo.push(b);
     }
   }
-  for (const { c, lines, path } of todo) {
-    if (Date.now() - started > 40_000) break; // leave the rest for the next run
-    try {
-      const old = await adoptEarlier(lines, clipUrl(`clips/${await clipKey(lines, c.accent, "v1")}.wav`));
-      if (old) {
-        await saveClip(path, old);
+  // record 4 clips at a time (one at a time took ~9 hours of runs for the examiner sentences); all workers stop as soon
+  // as the speech models refuse (rate limit / used-up quota) or the run's time is up — the next run carries on
+  let next = 0;
+  let stop = false;
+  const work = async () => {
+    while (!stop && next < todo.length) {
+      if (Date.now() - started > 40_000) return; // leave the rest for the next run
+      const { c, lines, path } = todo[next++];
+      try {
+        // only listening clips can have a recording from before the checks (examiner sentences are new files)
+        const old = c.id.startsWith("examiner-") ? null : await adoptEarlier(lines, clipUrl(`clips/${await clipKey(lines, c.accent, "v1")}.wav`));
+        if (old) {
+          await saveClip(path, old);
+          ready++;
+          made++;
+          blog("info", "tts_clip_reused", { clip: c.id });
+          continue;
+        }
+        const { wav, model } = await synthesize(lines, c.accent, Math.max(5_000, 52_000 - (Date.now() - started)));
+        await saveClip(path, wav);
         ready++;
         made++;
-        blog("info", "tts_clip_reused", { clip: c.id });
-        continue;
+        blog("info", "tts_clip_made", { clip: c.id, model, bytes: wav.length });
+      } catch (e) {
+        failed.push(c.id);
+        const why = e instanceof TtsUnavailable ? e.attempts.map((a) => `${a.model}:${a.status}`).join(",") : errText(e);
+        blog("warn", "tts_clip_failed", { clip: c.id, error: why.slice(0, 300) });
+        if (e instanceof TtsUnavailable && (why.includes("cooling_down") || e.attempts.every((a) => a.status === 429))) stop = true;
       }
-      const { wav, model } = await synthesize(lines, c.accent, Math.max(5_000, 52_000 - (Date.now() - started)));
-      await saveClip(path, wav);
-      ready++;
-      made++;
-      blog("info", "tts_clip_made", { clip: c.id, model, bytes: wav.length });
-    } catch (e) {
-      failed.push(c.id);
-      const why = e instanceof TtsUnavailable ? e.attempts.map((a) => `${a.model}:${a.status}`).join(",") : errText(e);
-      blog("warn", "tts_clip_failed", { clip: c.id, error: why.slice(0, 300) });
-      // every speech model is resting after a rate limit / used-up quota: stop here, the next run tries again
-      if (e instanceof TtsUnavailable && (why.includes("cooling_down") || e.attempts.every((a) => a.status === 429))) break;
     }
-  }
+  };
+  await Promise.all([work(), work(), work(), work()]);
   const out = { total: clips.length, ready, missing: todo.length - made, made, failed: failed.length, ms: Date.now() - started };
   blog("info", "tts_warm", out);
   return json(out);
