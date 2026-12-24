@@ -41,16 +41,35 @@ export function norm(s: string) {
     .replace(/[’']/g, "'");
 }
 
-/** Whole-word (or whole-phrase) match on normalised text — "ou" must not match inside "coute". */
+/** Whole-word (or whole-phrase) match on normalised text — "ou" must not match inside "coute" — in the singular or plural ("jour" finds "jours"). */
 export function hasWord(text: string, kw: string) {
   const esc = kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`).test(text);
+  return new RegExp(`(^|[^a-z0-9])${esc}[sx]?([^a-z0-9]|$)`).test(text);
 }
 
 const QUESTION_STARTS = ["est-ce", "est ce", "quel", "quelle", "quels", "quelles", "combien", "ou ", "quand", "comment", "pourquoi", "pourriez", "pouvez", "puis-je", "avez-vous", "as-tu", "y a-t-il", "y a t il", "c'est combien", "est-il", "est-elle", "je voudrais savoir", "j'aimerais savoir", "qu'est-ce"];
 export function isQuestion(text: string) {
   const t = norm(text).trim();
   return t.includes("?") || QUESTION_STARTS.some((q) => t.startsWith(q) || t.includes(` ${q}`)) || /\b\w+-(vous|tu|il|elle|on)\b/.test(t);
+}
+/** Everyday words for a fact, tried only when the scenario's own words find nothing ("Quels sont les horaires ?"). */
+const TIMES = ["horaire", "heure", "quand", "jour", "ouvert", "ouvre", "ferme", "commence", "finit"];
+const PLACES = ["ou est", "ou se", "ou c'est", "c'est ou", "adresse", "situe", "endroit", "lieu", "quartier"];
+const COMMON: Record<string, string[]> = {
+  ...Object.fromEntries(["hours", "time", "days", "schedule"].map((s) => [s, TIMES])),
+  ...Object.fromEntries(["price", "cost"].map((s) => [s, ["prix", "combien", "tarif", "cout", "coute", "cher", "payer", "gratuit", "frais"]])),
+  ...Object.fromEntries(["place", "location"].map((s) => [s, PLACES])),
+  register: ["inscrire", "inscription", "inscris", "reserver", "reservation"],
+  bring: ["apporter", "amener", "materiel", "besoin"],
+  parking: ["stationnement", "stationner", "garer", "parking", "voiture"],
+};
+export function factsAsked<T extends { slot: string; keywords: string[] }>(info: T[], text: string): T[] {
+  const t = norm(text);
+  const own = info.filter((s) => s.keywords.some((k) => hasWord(t, norm(k))));
+  if (own.length) return own;
+  const plain = t.replace(/combien d(e |')/g, ""); // "combien de temps" is not about the price
+  // at the daycare "place" means a free spot, not an address
+  return info.filter((s) => (s.slot !== "place" || s.keywords.includes("où")) && COMMON[s.slot]?.some((k) => hasWord(plain, k)));
 }
 export function isPolite(text: string) {
   const t = norm(text);
@@ -156,8 +175,7 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
     case "TEF_EO_A":
     case "TCF_EO_T2": {
       const info = scenario.info ?? [];
-      const t = norm(learnerText);
-      const byWord = info.filter((s) => s.keywords.some((k) => hasWord(t, norm(k))));
+      const byWord = factsAsked(info, learnerText);
       // what the AI understood wins over keywords (it knows "ça revient à combien ?" is about the price)
       const understood = ai ? info.filter((s) => ai.slots.includes(s.slot)) : byWord;
       // "C'est combien déjà ?" asks for one fact again, not for the last sentence again

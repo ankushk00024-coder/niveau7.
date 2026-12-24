@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { argumentQuality, cap, examinerReply, initialState, isQuestion, MAX_REPLY_WORDS, openingTurn } from "./examiner";
+import { argumentQuality, cap, examinerReply, factsAsked, initialState, isQuestion, MAX_REPLY_WORDS, openingTurn } from "./examiner";
 import { PERSONAS, SPEAKING_SCENARIOS, VOICES, SPEAKING_BLUEPRINTS, SPEAKING_RUBRICS } from "./content";
 import { estimateTimings, speechSignals, typedDurationMs } from "@/lib/ml/speech";
 import { scoreSpeaking } from "./scorer";
@@ -176,5 +176,27 @@ describe("seeds", () => {
       expect(SPEAKING_SCENARIOS.some((s) => s.blueprint_id === b.id)).toBe(true);
       expect(SPEAKING_RUBRICS.some((r) => r.id === b.rubric_id)).toBe(true);
     }
+  });
+});
+
+describe("facts found from everyday questions", () => {
+  const withInfo = SPEAKING_SCENARIOS.filter((s) => s.info?.length);
+  const slots = (id: string, q: string) => factsAsked(withInfo.find((s) => s.id === id)!.info!, q).map((f) => f.slot);
+  it("answers opening hours, days and prices however they are asked", () => {
+    expect(slots("s-tefa-e1", "Quels sont les horaires ?")).toEqual(["days", "time"]);
+    expect(slots("s-tefa-e1", "Quels jours ?")).toEqual(["days"]);
+    expect(slots("s-tefa-e1", "Quel est le tarif ?")).toEqual(["price"]);
+    for (const s of withInfo) {
+      const has = (...x: string[]) => s.info!.some((f) => x.includes(f.slot));
+      const got = (q: string) => factsAsked(s.info!, q).map((f) => f.slot);
+      if (has("hours", "time", "schedule")) expect(got("Quels sont vos horaires ?").some((x) => ["hours", "time", "schedule", "days"].includes(x)), s.id).toBe(true);
+      if (has("price", "cost")) for (const q of ["Quel est le tarif ?", "Ça coûte combien ?", "Quel est le prix ?"]) expect(got(q).some((x) => ["price", "cost"].includes(x)), `${s.id} ${q}`).toBe(true);
+      if (has("location")) expect(got("Quelle est l'adresse ?"), s.id).toContain("location");
+    }
+  });
+  it("does not mistake a daycare spot for an address, or a duration for a price", () => {
+    const daycare = withInfo.find((s) => s.info!.some((f) => f.slot === "place" && !f.keywords.includes("où")))!;
+    expect(factsAsked(daycare.info!, "C'est où ?").map((f) => f.slot)).not.toContain("place");
+    for (const s of withInfo) expect(factsAsked(s.info!.filter((f) => f.slot === "price" && !f.keywords.includes("combien")), "Combien de temps ça dure ?"), s.id).toEqual([]);
   });
 });

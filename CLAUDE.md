@@ -938,4 +938,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Live since 24 Dec, 18:36 UTC (Creator plan, new key). Each voice has its own pace and steadiness in `cast.ts` (`speed`, `stability`): the library voices talk at 20–23 letters a
   second, learners get about 17; only what differs is part of the file name, so changing one character re-records that character only. Marc's first voice (Greg) jumped in pitch in 23% of
   sentences and was replaced (Julien). Of two takes the one that matches the text is kept, else the first. A prepared sentence costs nothing to play again.
+  `factsAsked` (examiner.ts): a role-play fact is found by the scenario's own words, singular or plural, then by everyday synonyms ("Quels sont les horaires ?").
   Without the key everything runs on the shared pair. /admin/voices shows each character, how much is recorded and plays five sentences.
