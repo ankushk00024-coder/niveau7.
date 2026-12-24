@@ -62,7 +62,7 @@ export function CharacterVoices() {
     <Card>
       <CardHead
         title="Speaking characters"
-        sub={off ? "The characters’ own voices aren’t recorded yet. They need an ElevenLabs key (ELEVENLABS_API_KEY in Vercel); recording then starts by itself within 15 minutes. Until then learners hear the earlier shared voices." : "Each character has one fixed voice. A session uses it once at least 9 in 10 of its sentences are recorded. Play five different sentences to check that it is the same person every time."}
+        sub={off ? "The characters’ own voices aren’t recorded yet. They need a key from an ElevenLabs account on a paid plan (ELEVENLABS_API_KEY in Vercel); recording then starts by itself within 15 minutes. Until then learners hear the earlier shared voices." : "Each character has one fixed voice. A session uses it once at least 9 in 10 of its sentences are recorded. Play five different sentences to check that it is the same person every time."}
       />
       {failed ? (
         <p className="px-5 py-3 text-[14px] text-slate-ink">The voices could not be checked. Reload the page to try again.</p>

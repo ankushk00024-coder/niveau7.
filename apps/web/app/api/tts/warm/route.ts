@@ -57,10 +57,10 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   const started = Date.now();
-  // the characters' own voices first; while those are on, the earlier shared pair isn't recorded any further
+  // the characters' own voices first; the earlier shared pair is only recorded further while the voice service refuses us
   const cast = castConfigured() ? await recordCast(started) : null;
   // the examiner's sentences (speaking waits on them live), the lessons, then the listening clips
-  const clips = [...(cast ? [] : [...examinerClips(), ...guidedClips(["A1", "A2", "B1"])]), ...shippedClips()];
+  const clips = [...(cast && castAvailable() ? [] : [...examinerClips(), ...guidedClips(["A1", "A2", "B1"])]), ...shippedClips()];
   let ready = 0;
   let made = 0;
   const failed: string[] = [];

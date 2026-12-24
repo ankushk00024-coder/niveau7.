@@ -9,10 +9,17 @@ import { userRpc } from "@/lib/billing/server/db";
 import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, examinerSets, isAccent, synthesize, TtsUnavailable, ttsResting } from "@/lib/ai/tts";
 import { castAvailable, castConfigured, castPath, CastUnavailable, speakAs } from "@/lib/ai/eleven";
 import { CAST } from "@/lib/speaking/cast";
+import { castClips } from "@/lib/ai/tts-clips";
 import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+/** This character's first sentence has been recorded: the voice service really works for them (a key alone doesn't prove it). */
+async function castStarted(cast: string) {
+  const first = castClips().find((c) => c.cast === cast);
+  return Boolean(first && (await clipExists(await castPath(cast, first.text))));
+}
 
 /** Clips being made right now on this server, so two learners opening the same clip don't make it twice. */
 const inflight = new Map<string, Promise<string>>();
@@ -45,7 +52,7 @@ export async function POST(req: Request) {
       );
       const there = own.filter(Boolean).length;
       const few = own.length < 5; // one sentence to listen to again: it can be made on the spot
-      if (body.set === "cast" || (castConfigured() && (there >= own.length * 0.9 || (few && castAvailable())))) return json({ urls: own, set: "cast" });
+      if (body.set === "cast" || (castConfigured() && (there >= own.length * 0.9 || (few && castAvailable() && (await castStarted(cast)))))) return json({ urls: own, set: "cast" });
     }
     const urls = await Promise.all(
       body.ready.slice(0, 120).map(async (t) => {

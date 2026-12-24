@@ -31,6 +31,20 @@ describe("one fixed voice per character", () => {
     expect(spoken("Libre à partir du 1er février.")).toBe("Libre à partir du premier février.");
     expect(spoken("C’est au 220 rue Saint-Joseph.")).toBe("C'est au 220 rue Saint-Joseph.");
   });
+  it("a voice that is busy being set up is asked once more; a plan that isn't paid is not", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "k-test");
+    const pcm = () => new Response(new Int16Array(24000).map((_, i) => Math.round(6000 * Math.sin(i / 20))).buffer);
+    const answers = [new Response("{}", { status: 409 }), pcm()];
+    vi.stubGlobal("fetch", async () => answers.shift());
+    await expect(speakAs("luc", "Bonjour.", { check: false })).resolves.toBeInstanceOf(Uint8Array);
+    let asked = 0;
+    vi.stubGlobal("fetch", async () => (asked++, Response.json({ detail: { code: "paid_plan_required" } }, { status: 402 })));
+    vi.resetModules();
+    const fresh = await import("./eleven");
+    await expect(fresh.speakAs("luc", "Bonjour.", { check: false })).rejects.toThrow("402");
+    expect(asked).toBe(1);
+    expect(fresh.castAvailable()).toBe(false);
+  });
   it("asks for that character's voice, sends only the French sentence, and never says why it failed to the learner's side", async () => {
     vi.stubEnv("ELEVENLABS_API_KEY", "k-test");
     const calls: { url: string; init: RequestInit }[] = [];

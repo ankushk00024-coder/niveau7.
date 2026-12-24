@@ -43,7 +43,7 @@ export async function castPath(cast: string, text: string): Promise<string> {
   return `clips/${[...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("")}.wav`;
 }
 
-async function take(cast: string, text: string, seed: number, budgetMs: number): Promise<Uint8Array> {
+async function take(cast: string, text: string, seed: number, budgetMs: number, again = true): Promise<Uint8Array> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), budgetMs);
   try {
@@ -55,6 +55,12 @@ async function take(cast: string, text: string, seed: number, budgetMs: number):
     });
     if (!r.ok) {
       const why = await r.text().catch(() => "");
+      // the same voice is being set up by another request: wait a moment and ask once more
+      if (r.status === 409 && again) {
+        clearTimeout(timer);
+        await new Promise((done) => setTimeout(done, 1_500));
+        return await take(cast, text, seed, budgetMs, false);
+      }
       // wrong key, plan or used-up credits: stop asking for 10 minutes; busy: a short pause
       if ([401, 402, 403].includes(r.status) || /quota|credit/i.test(why)) restingUntil = Date.now() + 10 * 60_000;
       else if (r.status === 429 || r.status >= 500) restingUntil = Date.now() + 5_000;

@@ -32,6 +32,11 @@ describe("the speaking characters' voices on the server", () => {
   });
   it("with a key a new sentence is made once in that character's voice, then found by everyone", async () => {
     vi.stubEnv("ELEVENLABS_API_KEY", "k-test");
+    // a key alone isn't enough (24 Dec: a free account's key is refused): the character must have been recorded at least once
+    expect((await post({ ready: ["Salut !"], gender: "m", cast: "jp" })).body.set).toBe("shared");
+    const { castPath } = await import("@/lib/ai/eleven");
+    const { castClips } = await import("@/lib/ai/tts-clips");
+    files.add(await castPath("jp", castClips().find((c) => c.cast === "jp")!.text));
     expect((await post({ ready: ["Salut !"], gender: "m", cast: "jp" })).body.set).toBe("cast");
     const first = await post({ ...line, set: "cast" });
     const again = await post({ ...line, set: "cast" });
