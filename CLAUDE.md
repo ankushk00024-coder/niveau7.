@@ -880,4 +880,4 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   5 characters) → `pushTopic()` pads it. The "turn on notifications" e-mail now also carries the home-screen steps for anyone who hasn't added
   Parlé 7 there (one e-mail, not two). Streak e-mails use at most half of the day's allowance and "practice" ones go every other day per learner
   (push stays daily). Migration 20261224000100 (`engage_messages_claim(p_limit, p_emails)`: an e-mail that can't be sent no longer uses up the
-  learner's turn; longest-waiting first) is written but NOT applied until the owner approves; the route falls back to the old call (PGRST202).
+  learner's turn; longest-waiting first) is applied live; on a database without it the route falls back to the old call (PGRST202).

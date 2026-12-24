@@ -1,4 +1,4 @@
--- NOT APPLIED YET (24 Dec): waiting for the owner's approval. The app works with or without it.
+-- Applied live on 24 Dec 2026.
 -- Reminder e-mails and the monthly allowance: the server says how many e-mails it may still send (p_emails); a message that needs an
 -- e-mail is only claimed while there is room, so nobody loses their turn (or gets an in-app copy) for an e-mail that was skipped.
 -- Whoever waited longest for an e-mail goes first. Win-back for cancelled subscriptions always goes.
