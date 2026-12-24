@@ -41,9 +41,9 @@ export function reminderFits(i: BudgetInput): boolean {
   return reminderRoom(i) > 0;
 }
 
-/** Daily streak e-mails go every other day per learner (half of them each day); the phone notification stays daily. */
+/** Daily streak e-mails go every third day per learner (a third of them each day); the phone notification stays daily. */
 export function emailDay(email: string, day: string): boolean {
   let h = 0;
   for (const c of email.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return (h + Math.floor(Date.parse(`${day}T00:00:00Z`) / DAY)) % 2 === 0;
+  return (h + Math.floor(Date.parse(`${day}T00:00:00Z`) / DAY)) % 3 === 0;
 }

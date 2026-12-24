@@ -36,12 +36,11 @@ describe("monthly e-mail pacing", () => {
     expect(reminderRoom({ ...base, left: 4930, sentToday: 70 }, 0.5)).toBe(0);
     expect(reminderRoom({ ...base, left: 4930, sentToday: 70 })).toBe(59);
   });
-  it("each learner gets the streak e-mail exactly every other day", () => {
+  it("each learner gets the streak e-mail exactly every third day", () => {
     for (const e of ["a@example.com", "b@example.com", "Long.Name+x@example.org"]) {
       const days = ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"].map((d) => emailDay(e, d));
-      expect(days[0]).not.toBe(days[1]);
-      expect(days[1]).not.toBe(days[2]);
-      expect(days[0]).toBe(days[2]);
+      expect(days.slice(0, 3).filter(Boolean)).toHaveLength(1);
+      expect(days[0]).toBe(days[3]);
     }
   });
 });

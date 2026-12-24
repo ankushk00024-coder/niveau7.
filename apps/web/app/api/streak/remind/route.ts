@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   const base = appUrl();
   const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, instructor_digests: 0 };
 
-  // e-mail part of the streak reminders: at most half of the day's allowance, "practice" every other day per learner
+  // e-mail part of the streak reminders: at most half of the day's allowance, "practice" every third day per learner
   let room = due.length && emailConfigured() ? await bulkRoom(0.5) : 0;
   const today = new Date().toISOString().slice(0, 10);
   await Promise.all(

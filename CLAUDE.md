@@ -878,6 +878,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   key) asks Brevo to authenticate parle7.com and returns each DNS record's state (DMARC is `quarantine`, so an unauthenticated domain = spam).
 - 2026-12-24 (e): **Reminders check**: iPhones refused every morning push (Apple answers 400 when the `Topic` header can't be base64: "daily" has
   5 characters) → `pushTopic()` pads it. The "turn on notifications" e-mail now also carries the home-screen steps for anyone who hasn't added
-  Parlé 7 there (one e-mail, not two). Streak e-mails use at most half of the day's allowance and "practice" ones go every other day per learner
+  Parlé 7 there (one e-mail, not two). Streak e-mails use at most half of the day's allowance and "practice" ones go every third day per learner
   (push stays daily). Migration 20261224000100 (`engage_messages_claim(p_limit, p_emails)`: an e-mail that can't be sent no longer uses up the
   learner's turn; longest-waiting first) is applied live; on a database without it the route falls back to the old call (PGRST202).
+- 2026-12-24 (f): **Fewer reminder e-mails, codes always first** (owner: 5,000 a month is the budget, codes must never be limited). E-mails: "turn on
+  notifications + home screen" every 5 days (was 2), come-back on days 2/7/21 (was 2/4/7/14/21/30), streak every third day; about 110 a day against 129
+  of room. Push, the in-app pop-up and the home-screen reminder keep their pace. Codes ignore the pacing, keep the last 1,000 credits with payments, and a failed send is retried once before
+  Supabase's own mailer. Migration 20261224000200 (rules only).

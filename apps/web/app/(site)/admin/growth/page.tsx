@@ -186,7 +186,7 @@ function Growth() {
               <b className="text-navy">Install reminder</b> after {String(rules.install_min_sessions ?? 8)} sessions (or 7 days): every {String(rules.install_every_days ?? 3)} days, at most {String(rules.install_max ?? 6)}, until the app is on the home screen. E-mail has the steps for their own phone.
             </li>
             <li>
-              <b className="text-navy">Notifications off</b>: “Turn on notifications” e-mail every {String(rules.push_on_every_days ?? 2)} days, at most {String(rules.push_on_max ?? 4)}, to learners active in the last 14 days with no device registered; the in-app pop-up comes back every 2 days. Stops as soon as one device is on.
+              <b className="text-navy">Notifications off</b>: “Turn on notifications” e-mail every {String(rules.push_on_every_days ?? 2)} days, at most {String(rules.push_on_max ?? 4)}, to learners active in the last {String(rules.reminder_active_days ?? 30)} days with no device registered; the in-app pop-up comes back every 2 days. Stops as soon as one device is on.
             </li>
             <li>
               <b className="text-navy">Upgrade message</b> (“Ready for your NCLC 7?”) only once, after {String(rules.upgrade_min_sessions ?? 15)} sessions or {String(rules.upgrade_min_minutes_7d ?? 120)} minutes of practice in a week.

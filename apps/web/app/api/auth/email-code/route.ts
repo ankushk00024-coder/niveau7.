@@ -90,7 +90,12 @@ export async function POST(req: Request) {
   const type = p.verification_type === "signup" ? "signup" : "magiclink";
   const url = `${appUrl()}/auth/callback?token_hash=${encodeURIComponent(p.hashed_token)}&type=${type}&next=%2Fapp`;
   const mail = render("sign_in_code", { locale, appUrl: appUrl(), code: p.email_otp, url });
-  const res = await sendEmail({ email }, mail, "sign_in_code");
+  // never give up on a code after one hiccup: try Brevo twice, then the browser falls back to Supabase's own mailer
+  let res = await sendEmail({ email }, mail, "sign_in_code");
+  if (!res.ok && !res.permanent) {
+    await new Promise((r) => setTimeout(r, 600));
+    res = await sendEmail({ email }, mail, "sign_in_code");
+  }
   if (!res.ok) {
     blog("error", "sign_in_code_send_failed", { error: res.error ?? null });
     return reply(res.permanent ? { error: "invalid_email" } : { fallback: true, reason: "send_failed" }, res.permanent ? 400 : 502);
