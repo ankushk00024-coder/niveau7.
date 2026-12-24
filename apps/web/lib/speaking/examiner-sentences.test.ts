@@ -74,6 +74,9 @@ describe("the TCF examiner never repeats itself", () => {
     expect(lines[2]).toContain("Qu’est-ce que vous faites dans la vie ?");
     expect(lines[3]).toContain("Qu’est-ce qui vous plaît le plus dans cette activité ?");
   });
+  it("a bare « Oui » gets a follow-up even when the AI calls it unclear", () => {
+    expect(play(sc("s-tcf1-1"), ["Oui."], 3, () => ({ ...INS, wants: "unclear" })).notes[0]).toBe("follow_up:0");
+  });
   it("a beginner's short sentence counts as a full answer", () => {
     expect(play(sc("s-tcf1-a1"), ["Je m'appelle Ravi."]).notes[0]).toBe("question:0");
   });

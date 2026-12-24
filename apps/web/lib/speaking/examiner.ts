@@ -214,7 +214,7 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
       const step = asked.length; // 0 = the learner just answered the opening line
       const current = step ? Number([...state.asked].reverse().find((a) => a.startsWith("q:"))!.slice(2)) : -1;
       if (wantsRepeat && state.last) return ask(fresh(ASK.repeat[r], true), state.last, "repeat_request");
-      if (ai?.wants === "unclear" && !state.asked.includes(`unclear:${step}`)) {
+      if (ai?.wants === "unclear" && words >= 4 && !state.asked.includes(`unclear:${step}`)) {
         state.asked.push(`unclear:${step}`);
         const line = fresh(ASK.unclear[r]);
         if (line) return say(line, `unclear:${step}`);
@@ -230,7 +230,7 @@ export function examinerReply(input: ExaminerInput): ExaminerTurn {
       const skipped = left.filter((k) => !pool.includes(k));
 
       // a thin answer gets one follow-up about that very topic — once per question, never the same words twice
-      const thin = ai ? ai.thin || words < Math.min(4, thinBelow(scenario.level_target)) : opinion && scenario.level_target >= 5 ? argumentQuality(learnerText) === 0 : words < thinBelow(scenario.level_target);
+      const thin = ai ? ai.thin || ai.wants === "unclear" || words < Math.min(4, thinBelow(scenario.level_target)) : opinion && scenario.level_target >= 5 ? argumentQuality(learnerText) === 0 : words < thinBelow(scenario.level_target);
       const follows = state.asked.filter((a) => a.startsWith("follow:")).length;
       if (thin && !state.asked.includes(`follow:${step}`) && follows < (opinion ? 2 : 3)) {
         const tailored = !opinion ? scenario.follow?.[current + 1] : undefined;

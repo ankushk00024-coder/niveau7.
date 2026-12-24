@@ -5,7 +5,7 @@
  */
 export const REACT = {
   neutral: ["D’accord, je vois.", "Très bien, merci.", "Ah, d’accord.", "C’est intéressant, ça.", "Oui, je comprends.", "Hmm, je vois.", "Entendu.", "C’est clair, merci."],
-  positive: ["Ah, très bien !", "Oh, c’est une belle expérience !", "Ah oui, c’est super !", "Ça donne envie !", "Bravo, c’est courageux !"],
+  positive: ["Ah, très bien !", "Oh, c’est chouette !", "Ah oui, c’est super !", "Ça fait plaisir à entendre.", "Ah, j’aime beaucoup !"],
   empathy: ["Oui, j’imagine que ce n’est pas toujours facile.", "Ah, ce n’est pas évident, ça.", "C’est tout à fait normal."],
   surprise: ["Tiens, je ne m’y attendais pas !", "Oh, c’est étonnant !", "Ah oui ? C’est original !"],
   debate: ["C’est un point de vue intéressant.", "Hmm, ça se discute.", "Oui, l’argument se tient.", "D’accord, je comprends l’idée.", "Je ne l’avais pas vu comme ça."],
