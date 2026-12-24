@@ -34,7 +34,7 @@ The success page **never grants access**. Access comes only from Stripe's own st
 | `past_due` (renewal failed, Stripe Smart Retries running) | current period end + **7 days grace** |
 | `canceled` | when it ended (scheduled cancellations end at period end) |
 | `incomplete`, `incomplete_expired`, `unpaid`, `paused` | no access |
-| full refund / lost dispute | revoked until a newer invoice is paid |
+| full refund of the latest payment / lost dispute | revoked until a newer invoice is paid (an older payment refunded in full changes nothing) |
 | partial refund, open dispute | unchanged |
 
 Grace days, buffer and free-try minutes live in `private.billing_config`.
@@ -87,7 +87,7 @@ below, pinned to API version `2026-11-18.endive`.
 Events: `checkout.session.completed|async_payment_succeeded|async_payment_failed|expired`,
 `customer.subscription.created|updated|deleted|paused|resumed`,
 `invoice.paid|payment_failed|payment_action_required|finalization_failed|voided|marked_uncollectible`,
-`charge.refunded`, `refund.updated`, `charge.dispute.created|updated|closed`.
+`charge.refunded`, `refund.updated`, `refund.failed` (the daily repair job adds missing events to the live endpoint by itself), `charge.dispute.created|updated|closed`.
 `payment_intent.*` are intentionally not subscribed: invoice and checkout events already cover every payment, so no
 payment is processed twice.
 
@@ -142,3 +142,13 @@ Steps:
 3. Vercel → `STRIPE_SECRET_KEY` (Production) = the live secret key. Redeploy.
 4. Buy Premium once with a real card on www.parle7.com, check the payment in Stripe (live) and Premium in the app, then refund
    it from Stripe if you like.
+
+## Refunds from the admin panel (/admin/refunds)
+
+Super admins only (`subs.refund`). `POST /api/admin/refunds` → `admin_refund_start` (as the staff member: permission, amount ≤ what is left, no
+dispute; reserves the amount, writes `billing_refund_requests` + the audit log) → `sendRefund` (`stripe.refunds.create`, idempotency key = request id)
+→ `billing_apply_refund`, the same step the webhook uses. Whole latest payment = subscription cancelled now; otherwise auto-pay is turned off only if
+ticked. A clear refusal frees the amount; no clear answer keeps the request and the same id can be sent again. A refund that fails later
+(`refund.failed`) counts as revenue again and notifies staff. Revenue everywhere = paid − refunded, partly refunded payments included.
+The live Stripe key needs write access to Refunds; the money comes out of the Stripe balance.
+Tests: `supabase/tests/refunds_test.sql` (39), `lib/billing/server/refund.test.ts`, `lib/admin/refund.test.ts`.

@@ -11,7 +11,7 @@ import {
   Menu,
   X,
   Activity, ArrowLeft, Award, Boxes, Bell, BookHeart, Briefcase, ClipboardList, Cpu, CreditCard, Database, FileCheck2, FileStack, FileText, FlaskConical, Gauge, GraduationCap, Inbox,
-  Building2, Languages, Layers, Library, LineChart, ListChecks, Megaphone, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, TrendingUp, Users, UsersRound, Vote,
+  Building2, Languages, Layers, Library, LineChart, ListChecks, Megaphone, MessagesSquare, Mic, Rocket, Search, Settings, ShieldAlert, ShieldCheck, Sparkles, Sprout, Star, Swords, ToggleRight, TrendingUp, Undo2, Users, UsersRound, Vote,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth";
@@ -40,6 +40,7 @@ const CONTROL: Nav[] = [
   { href: "/admin/creators", label: "Creators", icon: Megaphone, perm: "analytics.view" },
   { href: "/admin/voices", label: "Voices", icon: AudioLines, perm: "analytics.view" },
   { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard, perm: "subs.view" },
+  { href: "/admin/refunds", label: "Refunds", icon: Undo2, perm: "subs.refund" },
   { href: "/admin/premium", label: "Premium access", icon: Sparkles, perm: "premium.grant" },
   { href: "/admin/notifications", label: "Notifications", icon: Bell, perm: "notifications.view" },
   { href: "/admin/administrators", label: "Administrators", icon: ShieldCheck, perm: "users.view" },

@@ -181,6 +181,7 @@ export function checkoutSnapshot(s: Stripe.Checkout.Session, accessDays: number 
   };
 }
 
+/** `request` / `failure_reason`: our admin panel's request id and why the bank sent the money back (live or test comes from the payment). */
 export function refundSnapshot(r: Stripe.Refund, chargeAmountRefunded: number) {
   return {
     id: r.id,
@@ -191,7 +192,8 @@ export function refundSnapshot(r: Stripe.Refund, chargeAmountRefunded: number) {
     status: r.status,
     reason: r.reason,
     charge_amount_refunded: chargeAmountRefunded,
-    livemode: (r as unknown as { livemode?: boolean }).livemode ?? false,
+    failure_reason: r.failure_reason ?? null,
+    request: r.metadata?.refund_request ?? null,
   };
 }
 
@@ -227,6 +229,7 @@ export const HANDLED_EVENTS = [
   "invoice.marked_uncollectible",
   "charge.refunded",
   "refund.updated",
+  "refund.failed",
   "charge.dispute.created",
   "charge.dispute.updated",
   "charge.dispute.closed",

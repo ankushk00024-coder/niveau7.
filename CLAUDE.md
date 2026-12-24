@@ -949,3 +949,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Mic: `lib/speaking/vad.ts` ignores the start chime and short noises, the recording stops by itself after the sentence, "opening" shows a spinner, a second tap within 500 ms is
   ignored, the learner may speak over the examiner. Examiner: English, off-topic or meaningless answers get a spoken reaction (`ASK.notFrench`, `ASK.offTopic`, max twice per
   question); calm practice also shows a correction card (`SpeakingTurn.correction`), exam mode keeps corrections for the result. Timing check: `POST /api/speech/selftest` `{"bench":[{say,target}]}`.
+- 2026-12-24 (n): **Refunds in the admin panel** (owner request). `/admin/refunds` (super admins, new permission `subs.refund`): search everyone by name / e-mail,
+  whole payment or a typed amount, reason + team note, a check screen, then Stripe refunds the original card or account; history with who / when / why / e-mail.
+  `POST /api/admin/refunds` → `admin_refund_start` → `sendRefund` (`lib/billing/server/service.ts`, idempotency key = request id) → `billing_apply_refund`. Whole latest
+  payment = plan cancelled at once; otherwise a tick turns auto-pay off. E-mail says "sent, 5–10 business days, reply with your statement if it isn't there" (never
+  "deposited": only the bank knows). Fixed on the way: a partial refund removed the whole payment from revenue, a failed refund stayed deducted, refunding an old payment ended
+  the current period. Migration 20261224000500_admin_refunds; details in docs/billing.md.

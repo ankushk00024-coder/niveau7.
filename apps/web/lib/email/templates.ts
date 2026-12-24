@@ -46,6 +46,8 @@ export interface EmailVars {
   invoicePdf?: string | null;
   date?: string | null; // ISO: renewal / access-until / sign-in time
   fullRefund?: boolean | null;
+  /** the refund's id at Stripe, so support can find it */
+  reference?: string | null;
   device?: string | null;
   place?: string | null;
   /** which paid plan a welcome e-mail is about; `upgraded` = moved up from Premium to Pro */
@@ -275,19 +277,26 @@ function content(kind: EmailKind, v: EmailVars): Block {
       };
     case "refund":
       return {
-        subject: tr(l, { en: `Your refund${amt ? ` of ${amt}` : ""} is on its way`, fr: `Votre remboursement${amt ? ` de ${amt}` : ""} est en route` }),
-        preheader: tr(l, { en: "Refunds take 5–10 business days to appear.", fr: "Un remboursement prend 5 à 10 jours ouvrables à apparaître." }),
-        heading: tr(l, { en: "Refund issued", fr: "Remboursement effectué" }),
+        subject: tr(l, { en: `We’ve sent your refund${amt ? ` of ${amt}` : ""}`, fr: `Votre remboursement${amt ? ` de ${amt}` : ""} a été envoyé` }),
+        preheader: tr(l, { en: "Most banks show it within 5–10 business days.", fr: "La plupart des banques l’affichent en 5 à 10 jours ouvrables." }),
+        heading: tr(l, { en: "Your refund is on its way", fr: "Votre remboursement est en route" }),
         paras: [
           tr(l, {
-            en: `We’ve refunded${amt ? ` ${amt}` : " your payment"} to your original payment method. Depending on your bank, it takes 5–10 business days to appear.`,
-            fr: `Nous avons remboursé${amt ? ` ${amt}` : " votre paiement"} sur votre moyen de paiement d’origine. Selon votre banque, cela prend 5 à 10 jours ouvrables.`,
+            en: `We’ve sent${amt ? ` ${amt}` : " your refund"} back to the card or account you paid with. Most banks show it within 5–10 business days, sometimes sooner. Please check your account or card statement.`,
+            fr: `Nous avons renvoyé${amt ? ` ${amt}` : " votre remboursement"} sur la carte ou le compte utilisé pour payer. La plupart des banques l’affichent en 5 à 10 jours ouvrables, parfois plus tôt. Vérifiez votre compte ou votre relevé de carte.`,
+          }),
+          tr(l, {
+            en: "Not there after 10 business days? Reply to this e-mail with a screenshot of your statement from the refund date until today (hide your card number) and we’ll look into it with the bank.",
+            fr: "Toujours rien après 10 jours ouvrables ? Répondez à ce courriel avec une capture de votre relevé, de la date du remboursement à aujourd’hui (masquez votre numéro de carte), et nous ferons les vérifications avec la banque.",
           }),
           v.fullRefund
-            ? tr(l, { en: "Because this was a full refund, Premium access for that payment has ended.", fr: "Comme il s’agit d’un remboursement complet, l’accès Premium lié à ce paiement a pris fin." })
-            : tr(l, { en: "This was a partial refund, so your Premium access doesn’t change.", fr: "Il s’agit d’un remboursement partiel : votre accès Premium ne change pas." }),
+            ? tr(l, { en: "Because the full payment was refunded, the plan it paid for has ended. Your progress is saved.", fr: "Comme le paiement complet a été remboursé, le forfait correspondant a pris fin. Vos progrès sont conservés." })
+            : tr(l, { en: "This refund doesn’t end your current access.", fr: "Ce remboursement ne met pas fin à votre accès actuel." }),
         ],
-        rows: amt ? [[tr(l, { en: "Refunded", fr: "Remboursé" }), amt]] : undefined,
+        rows: [
+          ...(amt ? [[tr(l, { en: "Refunded", fr: "Remboursé" }), amt] as [string, string]] : []),
+          ...(v.reference ? [[tr(l, { en: "Reference", fr: "Référence" }), v.reference] as [string, string]] : []),
+        ],
         cta: { label: tr(l, { en: "View billing", fr: "Voir la facturation" }), url: billing },
         note: help,
       };
@@ -830,7 +839,7 @@ export function fromOutbox(r: OutboxRow, appUrl: string): { kind: EmailKind; var
     case "subscription_canceled":
       return { kind: "subscription_ended", vars: base };
     case "refund":
-      return { kind: "refund", vars: { ...base, amount: num(d.amount), currency: d.currency as string, fullRefund: d.full === true } };
+      return { kind: "refund", vars: { ...base, amount: num(d.amount), currency: d.currency as string, fullRefund: d.full === true, reference: r.ref ?? null } };
     default:
       return null; // trialing / past_due / unpaid / incomplete / disputes: no learner e-mail
   }

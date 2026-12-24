@@ -392,6 +392,97 @@ async function withPayment<T>(paymentIntent: string | null, apply: () => Promise
   }
 }
 
+/** Records a refund as Stripe has it now (webhook, or right after the admin panel sent it). Repeating it changes nothing. */
+async function applyRefund(r: Stripe.Refund): Promise<true> {
+  const chargeId = typeof r.charge === "string" ? r.charge : r.charge?.id;
+  const charge = chargeId ? await stripe().charges.retrieve(chargeId) : null;
+  const pi = typeof r.payment_intent === "string" ? r.payment_intent : (r.payment_intent?.id ?? null);
+  await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge?.amount_refunded ?? 0) }));
+  return true;
+}
+
+/** What admin_refund_start returned: checked, recorded and allowed by the database. */
+export interface RefundRequest {
+  status: "started" | "sent";
+  refund: string | null;
+  payment_intent: string | null;
+  charge: string | null;
+  livemode: boolean;
+  reason: string;
+  amount: number;
+  user_id: string | null;
+  subscription: string | null;
+  /** the whole latest payment goes back: the plan it paid for ends now */
+  ends_plan: boolean;
+  stop_autopay: boolean;
+}
+export type RefundOutcome =
+  | { ok: true; status: string; refund: string; plan: "ended" | "autopay_off" | "unchanged" | "check_stripe"; recorded: boolean }
+  | { ok: false; error: string; unsure?: boolean };
+
+const REFUND_ERRORS: Record<string, string> = {
+  charge_already_refunded: "already_refunded",
+  charge_disputed: "payment_disputed",
+  balance_insufficient: "balance_low",
+  insufficient_funds: "balance_low",
+  resource_missing: "wrong_mode",
+  refund_disputed_payment: "payment_disputed",
+};
+
+/**
+ * Sends money back through Stripe to the card or account it came from. The request id is Stripe's idempotency key, so a
+ * double click, a retry or a lost answer can never refund twice.
+ */
+export async function sendRefund(id: string, q: RefundRequest): Promise<RefundOutcome> {
+  const refuse = async (error: string): Promise<RefundOutcome> => {
+    await serviceRpc("billing_refund_refused", { p_id: id, p_error: error }).catch((e) => blog("error", "refund_refusal_not_saved", { request: id, error: errText(e) }));
+    return { ok: false, error };
+  };
+  if (q.livemode !== livemode()) return refuse("wrong_mode");
+  const s = stripe();
+  let r: Stripe.Refund;
+  try {
+    r = q.refund
+      ? await s.refunds.retrieve(q.refund)
+      : await s.refunds.create(
+          {
+            ...(q.payment_intent ? { payment_intent: q.payment_intent } : { charge: q.charge! }),
+            amount: q.amount,
+            reason: q.reason === "duplicate" ? "duplicate" : "requested_by_customer",
+            metadata: { refund_request: id },
+          },
+          { idempotencyKey: `parle7:refund:${id}` },
+        );
+  } catch (e) {
+    const x = e as { type?: string; code?: string; statusCode?: number };
+    blog("error", "refund_refused", { request: id, type: x.type, code: x.code, error: errText(e) });
+    // Stripe gave a clear no: free the amount again. No clear answer (network, 5xx, 409): keep the request, the same id can be sent again.
+    const clearNo = !!x.statusCode && x.statusCode >= 400 && x.statusCode < 500 && x.statusCode !== 409 && x.statusCode !== 429;
+    if (!clearNo) return { ok: false, error: "stripe_unsure", unsure: true };
+    return refuse(x.statusCode === 401 || x.statusCode === 403 ? "stripe_not_allowed" : (REFUND_ERRORS[x.code ?? ""] ?? "stripe_refused"));
+  }
+  // from here the money is on its way: nothing below may turn that into an error
+  const recorded = await applyRefund(r).catch((e) => {
+    blog("error", "refund_record_failed", { request: id, refund: r.id, error: errText(e) }); // the webhook records it
+    return false;
+  });
+  const failed = r.status === "failed" || r.status === "canceled";
+  let plan: "ended" | "autopay_off" | "unchanged" | "check_stripe" = "unchanged";
+  if (q.subscription && !failed && (q.ends_plan || q.stop_autopay)) {
+    try {
+      if (q.ends_plan) await s.subscriptions.cancel(q.subscription, { invoice_now: false, prorate: false });
+      else await s.subscriptions.update(q.subscription, { cancel_at_period_end: true });
+      plan = q.ends_plan ? "ended" : "autopay_off";
+      await syncSubscription(q.subscription).catch((e) => blog("warn", "refund_sync_failed", { subscription: q.subscription, error: errText(e) }));
+    } catch (e) {
+      plan = "check_stripe";
+      blog("error", "refund_autopay_failed", { request: id, subscription: q.subscription, error: errText(e) });
+    }
+  }
+  blog("info", "refund_sent", { request: id, refund: r.id, status: r.status, amount: r.amount, user: q.user_id, plan });
+  return failed ? { ok: false, error: "refund_failed" } : { ok: true, status: r.status ?? "pending", refund: r.id, plan, recorded };
+}
+
 async function apply(event: Stripe.Event): Promise<boolean> {
   if (!isHandled(event.type)) return false;
   const s = stripe();
@@ -430,13 +521,10 @@ async function apply(event: Stripe.Event): Promise<boolean> {
       for (const r of charge.refunds?.data ?? []) await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge.amount_refunded) }));
       return true;
     }
-    case "refund.updated": {
+    case "refund.updated":
+    case "refund.failed": {
       const r = await s.refunds.retrieve(obj.id);
-      const chargeId = typeof r.charge === "string" ? r.charge : r.charge?.id;
-      const charge = chargeId ? await s.charges.retrieve(chargeId) : null;
-      const pi = typeof r.payment_intent === "string" ? r.payment_intent : (r.payment_intent?.id ?? null);
-      await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge?.amount_refunded ?? 0) }));
-      return true;
+      return applyRefund(r);
     }
     case "charge.dispute.created":
     case "charge.dispute.updated":
@@ -589,6 +677,23 @@ export interface ReconcileReport {
   /** subscriptions Stripe doesn't know with this key (made in the other mode, e.g. the 4 Dec sandbox test) */
   skipped: number;
   errors: number;
+}
+
+/** Our webhook endpoint must listen to every event in HANDLED_EVENTS: adds what is missing (never removes, never creates an endpoint). */
+export async function ensureWebhookEvents(): Promise<{ endpoints: number; added: string[] }> {
+  const s = stripe();
+  const out = { endpoints: 0, added: [] as string[] };
+  for (const ep of (await s.webhookEndpoints.list({ limit: 100 })).data) {
+    if (ep.status !== "enabled" || !/^https:\/\/(www\.)?parle7\.com\/api\/billing\/webhook\/?$/.test(ep.url)) continue;
+    out.endpoints++;
+    if (ep.enabled_events.includes("*")) continue;
+    const missing = HANDLED_EVENTS.filter((e) => !ep.enabled_events.includes(e));
+    if (!missing.length) continue;
+    await s.webhookEndpoints.update(ep.id, { enabled_events: [...ep.enabled_events, ...missing] as Stripe.WebhookEndpointUpdateParams.EnabledEvent[] });
+    out.added.push(...missing);
+  }
+  if (out.added.length) blog("info", "webhook_events_added", { events: out.added.join(",") });
+  return out;
 }
 
 /**

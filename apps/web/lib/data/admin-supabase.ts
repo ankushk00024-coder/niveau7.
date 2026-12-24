@@ -97,6 +97,9 @@ export const supabaseAdmin: AdminApi = {
   squad: (id) => rpc("admin_squad", { p_id: id }),
   userActivity: (id, from, to) => rpc("admin_user_activity", { p_user: id, p_from: from ?? null, p_to: to ?? null }),
   subscriptions: (status, limit, offset) => rpc("admin_subscriptions", { p_status: status, p_limit: limit, p_offset: offset }),
+  refundPeople: (q) => rpc("admin_refund_people", { p_q: q }),
+  refunds: (limit, offset) => rpc("admin_refunds", { p_limit: limit, p_offset: offset }),
+  refund: (r) => server("/api/admin/refunds", r),
   audit: (q) =>
     rpc("admin_audit_list", { p_admin: q.adminId ?? null, p_user: q.userId ?? null, p_action: q.action ?? null, p_from: q.from ?? null, p_to: q.to ?? null, p_limit: q.limit ?? 50, p_offset: q.offset ?? 0 }),
   staff: () => rpc("admin_staff_list"),

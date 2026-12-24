@@ -108,6 +108,7 @@ export const ROLE_LABEL: Record<string, string> = {
   b2b_admin: "B2B admin",
 };
 export const ACTION_LABEL: Record<string, string> = {
+  "refund.create": "Sent a refund",
   "premium.grant": "Granted complimentary Premium",
   "premium.revoke": "Revoked complimentary Premium",
   "account.suspend": "Suspended account",

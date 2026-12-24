@@ -580,7 +580,7 @@ function Subscription({ u, onRevoke }: { u: AdminUserDetail; onRevoke: (grantId:
             rows={[
               ["Plan", PLAN_LABEL[u.plan]],
               ["Billing term", sub?.plan_id ? planLabel(sub.plan_id) : "—"],
-              ["Paid so far", u.payments ? fmtMoney(u.payments.filter((p) => p.status === "succeeded").reduce((a, p) => a + p.amount - (p.refunded ?? 0), 0)) : "—"],
+              ["Paid so far", u.payments ? fmtMoney(u.payments.filter((p) => ["succeeded", "partially_refunded"].includes(p.status)).reduce((a, p) => a + p.amount - (p.refunded ?? 0), 0)) : "—"],
               ["Provider", sub ? `Stripe${sub.livemode ? "" : " (test mode)"}` : /_comp$/.test(u.plan) ? "Complimentary (Parlé 7)" : "—"],
               ["Status", sub ? sub.status : "—"],
               ["Purchased", fmtDate(sub?.created_at)],
@@ -632,7 +632,7 @@ function Subscription({ u, onRevoke }: { u: AdminUserDetail; onRevoke: (grantId:
       </div>
       {u.payments && (
         <Card>
-          <CardHead title="Payments" sub="Read from Stripe webhooks; amounts after refunds" />
+          <CardHead title="Payments" sub="Read from Stripe webhooks; amounts after refunds" right={can("subs.refund") && u.payments.some((p) => p.amount > (p.refunded ?? 0) && ["succeeded", "partially_refunded"].includes(p.status)) ? <Link href={`/admin/refunds?user=${u.profile.id}`} className={btnGhost}>Refund</Link> : undefined} />
           {u.payments.length ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-left text-[13.5px]">

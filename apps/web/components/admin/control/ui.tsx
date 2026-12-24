@@ -112,6 +112,18 @@ export const ERROR_TEXT: Record<string, string> = {
   rate_limited: "Too many of these in a minute. Wait a moment.",
   backend_required: "The admin console needs the live database (Supabase). It isn't available in the offline preview.",
   server_key_missing: "The server's Supabase secret key isn't configured, so this step couldn't run.",
+  payment_not_found: "This payment can't be found.",
+  refund_too_much: "That is more than what's left to refund on this payment.",
+  refund_closed: "This request was refused earlier. Close this window and start again.",
+  payment_disputed: "The learner opened a dispute with their bank for this payment. Answer it in Stripe: the bank decides, and a refund can't be sent.",
+  already_refunded: "Stripe says this payment is already refunded.",
+  balance_low: "There isn't enough money in your Stripe balance for this refund. Add funds in Stripe, then try again. Nothing was sent.",
+  wrong_mode: "This is a test payment, or it belongs to another Stripe account. Nothing was sent.",
+  stripe_not_allowed: "Stripe didn't allow our key to make refunds. In Stripe, give the key write access to Refunds. Nothing was sent.",
+  stripe_refused: "Stripe refused this refund. Nothing was sent. Open the payment in Stripe to see why.",
+  stripe_unsure: "Stripe didn't answer in time. Press the button again: it can't be sent twice.",
+  refund_failed: "The bank refused this refund and the money stayed with you. The payment in Stripe shows why.",
+  billing_not_configured: "Stripe isn't set up on this server.",
   validation: "Some values aren't valid.",
 };
 export const errorText = (code: string | null | undefined) => (code ? (ERROR_TEXT[code] ?? "Something went wrong. Try again.") : null);
