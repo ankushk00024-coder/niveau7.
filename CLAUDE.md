@@ -935,6 +935,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   take is transcribed, at most one retake). A session uses the character's voice when ≥ 90% of its sentences are recorded, else the earlier shared pair; the set is fixed for the
   whole visit (`voice_set`), never mixed. `sayExaminer` starts a line only when all its sentences are there; a character already heard never becomes the device voice (missing
   sentence = read on screen, message shown). Gemini examiner lines: bare French only (cue removed), prepared ones transcribed; ten bad recordings are retired (`REDO`).
-  Key added 24 Dec, but its account is on the free plan: every voice answers 402 `paid_plan_required` until it is upgraded (no code change needed). While refused, the job keeps
-  recording the shared pair, and a character's voice is only offered once its first sentence exists.
+  Live since 24 Dec, 18:36 UTC (Creator plan, new key). Each voice has its own pace and steadiness in `cast.ts` (`speed`, `stability`): the library voices talk at 20–23 letters a
+  second, learners get about 17; only what differs is part of the file name, so changing one character re-records that character only. Marc's first voice (Greg) jumped in pitch in 23% of
+  sentences and was replaced (Julien). Of two takes the one that matches the text is kept, else the first. A prepared sentence costs nothing to play again.
   Without the key everything runs on the shared pair. /admin/voices shows each character, how much is recorded and plays five sentences.
