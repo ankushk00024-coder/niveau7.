@@ -960,3 +960,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `notifications` has a fixed id per person and round (sha256), so inserting it is the claim and nobody gets a round twice; `bucket` = `speaking_news_1|2`, `arm` = sent / failed / off
   (failed ones are tried again on the next call). Round 1 on 24 Dec, round 2 a day later by a one-time pg_cron job. These e-mails keep the 1,000 reserve but don't
   count in the day's reminder allowance (`SPEAKING_NEWS_TAG`), so streak e-mails still go out. Logic + tests: `lib/engage/server/speaking-news.ts`.
+- 2026-12-24 (p): **"App not working" at 23:45 UTC + Christmas smears**. The database stalled for about a minute (sign-in renewal 28 s, admin overview and `streak_me` timed out):
+  busy learners and admin, three cron jobs starting together, and the voice job asking storage for 1,134 files one by one (every 15 minutes; a speaking session asked for up to 120).
+  Now `clipsThere(paths, fresh?)` in `lib/ai/tts-store.ts` reads the stored list 1,000 names at a time and remembers it (a missing file is looked up again after 2 minutes). Never check many
+  files with `clipExists`. Christmas: `Snow.tsx` wipes the whole canvas and sets its scale every frame (a phone can hand the canvas back with its scale lost: flakes left smears at the quarter
+  line); `decorFor(path, focus)` decides per screen: /onboarding has light snow only, no lights over its progress bar and no ❄ button over Back; phone lights are smaller and not tappable.

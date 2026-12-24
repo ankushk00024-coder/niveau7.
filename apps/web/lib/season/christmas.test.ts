@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADVENT, daysToChristmas, doorOpen, inSeason, readList, SNOW_WORDS, todaysDoor } from "./christmas";
+import { ADVENT, daysToChristmas, doorOpen, inSeason, readList, SNOW_WORDS, todaysDoor, decorFor } from "./christmas";
 
 const d = (y: number, m: number, day: number) => new Date(y, m - 1, day, 12);
 
@@ -38,5 +38,16 @@ describe("Christmas season", () => {
     expect(readList(null)).toEqual([]);
     expect(readList("not json")).toEqual([]);
     expect(readList('["a",3,{"x":1}]')).toEqual(["a", "3"]);
+  });
+});
+
+describe("decorations never get in the way", () => {
+  it("sign-up steps: light snow only, no lights over the progress bar, no button over Back", () => {
+    expect(decorFor("/onboarding", false)).toEqual({ calm: true, lights: false, button: false });
+  });
+  it("task screens are calm without the button; ordinary pages have everything", () => {
+    expect(decorFor("/app/sets/1", true)).toEqual({ calm: true, lights: true, button: false });
+    expect(decorFor("/admin/users", false)).toEqual({ calm: true, lights: true, button: true });
+    expect(decorFor("/app", false)).toEqual({ calm: false, lights: true, button: true });
   });
 });

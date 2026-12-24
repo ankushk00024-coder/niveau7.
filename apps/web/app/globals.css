@@ -313,6 +313,7 @@ html.xmas .xmas-only { display: block; }
 .xmas-only { display: none; }
 
 .xmas-bulb { width: 12px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; transform-origin: 50% 0; animation: xmas-sway 3.2s ease-in-out infinite; }
+.xmas-bulb-small { scale: 0.62; }
 .xmas-bulb .xmas-cap { position: absolute; left: 3px; top: 0; width: 6px; height: 5px; border-radius: 1.5px; background: #0A1A50; }
 .xmas-bulb .xmas-glass {
   position: absolute; left: 1px; top: 4px; width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
