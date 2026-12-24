@@ -925,8 +925,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Model voice = the examiner's natural recordings (`useModelVoice` → `sayExaminer`, `slow` = 0.7×, device voice only as the last resort), prepared for the whole
   lesson on opening and by the warm job (`guidedClips`: A1 first, then the examiner, then A2/B1); this replaces "never a computer voice". The next sentence plays by itself after
   Continue. Player = two speech bubbles + everything to tap at the bottom. "1er / 2e" count as words in the checker. The French of lessons 2–20 still needs a
-  fluent speaker's review. Pronunciation checks are still 15 a day per person: `supabase/migrations/20261224000400_pronunciation_quota.sql` (40 free, 300 on a
-  plan, 600 staff; test `pronunciation_quota_test.sql`) is written but NOT applied, it waits for the owner's approval.
+  fluent speaker's review. Pronunciation checks a day: 40 free, 300 on a plan, 600 staff (was 15 for
+  everyone; `supabase/migrations/20261224000400_pronunciation_quota.sql`, applied live 24 Dec; test `pronunciation_quota_test.sql`).
 - 2026-12-24 (l): **One fixed voice per speaking character (ElevenLabs), no more voice changes mid-session** (owner: some examiners good, some robotic, good ones turn bad or
   change words). Measured: 112 of 578 examiner sentences had no recording (Jean-Philippe, Luc, Amina, story) → made live or said by the device's robotic voice; five Gemini
   speech models + no fixed timbre → the same person sounds different per sentence (similarity 0.37–0.48 between recordings, 0.62 inside one); one file spoke its
