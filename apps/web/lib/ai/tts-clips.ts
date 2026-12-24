@@ -49,11 +49,9 @@ export function examinerClips(): { id: string; title: string; accent: ListenAcce
   const order = ["TCF_EO_T1", "TCF_EO_T2", "TCF_EO_T3", "TEF_EO_A", "TEF_EO_B"];
   const all = [...SPEAKING_SCENARIOS].sort((a, b) => order.indexOf(a.blueprint_id) - order.indexOf(b.blueprint_id));
   const g = (sc: SpeakingScenario) => voiceFor(sc.persona_id, "qc").gender;
-  for (const exam of ["TCF", "TEF"]) {
-    const list = all.filter((sc) => sc.blueprint_id.startsWith(exam));
-    for (const sc of list) ownSentences(sc).forEach((t) => add(t, g(sc)));
-    for (const sc of list) stockFor(sc).forEach((t) => add(t, g(sc)));
-  }
+  // every scenario's own lines before the small reactions: a missing reaction is simply left out, a missing question is noticed
+  for (const sc of all) ownSentences(sc).forEach((t) => add(t, g(sc)));
+  for (const sc of all) stockFor(sc).forEach((t) => add(t, g(sc)));
   for (const sc of STORY_SCENARIOS) stockFor(sc).forEach((t) => add(t, g(sc)));
   for (const sc of STORY_SCENARIOS) ownSentences(sc).forEach((t) => add(t, g(sc)));
   return [...seen.values()];
