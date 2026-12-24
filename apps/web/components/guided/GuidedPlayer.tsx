@@ -18,6 +18,7 @@ import { PHONEME_TIP } from "@/lib/shadow/phonemes";
 import { MarkedWords } from "@/components/speaking/MarkedWords";
 import { useRecorder } from "@/lib/speaking/useRecorder";
 import { ONE_SENTENCE } from "@/lib/speaking/vad";
+import { sameWords } from "@/lib/speech/heard";
 import { NO_FEEDBACK } from "./messages";
 import { useModelVoice } from "./useModelVoice";
 import { usePlayer } from "./usePlayer";
@@ -301,7 +302,7 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
                     <div className="min-w-0">
                       <p className="text-[14px] font-semibold text-slate-ink">{t({ en: "You said:", fr: "Vous avez dit :" })}</p>
                       <MarkedWords words={o.heard} className="text-[18px] font-bold leading-snug text-navy" />
-                      {o.kind === "wrong" && o.en && <p lang="en" className="mt-0.5 text-[14.5px] text-slate-ink">{t({ en: "In English:", fr: "En anglais :" })} {o.en}</p>}
+                      {o.kind === "wrong" && o.en && !sameWords(o.en, o.heard.map((w) => w.text).join(" ")) && <p lang="en" className="mt-0.5 text-[14.5px] text-slate-ink">{t({ en: "In English:", fr: "En anglais :" })} {o.en}</p>}
                     </div>
                   ) : <span className="text-[16px] font-semibold text-slate-ink">{o.kind === "saved" ? t({ en: "Your version", fr: "Votre version" }) : t({ en: "Your turn", fr: "À vous" })}</span>}
                   {mine && (
@@ -424,6 +425,8 @@ function Result({ o }: { o: Feedback | { kind: "saved" } }) {
       <p className="mt-1 text-[14.5px] leading-relaxed text-navy">
         {o.status === "extra"
           ? t({ en: "This word isn’t in the sentence. Say it again without it.", fr: "Ce mot n’est pas dans la phrase. Redites-la sans lui." })
+          : o.status === "missed" && o.heard.some((w) => !w.ok)
+            ? t({ en: "You said another word instead, marked in red above. Listen again, then say this one.", fr: "Vous avez dit un autre mot, en rouge ci-dessus. Réécoutez, puis dites celui-ci." })
           : o.status === "missed"
             ? t({ en: "We didn’t catch this word. Listen again, then say it a little more slowly.", fr: "Nous n’avons pas saisi ce mot. Réécoutez, puis dites-le un peu plus lentement." })
             : t({ en: "This word was close. Listen again and copy how it sounds.", fr: "Ce mot était presque juste. Réécoutez et imitez le son." })}

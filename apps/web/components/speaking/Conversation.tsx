@@ -312,7 +312,7 @@ export function Conversation({
         </div>
       </header>
 
-      <div className="relative grid min-h-0 flex-1 grid-rows-[auto_1fr] gap-3 overflow-hidden p-3 sm:p-6 lg:grid-cols-[0.8fr_1.2fr] lg:grid-rows-1 lg:gap-4">
+      <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] gap-3 overflow-hidden p-3 sm:p-6 lg:grid-cols-[0.8fr_1.2fr] lg:grid-rows-1 lg:gap-4">
         {/* examiner */}
         <section className="flex items-center justify-center gap-4 lg:flex-col lg:gap-6">
           <ExaminerAvatar persona={persona} state={avatarState} responsive />
