@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       else todo.push(b);
     }
   }
-  // record 4 clips at a time (one at a time took ~9 hours of runs for the examiner sentences); all workers stop as soon
+  // record 2 clips at a time (one at a time took ~9 hours of runs for the examiner sentences); all workers stop as soon
   // as the speech models refuse (rate limit / used-up quota) or the run's time is up — the next run carries on
   let next = 0;
   let stop = false;
@@ -79,7 +79,8 @@ export async function POST(req: Request) {
       }
     }
   };
-  await Promise.all([work(), work(), work(), work()]);
+  // 2 at a time: the speech models' per-minute limit is shared with learners speaking live right now — never take it all
+  await Promise.all([work(), work()]);
   const out = { total: clips.length, ready, missing: todo.length - made, made, failed: failed.length, ms: Date.now() - started };
   blog("info", "tts_warm", out);
   return json(out);

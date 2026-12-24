@@ -853,7 +853,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-24: **New Gemini key** (owner's new Google AI Studio project; billing being added). `GEMINI_API_KEY` in Vercel replaced on 24 Dec
   (the old key is no longer used anywhere — every AI route reads only this variable). Verified live after redeploy: /api/ai/status lists 5 text +
   5 speech models; Soya self-test 8/8 (0.7–2.2 s); speech self-test: natural recording → AI listener heard it verbatim (92%), wrong-sentence 4%;
-  warm job recording examiner sentences (free-tier 429s until billing is on; it stops and resumes every 15 min). Warm job now records 4 at a time.
+  warm job recording examiner sentences (free-tier 429s until billing is on; it stops and resumes every 15 min). Warm job records 2 at a time (the speech per-minute limit is shared with live learners; Tier 1 still hits 429 at 4).
 - 2026-12-24 (b): **Expressive examiner voice** (billing on). Examiner sentences carry `delivery: "examiner"` (Stimulus field → `/api/tts/clip`
   body → own file set `clipKey(…, "v3-examiner")`): first take = short direction "Say this like a warm, friendly examiner chatting with a
   candidate, with real human expression and natural intonation, in <accent>:" — always transcribed and rejected if any direction word is heard
