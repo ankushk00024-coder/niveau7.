@@ -10,7 +10,7 @@ import { adoptEarlier, clipKey, cleanLines, EXAMINER_ACCENT, examinerSets, isAcc
 import { castAvailable, castConfigured, castPath, CastUnavailable, speakAs } from "@/lib/ai/eleven";
 import { CAST } from "@/lib/speaking/cast";
 import { castClips } from "@/lib/ai/tts-clips";
-import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
+import { clipExists, clipsThere, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -43,28 +43,29 @@ export async function POST(req: Request) {
     // the session's set of recordings is chosen here once and sent back with every later request
     // the character's own voice is chosen when (nearly) everything it says in this session is recorded, so nobody waits
     if (cast && body.set !== "shared") {
-      const own = await Promise.all(
+      const paths = await Promise.all(
         body.ready.slice(0, 120).map(async (t) => {
           const l = cleanLines([{ speaker: "", gender, text: t }]);
-          const p = l ? await castPath(cast, l[0].text) : null;
-          return p && (await clipExists(p)) ? clipUrl(p) : null;
+          return l ? await castPath(cast, l[0].text) : null;
         }),
       );
+      const found = await clipsThere(paths.filter((p) => p !== null));
+      const own = paths.map((p) => (p && found.has(p) ? clipUrl(p) : null));
       const there = own.filter(Boolean).length;
       const few = own.length < 5; // one sentence to listen to again: it can be made on the spot
       if (body.set === "cast" || (castConfigured() && (there >= own.length * 0.9 || (few && castAvailable() && (await castStarted(cast)))))) return json({ urls: own, set: "cast" });
     }
-    const urls = await Promise.all(
+    const sets = await Promise.all(
       body.ready.slice(0, 120).map(async (t) => {
         const l = cleanLines([{ speaker: "", gender, text: t }]);
-        if (!l) return null;
-        for (const version of examinerSets(l[0])) {
-          const p = `clips/${await clipKey(l, EXAMINER_ACCENT, version)}.wav`;
-          if (await clipExists(p)) return clipUrl(p);
-        }
-        return null;
+        return l ? Promise.all(examinerSets(l[0]).map(async (version) => `clips/${await clipKey(l, EXAMINER_ACCENT, version)}.wav`)) : [];
       }),
     );
+    const found = await clipsThere(sets.flat());
+    const urls = sets.map((paths) => {
+      const p = paths.find((x) => found.has(x));
+      return p ? clipUrl(p) : null;
+    });
     return json({ urls, set: "shared" });
   }
   const lines = cleanLines(body.lines);
