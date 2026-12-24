@@ -38,7 +38,7 @@ export async function POST(req: Request) {
         const lines = cleanLines(c.lines);
         if (!lines) return null;
         const delivery = "delivery" in c ? (c.delivery as "examiner") : undefined;
-        const path = `clips/${await clipKey(lines, c.accent, delivery ? "v3-examiner" : undefined)}.wav`;
+        const path = `clips/${await clipKey(lines, c.accent, delivery ? "v4-examiner" : undefined)}.wav`;
         return { c, lines, path, exists: await clipExists(path) };
       }),
     );

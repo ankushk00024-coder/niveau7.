@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const delivery = body.delivery === "examiner" ? ("examiner" as const) : undefined;
   if (!lines) return json({ error: "bad_request" }, 400);
 
-  const path = `clips/${await clipKey(lines, accent, delivery ? "v3-examiner" : undefined)}.wav`;
+  const path = `clips/${await clipKey(lines, accent, delivery ? "v4-examiner" : undefined)}.wav`;
   if (await clipExists(path)) return json({ url: clipUrl(path), cached: true });
 
   let job = inflight.get(path);

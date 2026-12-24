@@ -43,14 +43,14 @@ describe("expressive examiner delivery", async () => {
   const line = [{ speaker: "", gender: "f" as const, text: "D’accord, je vois. Vous habitez où ?" }];
   it("styled examiner request carries the human direction; bare carries only the French", () => {
     const styled = JSON.stringify(buildTtsBody(line, "qc", "styled", "examiner"));
-    expect(styled).toContain("warm, friendly examiner");
+    expect(styled).toContain("Say warmly:");
     expect(styled).toContain("Vous habitez où ?");
     const bare = JSON.stringify(buildTtsBody(line, "qc", "bare", "examiner"));
     expect(bare).not.toContain("examiner");
     expect(bare).toContain("Vous habitez où ?");
   });
   it("a take that reads the direction aloud is rejected; a clean take passes", () => {
-    expect(transcriptMatches(line[0].text, "Say this like a warm friendly examiner. D'accord, je vois. Vous habitez où ?").ok).toBe(false);
+    expect(transcriptMatches(line[0].text, "Say warmly. D'accord, je vois. Vous habitez où ?").ok).toBe(false);
     expect(transcriptMatches(line[0].text, "Chatting with a candidate, d'accord je vois, vous habitez où").ok).toBe(false);
     expect(transcriptMatches(line[0].text, "D'accord, je vois. Vous habitez où ?").ok).toBe(true);
   });

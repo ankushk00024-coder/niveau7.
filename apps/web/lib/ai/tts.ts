@@ -55,8 +55,9 @@ export function isAccent(x: unknown): x is ListenAccent {
  */
 export type Delivery = "examiner";
 /** The speaking examiner: a real person across the table — warm, expressive, natural intonation (questions rise, reactions sound genuine). */
-const EXAMINER_DIRECTION = (accent: ListenAccent) =>
-  `Say this like a warm, friendly examiner chatting with a candidate, with real human expression and natural intonation, in ${STYLE[accent].en}:`;
+// Kept to the short cue form the speech models are trained on ("Say cheerfully: …"): a long direction (13–15 s takes for 1-s
+// sentences, 24 Dec) gets read aloud. The voice and the French text already set the language; the cue only adds warmth.
+const EXAMINER_DIRECTION = (_accent: ListenAccent) => "Say warmly:";
 
 export function buildTtsBody(lines: TtsLine[], accent: ListenAccent, mode: "styled" | "bare" = "styled", delivery?: Delivery) {
   const names = [...new Set(lines.map((l) => l.speaker || "_"))];
@@ -272,8 +273,9 @@ export async function synthesize(lines: TtsLine[], accent: ListenAccent, budgetM
         if (v.ok) return { wav, model };
         attempts.push({ model, status: `${mode}_rejected:${v.why}` });
         console.warn(JSON.stringify({ scope: "tts", msg: "recording_rejected", mode, model, why: v.why, text: lines.map((l) => l.text).join(" ").slice(0, 120) }));
-        // one more model in this mode, then move on to the bare text
-        if (++rejected >= 2) break;
+        // a styled take that failed the check: go straight to the bare text (one rejected styled take is enough evidence;
+        // a second one only doubles the wait and the cost). A rejected bare conversation take gets one more model.
+        if (++rejected >= (mode === "styled" ? 1 : 2)) break;
       } catch {
         attempts.push({ model, status: "timeout" });
         cooldown.set(model, Date.now() + 2 * 60_000);
