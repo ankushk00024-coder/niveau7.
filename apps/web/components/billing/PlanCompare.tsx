@@ -12,7 +12,7 @@ const ROWS: { label: Bi; free: Cell; premium: Cell; pro: Cell; group?: Bi }[] = 
   { group: { en: "Learn and practise", fr: "Apprendre et pratiquer" }, label: { en: "Writing practice with feedback", fr: "Écrit avec corrections" }, free: true, premium: true, pro: true },
   { label: { en: "Listening practice, Canadian accents", fr: "Écoute, accents canadiens" }, free: true, premium: true, pro: true },
   { label: { en: "Vocabulary with pictures", fr: "Vocabulaire en images" }, free: true, premium: true, pro: true },
-  { label: { en: "French from zero (beginner course)", fr: "Français depuis zéro (cours débutant)" }, free: true, premium: true, pro: true },
+  { label: { en: "French from zero (beginner course)", fr: "Français depuis zéro (cours débutant)" }, free: { en: "First 4 lessons", fr: "4 premières leçons" }, premium: true, pro: true },
   { label: { en: "Speaking with an AI examiner", fr: "Oral avec un examinateur IA" }, free: ONCE, premium: true, pro: true },
   { label: { en: "Reading practice", fr: "Lecture" }, free: ONCE, premium: true, pro: true },
   { label: { en: "Pronunciation, sound by sound", fr: "Prononciation, son par son" }, free: ONCE, premium: true, pro: true },

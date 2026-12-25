@@ -47,6 +47,9 @@ import {
   unitProgress,
   type CourseProgress,
 } from "@/lib/course/engine";
+import { FREE_LESSONS, needsPlan, PAID_LESSONS } from "@/lib/course/access";
+import { useBilling } from "@/lib/billing/useBilling";
+import { formatPrice, PLANS } from "@/lib/billing/catalog";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import type { StreakInfo } from "@/lib/types";
@@ -94,6 +97,7 @@ function Node({
   state,
   idx,
   start,
+  plan,
   fresh,
   liRef,
   circleRef,
@@ -102,6 +106,8 @@ function Node({
   state: "done" | "current" | "locked";
   idx: number;
   start: boolean;
+  /** the next lesson, but it needs a plan: opens the plan page */
+  plan: boolean;
   fresh: boolean;
   liRef?: React.Ref<HTMLLIElement>;
   circleRef: (el: HTMLElement | null) => void;
@@ -143,7 +149,7 @@ function Node({
     >
       {state === "done" ? (
         <Check size={32} strokeWidth={3} />
-      ) : state === "locked" ? (
+      ) : state === "locked" || plan ? (
         <Lock size={26} />
       ) : (
         <Icon size={30} />
@@ -162,7 +168,7 @@ function Node({
           transition={{ duration: 1.6, repeat: Infinity }}
           className="mb-2 rounded-xl border-2 border-mist bg-white px-3 py-1.5 text-[14px] font-bold text-maple"
         >
-          {t({ en: "Start", fr: "Commencer" })}
+          {plan ? t({ en: "With Premium", fr: "Avec Premium" }) : t({ en: "Start", fr: "Commencer" })}
         </motion.span>
       )}
       {state === "locked" ? (
@@ -179,7 +185,7 @@ function Node({
       ) : (
         <Link
           href={`/app/basics/${lesson.id}`}
-          aria-label={`${lesson.title}${state === "done" ? ` · ${t({ en: "done, practise again", fr: "terminée, refaire" })}` : ""}`}
+          aria-label={`${lesson.title}${state === "done" ? ` · ${t({ en: "done, practise again", fr: "terminée, refaire" })}` : plan ? ` · ${t({ en: "comes with Premium", fr: "inclus dans Premium" })}` : ""}`}
           data-testid={`node-${lesson.id}`}
           className="rounded-full"
         >
@@ -287,10 +293,13 @@ type JustDone = {
 function DoneToast({
   info,
   nextTitle,
+  freeDone,
   onClose,
 }: {
   info: JustDone;
   nextTitle: string | null;
+  /** the next lesson needs a plan */
+  freeDone: boolean;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -331,7 +340,12 @@ function DoneToast({
             en: `You finished “${info.title}”.`,
             fr: `Vous avez terminé « ${info.title} ».`,
           })}{" "}
-          {nextTitle
+          {freeDone
+            ? t({
+                en: `Next is “${nextTitle}”, with Premium.`,
+                fr: `La suite, « ${nextTitle} », est incluse dans Premium.`,
+              })
+            : nextTitle
             ? t({
                 en: `Keep going: next is “${nextTitle}”.`,
                 fr: `Continuez : prochaine leçon « ${nextTitle} ».`,
@@ -366,7 +380,8 @@ function DoneToast({
 }
 
 export function CoursePath() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const { billing } = useBilling();
   const [p, setP] = useState<CourseProgress | null>(null);
   const [s, setS] = useState<StreakInfo | null>(null);
   const currentRef = useRef<HTMLLIElement>(null);
@@ -435,6 +450,10 @@ export function CoursePath() {
   const xp = Object.values(p.done).reduce((a, d) => a + d.xp, 0);
   const complete = courseComplete(p);
   const checkpointOpen = !next;
+  // until the plan is known nothing looks locked; the lesson page checks again anyway
+  const free = !!billing && !billing.has_access;
+  const stop = free && !complete && needsPlan(p, next ?? CHECKPOINT_ID, false);
+  const price = formatPrice(PLANS.premium_monthly.amount, "cad", locale);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6" data-testid="course-path">
@@ -499,10 +518,20 @@ export function CoursePath() {
             data-testid="course-cta"
             className="mt-4 flex min-h-14 items-center justify-center rounded-2xl border-b-4 border-[#245c06] bg-[#3a7d0a] px-5 py-3 text-center text-[17px] font-bold text-white transition active:translate-y-[2px] active:border-b-2"
           >
-            {done === 0
+            {stop
+              ? t({ en: "Continue with Premium", fr: "Continuer avec Premium" })
+              : done === 0
               ? t({ en: "Start lesson 1", fr: "Commencer la leçon 1" })
               : t({ en: `Continue: ${lessonById(next)?.title}`, fr: `Continuer : ${lessonById(next)?.title}` })}
           </Link>
+        )}
+        {stop && next && (
+          <p className="mt-3 text-[14.5px] text-slate-ink" data-testid="course-stop">
+            {t({
+              en: `Your next lesson is “${lessonById(next)?.title}”. The first ${FREE_LESSONS} lessons are free; the rest come with Premium, ${price} a month. Finished lessons stay open.`,
+              fr: `Votre prochaine leçon : « ${lessonById(next)?.title} ». Les ${FREE_LESSONS} premières leçons sont gratuites ; la suite est incluse dans Premium, ${price} par mois. Les leçons terminées restent ouvertes.`,
+            })}
+          </p>
         )}
         {complete && (
           <p className="mt-4 rounded-2xl bg-[#D7FFB8] p-3 text-[14.5px] font-semibold text-[#245c06]">
@@ -569,6 +598,7 @@ export function CoursePath() {
                       state={st}
                       idx={i}
                       start={st === "current"}
+                      plan={st === "current" && stop}
                       fresh={!!just && st === "current"}
                       liRef={st === "current" ? currentRef : undefined}
                       circleRef={(el) => {
@@ -578,6 +608,17 @@ export function CoursePath() {
                   );
                 })}
               </ol>
+              {u.n === 1 && free && !stop && !complete && (
+                <p className="relative z-10 mt-5 rounded-[20px] border-2 border-mist bg-white p-4 text-center text-[14.5px] text-slate-ink" data-testid="course-free-note">
+                  {t({
+                    en: `These ${FREE_LESSONS} lessons are free. The next ${PAID_LESSONS} come with Premium, ${price} a month.`,
+                    fr: `Ces ${FREE_LESSONS} leçons sont gratuites. Les ${PAID_LESSONS} suivantes sont incluses dans Premium, ${price} par mois.`,
+                  })}{" "}
+                  <Link href="/app/plans" className="font-bold text-navy underline underline-offset-4">
+                    {t({ en: "See the plans", fr: "Voir les forfaits" })}
+                  </Link>
+                </p>
+              )}
             </section>
           );
         })}
@@ -642,6 +683,7 @@ export function CoursePath() {
                 ? (ALL_LESSONS.find((l) => l.id === next)?.title ?? null)
                 : null
             }
+            freeDone={stop && !!next}
             onClose={closeToast}
           />
         )}

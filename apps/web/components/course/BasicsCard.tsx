@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Sprout } from "lucide-react";
-import { ALL_LESSONS, LESSON_COUNT, lessonById } from "@/lib/course/content";
+import { ALL_LESSONS, CHECKPOINT_ID, LESSON_COUNT, lessonById } from "@/lib/course/content";
 import { courseComplete, nextLessonId, type CourseProgress } from "@/lib/course/engine";
+import { FREE_LESSONS, needsPlan } from "@/lib/course/access";
+import { useBilling } from "@/lib/billing/useBilling";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 
@@ -14,6 +16,7 @@ import { useI18n } from "@/lib/i18n";
  */
 export function BasicsCard() {
   const { t } = useI18n();
+  const { billing } = useBilling();
   const [p, setP] = useState<CourseProgress | null>(null);
   const [level, setLevel] = useState<number | null | undefined>(undefined);
   useEffect(() => {
@@ -23,6 +26,7 @@ export function BasicsCard() {
   if (!p || level === undefined || courseComplete(p)) return null;
   const done = ALL_LESSONS.filter((l) => p.done[l.id]).length;
   const next = nextLessonId(p);
+  const stop = !!billing && needsPlan(p, next ?? CHECKPOINT_ID, billing.has_access);
   const beginner = done > 0 || level == null || level <= 3;
 
   if (!beginner)
@@ -43,7 +47,9 @@ export function BasicsCard() {
         <div>
           <h2 className="text-[18px] font-bold">{t({ en: "Start from zero", fr: "Partir de zéro" })}</h2>
           <p className="mt-0.5 text-[14.5px] text-white/90">
-            {done === 0
+            {stop
+              ? t({ en: `${done} of ${LESSON_COUNT} lessons done. The first ${FREE_LESSONS} are free; the rest come with Premium.`, fr: `${done} leçons sur ${LESSON_COUNT}. Les ${FREE_LESSONS} premières sont gratuites ; la suite est incluse dans Premium.` })
+              : done === 0
               ? t({ en: "Letters, numbers, first words and simple sentences. 3-minute lessons.", fr: "Lettres, nombres, premiers mots et phrases simples. Leçons de 3 minutes." })
               : t({ en: `${done} of ${LESSON_COUNT} lessons done. Next: ${lessonById(next ?? "")?.title ?? "final checkpoint"}.`, fr: `${done} leçons sur ${LESSON_COUNT}. Suivante : ${lessonById(next ?? "")?.title ?? "test final"}.` })}
           </p>
@@ -52,8 +58,8 @@ export function BasicsCard() {
           </div>
         </div>
       </div>
-      <Link href={next ? `/app/basics/${next}` : "/app/basics"} className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-white px-6 text-[15.5px] font-bold text-[#1d6b47]">
-        {done === 0 ? t({ en: "Start lesson 1", fr: "Commencer la leçon 1" }) : t({ en: "Continue", fr: "Continuer" })}
+      <Link href={next || stop ? `/app/basics/${next ?? CHECKPOINT_ID}` : "/app/basics"} className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-white px-6 text-[15.5px] font-bold text-[#1d6b47]">
+        {stop ? t({ en: "Continue with Premium", fr: "Continuer avec Premium" }) : done === 0 ? t({ en: "Start lesson 1", fr: "Commencer la leçon 1" }) : t({ en: "Continue", fr: "Continuer" })}
       </Link>
     </section>
   );

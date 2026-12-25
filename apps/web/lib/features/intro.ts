@@ -14,7 +14,7 @@ export const FEATURE_INTROS: Record<string, FeatureIntro> = {
     steps: [
       { en: "Tap the next circle on the path to start a 5-minute lesson.", fr: "Touchez le prochain cercle du parcours pour une leçon de 5 minutes." },
       { en: "Listen, choose, build and say short phrases. Skip anything you’re stuck on.", fr: "Écoutez, choisissez, construisez et dites des phrases courtes. Passez si vous bloquez." },
-      { en: "Each lesson unlocks the next one. The final test needs 80%.", fr: "Chaque leçon débloque la suivante. Le test final demande 80 %." },
+      { en: "Each lesson unlocks the next one. The first 4 are free, the rest come with Premium.", fr: "Chaque leçon débloque la suivante. Les 4 premières sont gratuites, la suite est incluse dans Premium." },
     ],
   },
   "/app/vocab": {

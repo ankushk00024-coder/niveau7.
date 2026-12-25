@@ -965,3 +965,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Now `clipsThere(paths, fresh?)` in `lib/ai/tts-store.ts` reads the stored list 1,000 names at a time and remembers it (a missing file is looked up again after 2 minutes). Never check many
   files with `clipExists`. Christmas: `Snow.tsx` wipes the whole canvas and sets its scale every frame (a phone can hand the canvas back with its scale lost: flakes left smears at the quarter
   line); `decorFor(path, focus)` decides per screen: /onboarding has light snow only, no lights over its progress bar and no ❄ button over Back; phone lights are smaller and not tappable.
+- 2026-12-25: **French from zero: 4 free lessons, then Premium** (owner request). `lib/course/access.ts` (`FREE_LESSONS`, `needsPlan`; tested): lessons 1–4 (all of
+  unit 1) are free, the other 24 and the final test need a plan; a finished lesson can always be repeated, and the final test stays open for whoever finished all 28 before.
+  Finishing lesson 4 for the first time leads to lesson 5's address, which shows `LimitScreen kind="course"` with the plan cards. Path, Home card and guidebooks follow the same rule;
+  free lessons never wait for the plan check. Server: `practice_record` ignores a course lesson without access (`private.course_open`, migration 20261225000100_course_free_lessons,
+  test `course_free_test.sql`); if FREE_LESSONS changes, change `private.course_free` too (a test compares them). Plan lists, FAQ, Terms and llms.txt say "first 4 lessons".
