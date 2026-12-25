@@ -5,8 +5,8 @@ export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
   {
     q: { en: "What can I do for free?", fr: "Que puis-je faire gratuitement ?" },
     a: {
-      en: "Writing and listening practice, vocabulary, French from zero and the score tools are free for good. Every other feature can be tried for 5 minutes a day: open it and practise. After that, come back tomorrow or choose a plan.",
-      fr: "L’écrit, l’écoute, le vocabulaire, le français depuis zéro et les outils de score sont gratuits pour toujours. Les autres fonctions s’essaient 5 minutes par jour. Ensuite, revenez demain ou choisissez un forfait.",
+      en: "Writing and listening practice, vocabulary, the first 4 lessons of French from zero and the score tools are free for good. Every other feature can be tried for 5 minutes a day: open it and practise. After that, come back tomorrow or choose a plan.",
+      fr: "L’écrit, l’écoute, le vocabulaire, les 4 premières leçons du français depuis zéro et les outils de score sont gratuits pour toujours. Les autres fonctions s’essaient 5 minutes par jour. Ensuite, revenez demain ou choisissez un forfait.",
     },
   },
   {

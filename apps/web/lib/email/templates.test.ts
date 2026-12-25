@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deviceLabel, esc, firstName, fromOutbox, money, render, type EmailKind, type OutboxRow } from "./templates";
+import { engagePush } from "@/lib/engage/messages";
 
 const APP = "https://www.parle7.com";
 const row = (kind: string, data: Record<string, unknown> = {}, extra: Partial<OutboxRow> = {}): OutboxRow => ({
@@ -144,5 +145,23 @@ describe("sign-in code e-mail", () => {
     expect(m.html).toContain("token_hash=abc");
     const fr = render("sign_in_code", { locale: "fr", appUrl: "https://www.parle7.com", code: "111222" });
     expect(fr.subject).toContain("votre code Parlé 7");
+  });
+});
+
+describe("speaking news", () => {
+  it("both rounds, in both languages: own subject, the speaking page, a way to stop", () => {
+    const seen = new Set<string>();
+    for (const locale of ["en", "fr"] as const)
+      for (const nth of [1, 2]) {
+        const r = render("speaking_news", { locale, name: "Asha Rao", appUrl: "https://www.parle7.com", nth, stopUrl: "https://www.parle7.com/api/email/stop?u=1&t=2" });
+        seen.add(r.subject);
+        expect(r.text).toContain("https://www.parle7.com/app/speak");
+        expect(r.text).toContain("/api/email/stop");
+        expect(r.text).toContain("Asha");
+        const p = engagePush("msg_speaking", locale, { name: "Asha Rao", nth });
+        expect(p.url).toBe("/app/speak");
+        expect(p.title).toContain("Asha");
+      }
+    expect(seen.size).toBe(4);
   });
 });

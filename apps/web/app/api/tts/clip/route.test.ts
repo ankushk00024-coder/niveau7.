@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/billing/server/user", () => ({ json: (b: unknown, status = 200) => Response.json(b, { status }), requireUser: async () => ({ id: "u", token: "t" }) }));
 vi.mock("@/lib/billing/server/db", () => ({ userRpc: async () => true }));
 const files = new Set<string>();
-vi.mock("@/lib/ai/tts-store", () => ({ clipStoreConfigured: () => true, clipUrl: (p: string) => `https://files/${p}`, clipExists: async (p: string) => files.has(p), saveClip: async (p: string) => void files.add(p) }));
+vi.mock("@/lib/ai/tts-store", () => ({ clipStoreConfigured: () => true, clipUrl: (p: string) => `https://files/${p}`, clipExists: async (p: string) => files.has(p), clipsThere: async (ps: string[]) => new Set(ps.filter((p) => files.has(p))), saveClip: async (p: string) => void files.add(p) }));
 
 const post = async (body: unknown) => {
   const { POST } = await import("./route");

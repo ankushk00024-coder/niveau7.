@@ -10,7 +10,7 @@ import { adoptEarlier, cleanLines, clipKey, EXAMINER_CLIPS_BEFORE, examinerSets,
 import { castAvailable, castConfigured, castPath, CastUnavailable, speakAs } from "@/lib/ai/eleven";
 import { castClips, examinerClips, guidedClips, shippedClips } from "@/lib/ai/tts-clips";
 import { polishSpeech } from "@/lib/ai/tts-polish";
-import { clipExists, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
+import { clipsThere, clipStoreConfigured, clipUrl, saveClip } from "@/lib/ai/tts-store";
 
 export const dynamic = "force-dynamic";
 // one sentence takes the speech models 10–30 s: a 50-second run made only 2, so the examiner's set would have taken days
@@ -21,11 +21,9 @@ const pause = () => new Promise((r) => setTimeout(r, 5_500));
 /** Records what is missing of every character's sentences, 3 at a time; stops when the voice service refuses (next run carries on). */
 async function recordCast(started: number) {
   const all = castClips();
-  const todo: { cast: string; text: string; path: string }[] = [];
-  for (let i = 0; i < all.length; i += 50) {
-    const batch = await Promise.all(all.slice(i, i + 50).map(async (c) => ({ ...c, path: await castPath(c.cast, c.text) })).map(async (p) => ({ ...(await p), there: await clipExists((await p).path) })));
-    todo.push(...batch.filter((b) => !b.there));
-  }
+  const named = await Promise.all(all.map(async (c) => ({ ...c, path: await castPath(c.cast, c.text) })));
+  const there = await clipsThere(named.map((c) => c.path), true);
+  const todo = named.filter((c) => !there.has(c.path));
   let made = 0;
   let failed = 0;
   let next = 0;
@@ -64,25 +62,20 @@ export async function POST(req: Request) {
   let ready = 0;
   let made = 0;
   const failed: string[] = [];
-  // which clips exist: checked 25 at a time (one by one took over a minute for ~450 clips and the job timed out)
-  const todo: { c: (typeof clips)[number]; lines: NonNullable<ReturnType<typeof cleanLines>>; path: string }[] = [];
-  for (let i = 0; i < clips.length; i += 25) {
-    const batch = await Promise.all(
-      clips.slice(i, i + 25).map(async (c) => {
-        // the same cleaning the learner route applies, so both name the same file
-        const lines = cleanLines(c.lines);
-        if (!lines) return null;
-        const delivery = "delivery" in c ? (c.delivery as "examiner") : undefined;
-        const path = `clips/${await clipKey(lines, c.accent, delivery ? examinerSets(lines[0])[0] : undefined)}.wav`;
-        return { c, lines, path, exists: await clipExists(path) };
-      }),
-    );
-    for (const b of batch) {
-      if (!b) continue;
-      if (b.exists) ready++;
-      else todo.push(b);
-    }
-  }
+  // which clips exist: read from the stored list in a few requests, never one request per clip
+  const named = await Promise.all(
+    clips.map(async (c) => {
+      // the same cleaning the learner route applies, so both name the same file
+      const lines = cleanLines(c.lines);
+      if (!lines) return null;
+      const delivery = "delivery" in c ? (c.delivery as "examiner") : undefined;
+      return { c, lines, path: `clips/${await clipKey(lines, c.accent, delivery ? examinerSets(lines[0])[0] : undefined)}.wav` };
+    }),
+  );
+  const valid = named.filter((n) => n !== null);
+  const there = await clipsThere(valid.map((n) => n.path), !cast);
+  const todo = valid.filter((n) => !there.has(n.path));
+  ready = valid.length - todo.length;
   // examiner sentences recorded before the sound was evened out: polish the same recording (no new one, no speech allowance)
   let polished = 0;
   const older = todo.filter((t) => "delivery" in t.c && examinerSets(t.lines[0]).length > 1);

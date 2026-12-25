@@ -3,7 +3,8 @@
 /**
  * A string of Christmas lights across the top of every page. The wire droops between hooks; bulbs in Signal Red, gold,
  * French Blue, white and green twinkle in a travelling wave (CSS, so it costs almost nothing). Tap a bulb: it flashes,
- * rings a bell note and throws a few stars. Reduced motion: lit, still.
+ * rings a bell note and throws a few stars. Reduced motion: lit, still. Phones (`small`): shorter, and not tappable, so they
+ * never cover or catch a tap meant for the logo or the EN/FR switch.
  */
 import { useEffect, useState } from "react";
 import { ting } from "./sound";
@@ -11,7 +12,7 @@ import { cheer } from "./Snow";
 
 const COLORS = ["#F91D27", "#F5B82E", "#1f4e9e", "#ffffff", "#1b8a4b"];
 
-export function Lights({ dense = false }: { dense?: boolean }) {
+export function Lights({ small = false }: { small?: boolean }) {
   const [w, setW] = useState(0);
   useEffect(() => {
     const on = () => setW(window.innerWidth);
@@ -21,9 +22,9 @@ export function Lights({ dense = false }: { dense?: boolean }) {
   }, []);
   if (!w) return null;
 
-  const gap = dense ? 34 : w < 640 ? 38 : 46;
+  const gap = small ? 34 : 46;
   const n = Math.ceil(w / gap) + 1;
-  const sag = 9;
+  const sag = small ? 4 : 9;
   // the wire: one scallop per 3 bulbs
   const span = gap * 3;
   let d = "M -10 3";
@@ -56,7 +57,7 @@ export function Lights({ dense = false }: { dense?: boolean }) {
               void el.offsetWidth;
               el.classList.add("xmas-pop");
             }}
-            className="xmas-bulb pointer-events-auto absolute -translate-x-1/2"
+            className={`xmas-bulb absolute ${small ? "xmas-bulb-small" : "pointer-events-auto"} -translate-x-1/2`}
             style={{ left: x, top: y, ["--bulb" as string]: c, animationDelay: `${(i % 12) * 0.18}s` }}
           >
             <span className="xmas-cap" />

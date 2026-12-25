@@ -49,6 +49,15 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     let last = performance.now();
     let mouse = { x: -999, y: -999, vx: 0, vy: 0, t: 0 };
 
+    // A phone that puts the app in the background can hand the canvas back with its scale lost: then only the top-left
+    // quarter was wiped and flakes left smears along its edges. So every frame wipes the whole surface and sets the scale again.
+    const wipe = () => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
     const newFlake = (top = false): Flake => {
       const crystal = Math.random() < 0.22;
       const r = crystal ? 3 + Math.random() * 3.5 : 0.9 + Math.random() * 2.1;
@@ -153,7 +162,7 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      ctx.clearRect(0, 0, w, h);
+      wipe();
       const t = now / 1000;
       const windBase = Math.sin(t * 0.13) * 12;
       const mouseLive = now - mouse.t < 400;
@@ -196,7 +205,7 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     };
 
     const drawStill = () => {
-      ctx.clearRect(0, 0, w, h);
+      wipe();
       for (let i = 0; i < 26; i++) {
         const s: Spark = { x: Math.random() * w, y: Math.random() * h * 0.8, r: 3 + Math.random() * 4, life: 0.5, max: 1, c: i % 3 ? GOLD : RED, vx: 0, vy: 0, g: 0, star: true };
         drawSpark(s);
@@ -211,7 +220,11 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     window.addEventListener("resize", onResize);
     if (still) {
       drawStill();
-      return () => window.removeEventListener("resize", onResize);
+      cv.addEventListener("contextrestored", drawStill);
+      return () => {
+        window.removeEventListener("resize", onResize);
+        cv.removeEventListener("contextrestored", drawStill);
+      };
     }
 
     const onMove = (e: PointerEvent) => {

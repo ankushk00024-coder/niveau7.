@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AcousticScore } from "@/lib/types";
 import { checkAgainstBlind, normaliseAiPron } from "@/lib/speech/ai-pronunciation";
-import { feedbackFrom } from "./feedback";
+import { feedbackFrom, type Feedback } from "./feedback";
 import { flow, onParagraph, startFlow, type Flow, type FlowEvent } from "./flow";
 import { guidedClips } from "@/lib/ai/tts-clips";
 import { examinerSentences } from "@/lib/speaking/examiner";
@@ -58,7 +58,7 @@ const recorded = (f: Flow): Flow => {
   const a = f.attempt + 1;
   return run(f, { type: "record" }, { type: "recording", attempt: a }, { type: "stop" });
 };
-const TIP = { kind: "tip", word: "ans", status: "changed", sound: null } as const;
+const TIP = { kind: "tip", word: "ans", status: "changed", sound: null, heard: [] } satisfies Feedback;
 
 describe("lesson flow", () => {
   it.each([10, 15])("%i sentences: the paragraph opens only after the last one, then the lesson is done", (n) => {
@@ -132,9 +132,17 @@ describe("feedback", () => {
     const f = fb(listen("J’aime la musique.", "J'aime la musique", { "J’aime": 65, "musique.": 45 }));
     expect(f).toMatchObject({ kind: "tip", word: "musique", status: "changed" });
   });
-  it("silence and noise are not mistakes", () => {
+  it("silence is not a mistake", () => {
     expect(fb(listen("J’aime la musique.", ""))).toEqual({ kind: "none", reason: "silent" });
-    expect(fb(listen("J’aime la musique.", "zzz brrr"))).toEqual({ kind: "none", reason: "unmatched" });
+  });
+  it("another sentence: says so, with every word we heard marked and its English", () => {
+    const s = { ...listen("Je voudrais un café, s’il vous plaît.", "Hey, please, something good."), text_en: "Hey, please, something good." };
+    expect(fb(s)).toEqual({ kind: "wrong", en: "Hey, please, something good.", heard: ["Hey,", "please,", "something", "good."].map((text) => ({ text, ok: false })) });
+    expect(fb(listen("Je voudrais un café, s’il vous plaît.", "Je veux une voiture rouge."))).toMatchObject({ kind: "wrong", heard: [{ text: "Je", ok: true }, { ok: false }, { ok: false }, { ok: false }, { ok: false }] });
+  });
+  it("one wrong word shows what was said instead; an added word is named", () => {
+    expect(fb(listen("J’habite à Toronto.", "J’habite à Montréal."))).toMatchObject({ kind: "tip", word: "Toronto", status: "missed", heard: [{ ok: true }, { ok: true }, { text: "Montréal.", ok: false }] });
+    expect(fb(listen("J’ai un chat.", "J’ai pas un chat."))).toMatchObject({ kind: "tip", word: "pas", status: "extra" });
   });
   it("no comparison, or the backup scorer: no feedback rather than a doubtful one", () => {
     expect(fb(listen("J’aime la musique.", null))).toEqual({ kind: "none", reason: "unreliable" });

@@ -98,7 +98,9 @@ export default function NotificationsPage() {
                             ? t({ en: "Turn on notifications", fr: "Activer les notifications" })
                             : n.href.includes("install=1")
                               ? t({ en: "Show me how", fr: "Montrez-moi" })
-                              : t({ en: "See the plans", fr: "Voir les forfaits" })}
+                              : n.href.startsWith("/app/speak")
+                                ? t({ en: "Try speaking now", fr: "Essayer l’oral" })
+                                : t({ en: "See the plans", fr: "Voir les forfaits" })}
                         </Link>
                       )}
                     </span>

@@ -6,6 +6,12 @@ import { ArrowLeft } from "lucide-react";
 import { UNITS } from "@/lib/course/content";
 import { SpeakButtons } from "@/components/course/Exercises";
 import { UNIT_BG } from "@/components/course/CoursePath";
+import { useEffect, useState } from "react";
+import { LimitScreen } from "@/components/billing/FeatureGate";
+import { useBilling } from "@/lib/billing/useBilling";
+import { guideNeedsPlan } from "@/lib/course/access";
+import type { CourseProgress } from "@/lib/course/engine";
+import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 
@@ -13,6 +19,11 @@ export default function GuidePage() {
   const { t } = useI18n();
   const n = Number(useParams<{ unit: string }>().unit);
   const u = UNITS.find((x) => x.n === n);
+  const { billing, error } = useBilling();
+  const [p, setP] = useState<CourseProgress | null>(null);
+  useEffect(() => {
+    data.getCourseProgress().then(setP).catch(() => setP({ done: {}, checkpoint: null }));
+  }, []);
   if (!u)
     return (
       <p className="text-center text-slate-ink">
@@ -21,6 +32,10 @@ export default function GuidePage() {
         </Link>
       </p>
     );
+  if (guideNeedsPlan(p ?? { done: {}, checkpoint: null }, u, !!billing?.has_access)) {
+    if (!p || (!billing && !error)) return <div className="mx-auto h-64 max-w-2xl animate-pulse rounded-[28px] bg-white" aria-busy="true" />;
+    return <LimitScreen kind={billing ? "course" : "error"} />;
+  }
   const phrases = u.lessons.flatMap((l) => (l.kind ? [] : l.items)).slice(0, 12);
   return (
     <div className="mx-auto max-w-2xl space-y-5" data-testid="guidebook">

@@ -34,6 +34,8 @@ export interface GenerateOpts {
   turns?: { role: "user" | "assistant"; content: string }[];
   /** override the model chain (e.g. fast models for live conversation) */
   models?: string[];
+  /** "minimal" = answer straight away (someone is waiting); omitted = the model's own default */
+  thinking?: "minimal" | "low";
 }
 /** Low-latency chain for live conversation turns. */
 export const FAST_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
@@ -81,6 +83,7 @@ export async function generate<T = unknown>(o: GenerateOpts): Promise<{ data: T;
           generationConfig: {
             temperature: o.temperature ?? 0.2,
             maxOutputTokens: o.maxTokens ?? 4096,
+            ...(o.thinking ? { thinkingConfig: { thinkingLevel: o.thinking } } : {}),
             ...(o.schema ? { responseMimeType: "application/json", responseSchema: o.schema } : {}),
           },
         }),
@@ -118,4 +121,21 @@ export async function generate<T = unknown>(o: GenerateOpts): Promise<{ data: T;
     }
   }
   throw new AiUnavailable(attempts);
+}
+
+/**
+ * For someone who is waiting: the first model alone, and if it hasn't answered after `afterMs` (or failed) the others start
+ * too; the first answer wins. A slow or busy model then costs a moment, never its whole timeout.
+ */
+export async function generateSoon<T = unknown>(o: GenerateOpts & { models: string[] }, afterMs = 1500) {
+  const [first, ...rest] = o.models;
+  const a = generate<T>({ ...o, models: [first] });
+  if (!rest.length) return a;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = await Promise.race([a.then(() => false, () => true), new Promise<true>((r) => (timer = setTimeout(() => r(true), afterMs)))]);
+  clearTimeout(timer);
+  if (!late) return a;
+  return Promise.any([a, generate<T>({ ...o, models: rest })]).catch((e: AggregateError) => {
+    throw e.errors?.[0] ?? e;
+  });
 }

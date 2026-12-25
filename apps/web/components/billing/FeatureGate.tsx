@@ -8,6 +8,8 @@ import { useI18n } from "@/lib/i18n";
 import { dailyUse, FEATURE_LABEL, FREE_TRY_MINUTES, isFree, isProOnly, type Feature } from "@/lib/billing/features";
 import { billingErrorText, isComplimentary, loadBilling, startTrial, useBilling } from "@/lib/billing/useBilling";
 import { PlanCards } from "./PlanCards";
+import { FREE_LESSONS, PAID_LESSONS } from "@/lib/course/access";
+import { formatPrice, PLANS } from "@/lib/billing/catalog";
 
 /** "6 h 12 min" until the next free use (start of tomorrow, learner's time zone). */
 function untilText(nextIso: string | null) {
@@ -114,10 +116,12 @@ function FreeUseBar({ minutes }: { minutes: number }) {
  * Why the learner can't use this right now, and both ways forward:
  *  - "limit": today's free use is over → subscribe, or come back tomorrow (with a countdown);
  *  - "pro":   full mock tests / PDF packs are part of Pro;
- *  - "translate": the 5 free translations are used.
+ *  - "translate": the 5 free translations are used;
+ *  - "course": the free lessons of French from zero are done.
  */
-export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit" | "pro" | "translate" | "error" }) {
-  const { t } = useI18n();
+export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit" | "pro" | "translate" | "course" | "error" }) {
+  const { t, locale } = useI18n();
+  const price = formatPrice(PLANS.premium_monthly.amount, "cad", locale);
   const { billing, error: loadError } = useBilling();
   const name = feature ? t(FEATURE_LABEL[feature]) : "";
   const next = billing?.day_start ? new Date(new Date(billing.day_start).getTime() + 86_400_000).toISOString() : null;
@@ -129,6 +133,8 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
       ? t({ en: `${name} are part of Pro.`, fr: `${name} : inclus dans Pro.` })
       : kind === "translate"
         ? t({ en: "You’ve used your 5 free translations.", fr: "Vous avez utilisé vos 5 traductions gratuites." })
+        : kind === "course"
+          ? t({ en: "Keep going with Premium.", fr: "Continuez avec Premium." })
         : kind === "error"
           ? t({ en: "We couldn’t check your plan.", fr: "Impossible de vérifier votre forfait." })
           : t({ en: `You’ve reached today’s limit for ${name.toLowerCase()}.`, fr: `Limite du jour atteinte : ${name.toLowerCase()}.` });
@@ -139,6 +145,11 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
         : t({ en: "Pro adds full mock tests built by AI for your level, timed like the real exam, plus PDF question packs on the themes that come up most.", fr: "Pro ajoute des examens blancs complets créés par l’IA pour votre niveau, chronométrés comme le vrai, et des recueils PDF sur les thèmes les plus fréquents." })
       : kind === "translate"
         ? t({ en: "Subscribe to translate every question into English, as often as you like.", fr: "Abonnez-vous pour traduire chaque question en anglais, autant que vous voulez." })
+        : kind === "course"
+          ? t({
+              en: `The first ${FREE_LESSONS} lessons of French from zero are free. The other ${PAID_LESSONS} lessons and the final test come with Premium, ${price} a month, along with every other Premium feature. Your progress is saved, and lessons you’ve finished stay open.`,
+              fr: `Les ${FREE_LESSONS} premières leçons du français depuis zéro sont gratuites. Les ${PAID_LESSONS} autres et le test final sont inclus dans Premium, ${price} par mois, avec toutes les autres fonctions Premium. Vos progrès sont enregistrés et les leçons terminées restent ouvertes.`,
+            })
         : kind === "error"
           ? (billingErrorText(loadError, t) ?? "")
           : t({
@@ -182,7 +193,7 @@ export function LimitScreen({ feature, kind }: { feature?: Feature; kind: "limit
         </Link>
         {t({ en: " and ", fr: " et " })}
         <Link href="/app/basics" className="font-semibold text-navy underline underline-offset-4">
-          {t({ en: "French from zero", fr: "le français depuis zéro" })}
+          {t({ en: `the first ${FREE_LESSONS} lessons of French from zero`, fr: `les ${FREE_LESSONS} premières leçons du français depuis zéro` })}
         </Link>
         . {t({ en: `Every other feature: ${FREE_TRY_MINUTES} minutes a day.`, fr: `Toutes les autres fonctions : ${FREE_TRY_MINUTES} minutes par jour.` })}
       </p>

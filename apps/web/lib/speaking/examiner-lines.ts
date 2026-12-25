@@ -29,6 +29,16 @@ export const ASK = {
     vous: ["Pardon, je n’ai pas bien saisi. Vous pouvez me le dire autrement ?", "Excusez-moi, je ne vous suis pas tout à fait. Vous voulez dire quoi, exactement ?"],
     tu: ["Pardon, je n’ai pas bien saisi. Tu peux me le dire autrement ?", "Excuse-moi, je ne te suis pas tout à fait. Tu veux dire quoi, exactement ?"],
   },
+  /** the learner answered in another language */
+  notFrench: {
+    vous: ["Pardon, en français, s’il vous plaît.", "Essayez de me le dire en français, même très simplement.", "On continue en français, d’accord ?"],
+    tu: ["Pardon, en français, s’il te plaît.", "Essaie de me le dire en français, même très simplement.", "On continue en français, d’accord ?"],
+  },
+  /** the answer has nothing to do with the question: said before the question is asked again */
+  offTopic: {
+    vous: ["Hmm, ça ne répond pas vraiment à ma question.", "Là, vous parlez d’autre chose. Je reprends."],
+    tu: ["Hmm, ça ne répond pas vraiment à ma question.", "Là, tu parles d’autre chose. Je reprends."],
+  },
   /** information tasks: the learner spoke but asked nothing */
   question: {
     vous: ["Qu’est-ce que vous aimeriez savoir ?", "Allez-y, posez-moi votre question.", "Il y a un point qui vous intéresse en particulier ?", "Je suis là pour ça, demandez-moi."],

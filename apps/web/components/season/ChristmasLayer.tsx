@@ -20,7 +20,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Snowflake, Volume2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { isFocusRoute } from "@/lib/nav";
-import { ADVENT, CAUGHT_KEY, inSeason, OFF_KEY, readList, SNOW_WORDS, todaysDoor } from "@/lib/season/christmas";
+import { ADVENT, CAUGHT_KEY, decorFor, inSeason, OFF_KEY, readList, SNOW_WORDS, todaysDoor } from "@/lib/season/christmas";
 import { sayFr } from "@/components/course/sound";
 import { Snow, cheer } from "./Snow";
 import { Lights } from "./Lights";
@@ -360,22 +360,22 @@ export default function ChristmasLayer() {
   if (!season || off === null) return null;
 
   const admin = path.startsWith("/admin");
-  const focus = isFocusRoute(path) || /^\/app\/(speak\/(session|TEF_|TCF_)|mock\/)/.test(path);
-  const calm = admin || focus;
-  const appTabs = path.startsWith("/app") && !focus;
+  const focus = isFocusRoute(path);
+  const { calm, lights, button } = decorFor(path, focus);
+  const appTabs = path.startsWith("/app") && button;
 
   return (
     <>
       {active && (
         <>
           <Snow density={calm ? 0.35 : narrow ? 0.7 : 1} still={!!reduce} />
-          <Lights dense={narrow} />
+          {lights && <Lights small={narrow} />}
           {!calm && !reduce && <Sleigh onGift={giftWord} />}
           {!calm && !reduce && <WordFlakes onCatch={catchWord} />}
           <WordToast toast={toast} onClose={closeToast} />
         </>
       )}
-      {!focus && (
+      {button && (
         <Toggle
           off={!!off}
           place={
@@ -383,7 +383,7 @@ export default function ChristmasLayer() {
               ? "left-3 bottom-[calc(6.6rem+env(safe-area-inset-bottom))] lg:left-auto lg:right-[5.5rem] lg:bottom-6"
               : admin
                 ? "right-4 bottom-4"
-                : "left-3 bottom-4"
+                : "left-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] md:bottom-4" // above the phone's "Start free" bar
           }
         />
       )}

@@ -423,7 +423,11 @@ export interface SpeakingTurn {
   input: "voice" | "typed" | "examiner";
   latency?: { stt_ms: number; llm_ms: number; tts_ms: number; total_ms: number };
   voice_style?: VoiceStyle;
+  /** calm practice, learner turns: shown under the answer. `lost` = the examiner couldn't follow it */
+  correction?: { lost: LostKind | null; fix_fr: string | null };
 }
+
+export type LostKind = "unclear" | "off_topic" | "not_french";
 
 export interface ExaminerState {
   asked: string[]; // info slots revealed / questions asked
@@ -440,7 +444,10 @@ export interface ExaminerState {
 
 /** What the AI understood in the learner's last answer. It chooses among the examiner's prepared lines. */
 export interface ExaminerInsight {
-  wants: "answer" | "repeat" | "bye" | "unclear";
+  /** "off_topic": it makes sense but doesn't answer; "not_french": mostly another language */
+  wants: "answer" | "repeat" | "bye" | "unclear" | "off_topic" | "not_french";
+  /** calm practice: the learner's sentence in correct French (null = nothing to correct) */
+  fix_fr?: string | null;
   mood: "positive" | "empathy" | "surprise" | "neutral";
   /** the answer was too short or empty for this level */
   thin: boolean;
@@ -1017,6 +1024,8 @@ export interface AcousticScore {
   fluency: number | null;
   speaking_rate: number | null;
   text: string;
+  /** what `text` means in English */
+  text_en?: string | null;
   /** the AI listener's scores were compared with a transcript made without seeing the sentence */
   blind_checked?: boolean;
   words: { word: string; accuracy: number; syllables: { text: string; expected: string; heard: string; accuracy: number; missing: boolean }[] }[];

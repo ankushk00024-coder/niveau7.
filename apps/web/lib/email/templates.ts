@@ -27,6 +27,7 @@ export type EmailKind =
   | "engage_winback"
   | "cancel_why"
   | "push_on"
+  | "speaking_news"
   | "instructor_received"
   | "instructor_status"
   | "instructor_dashboard"
@@ -46,6 +47,8 @@ export interface EmailVars {
   invoicePdf?: string | null;
   date?: string | null; // ISO: renewal / access-until / sign-in time
   fullRefund?: boolean | null;
+  /** the refund's id at Stripe, so support can find it */
+  reference?: string | null;
   device?: string | null;
   place?: string | null;
   /** which paid plan a welcome e-mail is about; `upgraded` = moved up from Premium to Pro */
@@ -275,19 +278,26 @@ function content(kind: EmailKind, v: EmailVars): Block {
       };
     case "refund":
       return {
-        subject: tr(l, { en: `Your refund${amt ? ` of ${amt}` : ""} is on its way`, fr: `Votre remboursement${amt ? ` de ${amt}` : ""} est en route` }),
-        preheader: tr(l, { en: "Refunds take 5–10 business days to appear.", fr: "Un remboursement prend 5 à 10 jours ouvrables à apparaître." }),
-        heading: tr(l, { en: "Refund issued", fr: "Remboursement effectué" }),
+        subject: tr(l, { en: `We’ve sent your refund${amt ? ` of ${amt}` : ""}`, fr: `Votre remboursement${amt ? ` de ${amt}` : ""} a été envoyé` }),
+        preheader: tr(l, { en: "Most banks show it within 5–10 business days.", fr: "La plupart des banques l’affichent en 5 à 10 jours ouvrables." }),
+        heading: tr(l, { en: "Your refund is on its way", fr: "Votre remboursement est en route" }),
         paras: [
           tr(l, {
-            en: `We’ve refunded${amt ? ` ${amt}` : " your payment"} to your original payment method. Depending on your bank, it takes 5–10 business days to appear.`,
-            fr: `Nous avons remboursé${amt ? ` ${amt}` : " votre paiement"} sur votre moyen de paiement d’origine. Selon votre banque, cela prend 5 à 10 jours ouvrables.`,
+            en: `We’ve sent${amt ? ` ${amt}` : " your refund"} back to the card or account you paid with. Most banks show it within 5–10 business days, sometimes sooner. Please check your account or card statement.`,
+            fr: `Nous avons renvoyé${amt ? ` ${amt}` : " votre remboursement"} sur la carte ou le compte utilisé pour payer. La plupart des banques l’affichent en 5 à 10 jours ouvrables, parfois plus tôt. Vérifiez votre compte ou votre relevé de carte.`,
+          }),
+          tr(l, {
+            en: "Not there after 10 business days? Reply to this e-mail with a screenshot of your statement from the refund date until today (hide your card number) and we’ll look into it with the bank.",
+            fr: "Toujours rien après 10 jours ouvrables ? Répondez à ce courriel avec une capture de votre relevé, de la date du remboursement à aujourd’hui (masquez votre numéro de carte), et nous ferons les vérifications avec la banque.",
           }),
           v.fullRefund
-            ? tr(l, { en: "Because this was a full refund, Premium access for that payment has ended.", fr: "Comme il s’agit d’un remboursement complet, l’accès Premium lié à ce paiement a pris fin." })
-            : tr(l, { en: "This was a partial refund, so your Premium access doesn’t change.", fr: "Il s’agit d’un remboursement partiel : votre accès Premium ne change pas." }),
+            ? tr(l, { en: "Because the full payment was refunded, the plan it paid for has ended. Your progress is saved.", fr: "Comme le paiement complet a été remboursé, le forfait correspondant a pris fin. Vos progrès sont conservés." })
+            : tr(l, { en: "This refund doesn’t end your current access.", fr: "Ce remboursement ne met pas fin à votre accès actuel." }),
         ],
-        rows: amt ? [[tr(l, { en: "Refunded", fr: "Remboursé" }), amt]] : undefined,
+        rows: [
+          ...(amt ? [[tr(l, { en: "Refunded", fr: "Remboursé" }), amt] as [string, string]] : []),
+          ...(v.reference ? [[tr(l, { en: "Reference", fr: "Référence" }), v.reference] as [string, string]] : []),
+        ],
         cta: { label: tr(l, { en: "View billing", fr: "Voir la facturation" }), url: billing },
         note: help,
       };
@@ -522,6 +532,36 @@ function content(kind: EmailKind, v: EmailVars): Block {
         footer: tr(l, {
           en: "We send this from time to time, only while notifications are off. Turn off practice e-mails in your Parlé 7 profile to stop it. Parlé 7 · hello@parle7.com",
           fr: "Nous l’envoyons de temps en temps, seulement tant que les notifications sont désactivées. Désactivez les courriels de pratique dans votre profil Parlé 7 pour l’arrêter. Parlé 7 · hello@parle7.com",
+        }),
+      };
+    }
+    case "speaking_news": {
+      // one-off news to everyone who tried speaking, sent twice a day apart (nth = 1, 2)
+      const again = v.nth === 2;
+      return {
+        subject: again
+          ? tr(l, { en: "🎙️ Have you tried the new Parlé 7 speaking yet?", fr: "🎙️ Avez-vous essayé le nouvel oral de Parlé 7 ?" })
+          : tr(l, { en: "🎙️ We’ve made Parlé 7 speaking much better", fr: "🎙️ Nous avons beaucoup amélioré l’oral de Parlé 7" }),
+        preheader: tr(l, { en: "Clearer voices, a better microphone and faster corrections. Come and try it again.", fr: "Voix plus claires, micro plus fiable et corrections plus rapides. Venez l’essayer de nouveau." }),
+        heading: again ? tr(l, { en: "Say one sentence and see the difference", fr: "Dites une phrase et voyez la différence" }) : tr(l, { en: "Speaking is much better now", fr: "L’oral est bien meilleur maintenant" }),
+        paras: [
+          again
+            ? tr(l, { en: "Yesterday we told you about the new speaking practice on Parlé 7. If you haven’t had a minute yet, here is what’s waiting for you:", fr: "Hier, nous vous avons parlé du nouvel entraînement à l’oral sur Parlé 7. Si vous n’avez pas encore eu une minute, voici ce qui vous attend :" })
+            : tr(l, {
+                en: "You tried speaking on Parlé 7 before, and it may not have worked as well as it should. We’re sorry about that. We listened to your feedback and rebuilt a big part of it:",
+                fr: "Vous avez déjà essayé l’oral sur Parlé 7, et il n’a peut-être pas fonctionné aussi bien qu’il aurait dû. Nous en sommes désolés. Nous avons écouté vos commentaires et refait une grande partie :",
+              }),
+          tr(l, { en: "🗣️ Natural examiner voices, and the same voice from start to finish.", fr: "🗣️ Des voix d’examinateur naturelles, et la même voix du début à la fin." }),
+          tr(l, { en: "🎙️ A microphone that starts on the first tap and stops when you finish your sentence.", fr: "🎙️ Un micro qui démarre au premier toucher et s’arrête quand vous finissez votre phrase." }),
+          tr(l, { en: "✍️ What you say is written down, even when it’s wrong, so you can see what to fix.", fr: "✍️ Ce que vous dites est écrit, même quand c’est faux, pour voir quoi corriger." }),
+          tr(l, { en: "⚡ Much faster corrections.", fr: "⚡ Des corrections beaucoup plus rapides." }),
+          tr(l, { en: "🌱 New Guided Speaking: 20 short lessons, one sentence at a time.", fr: "🌱 Nouveau : l’oral guidé, 20 courtes leçons, une phrase à la fois." }),
+        ],
+        cta: { label: tr(l, { en: "Try speaking now", fr: "Essayer l’oral" }), url: `${v.appUrl}/app/speak` },
+        note: tr(l, { en: "Something still not right? Reply to this e-mail and tell us. We read every answer.", fr: "Quelque chose ne va toujours pas ? Répondez à ce courriel et dites-le-nous. Nous lisons chaque réponse." }),
+        footer: tr(l, {
+          en: "You get this because you tried speaking on Parlé 7. Parlé 7 · hello@parle7.com",
+          fr: "Vous recevez ce courriel parce que vous avez essayé l’oral sur Parlé 7. Parlé 7 · hello@parle7.com",
         }),
       };
     }
@@ -830,7 +870,7 @@ export function fromOutbox(r: OutboxRow, appUrl: string): { kind: EmailKind; var
     case "subscription_canceled":
       return { kind: "subscription_ended", vars: base };
     case "refund":
-      return { kind: "refund", vars: { ...base, amount: num(d.amount), currency: d.currency as string, fullRefund: d.full === true } };
+      return { kind: "refund", vars: { ...base, amount: num(d.amount), currency: d.currency as string, fullRefund: d.full === true, reference: r.ref ?? null } };
     default:
       return null; // trialing / past_due / unpaid / incomplete / disputes: no learner e-mail
   }

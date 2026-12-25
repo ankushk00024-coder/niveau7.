@@ -935,11 +935,43 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   take is transcribed, at most one retake). A session uses the character's voice when ≥ 90% of its sentences are recorded, else the earlier shared pair; the set is fixed for the
   whole visit (`voice_set`), never mixed. `sayExaminer` starts a line only when all its sentences are there; a character already heard never becomes the device voice (missing
   sentence = read on screen, message shown). Gemini examiner lines: bare French only (cue removed), prepared ones transcribed; ten bad recordings are retired (`REDO`).
-  Key added 24 Dec, but its account is on the free plan: every voice answers 402 `paid_plan_required` until it is upgraded (no code change needed). While refused, the job keeps
-  recording the shared pair, and a character's voice is only offered once its first sentence exists.
+  Live since 24 Dec, 18:36 UTC (Creator plan, new key). Each voice has its own pace and steadiness in `cast.ts` (`speed`, `stability`): the library voices talk at 20–23 letters a
+  second, learners get about 17; only what differs is part of the file name, so changing one character re-records that character only. Marc's first voice (Greg) jumped in pitch in 23% of
+  sentences and was replaced (Julien). Of two takes the one that matches the text is kept, else the first. A prepared sentence costs nothing to play again.
+  `factsAsked` (examiner.ts): a role-play fact is found by the scenario's own words, singular or plural, then by everyday synonyms ("Quels sont les horaires ?").
   Without the key everything runs on the shared pair. /admin/voices shows each character, how much is recorded and plays five sentences.
 - 2026-12-24 (m): **Instructor test site** (branch `instructors-test` only, NOT on main; its Vercel preview is the link the team tests). `lib/demo.ts` flag, set in next.config only for that branch or
   `NEXT_PUBLIC_INSTRUCTOR_DEMO=1` locally, never when `VERCEL_ENV=production`: Supabase off, every `/api` address closed, other pages redirect, data = `lib/instructors/demo/*` in the browser (all windows of one
   browser share it). `/instructor-test` = start page, red "Test" tab = switch person / move a session in time / reset. New there: session payments (`lib/instructors/money.ts`, tested: price → held → released after
   the learner confirms or 48 h → paid out; commission 20% proposal; full refund until 24 h before or if the instructor cancels; a reported problem blocks the money until staff decide), Meet link withheld until paid,
   Earnings, admin Payments, and a stronger `contactScan` (spelled-out, spaced, other scripts, numbers sent in pieces). Before release: Stripe Connect, DB migration for prices/payments, and the same rules in SQL `private.contact_scan`.
+- 2026-12-24 (m): **Speaking: fast check, everything said is written down, first-tap mic** (owner: correction too slow, wrong sentences not caught, first
+  tap turns the mic off). Measured before: 4.5–5.1 s a check, and a wrong sentence got "No feedback". `scoreAi(…, quick)` (guided lessons, form field `quick=1`):
+  a blind transcript with its English and a sound score (one number per word) run at the same time; under half the words said = answered at once; a sound score more than
+  1.2 s behind the transcript is left out (the words that were said count as clear). Small models only transcribe: they score a wrong sentence 95, so `gemini-3.5-flash` scores
+  (3.8 refuses `thinkingLevel: "minimal"`). `generateSoon` starts the backup models after a moment instead of a whole timeout; `guard` reads account and access together;
+  one copy of the recording is uploaded. `lib/speech/heard.ts` `compareHeard` marks each heard word right or wrong; feedback kinds: clear / tip / wrong / none.
+  Mic: `lib/speaking/vad.ts` ignores the start chime and short noises, the recording stops by itself after the sentence, "opening" shows a spinner, a second tap within 500 ms is
+  ignored, the learner may speak over the examiner. Examiner: English, off-topic or meaningless answers get a spoken reaction (`ASK.notFrench`, `ASK.offTopic`, max twice per
+  question); calm practice also shows a correction card (`SpeakingTurn.correction`), exam mode keeps corrections for the result. Timing check: `POST /api/speech/selftest` `{"bench":[{say,target}]}`.
+- 2026-12-24 (n): **Refunds in the admin panel** (owner request). `/admin/refunds` (super admins, new permission `subs.refund`): search everyone by name / e-mail,
+  whole payment or a typed amount, reason + team note, a check screen, then Stripe refunds the original card or account; history with who / when / why / e-mail.
+  `POST /api/admin/refunds` → `admin_refund_start` → `sendRefund` (`lib/billing/server/service.ts`, idempotency key = request id) → `billing_apply_refund`. Whole latest
+  payment = plan cancelled at once; otherwise a tick turns auto-pay off. E-mail says "sent, 5–10 business days, reply with your statement if it isn't there" (never
+  "deposited": only the bank knows). Fixed on the way: a partial refund removed the whole payment from revenue, a failed refund stayed deducted, refunding an old payment ended
+  the current period. Migration 20261224000500_admin_refunds; details in docs/billing.md.
+- 2026-12-24 (o): **Speaking news to everyone who tried speaking** (owner request, one-off). `POST /api/engage/speaking-news {"round":1|2}` (Vault cron key; `{"dry":true}` only counts)
+  → e-mail `speaking_news` + push + in-app message for learners with a speaking or pronunciation session; e-mail and push choices respected. No migration: the in-app row in
+  `notifications` has a fixed id per person and round (sha256), so inserting it is the claim and nobody gets a round twice; `bucket` = `speaking_news_1|2`, `arm` = sent / failed / off
+  (failed ones are tried again on the next call). Round 1 on 24 Dec, round 2 a day later by a one-time pg_cron job. These e-mails keep the 1,000 reserve but don't
+  count in the day's reminder allowance (`SPEAKING_NEWS_TAG`), so streak e-mails still go out. Logic + tests: `lib/engage/server/speaking-news.ts`.
+- 2026-12-24 (p): **"App not working" at 23:45 UTC + Christmas smears**. The database stalled for about a minute (sign-in renewal 28 s, admin overview and `streak_me` timed out):
+  busy learners and admin, three cron jobs starting together, and the voice job asking storage for 1,134 files one by one (every 15 minutes; a speaking session asked for up to 120).
+  Now `clipsThere(paths, fresh?)` in `lib/ai/tts-store.ts` reads the stored list 1,000 names at a time and remembers it (a missing file is looked up again after 2 minutes). Never check many
+  files with `clipExists`. Christmas: `Snow.tsx` wipes the whole canvas and sets its scale every frame (a phone can hand the canvas back with its scale lost: flakes left smears at the quarter
+  line); `decorFor(path, focus)` decides per screen: /onboarding has light snow only, no lights over its progress bar and no ❄ button over Back; phone lights are smaller and not tappable.
+- 2026-12-25: **French from zero: 4 free lessons, then Premium** (owner request). `lib/course/access.ts` (`FREE_LESSONS`, `needsPlan`; tested): lessons 1–4 (all of
+  unit 1) are free, the other 24 and the final test need a plan; a finished lesson can always be repeated, and the final test stays open for whoever finished all 28 before.
+  Finishing lesson 4 for the first time leads to lesson 5's address, which shows `LimitScreen kind="course"` with the plan cards. Path, Home card and guidebooks follow the same rule;
+  free lessons never wait for the plan check. Server: `practice_record` ignores a course lesson without access (`private.course_open`, migration 20261225000100_course_free_lessons,
+  test `course_free_test.sql`); if FREE_LESSONS changes, change `private.course_free` too (a test compares them). Plan lists, FAQ, Terms and llms.txt say "first 4 lessons".

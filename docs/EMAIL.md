@@ -13,7 +13,7 @@ Every e-mail is in the learner's app language (EN/FR), branded (logo from `/emai
 | Bank verification / 3-D Secure (`payment_action_required`) | **Please confirm your payment** — link to Stripe's hosted invoice page |
 | Cancellation scheduled (`subscription_cancel_scheduled`) | **Cancellation confirmed** — access-until date, how to resume |
 | Subscription ended (`subscription_canceled`) | **Premium has ended** — progress kept, free features listed |
-| Refund (`refund`) | **Refund issued** — amount, 5–10 business days, whether access changed (full vs partial) |
+| Refund (`refund`) | **Refund sent** — amount, reference, 5–10 business days, what to send us if it doesn't arrive, whether the plan ended |
 | Sign-in (sign-in page or Google/magic-link callback) | **New sign-in to Parlé 7** — time, device (browser + OS), approximate location from Vercel geo headers |
 
 Not e-mailed: past_due/unpaid status changes (the declined-card e-mail covers them), recovered payments (they get a receipt),

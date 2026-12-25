@@ -31,6 +31,7 @@ const EVENTS = [
   "invoice.marked_uncollectible",
   "charge.refunded",
   "refund.updated",
+  "refund.failed",
   "charge.dispute.created",
   "charge.dispute.updated",
   "charge.dispute.closed",

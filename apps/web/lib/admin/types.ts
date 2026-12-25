@@ -7,7 +7,7 @@ export type AdminRole = "super_admin" | "admin" | "support" | "content_editor" |
 import type { MoneyRow, MoneyTotals } from "@/lib/instructors/money";
 
 export type AdminPerm =
-  | "users.view" | "users.activity" | "users.manage" | "users.delete" | "premium.grant" | "premium.revoke" | "subs.view" | "subs.finance"
+  | "users.view" | "users.activity" | "users.manage" | "users.delete" | "premium.grant" | "premium.revoke" | "subs.view" | "subs.finance" | "subs.refund"
   | "analytics.view" | "analytics.export" | "audit.view" | "admins.manage" | "settings.manage" | "notifications.view";
 
 export interface AdminMe {
@@ -497,7 +497,75 @@ export interface FoundUser {
   avatar: string | null;
 }
 
+export interface RefundPayment {
+  id: string;
+  paid_at: string;
+  amount: number;
+  refunded: number;
+  /** cents that can still go back */
+  refundable: number;
+  currency: string;
+  status: string;
+  plan: string | null;
+  livemode: boolean;
+  disputed: boolean;
+  /** pays for the current period: refunding all of it ends the plan */
+  latest: boolean;
+  /** auto-pay is on for its subscription */
+  renews: boolean;
+}
+export interface RefundPerson {
+  id: string;
+  name: string | null;
+  email: string;
+  avatar: string | null;
+  joined: string;
+  payments: RefundPayment[];
+}
+export type RefundReason = "requested" | "duplicate" | "technical" | "other";
+export interface RefundRow {
+  id: string;
+  at: string;
+  user_id: string | null;
+  email: string | null;
+  name: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+  reason: RefundReason | null;
+  note: string | null;
+  error: string | null;
+  /** staff e-mail; null = made inside Stripe */
+  by: string | null;
+  plan: string | null;
+  paid: number | null;
+  livemode: boolean;
+  ref: string | null;
+  payment_ref: string | null;
+  email_status: "pending" | "sent" | "skipped" | "failed" | null;
+}
+export interface AdminRefunds {
+  stats: { total: number; count: number; people: number; last_30d: number; revenue: number };
+  rows: RefundRow[];
+}
+export interface RefundInput {
+  id: string;
+  payment_id: string;
+  amount: number;
+  reason: RefundReason;
+  note: string;
+  stop_autopay: boolean;
+}
+export interface RefundResult {
+  status: string;
+  refund: string;
+  plan: "ended" | "autopay_off" | "unchanged" | "check_stripe";
+}
+
 export interface AdminApi {
+  refundPeople(q: string | null): Promise<RefundPerson[]>;
+  refunds(limit: number, offset: number): Promise<AdminRefunds>;
+  refund(r: RefundInput): Promise<RefundResult>;
   me(): Promise<AdminMe>;
   overview(from: string, to: string, tz: string): Promise<AdminOverview>;
   learning(from: string, to: string, tz: string): Promise<AdminLearning>;

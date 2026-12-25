@@ -5,7 +5,7 @@ export const PREMIUM_LIST: Bi[] = [
   { en: "Speaking practice with an AI examiner, at your level", fr: "L’oral avec un examinateur IA, à votre niveau" },
   { en: "Reading, writing and listening practice with feedback", fr: "Lecture, écrit et écoute avec corrections" },
   { en: "Pronunciation checks, sound by sound", fr: "Prononciation vérifiée, son par son" },
-  { en: "Vocabulary with pictures and French from zero", fr: "Vocabulaire en images et français depuis zéro" },
+  { en: "Vocabulary with pictures and the whole French from zero course", fr: "Vocabulaire en images et tout le cours de français depuis zéro" },
   { en: "Level test and a daily plan for your weakest skill", fr: "Test de niveau et plan quotidien sur votre point faible" },
   { en: "Unlimited English translations of every question", fr: "Traductions en anglais illimitées" },
   { en: "Repeat mistakes, opinion practice, story mode and duels", fr: "Erreurs fréquentes, défendre une opinion, mode histoire et duels" },
@@ -30,7 +30,7 @@ export const PRO_SHORT: Bi[] = [
 export const FREE_LIST: Bi[] = [
   { en: "Writing and listening practice", fr: "Écrit et écoute" },
   { en: "Vocabulary with pictures", fr: "Vocabulaire en images" },
-  { en: "French from zero (the beginner course)", fr: "Français depuis zéro (le cours débutant)" },
+  { en: "French from zero: the first 4 lessons", fr: "Français depuis zéro : les 4 premières leçons" },
   { en: "CRS calculator and score translator", fr: "Calculateur CRS et convertisseur de scores" },
   { en: "Every other feature: 5 minutes a day", fr: "Toutes les autres fonctions : 5 minutes par jour" },
 ];
