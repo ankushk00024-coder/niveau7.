@@ -165,6 +165,8 @@ export interface DataSource {
   learnerThreadSend(threadId: string, body: string): Promise<{ reasons?: string[] }>;
   /** Says whether I'm typing; answers whether the instructor is typing right now. */
   learnerThreadTyping(threadId: string, typing: boolean): Promise<boolean>;
+  /** Asks for a free demo call at one of the instructor's open times; opens the conversation. */
+  instructorBookDemo(instructorId: string, startsAt: string): Promise<{ thread: string }>;
   instructorReview(instructorId: string, rating: number, body: string): Promise<void>;
   /** Pay, cancel, confirm or report a session paid through Parlé 7. */
   instructorSessionAct(sessionId: string, action: import("@/lib/instructors/money").SessionAction, detail?: string): Promise<void>;

@@ -4,6 +4,7 @@
  * people BEFORE they send ("contact details stay hidden on Parlé 7"). Keep the two in step (tested in shared.test.ts).
  */
 
+import type { DayHours, Service } from "./intro";
 import type { MoneyRow, MoneyTotals, SessionPay } from "./money";
 
 export type InstructorStatus = "draft" | "live" | "paused" | "archived";
@@ -54,6 +55,13 @@ export interface InstructorProfile extends InstructorCard {
   review_list: { name: string; rating: number; body: string | null; created_at: string; me: boolean }[];
   my_thread: string | null;
   can_review: boolean;
+  /** What they offer, with prices, and their weekly hours (absent until session payments are switched on). */
+  services?: Service[] | null;
+  hours?: DayHours[] | null;
+  /** Free times for a demo call (absent = no demo booking here yet). */
+  demo_slots?: string[];
+  /** My demo with this instructor: waiting for them, or confirmed. */
+  my_demo?: { starts_at: string; confirmed: boolean; over: boolean } | null;
 }
 export interface InstructorsList {
   live: InstructorCard[];
@@ -79,6 +87,7 @@ export interface ThreadMessage {
     meet_url?: string;
     status?: SessionStatus;
     pay?: SessionPay;
+    demo?: boolean;
   };
 }
 export type SessionStatus = "scheduled" | "done" | "cancelled";
@@ -91,6 +100,8 @@ export interface ThreadSession {
   status: SessionStatus;
   /** Present when the session is paid through Parlé 7. The learner gets the Meet link only once it is paid. */
   pay?: SessionPay;
+  /** A free first call the learner asked for. No Meet link yet = the instructor still has to confirm it. */
+  demo?: boolean;
 }
 export interface ThreadNote {
   id: string;

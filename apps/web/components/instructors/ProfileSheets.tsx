@@ -1,0 +1,185 @@
+"use client";
+
+/** The three sheets of an instructor's profile: About, Book a demo, Rate your sessions. */
+import { useMemo, useState } from "react";
+import { Loader2, PlayCircle, Star } from "lucide-react";
+import { data } from "@/lib/data";
+import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/cn";
+import { DEMO_MINUTES } from "@/lib/instructors/intro";
+import type { InstructorProfile } from "@/lib/instructors/shared";
+import { Sheet } from "./SessionCard";
+
+export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () => void }) {
+  const { t } = useI18n();
+  const facts = [
+    { label: t({ en: "Teaches", fr: "Enseigne" }), items: [...p.specialties, ...p.exams] },
+    { label: t({ en: "Levels", fr: "Niveaux" }), items: p.levels },
+    { label: t({ en: "Speaks", fr: "Parle" }), items: p.languages },
+    { label: t({ en: "Formats", fr: "Formats" }), items: p.formats },
+  ].filter((x) => x.items.length);
+  const h3 = "text-[20px] font-bold";
+  return (
+    <Sheet wide title={t({ en: `About ${p.name.split(" ")[0]}`, fr: `À propos de ${p.name.split(" ")[0]}` })} onClose={onClose}>
+      <div data-testid="about-sheet">
+        {p.bio && <p className="mt-4 max-w-[62ch] whitespace-pre-wrap text-[17px] leading-relaxed">{p.bio}</p>}
+        {p.intro_video_url && (
+          <a href={p.intro_video_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-light px-5 text-[15px] font-bold">
+            <PlayCircle size={18} aria-hidden /> {t({ en: "Watch the introduction", fr: "Voir la présentation" })}
+          </a>
+        )}
+        <div className="mt-8 grid gap-8 sm:grid-cols-2">
+          {p.teaching_style && (
+            <section>
+              <h3 className={h3}>{t({ en: "How I teach", fr: "Ma façon d’enseigner" })}</h3>
+              <p className="mt-2 whitespace-pre-wrap text-[15.5px] leading-relaxed text-slate-ink">{p.teaching_style}</p>
+            </section>
+          )}
+          {p.qualifications.length > 0 && (
+            <section>
+              <h3 className={h3}>{t({ en: "Qualifications", fr: "Diplômes" })}</h3>
+              <ul className="mt-2 space-y-3">
+                {p.qualifications.map((q, i) => (
+                  <li key={i} className="text-[15.5px] leading-snug">
+                    <span className="block font-semibold">{q.title}</span>
+                    <span className="text-slate-ink">{[q.issuer, q.year].filter(Boolean).join(", ")}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+        {p.highlights.length > 0 && (
+          <ul className="mt-8 space-y-1.5 text-[17px] font-bold">
+            {p.highlights.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+        )}
+        {facts.length > 0 && (
+          <dl className="mt-8 divide-y divide-navy/10 border-t border-navy/10 text-[15.5px]">
+            {facts.map((x) => (
+              <div key={x.label} className="flex gap-4 py-3">
+                <dt className="w-24 shrink-0 text-slate-ink">{x.label}</dt>
+                <dd className="font-semibold">{x.items.join(", ")}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+const localDay = (iso: string) => new Date(iso).toDateString();
+
+export function DemoSheet({ p, onClose, onDone, onGone }: { p: InstructorProfile; onClose: () => void; onDone: (thread: string) => void; onGone: () => void }) {
+  const { t, locale } = useI18n();
+  const first = p.name.split(" ")[0];
+  const loc = locale === "fr" ? "fr-CA" : "en-CA";
+  const days = useMemo(() => {
+    const by = new Map<string, string[]>();
+    for (const s of p.demo_slots ?? []) by.set(localDay(s), [...(by.get(localDay(s)) ?? []), s]);
+    return [...by.values()].slice(0, 10);
+  }, [p.demo_slots]);
+  const [day, setDay] = useState(0);
+  const [at, setAt] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit" });
+  const book = async () => {
+    if (!at) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      onDone((await data.instructorBookDemo(p.id, at)).thread);
+    } catch (e) {
+      const m = (e as Error).message;
+      setErr(
+        m === "slot_taken"
+          ? t({ en: "That time was just taken. Pick another one.", fr: "Cette heure vient d’être prise. Choisissez-en une autre." })
+          : m === "demo_used"
+            ? t({ en: `You already have a demo with ${first}. It’s in your messages.`, fr: `Vous avez déjà une démo avec ${first}. Elle est dans vos messages.` })
+            : t({ en: "Not booked. Check your connection and try again.", fr: "Réservation impossible. Vérifiez votre connexion et réessayez." }),
+      );
+      if (m === "slot_taken") {
+        setAt(null);
+        onGone();
+      }
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet title={t({ en: `Book a demo with ${first}`, fr: `Réserver une démo avec ${first}` })} onClose={onClose}>
+      <div data-testid="demo-sheet">
+        <p className="mt-1 text-[15px] leading-relaxed text-slate-ink">{t({ en: `Free, ${DEMO_MINUTES} minutes, on Google Meet. Meet ${first}, say what you need, and decide after.`, fr: `Gratuit, ${DEMO_MINUTES} minutes, sur Google Meet. Rencontrez ${first}, dites ce qu’il vous faut, et décidez ensuite.` })}</p>
+        {days.length === 0 ? (
+          <p className="mt-5 rounded-2xl bg-light p-4 text-[15px]">{t({ en: `${first} has no open time in the next two weeks. Send a message and ask for one.`, fr: `Aucune heure libre dans les deux prochaines semaines. Écrivez à ${first} pour en demander une.` })}</p>
+        ) : (
+          <>
+            <div className="-mx-5 mt-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6" role="radiogroup" aria-label={t({ en: "Day", fr: "Jour" })}>
+              {days.map((d, i) => (
+                <button key={d[0]} type="button" role="radio" aria-checked={i === day} onClick={() => (setDay(i), setAt(null))} className={cn("w-[68px] shrink-0 snap-start rounded-[20px] py-3 text-center transition active:scale-[0.97]", i === day ? "bg-ink-900 text-white" : "bg-light hover:bg-navy/[0.08]")} data-testid="demo-day">
+                  <span className="block text-[13px] font-semibold opacity-80">{new Date(d[0]).toLocaleDateString(loc, { weekday: "short" })}</span>
+                  <span className="block text-[22px] font-bold leading-tight">{new Date(d[0]).getDate()}</span>
+                  <span className="block text-[12.5px] font-semibold opacity-80">{new Date(d[0]).toLocaleDateString(loc, { month: "short" })}</span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t({ en: "Time", fr: "Heure" })}>
+              {days[Math.min(day, days.length - 1)].map((s) => (
+                <button key={s} type="button" role="radio" aria-checked={at === s} onClick={() => setAt(s)} className={cn("h-12 rounded-2xl text-[15px] font-bold transition active:scale-[0.97]", at === s ? "bg-ink-900 text-white" : "bg-light hover:bg-navy/[0.08]")} data-testid="demo-slot">
+                  {time(s)}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-[13px] text-slate-ink">{t({ en: "Times are on your own clock.", fr: "Les heures sont à votre fuseau horaire." })}</p>
+          </>
+        )}
+        {err && <p className="mt-3 text-[14px] font-semibold text-maple" role="alert">{err}</p>}
+        {days.length > 0 && (
+          <button type="button" disabled={!at || busy} onClick={() => void book()} className="mt-4 flex h-13 w-full items-center justify-center rounded-full bg-maple text-[16px] font-bold text-white transition hover:bg-[#b00f17] disabled:opacity-45" data-testid="demo-book">
+            {busy ? <Loader2 size={18} className="animate-spin" /> : at ? t({ en: `Book ${time(at)}`, fr: `Réserver à ${time(at)}` }) : t({ en: "Pick a time", fr: "Choisissez une heure" })}
+          </button>
+        )}
+      </div>
+    </Sheet>
+  );
+}
+
+export function ReviewSheet({ p, onClose, onDone }: { p: InstructorProfile; onClose: () => void; onDone: () => void }) {
+  const { t } = useI18n();
+  const first = p.name.split(" ")[0];
+  const mine = p.review_list.find((r) => r.me);
+  const [rating, setRating] = useState(mine?.rating ?? 0);
+  const [body, setBody] = useState(mine?.body ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    setErr(false);
+    try {
+      await data.instructorReview(p.id, rating, body);
+      onDone();
+    } catch {
+      setErr(true);
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet title={t({ en: `How were your sessions with ${first}?`, fr: `Comment se sont passées vos séances avec ${first} ?` })} onClose={onClose}>
+      <div className="mt-4 flex justify-center gap-2" role="radiogroup" aria-label={t({ en: "Rating", fr: "Note" })}>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button key={i} type="button" role="radio" aria-checked={rating === i} aria-label={`${i}`} onClick={() => setRating(i)} className="p-1">
+            <Star size={36} className={i <= rating ? "text-[#F2B705]" : "text-navy/15"} fill={i <= rating ? "#F2B705" : "transparent"} />
+          </button>
+        ))}
+      </div>
+      <textarea value={body} onChange={(e) => setBody(e.target.value.slice(0, 1000))} rows={3} placeholder={t({ en: "What helped you most? (optional)", fr: "Qu’est-ce qui vous a le plus aidé ? (facultatif)" })} aria-label={t({ en: "Your review", fr: "Votre avis" })} className="mt-3 w-full resize-none rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] outline-none focus:border-navy-600" />
+      {err && <p className="mt-2 text-[13px] font-semibold text-maple" role="alert">{t({ en: "Couldn’t save. Try again.", fr: "Enregistrement impossible. Réessayez." })}</p>}
+      <button type="button" disabled={!rating || busy} onClick={() => void save()} className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-maple text-[15px] font-bold text-white disabled:opacity-45">
+        {busy ? <Loader2 size={18} className="animate-spin" /> : t({ en: "Save review", fr: "Enregistrer" })}
+      </button>
+    </Sheet>
+  );
+}

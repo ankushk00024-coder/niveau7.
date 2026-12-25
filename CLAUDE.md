@@ -975,3 +975,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Finishing lesson 4 for the first time leads to lesson 5's address, which shows `LimitScreen kind="course"` with the plan cards. Path, Home card and guidebooks follow the same rule;
   free lessons never wait for the plan check. Server: `practice_record` ignores a course lesson without access (`private.course_open`, migration 20261225000100_course_free_lessons,
   test `course_free_test.sql`); if FREE_LESSONS changes, change `private.course_free` too (a test compares them). Plan lists, FAQ, Terms and llms.txt say "first 4 lessons".
+- 2026-12-25 (instructors, branch `instructors-test` only): **Instructor profile rebuilt from the owner's sketch** (portrait + About · name, 4 facts, Book demo · Services with
+  prices + Availability · Reviews and results with side arrows · Ask a question + Message · footer). `components/instructors/{ProfileSheets,ReviewsRail,AskCard}.tsx`;
+  `lib/instructors/intro.ts` (services, weekly hours → open demo times, tested), `ask.ts` (instant answers only from the profile and our rules; anything else is offered as a
+  message, never made up). Demo = one free 15-minute Google Meet call per instructor: learner picks a time, instructor confirms by pasting a Meet link (`accept`). Demos carry no
+  money and don't open reviews. Staff edit services and hours in the admin profile editor. Going live needs `services` + `hours` columns, demo booking RPCs and Stripe Connect.

@@ -11,7 +11,7 @@ export function InstructorPhoto({ name, path, className, rounded = "rounded-2xl"
   const style = size ? { width: size, height: size } : undefined;
   if (src)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={name} loading="lazy" style={style} className={cn("shrink-0 object-cover", rounded, className)} />;
+    return <img src={src} alt={name} loading="lazy" style={style} className={cn("shrink-0 object-cover object-[50%_35%]", rounded, className)} />;
   return (
     <span style={style} className={cn("grid shrink-0 place-items-center bg-ink-900 font-bold text-white", rounded, className)} aria-label={name} role="img">
       <span style={size ? { fontSize: Math.round(size * 0.36) } : undefined}>{initials(name)}</span>
@@ -42,7 +42,7 @@ export function Chips({ items, tone = "light", max }: { items: string[]; tone?: 
 
 export function Stars({ value, size = 14, className }: { value: number; size?: number; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-0.5", className)} aria-label={`${value} / 5`}>
+    <span className={cn("inline-flex items-center gap-0.5", className)} role="img" aria-label={`${value} / 5`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <Star key={i} size={size} className={i <= Math.round(value) ? "text-[#F2B705]" : "text-navy/15"} fill={i <= Math.round(value) ? "#F2B705" : "transparent"} aria-hidden />
       ))}

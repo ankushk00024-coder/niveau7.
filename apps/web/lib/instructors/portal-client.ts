@@ -23,6 +23,7 @@ const real = {
   note: (key: string, thread: string, n: { title: string; body: string }) => call<{ ok: true; message: { reasons?: string[] } }>(key, { op: "act", thread, action: "note", ...n }),
   typing: (key: string, thread: string, typing: boolean) => call<{ typing: boolean }>(key, { op: "typing", thread, typing }),
   sessionStatus: (key: string, thread: string, session_id: string, status: "done" | "cancelled" | "scheduled") => call<{ ok: true }>(key, { op: "act", thread, action: "session_status", session_id, status }),
+  accept: (key: string, thread: string, session_id: string, meet_url: string) => call<{ ok: true }>(key, { op: "act", thread, action: "demo_accept", session_id, meet_url }),
   payouts: (key: string) => call<void>(key, { op: "payouts" }),
 };
 
@@ -36,7 +37,7 @@ const demo = (() => {
     }
   };
   return {
-    load: run(demoPortal.load), thread: run(demoPortal.thread), send: run(demoPortal.send), session: run(demoPortal.session), note: run(demoPortal.note), sessionStatus: run(demoPortal.sessionStatus), payouts: run(demoPortal.payouts),
+    load: run(demoPortal.load), thread: run(demoPortal.thread), send: run(demoPortal.send), session: run(demoPortal.session), note: run(demoPortal.note), sessionStatus: run(demoPortal.sessionStatus), accept: run(demoPortal.accept), payouts: run(demoPortal.payouts),
     typing: async () => ({ typing: false }),
   };
 })();

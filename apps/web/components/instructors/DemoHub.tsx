@@ -16,8 +16,8 @@ const ROLES = [
 const STEPS: { who: string; title: string; what: string; href: string }[] = [
   { who: "Instructor", title: "Apply to teach", what: "Fill in the public form. Use an invented e-mail; nothing is sent.", href: "/teach#apply" },
   { who: "Team", title: "Approve and publish", what: "Applications, approve, create the profile, add a photo and a price, publish. Learners see it at once.", href: "/admin/instructors?tab=applications" },
-  { who: "Learner", title: "Pick Camille and say hello", what: "Try to slip a phone number into the message, in digits or in words. The other side only ever sees dots.", href: "/app/instructors/camille-sample" },
-  { who: "Instructor", title: "Answer and offer a session", what: "Open the conversation, reply, schedule a session with a price and a Google Meet link, share a note.", href: TEACH_LINK },
+  { who: "Learner", title: "Open Camille’s profile and book a demo", what: "Look at services, prices and reviews, ask a question, then pick a demo time. Or send a message: try slipping a phone number into it, in digits or in words. The other side only ever sees dots.", href: "/app/instructors/camille-sample" },
+  { who: "Instructor", title: "Confirm the demo, then offer a session", what: "Open the conversation, paste a Google Meet link to confirm the demo, reply, schedule a session with a price and a Google Meet link, share a note.", href: TEACH_LINK },
   { who: "Learner", title: "Pay to confirm", what: "The Meet link stays hidden until it’s paid. Try a declined card too.", href: "/app/instructors/messages" },
   { who: "Learner", title: "Join, then say how it went", what: "Use the Test tab to jump to the start, then to the end. Confirm it, or report a problem, then leave a review.", href: "/app/instructors/messages" },
   { who: "Team", title: "Commission and payouts", what: "See what Parlé 7 kept, settle a problem, pay the instructor.", href: "/admin/instructors?tab=payments" },

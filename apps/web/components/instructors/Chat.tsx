@@ -251,7 +251,7 @@ export function Chat({
                 <div className={cn("max-w-[85%] sm:max-w-[70%]", mine ? "items-end" : "items-start", "flex flex-col gap-1")}>
                   {m.kind === "session" && m.data.starts_at ? (
                     <SessionCard
-                      s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled", pay: m.data.pay }}
+                      s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled", pay: m.data.pay, demo: m.data.demo }}
                       side={side}
                       otherName={otherName}
                       mine={mine}

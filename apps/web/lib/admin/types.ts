@@ -115,6 +115,8 @@ export interface AdminInstructor {
   /** Hourly rate in cents and own commission (null = the general one). Absent until session payments are switched on. */
   hourly_cents?: number | null;
   commission_pct?: number | null;
+  services?: import("@/lib/instructors/intro").Service[] | null;
+  hours?: import("@/lib/instructors/intro").DayHours[] | null;
   has_portal: boolean;
   portal_sent_at: string | null;
   portal_sent_to: string | null;

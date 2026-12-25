@@ -1,0 +1,106 @@
+/**
+ * Services, weekly hours and demo calls (pure, tested). A demo is a free first call: the learner picks an open time, the instructor
+ * confirms it with a Google Meet link. Hours are kept in the instructor's own time zone; learners see times on their own clock.
+ */
+import { priceFor } from "./money";
+
+export interface Service {
+  title: string;
+  detail?: string | null;
+  minutes: number;
+  price_cents: number;
+}
+/** Weekly teaching hours. day: 0 = Sunday … 6 = Saturday; from/to "HH:MM" in the instructor's time zone. */
+export interface DayHours {
+  day: number;
+  from: string;
+  to: string;
+}
+
+export const DEMO_MINUTES = 15;
+export const DEMO_NOTICE_HOURS = 12;
+export const DEMO_DAYS_AHEAD = 14;
+const MIN = 60_000;
+
+const mins = (hhmm: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  return m && +m[1] <= 24 && +m[2] < 60 ? +m[1] * 60 + +m[2] : NaN;
+};
+/** Drops impossible rows (empty, or ending before they start). */
+export const cleanHours = (h: DayHours[] | null | undefined): DayHours[] => (h ?? []).filter((x) => x.day >= 0 && x.day <= 6 && mins(x.to) - mins(x.from) >= DEMO_MINUTES);
+
+function parts(t: number, tz: string) {
+  const o: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(t)) o[p.type] = p.value;
+  return { y: +o.year, m: +o.month, d: +o.day, asUtc: Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute) };
+}
+/** Clock time in a time zone → the exact moment (daylight saving included). */
+export function zoned(y: number, m: number, d: number, minutes: number, tz: string): number {
+  const want = Date.UTC(y, m - 1, d, 0, minutes);
+  let t = want;
+  for (let i = 0; i < 2; i++) t += want - parts(t, tz).asUtc;
+  return t;
+}
+export function validZone(tz: string | null | undefined): string {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz || "x" });
+    return tz!;
+  } catch {
+    return "America/Toronto";
+  }
+}
+
+/** Free demo times for the next two weeks, every half hour, away from sessions already booked. */
+export function openSlots(hours: DayHours[], timezone: string | null, busy: { starts_at: string; minutes: number }[], now = Date.now()): string[] {
+  const tz = validZone(timezone);
+  const today = parts(now, tz);
+  const out = new Set<number>();
+  for (let i = 0; i <= DEMO_DAYS_AHEAD; i++) {
+    const day = new Date(Date.UTC(today.y, today.m - 1, today.d + i));
+    for (const h of cleanHours(hours)) {
+      if (h.day !== day.getUTCDay()) continue;
+      for (let m = mins(h.from); m + DEMO_MINUTES <= mins(h.to); m += 30) {
+        const t = zoned(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), m, tz);
+        if (t < now + DEMO_NOTICE_HOURS * 60 * MIN) continue;
+        if (busy.some((b) => t < new Date(b.starts_at).getTime() + b.minutes * MIN && t + DEMO_MINUTES * MIN > new Date(b.starts_at).getTime())) continue;
+        out.add(t);
+      }
+    }
+  }
+  return [...out].sort((a, b) => a - b).map((t) => new Date(t).toISOString());
+}
+
+/** What an instructor offers; one who only gave an hourly price still shows a clear list. */
+export function servicesOf(p: { services?: Service[] | null; hourly_cents?: number | null }, fr: boolean): Service[] {
+  const own = (p.services ?? []).filter((s) => s.title.trim() && s.price_cents > 0 && s.minutes > 0);
+  if (own.length || p.hourly_cents == null) return own;
+  return [60, 30].map((minutes) => ({ title: fr ? "Séance individuelle" : "One-to-one session", minutes, price_cents: priceFor(p.hourly_cents!, minutes) }));
+}
+
+const DAY = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], fr: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."] };
+const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Monday first
+export function clock(hhmm: string, fr: boolean): string {
+  const m = mins(hhmm);
+  const h = Math.floor(m / 60) % 24;
+  const mm = m % 60;
+  if (fr) return `${h} h${mm ? ` ${String(mm).padStart(2, "0")}` : ""}`;
+  return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
+}
+/** "Mon to Fri" + "6 pm to 9 pm": days with the same hours on one line. */
+export function hoursLines(hours: DayHours[], fr: boolean): { days: string; time: string }[] {
+  const by = new Map<string, number[]>();
+  for (const h of cleanHours(hours)) {
+    const k = `${h.from}|${h.to}`;
+    by.set(k, [...(by.get(k) ?? []), WEEK.indexOf(h.day)]);
+  }
+  const name = (i: number) => DAY[fr ? "fr" : "en"][WEEK[i]];
+  return [...by].sort((a, b) => Math.min(...a[1]) - Math.min(...b[1])).map(([k, d]) => {
+    const [from, to] = k.split("|");
+    const s = [...new Set(d)].sort((a, b) => a - b);
+    const run = s.length > 2 && s[s.length - 1] - s[0] === s.length - 1;
+    const days = run ? `${name(s[0])} ${fr ? "au" : "to"} ${name(s[s.length - 1])}` : s.map(name).join(", ");
+    return { days: fr ? days.charAt(0).toUpperCase() + days.slice(1) : days, time: fr ? `${clock(from, fr)} à ${clock(to, fr)}` : `${clock(from, fr)} to ${clock(to, fr)}` };
+  });
+}
+/** "America/Toronto" → "Toronto". */
+export const zoneCity = (tz: string | null) => validZone(tz).split("/").pop()!.replace(/_/g, " ");

@@ -5,16 +5,16 @@
  * Parlé 7 (s.pay) the card also carries the money: pay to confirm, cancel, "did it happen?", refunds. The learner's copy has no
  * Meet link until it is paid (the backend withholds it).
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarClock, CheckCircle2, CreditCard, ExternalLink, Loader2, ShieldCheck, Video, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { AUTO_RELEASE_HOURS, FREE_CANCEL_HOURS, money, refundOnCancel, split, type SessionAction } from "@/lib/instructors/money";
-import { sessionWindow, type ThreadSession } from "@/lib/instructors/shared";
+import { normalizeMeet, sessionWindow, type ThreadSession } from "@/lib/instructors/shared";
 import { fmtWhen } from "./bits";
 
-type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay">;
+type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay" | "demo">;
 
 export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }: { s: S; mine?: boolean; side?: "learner" | "instructor"; otherName?: string; onAct?: (a: SessionAction, detail?: string) => Promise<void> }) {
   const { t, locale } = useI18n();
@@ -23,6 +23,7 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
   const [err, setErr] = useState(false);
   const w = sessionWindow(s);
   const pay = s.pay;
+  const asked = !!s.demo && !s.meet_url; // a demo call the instructor still has to confirm
   const learner = side === "learner";
   const act = async (a: SessionAction, detail?: string) => {
     setBusy(a);
@@ -42,9 +43,11 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
   const quiet = mine ? "bg-white/10 text-white/80" : "bg-light text-slate-ink";
   const plain = cn("h-10 flex-1 rounded-xl text-[13px] font-bold transition disabled:opacity-50", mine ? "bg-white/10 text-white hover:bg-white/20" : "bg-light text-navy hover:bg-navy/[0.08]");
 
-  const joinable = !unpaid && s.status === "scheduled" && !over;
+  const joinable = !unpaid && !asked && s.status === "scheduled" && !over;
   const note: string | null = !pay
-    ? over || s.status === "done"
+    ? asked && over
+      ? t({ en: "Never confirmed, so it didn’t go ahead", fr: "Jamais confirmée, donc annulée" })
+      : over || s.status === "done"
       ? t({ en: "Session finished", fr: "Séance terminée" })
       : null
     : pay.status === "refunded"
@@ -74,11 +77,11 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
   return (
     <div className={cn("w-full max-w-[340px] overflow-hidden rounded-2xl border", mine ? "border-ink-900 bg-ink-900 text-white" : "border-navy/[0.08] bg-white text-navy")} data-testid="session-card" data-pay={pay?.status}>
       <div className="flex items-center gap-2 px-3.5 pt-3 text-[12px] font-semibold opacity-80">
-        <Video size={14} aria-hidden /> {t({ en: "Live session on Google Meet", fr: "Séance en direct sur Google Meet" })}
+        <Video size={14} aria-hidden /> {s.demo ? t({ en: "Free demo on Google Meet", fr: "Démo gratuite sur Google Meet" }) : t({ en: "Live session on Google Meet", fr: "Séance en direct sur Google Meet" })}
       </div>
       <div className="px-3.5 pb-3.5 pt-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[15px] font-bold leading-snug">{s.title}</p>
+          <p className="text-[15px] font-bold leading-snug">{s.demo ? t({ en: "Demo call", fr: "Appel de démo" }) : s.title}</p>
           {pay && <p className="shrink-0 text-[17px] font-bold leading-tight" data-testid="session-card-price">{money(pay.price_cents, locale)}</p>}
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] opacity-85">
@@ -107,6 +110,14 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
             <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold", quiet)}>{t({ en: `Waiting for ${otherName || "the learner"} to pay. You’ll receive ${money(share!.instructor, locale)}.`, fr: `En attente du paiement de ${otherName || "l’apprenant"}. Vous recevrez ${money(share!.instructor, locale)}.` })}</p>
           ))}
 
+        {/* demo asked for, not confirmed yet */}
+        {asked && s.status === "scheduled" && !over &&
+          (learner ? (
+            <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold leading-snug", quiet)} data-testid="demo-waiting">{t({ en: `Waiting for ${otherName} to confirm. Your Google Meet link will appear here.`, fr: `En attente de la confirmation de ${otherName}. Votre lien Google Meet apparaîtra ici.` })}</p>
+          ) : (
+            onAct && <AcceptDemo busy={busy === "accept"} failed={err} onAccept={(m) => act("accept", m)} />
+          ))}
+
         {/* confirmed */}
         {joinable && (
           <>
@@ -120,7 +131,7 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
                 {t({ en: "Join on Google Meet", fr: "Rejoindre sur Google Meet" })} <ExternalLink size={14} aria-hidden />
               </a>
             ) : (
-              <p className={cn("mt-2.5 flex h-10 items-center justify-center rounded-xl text-[13.5px] font-bold", quiet)}>{t({ en: "The link opens 15 min before", fr: "Le lien s’ouvre 15 min avant" })}</p>
+              <p className={cn("mt-2.5 flex min-h-10 items-center justify-center rounded-xl px-3 text-[13.5px] font-bold", quiet)}>{t({ en: "The link opens 15 min before", fr: "Le lien s’ouvre 15 min avant" })}</p>
             )}
           </>
         )}
@@ -149,17 +160,17 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
         {/* cancel (both), or the older free sessions' two buttons */}
         {onAct && s.status === "scheduled" && !over && (
           <div className="mt-2 flex gap-2">
-            {!pay && (
+            {!pay && !s.demo && (
               <button type="button" disabled={!!busy} onClick={() => void act("done")} className={plain}>
                 {t({ en: "Mark done", fr: "Marquer terminée" })}
               </button>
             )}
             <button type="button" disabled={!!busy} onClick={() => (pay ? setSheet("cancel") : void act("cancel"))} className={cn("h-9 flex-1 rounded-xl text-[12.5px] font-semibold underline-offset-2 hover:underline", mine ? "text-white/75" : "text-slate-ink")} data-testid="session-cancel">
-              {learner && unpaid ? t({ en: "No thanks", fr: "Non merci" }) : t({ en: "Cancel session", fr: "Annuler la séance" })}
+              {learner && unpaid ? t({ en: "No thanks", fr: "Non merci" }) : s.demo ? (learner ? t({ en: "Cancel demo", fr: "Annuler la démo" }) : t({ en: "I can’t make it", fr: "Je ne peux pas" })) : t({ en: "Cancel session", fr: "Annuler la séance" })}
             </button>
           </div>
         )}
-        {err && !sheet && <p className={cn("mt-2 text-[12.5px] font-semibold", mine ? "text-white" : "text-maple")} role="alert">{t({ en: "That didn’t work. Try again.", fr: "Cela n’a pas fonctionné. Réessayez." })}</p>}
+        {err && !sheet && !(asked && !learner) && <p className={cn("mt-2 text-[12.5px] font-semibold", mine ? "text-white" : "text-maple")} role="alert">{t({ en: "That didn’t work. Try again.", fr: "Cela n’a pas fonctionné. Réessayez." })}</p>}
       </div>
 
       {sheet === "pay" && pay && <PaySheet s={s} price={pay.price_cents} otherName={otherName} busy={busy === "pay"} err={err} onClose={() => setSheet(null)} onPay={() => act("pay")} />}
@@ -187,13 +198,28 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
   );
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: React.ReactNode }) {
   const { t } = useI18n();
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    box.current?.focus();
+    document.addEventListener("keydown", key);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.body.style.overflow = "";
+      before?.focus?.();
+    };
+  }, []);
   return (
     <div className="fixed inset-0 z-[80] grid place-items-end bg-ink-950/50 text-navy sm:place-items-center sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:max-w-md sm:rounded-[28px] sm:p-6" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} tabIndex={-1} className={cn("max-h-[92dvh] w-full overflow-y-auto rounded-t-[32px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] outline-none sm:rounded-[32px]", wide ? "sm:max-w-3xl sm:p-9" : "sm:max-w-md sm:p-6")} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[19px] font-bold">{title}</p>
+          <p className={cn("font-bold", wide ? "text-[28px] leading-tight" : "text-[19px]")}>{title}</p>
           <button type="button" onClick={onClose} aria-label={t({ en: "Close", fr: "Fermer" })} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-light">
             <X size={17} />
           </button>
@@ -271,5 +297,33 @@ function ReportSheet({ busy, err, onClose, onSend }: { busy: boolean; err: boole
       </button>
       <p className="mt-2 text-center text-[12.5px] text-slate-ink">{t({ en: "The money stays on hold until we’ve looked into it.", fr: "L’argent reste bloqué jusqu’à ce que nous ayons vérifié." })}</p>
     </Sheet>
+  );
+}
+
+/** The instructor confirms a demo by pasting its Google Meet link. */
+function AcceptDemo({ busy, failed, onAccept }: { busy: boolean; failed: boolean; onAccept: (meet: string) => Promise<void> }) {
+  const { t } = useI18n();
+  const [link, setLink] = useState("");
+  const ok = normalizeMeet(link);
+  return (
+    <form
+      className="mt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ok) void onAccept(ok);
+      }}
+    >
+      <label className="block text-[13px] font-semibold">
+        {t({ en: "Google Meet link", fr: "Lien Google Meet" })}
+        <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="abc-defg-hij" className="mt-1 h-11 w-full rounded-xl border border-navy/12 bg-light px-3 text-[16px] text-navy outline-none focus:border-navy-600" data-testid="demo-meet" />
+      </label>
+      <a href="https://meet.google.com/new" target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-[12.5px] font-semibold text-navy-600 underline underline-offset-2">
+        {t({ en: "Create a link on Google Meet", fr: "Créer un lien sur Google Meet" })}
+      </a>
+      {((link.trim().length > 11 && !ok) || failed) && <p className="mt-1.5 text-[12.5px] font-semibold text-maple" role="alert">{failed ? t({ en: "That didn’t work. Try again.", fr: "Cela n’a pas fonctionné. Réessayez." }) : t({ en: "It should look like meet.google.com/abc-defg-hij", fr: "Il doit ressembler à meet.google.com/abc-defg-hij" })}</p>}
+      <button type="submit" disabled={busy || !ok} className="mt-2.5 flex h-11 w-full items-center justify-center rounded-xl bg-maple text-[14.5px] font-bold text-white disabled:opacity-50" data-testid="demo-accept">
+        {busy ? <Loader2 size={16} className="animate-spin" /> : t({ en: "Confirm demo", fr: "Confirmer la démo" })}
+      </button>
+    </form>
   );
 }

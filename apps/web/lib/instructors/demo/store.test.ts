@@ -101,4 +101,21 @@ describe("instructor test site: the whole journey", () => {
     demoAdmin.status(id, "live");
     expect(demoLearner.list().live.map((i) => i.name)).toContain(a.name);
   });
+  it("demo call: asked by the learner, confirmed by the instructor with a Meet link, free, once", () => {
+    const at = demoLearner.get("camille-sample")!.demo_slots![0];
+    expect(() => demoLearner.bookDemo(CAM, new Date(Date.now() + 3600_000).toISOString())).toThrow("slot_taken");
+    const { thread } = demoLearner.bookDemo(CAM, at);
+    expect(demoLearner.get("camille-sample")).toMatchObject({ my_demo: { starts_at: at, confirmed: false }, demo_slots: [] });
+    expect(() => demoLearner.bookDemo(CAM, at)).toThrow("demo_used");
+    const s = mine(thread);
+    expect(s).toMatchObject({ demo: true, meet_url: "", minutes: 15 });
+    expect(() => demoPortal.accept(K, thread, s.id, "zoom.us/123")).toThrow("bad_meet");
+    expect(() => demoLearner.act(s.id, "accept", "abc-defg-hij")).toThrow("bad_state");
+    demoPortal.accept(K, thread, s.id, "abc-defg-hij");
+    expect(mine(thread).meet_url).toContain("abc-defg-hij");
+    expect(demoAdmin.money().rows.some((r) => r.id === s.id)).toBe(false); // no money involved
+    expect(() => demoLearner.review(CAM, 5, "x")).toThrow("no_session"); // a demo is not a paid session
+    demoLearner.act(s.id, "cancel");
+    expect(demoLearner.get("camille-sample")!.demo_slots).toContain(at);
+  });
 });

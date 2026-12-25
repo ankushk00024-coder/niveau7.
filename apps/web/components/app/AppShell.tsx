@@ -166,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             data-testid="sidebar-instructors"
           >
             <GraduationCap size={18} /> {t({ en: "Instructors", fr: "Professeurs" })}
-            <span className="ml-auto rounded-full bg-maple-400 px-1.5 py-0.5 text-[10.5px] font-bold leading-none text-white">{t({ en: "New", fr: "Nouveau" })}</span>
+            <span className="ml-auto rounded-full bg-maple px-1.5 py-0.5 text-[10.5px] font-bold leading-none text-white">{t({ en: "New", fr: "Nouveau" })}</span>
           </Link>
           {ADMIN_ROLES.includes(profile.role) && (
             <Link href="/admin" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14.5px] font-medium short:py-2 text-navy/70 transition hover:bg-navy/[0.04] hover:text-navy">

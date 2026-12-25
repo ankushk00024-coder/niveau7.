@@ -73,6 +73,7 @@ export const demoSource: DataSource = {
   async learnerThread(id, after) { return demoLearner.thread(id, after); },
   async learnerThreadSend(id, body) { return demoLearner.send(id, body); },
   async learnerThreadTyping() { return false; },
+  async instructorBookDemo(id, at) { return demoLearner.bookDemo(id, at); },
   async instructorReview(id, stars, body) { demoLearner.review(id, stars, body); },
   async instructorSessionAct(id, action, detail) { demoLearner.act(id, action, detail); },
 };

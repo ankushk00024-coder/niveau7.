@@ -7,6 +7,7 @@ import type { AdminInstructor, AdminInstructorDetail, InstructorSaveInput, Appli
 import type { ApplicationInput } from "../apply";
 import { contactScan, normalizeMeet, splitNumber } from "../shared";
 import type { InstructorCard, InstructorProfile, InstructorsList, LearnerThread, LearnerThreadSummary, PortalData, PortalLearner, PortalThread, ThreadMessage, ThreadSession } from "../shared";
+import { cleanHours, DEMO_MINUTES, openSlots } from "../intro";
 import { autoReleaseDue, MAX_PRICE_CENTS, MIN_PRICE_CENTS, refundOnCancel, totals, type MoneyRow, type SessionAction } from "../money";
 import { ME, seed, VERSION, type DemoInstructor, type DemoLearner, type DemoMessage, type DemoSession, type DemoState, type DemoThread } from "./seed";
 
@@ -29,7 +30,7 @@ function get(): DemoState {
   if (!s || s.v !== VERSION) put((s = seed()));
   let moved = false;
   for (const x of s.sessions)
-    if (autoReleaseDue(x, x.pay.status)) {
+    if (x.pay && autoReleaseDue(x, x.pay.status)) {
       x.pay = { ...x.pay, status: "released", released_at: iso() };
       x.status = "done";
       moved = true;
@@ -87,15 +88,15 @@ const upcoming = (x: DemoSession) => x.status === "scheduled" && !isOver(x);
 
 /** The learner gets the Meet link only once the session is paid. */
 const viewSession = (x: DemoSession, side: Side): ThreadSession => ({
-  id: x.id, title: x.title, starts_at: x.starts_at, minutes: x.minutes, status: x.status, pay: x.pay,
-  meet_url: side === "learner" && !["held", "released", "paid_out", "disputed"].includes(x.pay.status) ? "" : x.meet_url,
+  id: x.id, title: x.title, starts_at: x.starts_at, minutes: x.minutes, status: x.status, pay: x.pay, demo: x.demo,
+  meet_url: side === "learner" && x.pay && !["held", "released", "paid_out", "disputed"].includes(x.pay.status) ? "" : x.meet_url,
 });
 function viewMessage(s: DemoState, m: DemoMessage, side: Side): ThreadMessage {
   const out: ThreadMessage = { id: m.id, sender: m.sender, kind: m.kind, body: m.body, flagged: m.flagged, created_at: m.created_at, data: {} };
   const x = m.session_id && s.sessions.find((y) => y.id === m.session_id);
   if (x) {
     const v = viewSession(x, side);
-    out.data = { session_id: x.id, title: v.title, starts_at: v.starts_at, minutes: v.minutes, meet_url: v.meet_url, status: v.status, pay: v.pay };
+    out.data = { session_id: x.id, title: v.title, starts_at: v.starts_at, minutes: v.minutes, meet_url: v.meet_url, status: v.status, pay: v.pay, demo: v.demo };
   }
   const n = m.note_id && s.notes.find((y) => y.id === m.note_id);
   if (n) out.data = { note_id: n.id, title: n.title, body: n.body };
@@ -140,15 +141,28 @@ function card(s: DemoState, i: DemoInstructor): InstructorCard {
 const moneyRow = (s: DemoState, x: DemoSession): MoneyRow => {
   const t = thread(s, x.thread_id);
   const i = inst(s, t.instructor_id);
-  return { id: x.id, instructor_id: i.id, instructor: i.name, learner: shortName(learner(s, t.learner_id).name), title: x.title, starts_at: x.starts_at, pay: x.pay };
+  return { id: x.id, instructor_id: i.id, instructor: i.name, learner: shortName(learner(s, t.learner_id).name), title: x.title, starts_at: x.starts_at, pay: x.pay! };
 };
+const busyOf = (s: DemoState, instructor: string) => s.sessions.filter((x) => x.status === "scheduled" && thread(s, x.thread_id).instructor_id === instructor);
+const slotsOf = (s: DemoState, i: DemoInstructor) => (i.status === "live" ? openSlots(cleanHours(i.hours), i.timezone, busyOf(s, i.id)) : []);
 const moneyRows = (s: DemoState, instructor?: string) =>
-  s.sessions.map((x) => moneyRow(s, x)).filter((r) => !instructor || r.instructor_id === instructor).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+  s.sessions.filter((x) => x.pay).map((x) => moneyRow(s, x)).filter((r) => !instructor || r.instructor_id === instructor).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
 const session = (s: DemoState, id: string): DemoSession => s.sessions.find((x) => x.id === id) ?? fail("not_found");
 const release = (x: DemoSession) => {
   x.status = "done";
-  x.pay = { ...x.pay, status: "released", released_at: iso() };
+  x.pay = { ...x.pay!, status: "released", released_at: iso() };
 };
+
+/** The tester's conversation with an instructor, opened if needed. */
+function reach(s: DemoState, i: DemoInstructor): DemoThread {
+  let t = s.threads.find((x) => x.instructor_id === i.id && x.learner_id === ME);
+  if (t) return t;
+  if (i.status !== "live") fail("not_available");
+  t = { id: crypto.randomUUID(), instructor_id: i.id, learner_id: ME, status: "open", created_at: iso(), seen: { learner: 0, instructor: 0 } };
+  s.threads.push(t);
+  s.messages.push({ id: s.next++, thread_id: t.id, sender: "system", kind: "system", body: "connected", flagged: false, reasons: [], created_at: iso() });
+  return t;
+}
 
 // ── learner ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 export const demoLearner = {
@@ -165,25 +179,30 @@ export const demoLearner = {
     const i = s.instructors.find((x) => x.slug === slug && (x.status === "live" || x.status === "paused"));
     if (!i) return null;
     const t = s.threads.find((x) => x.instructor_id === i.id && x.learner_id === ME);
+    const demo = t && s.sessions.find((x) => x.thread_id === t.id && x.demo && x.status !== "cancelled");
     return {
       ...card(s, i), bio: i.bio, teaching_style: i.teaching_style, availability: i.availability, intro_video_url: i.intro_video_url, qualifications: i.qualifications, results: i.results, timezone: i.timezone, status: i.status,
       review_list: s.reviews.filter((r) => r.instructor_id === i.id && !r.hidden).map((r) => ({ name: r.name, rating: r.rating, body: r.body, created_at: r.created_at, me: r.learner_id === ME })),
-      my_thread: t?.id ?? null,
-      can_review: !!t && s.sessions.some((x) => x.thread_id === t.id && x.status === "done" && ["released", "paid_out"].includes(x.pay.status)),
+      my_thread: t?.id ?? null, services: i.services ?? null, hours: cleanHours(i.hours), demo_slots: demo ? [] : slotsOf(s, i),
+      my_demo: demo ? { starts_at: demo.starts_at, confirmed: !!demo.meet_url, over: isOver(demo) } : null,
+      can_review: !!t && s.sessions.some((x) => x.thread_id === t.id && x.status === "done" && !!x.pay && ["released", "paid_out"].includes(x.pay.status)),
     };
   },
   interest: () => change((s) => void (s.interested = true)),
-  connect: (instructorId: string, body: string) =>
+  connect: (instructorId: string, body: string) => change((s) => { const t = reach(s, inst(s, instructorId)); return { thread: t.id, message: post(s, t, "learner", body) }; }),
+  bookDemo: (instructorId: string, startsAt: string) =>
     change((s) => {
       const i = inst(s, instructorId);
-      let t = s.threads.find((x) => x.instructor_id === i.id && x.learner_id === ME);
-      if (!t) {
-        if (i.status !== "live") fail("not_available");
-        t = { id: crypto.randomUUID(), instructor_id: i.id, learner_id: ME, status: "open", created_at: iso(), seen: { learner: 0, instructor: 0 } };
-        s.threads.push(t);
-        s.messages.push({ id: s.next++, thread_id: t.id, sender: "system", kind: "system", body: "connected", flagged: false, reasons: [], created_at: iso() });
-      }
-      return { thread: t.id, message: post(s, t, "learner", body) };
+      if (i.status !== "live") fail("not_available");
+      const mine = s.threads.find((x) => x.instructor_id === i.id && x.learner_id === ME);
+      if (mine && s.sessions.some((x) => x.thread_id === mine.id && x.demo && x.status !== "cancelled")) fail("demo_used");
+      if (!slotsOf(s, i).includes(startsAt)) fail("slot_taken");
+      const t = reach(s, i);
+      if (t.status !== "open") fail("closed");
+      const x: DemoSession = { id: crypto.randomUUID(), thread_id: t.id, title: "Demo", starts_at: startsAt, minutes: DEMO_MINUTES, meet_url: "", status: "scheduled", demo: true };
+      s.sessions.push(x);
+      post(s, t, "learner", x.title, { kind: "session", session_id: x.id });
+      return { thread: t.id };
     }),
   threads(): LearnerThreadSummary[] {
     const s = get();
@@ -213,7 +232,7 @@ export const demoLearner = {
   review: (instructorId: string, stars: number, body: string) =>
     change((s) => {
       const t = s.threads.find((x) => x.instructor_id === instructorId && x.learner_id === ME);
-      if (!t || !s.sessions.some((x) => x.thread_id === t.id && x.status === "done")) fail("no_session");
+      if (!t || !s.sessions.some((x) => x.thread_id === t.id && x.status === "done" && !!x.pay)) fail("no_session");
       if (!(stars >= 1 && stars <= 5)) fail("validation");
       s.reviews = s.reviews.filter((r) => !(r.instructor_id === instructorId && r.learner_id === ME));
       s.reviews.unshift({ instructor_id: instructorId, learner_id: ME, name: shortName(learner(s, ME).name), rating: Math.round(stars), body: contactScan(body.trim().slice(0, 1000)).text || null, created_at: iso(), hidden: false });
@@ -234,7 +253,18 @@ function markSeen(t: DemoThread, side: Side) {
 /** The one place a session changes state, with who is allowed to do what and when. */
 function act(s: DemoState, id: string, action: SessionAction, by: Side, detail?: string) {
   const x = session(s, id);
-  const st = x.pay.status;
+  const st = x.pay?.status;
+  if (!x.pay) {
+    // a free demo call: the instructor confirms it with a Meet link, either side can call it off
+    if (x.status !== "scheduled") fail("bad_state");
+    if (action === "accept") {
+      if (by !== "instructor" || isOver(x)) fail("bad_state");
+      x.meet_url = normalizeMeet(detail ?? "") ?? fail("bad_meet");
+    } else if (action === "cancel" && !isOver(x)) x.status = "cancelled";
+    else if (action === "done" && by === "instructor" && isOver(x)) x.status = "done";
+    else fail("bad_state");
+    return { ok: true as const };
+  }
   if (action === "pay") {
     if (by !== "learner" || st !== "awaiting" || x.status !== "scheduled") fail("bad_state");
     if (isOver(x)) fail("bad_time");
@@ -342,6 +372,12 @@ export const demoPortal = {
       ownThread(s, key, id);
       if (session(s, sid).thread_id !== id) fail("not_found");
       return act(s, sid, status === "done" ? "done" : "cancel", "instructor");
+    }),
+  accept: (key: string, id: string, sid: string, meet: string) =>
+    change((s) => {
+      ownThread(s, key, id);
+      if (session(s, sid).thread_id !== id) fail("not_found");
+      return act(s, sid, "accept", "instructor", meet);
     }),
   payouts: (key: string) => change((s) => void (owner(s, key).payouts_ready = true)),
 };
@@ -475,7 +511,7 @@ export const demoAdmin = {
   settle: (sessionId: string, how: "refund" | "release") =>
     change((s) => {
       const x = session(s, sessionId);
-      if (x.pay.status !== "disputed") fail("bad_state");
+      if (x.pay?.status !== "disputed") return fail("bad_state");
       if (how === "release") release(x);
       else {
         x.status = "cancelled";
@@ -491,9 +527,9 @@ export const demoAdmin = {
 
 // ── test tools: move a session in time so the whole flow can be tried in a minute ─────────────────────────────────────
 export const demoTools = {
-  start: () => change((s) => shift(s, (x) => new Date(Date.now() + 5 * 60_000).toISOString(), (x) => x.status === "scheduled" && x.pay.status === "held" && new Date(x.starts_at).getTime() > Date.now())),
-  finish: () => change((s) => shift(s, (x) => new Date(Date.now() - (x.minutes + 1) * 60_000).toISOString(), (x) => x.status === "scheduled" && x.pay.status === "held" && !isOver(x))),
-  skip48: () => change((s) => shift(s, (x) => new Date(Date.now() - (x.minutes + 49 * 60) * 60_000).toISOString(), (x) => x.pay.status === "held" && isOver(x))),
+  start: () => change((s) => shift(s, (x) => new Date(Date.now() + 5 * 60_000).toISOString(), (x) => x.status === "scheduled" && (x.pay ? x.pay.status === "held" : !!x.meet_url) && new Date(x.starts_at).getTime() > Date.now())),
+  finish: () => change((s) => shift(s, (x) => new Date(Date.now() - (x.minutes + 1) * 60_000).toISOString(), (x) => x.status === "scheduled" && (x.pay ? x.pay.status === "held" : !!x.meet_url) && !isOver(x))),
+  skip48: () => change((s) => shift(s, (x) => new Date(Date.now() - (x.minutes + 49 * 60) * 60_000).toISOString(), (x) => x.pay?.status === "held" && isOver(x))),
 };
 /** Moves the tester's own newest matching session (else anyone's); returns its title or null. */
 function shift(s: DemoState, to: (x: DemoSession) => string, ok: (x: DemoSession) => boolean): string | null {

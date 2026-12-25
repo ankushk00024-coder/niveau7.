@@ -16,6 +16,7 @@ import { Badge, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, errorText
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorDetail, InstructorSaveInput } from "@/lib/admin/types";
+import type { DayHours, Service } from "@/lib/instructors/intro";
 import { EXAM_OPTIONS, FORMAT_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, SPECIALTY_OPTIONS } from "@/lib/instructors/shared";
 import { cn } from "@/lib/cn";
 
@@ -54,7 +55,7 @@ const EMPTY: InstructorSaveInput = {
   resume_path: null,
   internal_notes: "",
   featured: false,
-  ...(data.admin.instructorMoney ? { hourly_cents: null, commission_pct: null } : {}),
+  ...(data.admin.instructorMoney ? { hourly_cents: null, commission_pct: null, services: [], hours: [] } : {}),
 };
 
 const REASON: Record<string, string> = { email: "e-mail", link: "link", phone: "phone number", app: "other app", payment: "outside payment", handle: "social handle" };
@@ -189,6 +190,12 @@ function Editor() {
                 </L>
               </div>
             </div>
+            {data.admin.instructorMoney && (
+              <div className="grid gap-6 border-t border-navy/[0.06] p-4 sm:p-5">
+                <ServicesEditor value={f.services ?? []} onChange={(v) => set("services", v)} disabled={!edit} />
+                <HoursEditor value={f.hours ?? []} zone={f.timezone || "America/Toronto"} onChange={(v) => set("hours", v)} disabled={!edit} />
+              </div>
+            )}
             <div className="grid gap-4 border-t border-navy/[0.06] p-4 sm:p-5">
               <ChipPicker label="Specialties" options={SPECIALTY_OPTIONS} value={f.specialties ?? []} onChange={(v) => set("specialties", v)} disabled={!edit} />
               <ChipPicker label="Exams" options={EXAM_OPTIONS} value={f.exams ?? []} onChange={(v) => set("exams", v)} disabled={!edit} />
@@ -198,7 +205,7 @@ function Editor() {
             </div>
             <div className="grid gap-4 border-t border-navy/[0.06] p-4 sm:p-5 lg:grid-cols-2">
               <RowsEditor
-                label="Results (shown with a trophy)"
+                label="Results (cards next to the reviews)"
                 rows={(f.results ?? []).map((r) => [r.label, r.detail ?? ""])}
                 placeholders={["e.g. 14 learners reached NCLC 7", "e.g. TEF Canada oral, 2025–2026"]}
                 onChange={(rows) => set("results", rows.map(([label, detail]) => ({ label, detail })))}
@@ -211,7 +218,7 @@ function Editor() {
                 onChange={(rows) => set("qualifications", rows.map(([title, issuer, year]) => ({ title, issuer, year })))}
                 disabled={!edit}
               />
-              <RowsEditor label="Highlights (short lines on the red banner)" rows={(f.highlights ?? []).map((h) => [h])} placeholders={["e.g. Former TEF examiner"]} onChange={(rows) => set("highlights", rows.map(([h]) => h))} disabled={!edit} max={6} />
+              <RowsEditor label="Highlights (short lines under About)" rows={(f.highlights ?? []).map((h) => [h])} placeholders={["e.g. Former TEF examiner"]} onChange={(rows) => set("highlights", rows.map(([h]) => h))} disabled={!edit} max={6} />
               <label className="flex items-start gap-3 rounded-xl bg-light p-3 text-[14px] text-navy">
                 <input type="checkbox" checked={!!f.featured} onChange={(e) => set("featured", e.target.checked)} disabled={!edit} className="mt-1 h-4 w-4 accent-[#002654]" />
                 <span>
@@ -450,6 +457,71 @@ function RowsEditor({ label, rows, placeholders, onChange, disabled, max = 10 }:
             <Plus size={14} /> Add
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Services with prices: the numbered list on the profile. */
+function ServicesEditor({ value, onChange, disabled }: { value: Service[]; onChange: (v: Service[]) => void; disabled: boolean }) {
+  const put = (i: number, x: Partial<Service>) => onChange(value.map((s, k) => (k === i ? { ...s, ...x } : s)));
+  return (
+    <div data-testid="services-editor">
+      <p className="text-[13px] font-semibold text-navy">Services and prices</p>
+      <p className="text-[12px] text-slate-ink">Learners see them as a numbered list. Empty = one hour and 30 minutes at the hourly price.</p>
+      <div className="mt-2 space-y-3">
+        {value.map((s, i) => (
+          <div key={i} className="grid gap-2 rounded-xl bg-light p-3 sm:grid-cols-[1fr_110px_110px_40px]">
+            <input value={s.title} onChange={(e) => put(i, { title: e.target.value.slice(0, 80) })} placeholder="e.g. TEF speaking session" aria-label="Service" className={inputCls} disabled={disabled} />
+            <label className="flex items-center gap-2 text-[13px] text-slate-ink">
+              <input type="number" min={15} max={180} step={5} value={s.minutes || ""} onChange={(e) => put(i, { minutes: Number(e.target.value) })} aria-label="Minutes" className={cn(inputCls, "min-w-0")} disabled={disabled} /> min
+            </label>
+            <label className="flex items-center gap-2 text-[13px] text-slate-ink">
+              $ <input type="number" min={5} max={500} value={s.price_cents ? s.price_cents / 100 : ""} onChange={(e) => put(i, { price_cents: Math.round(Number(e.target.value) * 100) })} aria-label="Price in CAD" className={cn(inputCls, "min-w-0")} disabled={disabled} />
+            </label>
+            {!disabled && (
+              <button type="button" onClick={() => onChange(value.filter((_, k) => k !== i))} className="grid h-10 w-10 place-items-center rounded-xl text-slate-ink hover:bg-white" aria-label="Remove service">
+                <Trash2 size={15} />
+              </button>
+            )}
+            <input value={s.detail ?? ""} onChange={(e) => put(i, { detail: e.target.value.slice(0, 120) })} placeholder="One line about it (optional)" aria-label="Detail" className={cn(inputCls, "sm:col-span-3")} disabled={disabled} />
+          </div>
+        ))}
+        {!disabled && value.length < 5 && (
+          <button type="button" onClick={() => onChange([...value, { title: "", detail: "", minutes: 60, price_cents: 0 }])} className="inline-flex items-center gap-1 text-[13px] font-semibold text-navy-600" data-testid="add-service">
+            <Plus size={14} /> Add a service
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Weekly hours: shown on the profile and used for the demo times learners can book. */
+function HoursEditor({ value, zone, onChange, disabled }: { value: DayHours[]; zone: string; onChange: (v: DayHours[]) => void; disabled: boolean }) {
+  const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const put = (i: number, x: Partial<DayHours>) => onChange(value.map((h, k) => (k === i ? { ...h, ...x } : h)));
+  return (
+    <div data-testid="hours-editor">
+      <p className="text-[13px] font-semibold text-navy">Weekly hours</p>
+      <p className="text-[12px] text-slate-ink">In the instructor’s time zone ({zone}). Learners can book a free 15-minute demo inside these hours.</p>
+      <div className="mt-2 divide-y divide-navy/[0.06]">
+        {[1, 2, 3, 4, 5, 6, 0].map((day) => {
+          const rows = value.map((h, i) => ({ h, i })).filter((x) => x.h.day === day);
+          return (
+            <div key={day} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2">
+              <label className="flex w-32 items-center gap-2 text-[14px] font-medium text-navy">
+                <input type="checkbox" checked={rows.length > 0} disabled={disabled} onChange={(e) => onChange(e.target.checked ? [...value, { day, from: "18:00", to: "21:00" }] : value.filter((h) => h.day !== day))} className="h-4 w-4 accent-[#002654]" /> {names[day]}
+              </label>
+              {rows.map(({ h, i }) => (
+                <span key={i} className="flex items-center gap-2 text-[13px] text-slate-ink">
+                  <input type="time" value={h.from} disabled={disabled} onChange={(e) => put(i, { from: e.target.value })} aria-label={`${names[day]} from`} className={cn(inputCls, "w-32")} /> to
+                  <input type="time" value={h.to} disabled={disabled} onChange={(e) => put(i, { to: e.target.value })} aria-label={`${names[day]} to`} className={cn(inputCls, "w-32", h.to <= h.from && "border-maple")} />
+                </span>
+              ))}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ export interface SessionPay {
   problem?: string | null;
 }
 /** What a learner (and the instructor) can do with a session card. */
-export type SessionAction = "pay" | "cancel" | "confirm" | "report" | "done";
+export type SessionAction = "pay" | "cancel" | "confirm" | "report" | "done" | "accept";
 
 export const DEFAULT_COMMISSION_PCT = 20; // proposal, the team sets it in Admin → Instructors → Payments
 export const FREE_CANCEL_HOURS = 24;

@@ -1,30 +1,53 @@
 "use client";
 
 /**
- * Instructor profile (learner): a bento of everything staff added (photo, years, results, qualifications, style, formats,
- * availability, intro video link, reviews) and one action: Connect. The first message opens a conversation on Parlé 7.
+ * Instructor profile (learner), laid out like the team's sketch: portrait with About, who they are with Book demo, services with
+ * prices and availability, reviews and results, ask or write, footer. One red action on the page: Book demo.
  */
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Award, CalendarDays, Clock3, Globe2, GraduationCap, Languages, Loader2, MapPin, MessagesSquare, PlayCircle, ShieldAlert, Star, Trophy, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, GraduationCap } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { FREE_CANCEL_HOURS, money, priceFor } from "@/lib/instructors/money";
-import { contactScan, REASON_TEXT, yearsLabel, type InstructorProfile } from "@/lib/instructors/shared";
-import { Chips, InstructorPhoto, SafetyNote, Stars } from "@/components/instructors/bits";
+import { cleanHours, DEMO_MINUTES, hoursLines, servicesOf, zoneCity } from "@/lib/instructors/intro";
+import { FREE_CANCEL_HOURS, money } from "@/lib/instructors/money";
+import type { InstructorProfile } from "@/lib/instructors/shared";
+import { AskCard } from "@/components/instructors/AskCard";
+import { InstructorPhoto, fmtWhen } from "@/components/instructors/bits";
+import { AboutSheet, DemoSheet, ReviewSheet } from "@/components/instructors/ProfileSheets";
+import { ReviewsRail } from "@/components/instructors/ReviewsRail";
 
 export default function InstructorProfilePage() {
   const { slug } = useParams<{ slug: string }>();
   const { t, locale } = useI18n();
   const fr = locale === "fr";
-  const reduce = useReducedMotion();
   const router = useRouter();
   const [p, setP] = useState<InstructorProfile | null | undefined>(undefined);
-  const [connect, setConnect] = useState(false);
-  const [review, setReview] = useState(false);
+  const [sheet, setSheet] = useState<null | "about" | "demo" | "review">(null);
+  const [msg, setMsg] = useState("");
+  const msgRef = useRef<HTMLTextAreaElement>(null);
+
+  // phones: the fixed button comes in once the first one has scrolled away, and steps aside for the second
+  const hero = useRef<HTMLDivElement>(null);
+  const lower = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    if (!p) return;
+    const look = () => {
+      const a = hero.current?.getBoundingClientRect();
+      const b = lower.current?.getBoundingClientRect();
+      if (a && b) setAway(a.bottom < 60 && (b.top > innerHeight - 90 || b.bottom < 60));
+    };
+    look();
+    addEventListener("scroll", look, { passive: true });
+    addEventListener("resize", look);
+    return () => {
+      removeEventListener("scroll", look);
+      removeEventListener("resize", look);
+    };
+  }, [p]);
 
   const load = () => data.instructorGet(slug).then(setP).catch(() => setP(null));
   useEffect(() => {
@@ -34,391 +57,204 @@ export default function InstructorProfilePage() {
 
   if (p === undefined)
     return (
-      <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3" aria-busy="true">
-        <div className="h-[420px] animate-pulse rounded-[28px] bg-white" />
-        <div className="h-[420px] animate-pulse rounded-[28px] bg-white md:col-span-2" />
+      <div className="grid gap-4 md:grid-cols-12" aria-busy="true">
+        <div className="h-[440px] animate-pulse rounded-[32px] bg-white md:col-span-5" />
+        <div className="h-[440px] animate-pulse rounded-[32px] bg-white md:col-span-7" />
       </div>
     );
   if (p === null)
     return (
-      <div className="mx-auto max-w-xl rounded-[26px] bg-white p-8 text-center">
+      <div className="mx-auto max-w-xl rounded-[32px] bg-white p-8 text-center">
         <GraduationCap className="mx-auto text-slate-ink" size={32} aria-hidden />
-        <p className="mt-3 text-[17px] font-bold text-navy">{t({ en: "This profile isn’t available.", fr: "Ce profil n’est pas disponible." })}</p>
+        <p className="mt-3 text-[17px] font-bold">{t({ en: "This profile isn’t available.", fr: "Ce profil n’est pas disponible." })}</p>
         <Link href="/app/instructors" className="mt-4 inline-flex h-11 items-center rounded-full bg-ink-900 px-5 text-[14.5px] font-bold text-white">
           {t({ en: "See all instructors", fr: "Voir tous les professeurs" })}
         </Link>
       </div>
     );
 
-  const open = p.my_thread ? () => router.push(`/app/instructors/messages?t=${p.my_thread}`) : () => setConnect(true);
+  const first = p.name.split(" ")[0];
+  const toThread = (id: string) => router.push(`/app/instructors/messages?t=${id}`);
+  const services = servicesOf(p, fr);
+  const hours = cleanHours(p.hours);
+  const taught = new Set(hours.map((h) => h.day));
+  const next = p.demo_slots?.[0];
   const stats = [
-    p.years_teaching != null && { icon: GraduationCap, value: String(p.years_teaching), label: t({ en: p.years_teaching === 1 ? "year teaching" : "years teaching", fr: p.years_teaching <= 1 ? "an d’enseignement" : "ans d’enseignement" }) },
-    p.learners_taught != null && p.learners_taught > 0 && { icon: Users, value: `${p.learners_taught}+`, label: t({ en: "learners taught", fr: "apprenants formés" }) },
-    p.rating != null && { icon: Star, value: p.rating.toFixed(1), label: t({ en: `${p.reviews} ${p.reviews === 1 ? "review" : "reviews"}`, fr: `${p.reviews} avis` }) },
-    p.languages.length > 0 && { icon: Languages, value: String(p.languages.length), label: t({ en: p.languages.length === 1 ? "language" : "languages", fr: p.languages.length === 1 ? "langue" : "langues" }) },
-  ].filter(Boolean) as { icon: typeof Star; value: string; label: string }[];
-  const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i } });
+    p.years_teaching != null && { value: String(p.years_teaching), label: t({ en: p.years_teaching === 1 ? "year teaching" : "years teaching", fr: p.years_teaching <= 1 ? "an d’expérience" : "ans d’expérience" }) },
+    !!p.learners_taught && { value: `${p.learners_taught}+`, label: t({ en: "learners taught", fr: "apprenants formés" }) },
+    p.rating != null && { value: p.rating.toFixed(1).replace(".", fr ? "," : "."), label: t({ en: `from ${p.reviews} ${p.reviews === 1 ? "review" : "reviews"}`, fr: `sur ${p.reviews} avis` }) },
+    p.languages.length > 0 && { value: String(p.languages.length), label: t({ en: p.languages.length === 1 ? "language" : "languages", fr: p.languages.length === 1 ? "langue" : "langues" }) },
+  ].filter(Boolean) as { value: string; label: string }[];
+
+  // The one red action. Without demo booking (or once a demo is asked for) it leads to the conversation instead.
+  const demo = p.my_demo;
+  const cta = demo
+    ? { text: demo.over ? t({ en: "Open conversation", fr: "Ouvrir la conversation" }) : demo.confirmed ? t({ en: "See your demo", fr: "Voir votre démo" }) : t({ en: "Demo requested", fr: "Démo demandée" }), go: () => p.my_thread && toThread(p.my_thread) }
+    : p.demo_slots
+      ? { text: t({ en: "Book demo", fr: "Réserver une démo" }), go: () => setSheet("demo") }
+      : p.my_thread
+        ? { text: t({ en: "Open conversation", fr: "Ouvrir la conversation" }), go: () => toThread(p.my_thread!) }
+        : { text: t({ en: `Message ${first}`, fr: `Écrire à ${first}` }), go: () => msgRef.current?.focus() };
+  const off = p.status !== "live" && !p.preview && !p.my_thread;
+  const button = (tid: string, className?: string) => (
+    <button type="button" onClick={cta.go} disabled={off} className={cn("inline-flex h-13 items-center justify-center rounded-full bg-maple px-8 text-[17px] font-bold text-white transition hover:bg-[#b00f17] active:scale-[0.98] disabled:opacity-45", className)} data-testid={tid}>
+      {cta.text}
+    </button>
+  );
+  const ctaNote = demo && !demo.over ? fmtWhen(demo.starts_at, locale) : !demo && p.demo_slots ? t({ en: `Free, ${DEMO_MINUTES} minutes`, fr: `Gratuit, ${DEMO_MINUTES} minutes` }) : null;
+  const badge = p.preview ? t({ en: "Draft, only staff can see it", fr: "Brouillon, visible par l’équipe" }) : p.status === "paused" ? t({ en: "Not taking new learners", fr: "Complet pour le moment" }) : null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 pb-24 md:pb-6" data-testid="instructor-profile">
-      <Link href="/app/instructors" className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-ink hover:text-navy">
-        <ArrowLeft size={16} /> {t({ en: "All instructors", fr: "Tous les professeurs" })}
+    <div className="pb-20 text-navy md:pb-0" data-testid="instructor-profile">
+      <Link href="/app/instructors" className="inline-flex items-center gap-1.5 py-1 text-[15px] font-semibold text-slate-ink hover:text-navy">
+        <ArrowLeft size={17} aria-hidden /> {t({ en: "All instructors", fr: "Tous les professeurs" })}
       </Link>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {/* photo */}
-        <motion.div {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 md:row-span-2">
-          <InstructorPhoto name={p.name} path={p.photo_path} rounded="rounded-none" className="aspect-[4/5] h-full w-full text-[64px] md:aspect-auto md:min-h-[420px]" />
-          {p.preview && (
-            <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[12.5px] font-bold text-navy">{t({ en: "Preview · only staff can see this draft", fr: "Aperçu · seule l’équipe voit ce brouillon" })}</span>
-          )}
-          {p.status === "paused" && (
-            <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[12.5px] font-bold text-navy">{t({ en: "Not taking new learners", fr: "Ne prend pas de nouveaux apprenants" })}</span>
-          )}
-        </motion.div>
+      <div className="mt-3 grid gap-4 md:grid-cols-12">
+        {/* portrait */}
+        <section className="relative aspect-square overflow-hidden rounded-[32px] bg-[#dce6f5] md:col-span-5 md:aspect-auto md:min-h-[480px]">
+          <InstructorPhoto name={p.name} path={p.photo_path} rounded="rounded-none" className="absolute inset-0 h-full w-full text-[72px]" />
+          {badge && <span className="absolute left-5 top-5 rounded-full bg-white px-4 py-1.5 text-[13.5px] font-bold">{badge}</span>}
+          <button type="button" onClick={() => setSheet("about")} className="absolute bottom-6 left-1/2 h-12 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-8 text-[16px] font-bold shadow-[0_6px_24px_rgba(10,26,80,0.18)] transition hover:bg-light active:scale-[0.98]" data-testid="about">
+            {t({ en: "About", fr: "À propos" })}
+          </button>
+        </section>
 
-        {/* identity + connect */}
-        <motion.section {...fade(1)} className="flex flex-col rounded-[28px] bg-ink-900 p-6 text-white md:col-span-2 sm:p-7">
-          <div className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold text-white/75">
-            {(p.city || p.country) && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin size={13} aria-hidden /> {[p.city, p.country].filter(Boolean).join(", ")}
-              </span>
-            )}
-            {p.timezone && (
-              <span className="inline-flex items-center gap-1">
-                <Globe2 size={13} aria-hidden /> {p.timezone}
-              </span>
-            )}
-          </div>
-          <h1 className="mt-2 font-display text-[2rem] font-bold leading-tight sm:text-[2.4rem]">{p.name}</h1>
-          {p.headline && <p className="mt-1 text-[16px] text-white/85">{p.headline}</p>}
-          <div className="mt-3">
-            <Chips items={[...p.exams, ...p.levels.map((l) => l)]} tone="dark" max={8} />
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {/* who they are */}
+        <section className="flex flex-col rounded-[32px] bg-white p-6 sm:p-9 md:col-span-7">
+          <h1 className="font-display text-[42px] font-bold leading-[1.02] tracking-[-0.02em] sm:text-[54px]">{p.name}</h1>
+          {p.headline && <p className="mt-4 max-w-[26ch] text-[21px] font-semibold leading-snug sm:text-[24px]">{p.headline}</p>}
+          {(p.city || p.country) && <p className="mt-2 text-[16px] text-slate-ink">{[p.city, p.country].filter(Boolean).join(", ")}</p>}
+          <ul className={cn("mt-8 grid gap-3", stats.length === 3 ? "grid-cols-3" : "grid-cols-2 lg:grid-cols-4")}>
             {stats.map((s) => (
-              <div key={s.label} className="rounded-2xl bg-white/[0.08] px-3 py-3">
-                <s.icon size={16} className="text-white/70" aria-hidden />
-                <p className="mt-1.5 text-[22px] font-bold leading-none">{s.value}</p>
-                <p className="mt-1 text-[12px] text-white/70">{s.label}</p>
-              </div>
+              <li key={s.label} className="min-w-0 rounded-[22px] bg-light px-3.5 py-4 sm:px-4">
+                <span className="block text-[30px] font-bold leading-none tracking-[-0.02em]">{s.value}</span>
+                <span className="mt-2 block text-[13.5px] leading-tight text-slate-ink">{s.label}</span>
+              </li>
             ))}
+          </ul>
+          <div ref={hero} className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-8">
+            {button("book-demo", "w-full sm:w-auto")}
+            {ctaNote && <span className="w-full text-center text-[15px] text-slate-ink sm:w-auto">{ctaNote}</span>}
           </div>
-          {p.hourly_cents != null && (
-            <p className="mt-5 text-[14px] text-white/80" data-testid="profile-price">
-              <span className="text-[26px] font-bold text-white">{money(p.hourly_cents, locale)}</span> {t({ en: "an hour", fr: "l’heure" })}
-              <span className="ml-3">{t({ en: `30 min: ${money(priceFor(p.hourly_cents, 30), locale)}`, fr: `30 min : ${money(priceFor(p.hourly_cents, 30), locale)}` })}</span>
-            </p>
-          )}
-          <div className="mt-auto flex flex-wrap items-center gap-3 pt-6">
-            <button
-              type="button"
-              onClick={open}
-              disabled={p.status !== "live" && !p.preview && !p.my_thread}
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-maple-400 px-6 text-[15.5px] font-bold text-white transition hover:bg-maple disabled:opacity-50"
-              data-testid="connect"
-            >
-              <MessagesSquare size={18} /> {p.my_thread ? t({ en: "Open conversation", fr: "Ouvrir la conversation" }) : t({ en: `Connect with ${p.name.split(" ")[0]}`, fr: `Contacter ${p.name.split(" ")[0]}` })}
-            </button>
-            {p.intro_video_url && (
-              <a href={p.intro_video_url} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-5 text-[14.5px] font-bold text-white hover:bg-white/15">
-                <PlayCircle size={18} /> {t({ en: "Watch intro", fr: "Voir la présentation" })}
-              </a>
+        </section>
+
+        {/* services and availability */}
+        <section className="grid gap-9 rounded-[32px] bg-ink-900 p-6 text-white sm:p-9 md:col-span-12 md:grid-cols-[1fr_280px] md:gap-12" data-testid="services">
+          <div>
+            <h2 className="text-[30px] font-bold leading-tight sm:text-[36px]">{t({ en: "Services", fr: "Services" })}</h2>
+            {services.length ? (
+              <ol className="mt-4">
+                {services.map((s, i) => (
+                  <li key={i} className="border-t border-white/15 first:border-t-0">
+                    <button
+                      type="button"
+                      disabled={off}
+                      onClick={() => {
+                        setMsg(fr ? `Bonjour ${first} ! « ${s.title} » m’intéresse.` : `Hi ${first}! I’m interested in “${s.title}”.`);
+                        msgRef.current?.focus();
+                      }}
+                      className="group flex w-full items-baseline gap-4 py-4 text-left sm:gap-5"
+                      data-testid="service"
+                    >
+                      <span className="w-5 shrink-0 text-[19px] font-bold text-white/60">{i + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[19px] font-bold leading-snug underline-offset-4 group-hover:underline">{s.title}</span>
+                        {s.detail && <span className="mt-0.5 block text-[15px] leading-snug text-white/75">{s.detail}</span>}
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-[26px] font-bold leading-none">{money(s.price_cents, locale)}</span>
+                        <span className="mt-1 block text-[14px] text-white/75">{s.minutes} min</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-4 text-[18px] leading-relaxed text-white/85">{[...p.formats, ...p.specialties].join(", ") || t({ en: `Ask ${first} what they offer.`, fr: `Demandez à ${first} ce qui est proposé.` })}</p>
             )}
           </div>
-        </motion.section>
-
-        {/* highlights */}
-        {p.highlights.length > 0 && (
-          <motion.section {...fade(2)} className="rounded-[26px] bg-maple-400 p-5 text-white md:col-span-2">
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {p.highlights.map((h) => (
-                <li key={h} className="flex items-start gap-2 text-[14.5px] font-semibold">
-                  <Award size={17} className="mt-0.5 shrink-0" aria-hidden /> {h}
-                </li>
-              ))}
-            </ul>
-          </motion.section>
-        )}
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {p.bio && (
-          <Box i={3} title={t({ en: "About", fr: "À propos" })} className="md:col-span-2">
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-navy">{p.bio}</p>
-          </Box>
-        )}
-        {(p.specialties.length > 0 || p.formats.length > 0 || p.languages.length > 0) && (
-          <Box i={4} title={t({ en: "Teaches", fr: "Enseigne" })}>
-            <div className="space-y-3">
-              <Chips items={p.specialties} tone="red" />
-              {p.formats.length > 0 && (
-                <div>
-                  <p className="mb-1.5 text-[12.5px] font-semibold text-slate-ink">{t({ en: "Formats", fr: "Formats" })}</p>
-                  <Chips items={p.formats} />
+          <div className="flex flex-col">
+            <h3 className="text-[22px] font-bold">{t({ en: "Availability", fr: "Disponibilités" })}</h3>
+            {hours.length > 0 ? (
+              <>
+                <div className="mt-4 grid grid-cols-7 gap-1.5" aria-hidden>
+                  {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                    <span key={d} className={cn("grid aspect-square place-items-center rounded-full text-[14px] font-bold", taught.has(d) ? "bg-white text-ink-900" : "bg-white/10 text-white/60")}>
+                      {(fr ? "DLMMJVS" : "SMTWTFS")[d]}
+                    </span>
+                  ))}
                 </div>
-              )}
-              {p.languages.length > 0 && (
-                <div>
-                  <p className="mb-1.5 text-[12.5px] font-semibold text-slate-ink">{t({ en: "Speaks", fr: "Parle" })}</p>
-                  <Chips items={p.languages} />
-                </div>
-              )}
+                <ul className="mt-4 space-y-1.5 text-[16px]">
+                  {hoursLines(hours, fr).map((h) => (
+                    <li key={h.days + h.time} className="flex justify-between gap-3">
+                      <span className="font-bold">{h.days}</span>
+                      <span className="text-white/85">{h.time}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[14px] text-white/75">{t({ en: `${zoneCity(p.timezone)} time.`, fr: `Heure de ${zoneCity(p.timezone)}.` })}</p>
+                {next && <p className="mt-4 text-[15px] font-semibold">{t({ en: `Next demo for you: ${fmtWhen(next, locale)}`, fr: `Prochaine démo pour vous : ${fmtWhen(next, locale)}` })}</p>}
+              </>
+            ) : (
+              <p className="mt-3 text-[16px] leading-relaxed text-white/85">{p.availability || t({ en: `Ask ${first} for a time that suits you.`, fr: `Demandez à ${first} une heure qui vous convient.` })}</p>
+            )}
+            <div ref={lower} className="mt-auto pt-6">
+              {button("book-demo-2", "w-full")}
             </div>
-          </Box>
-        )}
-        {p.results.length > 0 && (
-          <Box i={5} title={t({ en: "Results", fr: "Résultats" })} dark>
-            <ul className="space-y-3">
-              {p.results.map((r, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10">
-                    <Trophy size={17} className="text-[#F2B705]" aria-hidden />
-                  </span>
-                  <span>
-                    <span className="block text-[15px] font-bold">{r.label}</span>
-                    {r.detail && <span className="block text-[13px] text-white/75">{r.detail}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Box>
-        )}
-        {p.qualifications.length > 0 && (
-          <Box i={6} title={t({ en: "Qualifications", fr: "Diplômes" })}>
-            <ol className="relative space-y-3 border-l-2 border-light pl-4">
-              {p.qualifications.map((q, i) => (
-                <li key={i}>
-                  <span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-ink-900" aria-hidden />
-                  <span className="block text-[14.5px] font-bold text-navy">{q.title}</span>
-                  <span className="block text-[13px] text-slate-ink">{[q.issuer, q.year].filter(Boolean).join(" · ")}</span>
-                </li>
-              ))}
-            </ol>
-          </Box>
-        )}
-        {p.teaching_style && (
-          <Box i={7} title={t({ en: "How I teach", fr: "Ma façon d’enseigner" })}>
-            <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-navy">{p.teaching_style}</p>
-          </Box>
-        )}
-        {p.availability && (
-          <Box i={8} title={t({ en: "Availability", fr: "Disponibilités" })}>
-            <p className="flex items-start gap-2 text-[14.5px] text-navy">
-              <CalendarDays size={17} className="mt-0.5 shrink-0 text-slate-ink" aria-hidden /> {p.availability}
-            </p>
-          </Box>
-        )}
-        {p.hourly_cents != null && (
-          <Box i={8} title={t({ en: "How booking works", fr: "Comment réserver" })} className="md:col-span-2">
-            <ol className="grid gap-3 text-[14px] text-navy">
-              {[
-                t({ en: `Say hello. ${p.name.split(" ")[0]} sends you a session with a day, a time and a price.`, fr: `Dites bonjour. ${p.name.split(" ")[0]} vous propose une séance : jour, heure et prix.` }),
-                t({ en: "Pay on Parlé 7 to confirm. Your Google Meet link opens, and we hold the money until the session is done.", fr: "Payez sur Parlé 7 pour confirmer. Votre lien Google Meet s’ouvre, et nous gardons l’argent jusqu’à la fin de la séance." }),
-                t({ en: `Change of plans? Full refund until ${FREE_CANCEL_HOURS} hours before. If the session doesn’t happen, tell us and we look into it.`, fr: `Un imprévu ? Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant. Si la séance n’a pas lieu, dites-le-nous et nous vérifions.` }),
-              ].map((x, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink-900 text-[13px] font-bold text-white">{i + 1}</span>
-                  <span>{x}</span>
-                </li>
-              ))}
-            </ol>
-          </Box>
-        )}
-        <Box i={9} title={t({ en: "Reviews", fr: "Avis" })} className="md:col-span-2">
-          {p.review_list.length === 0 ? (
-            <p className="text-[14px] text-slate-ink">{t({ en: "No reviews yet. Reviews come only from learners who had a live session.", fr: "Pas encore d’avis. Les avis viennent seulement d’apprenants ayant eu une séance." })}</p>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {p.review_list.map((r, i) => (
-                <li key={i} className="rounded-2xl bg-light p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-bold text-navy">{r.me ? t({ en: "You", fr: "Vous" }) : r.name}</span>
-                    <Stars value={r.rating} />
-                  </div>
-                  {r.body && <p className="mt-1.5 text-[13.5px] text-navy">{r.body}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-          {p.can_review && (
-            <button type="button" onClick={() => setReview(true)} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-ink-900 px-4 text-[13.5px] font-bold text-white">
-              <Star size={15} /> {t({ en: "Rate your sessions", fr: "Noter vos séances" })}
-            </button>
-          )}
-        </Box>
-        <div className="md:col-span-1">
-          <SafetyNote />
-        </div>
-      </div>
-
-      {/* phone: the action stays in reach */}
-      <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-30 px-4 md:hidden">
-        <button type="button" onClick={open} disabled={p.status !== "live" && !p.preview && !p.my_thread} className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-maple-400 py-3.5 text-[16px] font-bold text-white shadow-lg disabled:opacity-50">
-          <MessagesSquare size={18} /> {p.my_thread ? t({ en: "Open conversation", fr: "Ouvrir la conversation" }) : t({ en: "Connect", fr: "Contacter" })}
-        </button>
-      </div>
-
-      {connect && <ConnectSheet p={p} fr={fr} onClose={() => setConnect(false)} onDone={(thread) => router.push(`/app/instructors/messages?t=${thread}`)} />}
-      {review && <ReviewSheet p={p} onClose={() => setReview(false)} onDone={() => { setReview(false); void load(); }} />}
-    </div>
-  );
-}
-
-function Box({ title, children, className, i, dark }: { title: string; children: React.ReactNode; className?: string; i: number; dark?: boolean }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.section
-      initial={reduce ? false : { opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(i, 9) * 0.04 }}
-      className={cn("rounded-[26px] p-5 sm:p-6", dark ? "bg-ink-900 text-white" : "border border-navy/[0.06] bg-white", className)}
-    >
-      <h2 className={cn("mb-3 text-[13px] font-bold", dark ? "text-white/70" : "text-slate-ink")}>{title}</h2>
-      {children}
-    </motion.section>
-  );
-}
-
-function ConnectSheet({ p, fr, onClose, onDone }: { p: InstructorProfile; fr: boolean; onClose: () => void; onDone: (thread: string) => void }) {
-  const { t } = useI18n();
-  const first = p.name.split(" ")[0];
-  const ideas = fr
-    ? [`Bonjour ${first} ! Je prépare le TEF Canada et je vise le NCLC 7.`, "J’ai besoin d’aide surtout pour l’oral.", "Quelles sont vos disponibilités et vos tarifs ?"]
-    : [`Hi ${first}! I’m preparing for TEF Canada and aiming for NCLC 7.`, "I mostly need help with speaking.", "What are your availability and fees?"];
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const scan = useMemo(() => contactScan(text), [text]);
-  const send = async () => {
-    if (text.trim().length < 2) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await data.instructorConnect(p.id, text.trim());
-      onDone(r.thread);
-    } catch (e) {
-      const m = (e as Error).message;
-      setErr(
-        m === "rate_limited"
-          ? t({ en: "You’ve contacted several instructors today. Try again tomorrow.", fr: "Vous avez contacté plusieurs professeurs aujourd’hui. Réessayez demain." })
-          : m === "not_available"
-            ? t({ en: "This instructor isn’t taking new learners right now.", fr: "Ce professeur ne prend pas de nouveaux apprenants pour le moment." })
-            : t({ en: "Not sent. Check your connection and try again.", fr: "Non envoyé. Vérifiez votre connexion et réessayez." }),
-      );
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="fixed inset-0 z-[80] grid place-items-end bg-ink-950/50 sm:place-items-center sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={t({ en: "Connect", fr: "Contacter" })}>
-      <div className="w-full rounded-t-[28px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:max-w-lg sm:rounded-[28px] sm:p-6" onClick={(e) => e.stopPropagation()} data-testid="connect-sheet">
-        <div className="flex items-start gap-3">
-          <InstructorPhoto name={p.name} path={p.photo_path} size={48} rounded="rounded-full" />
-          <div className="flex-1">
-            <p className="text-[18px] font-bold text-navy">{t({ en: `Say hello to ${first}`, fr: `Dites bonjour à ${first}` })}</p>
-            <p className="text-[13.5px] text-slate-ink">{t({ en: "Tell them your exam, your goal and what you need help with.", fr: "Indiquez votre examen, votre objectif et ce sur quoi vous avez besoin d’aide." })}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label={t({ en: "Close", fr: "Fermer" })} className="grid h-9 w-9 place-items-center rounded-full bg-light text-navy">
-            <X size={17} />
-          </button>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {ideas.map((x) => (
-            <button key={x} type="button" onClick={() => setText((v) => (v ? `${v} ${x}` : x))} className="rounded-full bg-light px-3 py-1.5 text-left text-[12.5px] font-semibold text-navy hover:bg-navy/[0.07]">
-              {x}
-            </button>
-          ))}
-        </div>
-        <textarea
-          autoFocus
-          value={text}
-          onChange={(e) => setText(e.target.value.slice(0, 4000))}
-          rows={4}
-          placeholder={t({ en: "Write your first message…", fr: "Écrivez votre premier message…" })}
-          className="mt-3 w-full resize-none rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] text-navy outline-none focus:border-navy-600"
-          data-testid="connect-text"
-        />
-        {scan.reasons.length > 0 && (
-          <p className="mt-2 flex items-start gap-2 rounded-xl bg-maple-400/[0.07] px-3 py-2 text-[12.5px] text-navy" role="status">
-            <ShieldAlert size={15} className="mt-0.5 shrink-0 text-maple" aria-hidden />
-            {t({ en: "Contact details like ", fr: "Les coordonnées comme " })}
-            {scan.reasons.map((r) => t(REASON_TEXT[r])).join(", ")}
-            {t({ en: " are hidden on Parlé 7, to keep you safe.", fr: " sont masquées sur Parlé 7, pour votre sécurité." })}
-          </p>
-        )}
-        {err && (
-          <p className="mt-2 text-[13px] font-semibold text-maple" role="alert">
-            {err}
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={() => void send()}
-          disabled={busy || text.trim().length < 2}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple-400 text-[15.5px] font-bold text-white transition hover:bg-maple disabled:opacity-50"
-          data-testid="connect-send"
-        >
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <MessagesSquare size={18} />} {t({ en: "Send and open the chat", fr: "Envoyer et ouvrir la discussion" })}
-        </button>
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12px] text-slate-ink">
-          <Clock3 size={13} aria-hidden /> {t({ en: "Most instructors reply within a day. You’ll get a notification.", fr: "La plupart répondent en moins d’un jour. Vous recevrez une notification." })}
-        </p>
-      </div>
-    </div>
-  );
-}
+        </section>
 
-function ReviewSheet({ p, onClose, onDone }: { p: InstructorProfile; onClose: () => void; onDone: () => void }) {
-  const { t } = useI18n();
-  const mine = p.review_list.find((r) => r.me);
-  const [rating, setRating] = useState(mine?.rating ?? 0);
-  const [body, setBody] = useState(mine?.body ?? "");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(false);
-  return (
-    <div className="fixed inset-0 z-[80] grid place-items-end bg-ink-950/50 sm:place-items-center sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={t({ en: "Rate your sessions", fr: "Noter vos séances" })}>
-      <div className="w-full rounded-t-[28px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] sm:max-w-md sm:rounded-[28px] sm:p-6" onClick={(e) => e.stopPropagation()}>
-        <p className="text-[18px] font-bold text-navy">{t({ en: `How were your sessions with ${p.name.split(" ")[0]}?`, fr: `Comment se sont passées vos séances avec ${p.name.split(" ")[0]} ?` })}</p>
-        <div className="mt-4 flex justify-center gap-2" role="radiogroup">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <button key={i} type="button" role="radio" aria-checked={rating === i} aria-label={`${i}`} onClick={() => setRating(i)} className="p-1">
-              <Star size={34} className={i <= rating ? "text-[#F2B705]" : "text-navy/15"} fill={i <= rating ? "#F2B705" : "transparent"} />
-            </button>
-          ))}
+        <div className="grid min-w-0 grid-cols-1 md:col-span-7 lg:col-span-8">
+          <ReviewsRail p={p} onRate={p.can_review ? () => setSheet("review") : undefined} />
         </div>
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value.slice(0, 1000))}
-          rows={3}
-          placeholder={t({ en: "What helped you most? (optional)", fr: "Qu’est-ce qui vous a le plus aidé ? (facultatif)" })}
-          className="mt-3 w-full resize-none rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] text-navy outline-none focus:border-navy-600"
-        />
-        {err && <p className="mt-2 text-[13px] font-semibold text-maple">{t({ en: "Couldn’t save. Try again.", fr: "Enregistrement impossible. Réessayez." })}</p>}
-        <div className="mt-4 flex gap-2">
-          <button type="button" onClick={onClose} className="h-12 flex-1 rounded-full bg-light text-[15px] font-bold text-navy">
-            {t({ en: "Cancel", fr: "Annuler" })}
-          </button>
-          <button
-            type="button"
-            disabled={!rating || busy}
-            onClick={async () => {
-              setBusy(true);
-              setErr(false);
-              try {
-                await data.instructorReview(p.id, rating, body);
-                onDone();
-              } catch {
-                setErr(true);
-                setBusy(false);
-              }
-            }}
-            className="h-12 flex-1 rounded-full bg-maple-400 text-[15px] font-bold text-white disabled:opacity-50"
-          >
-            {busy ? <Loader2 size={18} className="mx-auto animate-spin" /> : t({ en: "Save review", fr: "Enregistrer" })}
-          </button>
+        <div className="grid min-w-0 grid-cols-1 md:col-span-5 lg:col-span-4">
+          <AskCard p={p} msg={msg} setMsg={setMsg} msgRef={msgRef} onSent={toThread} />
         </div>
       </div>
+
+      <footer className="mt-10 border-t border-navy/10 pt-7 text-[14.5px] leading-relaxed text-slate-ink">
+        <div className="grid gap-6 sm:grid-cols-3">
+          {services.length > 0 && (
+            <p>
+              <b className="block text-navy">{t({ en: "Your money is protected", fr: "Votre argent est protégé" })}</b>
+              {t({ en: `You pay Parlé 7, and we hold it until the session is done. Full refund until ${FREE_CANCEL_HOURS} hours before.`, fr: `Vous payez Parlé 7, et nous gardons l’argent jusqu’à la fin de la séance. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant.` })}
+            </p>
+          )}
+          <p>
+            <b className="block text-navy">{t({ en: "Everything stays on Parlé 7", fr: "Tout reste sur Parlé 7" })}</b>
+            {t({ en: "Chat, sessions and notes are here, so we can help if something goes wrong. Contact details are hidden.", fr: "Discussions, séances et notes sont ici, pour que nous puissions aider en cas de souci. Les coordonnées sont masquées." })}
+          </p>
+          <p>
+            <b className="block text-navy">{t({ en: "Live on Google Meet", fr: "En direct sur Google Meet" })}</b>
+            {t({ en: "One link, one tap. It opens in your messages 15 minutes before you start.", fr: "Un lien, une touche. Il s’ouvre dans vos messages 15 minutes avant le début." })}
+          </p>
+        </div>
+        <nav className="mt-6 flex flex-wrap gap-x-6 gap-y-1 border-t border-navy/10 pt-4 font-semibold text-navy" aria-label={t({ en: "More", fr: "Plus" })}>
+          {[
+            ["/app/instructors", t({ en: "All instructors", fr: "Tous les professeurs" })],
+            ["/app/instructors/messages", t({ en: "My messages", fr: "Mes messages" })],
+            [fr ? "/fr/enseigner" : "/teach", t({ en: "Teach on Parlé 7", fr: "Enseigner sur Parlé 7" })],
+            [fr ? "/fr/conditions" : "/terms", t({ en: "Terms", fr: "Conditions" })],
+            [fr ? "/fr/confidentialite" : "/privacy", t({ en: "Privacy", fr: "Confidentialité" })],
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="py-1.5 underline-offset-4 hover:underline">
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </footer>
+
+      {/* phone: the one action stays in reach */}
+      {away && !sheet && (
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+92px)] z-30 px-4 md:hidden">
+          {button("book-demo-phone", "w-full shadow-[0_8px_24px_rgba(10,26,80,0.28)]")}
+        </div>
+      )}
+
+      {sheet === "about" && <AboutSheet p={p} onClose={() => setSheet(null)} />}
+      {sheet === "demo" && <DemoSheet p={p} onClose={() => setSheet(null)} onDone={toThread} onGone={() => void load()} />}
+      {sheet === "review" && <ReviewSheet p={p} onClose={() => setSheet(null)} onDone={() => (setSheet(null), void load())} />}
     </div>
   );
 }

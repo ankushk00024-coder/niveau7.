@@ -378,8 +378,9 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
           threadId={id}
           liveHandle={live}
           onRemoteMessage={() => { void pull(true); onChange(); }}
-          onSession={async (sid, a) => {
-            await portal.sessionStatus(k, id, sid, a === "done" ? "done" : "cancelled");
+          onSession={async (sid, a, detail) => {
+            if (a === "accept") await portal.accept(k, id, sid, detail ?? "");
+            else await portal.sessionStatus(k, id, sid, a === "done" ? "done" : "cancelled");
             await pull(true);
             onChange();
           }}

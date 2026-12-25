@@ -1272,6 +1272,9 @@ export const supabaseSource: DataSource = {
     return !error && r === true;
   },
   // session payments: only on the instructor test site until the team approves them (no server side yet)
+  async instructorBookDemo() {
+    throw new Error("not_available");
+  },
   async instructorSessionAct() {
     throw new Error("not_available");
   },

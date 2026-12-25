@@ -60,7 +60,7 @@ function Messages() {
             <div className="p-6 text-center">
               <MessagesSquare className="mx-auto text-slate-ink" size={28} aria-hidden />
               <p className="mt-2 text-[15px] font-bold text-navy">{t({ en: "No conversations yet", fr: "Pas encore de conversation" })}</p>
-              <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Open an instructor’s profile and tap Connect.", fr: "Ouvrez le profil d’un professeur et touchez Contacter." })}</p>
+              <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Open an instructor’s profile and book a demo or send a message.", fr: "Ouvrez le profil d’un professeur et réservez une démo ou écrivez un message." })}</p>
             </div>
           ) : (
             <ul className="divide-y divide-navy/[0.05] p-1.5">
@@ -241,7 +241,7 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           {th.sessions.length === 0 ? (
             <p className="py-10 text-center text-[14px] text-slate-ink">{t({ en: "When your instructor schedules a live session, it appears here with its Google Meet link.", fr: "Quand votre professeur planifie une séance, elle apparaît ici avec son lien Google Meet." })}</p>
           ) : (
-            [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="learner" otherName={th.instructor.name.split(" ")[0]} onAct={s.pay ? (a, x) => onSession(s.id, a, x) : undefined} />)
+            [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="learner" otherName={th.instructor.name.split(" ")[0]} onAct={s.pay || s.demo ? (a, x) => onSession(s.id, a, x) : undefined} />)
           )}
         </div>
       )}

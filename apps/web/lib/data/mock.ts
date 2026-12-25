@@ -227,6 +227,9 @@ export const mockSource: DataSource = {
   async instructorReview() {
     throw new Error("no_session");
   },
+  async instructorBookDemo() {
+    throw new Error("not_available");
+  },
   async instructorSessionAct() {
     throw new Error("not_available");
   },

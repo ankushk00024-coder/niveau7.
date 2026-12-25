@@ -211,7 +211,7 @@ function Card({ c, big, fr, i }: { c: InstructorCard; big: boolean; fr: boolean;
         className={cn("group flex h-full overflow-hidden rounded-[26px] border border-navy/[0.06] bg-white transition hover:-translate-y-0.5 hover:shadow-[0_22px_44px_-24px_rgba(0,38,84,0.45)]", big ? "flex-col sm:flex-row" : "flex-col")}
         data-testid="instructor-card"
       >
-        <div className={cn("relative overflow-hidden bg-ink-900", big ? "aspect-[4/3] sm:aspect-auto sm:w-[46%]" : "aspect-[4/3]")}>
+        <div className={cn("relative overflow-hidden bg-[#dce6f5]", big ? "aspect-[4/3] sm:aspect-auto sm:w-[46%]" : "aspect-[4/3]")}>
           <InstructorPhoto name={c.name} path={c.photo_path} rounded="rounded-none" className="h-full w-full text-[42px] transition duration-500 group-hover:scale-[1.03]" />
           {c.years_teaching != null && (
             <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-navy shadow-sm">{yearsLabel(c.years_teaching, fr)}</span>
