@@ -21,8 +21,8 @@ export function appUrl() {
   return (process.env.APP_URL || "https://www.parle7.com").replace(/\/+$/, "");
 }
 
-/** The one-off "speaking is better" news is not a reminder: it must not use up the day's streak and come-back e-mails. */
-export const SPEAKING_NEWS_TAG = "speaking_news";
+/** One-off news (speaking, teachers) is not a reminder: it must not use up the day's streak and come-back e-mails. */
+export const NEWS_TAG = "news";
 /**
  * Sending budget. A paid plan reports the e-mails left this month, the free plan those left today. Brevo's free plan allows 300 a day; past that, mail is accepted but not delivered, so sign-in
  * codes requested late in the day never arrived (23 Dec). `emailCreditsLeft()` reads what is left today (cached for a minute,
@@ -40,7 +40,7 @@ export async function emailCreditsLeft(): Promise<number | null> {
     const [r, st, news] = await Promise.all([
       fetch("https://api.brevo.com/v3/account", { headers, signal: AbortSignal.timeout(6000) }),
       report(),
-      report(SPEAKING_NEWS_TAG),
+      report(NEWS_TAG),
     ]);
     if (!r.ok) return credits?.left ?? null;
     const j = (await r.json()) as { plan?: { type?: string; credits?: number; creditsType?: string; endDate?: string }[] };
@@ -130,7 +130,7 @@ export async function sendEmail(to: { email: string; name?: string | null }, mai
   const text = await res.text();
   if (res.ok && !sandbox && credits && credits.left !== null) {
     credits.left = Math.max(0, credits.left - 1);
-    if (tag !== SPEAKING_NEWS_TAG) credits.sentToday++;
+    if (tag !== NEWS_TAG) credits.sentToday++;
   }
   if (res.ok) {
     let id: string | undefined;

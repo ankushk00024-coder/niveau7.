@@ -100,7 +100,9 @@ export default function NotificationsPage() {
                               ? t({ en: "Show me how", fr: "Montrez-moi" })
                               : n.href.startsWith("/app/speak")
                                 ? t({ en: "Try speaking now", fr: "Essayer l’oral" })
-                                : t({ en: "See the plans", fr: "Voir les forfaits" })}
+                                : n.href.startsWith("/app/instructors")
+                                  ? t({ en: "Meet the teachers", fr: "Voir les professeurs" })
+                                  : t({ en: "See the plans", fr: "Voir les forfaits" })}
                         </Link>
                       )}
                     </span>

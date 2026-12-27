@@ -1013,3 +1013,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-27 (f): **Teachers card on the phone Home** (Jatin: 9 in 10 learners are on phones, where teachers were only in the Menu). `TeachersCard` + `lib/instructors/home-card.ts`:
   "coming soon" with Notify me until the first teacher is live, then their photos and "See the teachers"; ✕ = 7 days, and never hides the launch. "Notify me" only saves the
   person in `instructor_interest`: nothing is sent automatically, the launch announcement still has to be sent.
+- 2026-12-27 (g): **Launch announcement** (wording approved by Jatin): `POST /api/engage/teachers-launch` (Vault cron key) → e-mail `teachers_launch` + push + in-app message to every learner
+  once, 200 per call, "Notify me" people first; live teachers' names, photos and prices are read when it is sent. Without `{"send":true}` it only returns the finished e-mail. It refuses
+  while no teacher is live or `MAILING_ADDRESS` (`lib/engage/server/teachers-launch.ts`) is empty: a street or PO box address, required by Canada's anti-spam law. `broadcast.ts` is
+  the shared one-off sender (also speaking news); these e-mails carry `NEWS_TAG`, outside the reminders' daily allowance.

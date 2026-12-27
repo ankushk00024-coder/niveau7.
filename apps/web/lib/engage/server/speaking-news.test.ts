@@ -26,7 +26,7 @@ vi.mock("@/lib/billing/server/db", () => ({
   },
 }));
 vi.mock("@/lib/email/brevo", () => ({
-  SPEAKING_NEWS_TAG: "speaking_news",
+  NEWS_TAG: "news",
   appUrl: () => "https://www.parle7.com",
   sendEmail: async (to: { email: string }, mail: { subject: string }) => (db.failMail.has(to.email) ? { ok: false } : (db.mails.push(`${to.email} ${mail.subject}`), { ok: true })),
 }));
@@ -35,6 +35,7 @@ vi.mock("@/lib/push/server/send", () => ({ pushToUser: async (id: string) => (db
 import { noteId, speakingNews } from "./speaking-news";
 
 describe("speaking news", () => {
+  process.env.SUPABASE_SECRET_KEY = "test-only-not-a-real-key-000000"; // signs the unsubscribe link
   beforeEach(() => {
     db.notes = [];
     db.failMail.clear();

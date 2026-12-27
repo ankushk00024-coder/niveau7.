@@ -28,6 +28,7 @@ export type EmailKind =
   | "cancel_why"
   | "push_on"
   | "speaking_news"
+  | "teachers_launch"
   | "instructor_received"
   | "instructor_status"
   | "instructor_dashboard"
@@ -41,6 +42,10 @@ export interface EmailVars {
   name?: string | null;
   timezone?: string | null;
   appUrl: string;
+  /** teachers_launch: the live teachers, whether one offers free demos, and the business address for the footer */
+  teachers?: { name: string; headline: string; photo: string | null; from_cents: number | null; url: string }[];
+  demo?: boolean;
+  address?: string;
   /** false = Stripe test mode: the e-mail says no real money moved */
   livemode?: boolean | null;
   amount?: number | null; // minor units (cents)
@@ -145,6 +150,9 @@ export interface Block {
   heading: string;
   paras: string[];
   rows?: [string, string][];
+  /** pictures with a name and a line, then more text ("# " = small heading) */
+  people?: { name: string; line: string; photo: string | null; url: string }[];
+  more?: string[];
   cta?: { label: string; url: string };
   note?: string;
   footer?: string;
@@ -544,6 +552,44 @@ function content(kind: EmailKind, v: EmailVars): Block {
         }),
       };
     }
+    case "teachers_launch": {
+      const price = (c: number | null) => {
+        if (!c) return "";
+        const n = c % 100 ? (c / 100).toFixed(2) : String(c / 100);
+        return tr(l, { en: ` From $${n} CAD.`, fr: ` À partir de ${n.replace(".", ",")} $ CA.` });
+      };
+      return {
+        subject: tr(l, { en: "Your French teachers are here", fr: "Vos professeurs de français sont là" }),
+        preheader: tr(l, { en: "One-to-one help for TEF and TCF Canada, right inside Parlé 7.", fr: "Une aide individuelle pour le TEF et le TCF Canada, directement dans Parlé 7." }),
+        heading: tr(l, { en: "Your French teachers are here", fr: "Vos professeurs de français sont là" }),
+        paras: [
+          tr(l, { en: "You can now work one-to-one with a real French teacher on Parlé 7.", fr: "Vous pouvez maintenant travailler en individuel avec un vrai professeur de français sur Parlé 7." }),
+          tr(l, {
+            en: "Bring the part you find hardest: speaking, writing, or not knowing where to start. Your teacher will work on it with you.",
+            fr: "Apportez ce qui vous semble le plus difficile : l’oral, l’écrit, ou simplement savoir par où commencer. Votre professeur y travaillera avec vous.",
+          }),
+        ],
+        people: (v.teachers ?? []).map((x) => ({ name: x.name, line: `${x.headline.trim().replace(/([^.!?…])$/, "$1.")}${price(x.from_cents)}`.trim(), photo: x.photo, url: x.url })),
+        more: [
+          tr(l, { en: "# How it works", fr: "# Comment ça marche" }),
+          tr(l, { en: "1. Open a teacher’s profile and send them a message, or pick a service.", fr: "1. Ouvrez le profil d’un professeur et écrivez-lui, ou choisissez un service." }),
+          tr(l, { en: "2. Agree on a time together in the chat.", fr: "2. Convenez ensemble d’un horaire dans la discussion." }),
+          tr(l, { en: "3. Meet online on Google Meet. Your messages and notes stay in Parlé 7.", fr: "3. Rencontrez-vous en ligne sur Google Meet. Vos messages et vos notes restent dans Parlé 7." }),
+          tr(l, { en: "# Your payment is protected", fr: "# Votre paiement est protégé" }),
+          tr(l, {
+            en: "You pay Parlé 7, and we hold the money until each session is done. Cancel at least 24 hours before a session and you get a full refund.",
+            fr: "Vous payez Parlé 7, et nous gardons l’argent jusqu’à la fin de chaque séance. Annulez au moins 24 heures avant une séance et vous êtes entièrement remboursé.",
+          }),
+          ...(v.demo ? [tr(l, { en: "Not sure yet? Some teachers offer a free 15-minute demo.", fr: "Vous hésitez ? Certains professeurs offrent une démo gratuite de 15 minutes." })] : []),
+        ],
+        cta: { label: tr(l, { en: "Meet the teachers", fr: "Voir les professeurs" }), url: `${v.appUrl}/app/instructors` },
+        note: tr(l, { en: "See you soon, the Parlé 7 team", fr: "À bientôt, l’équipe Parlé 7" }),
+        footer: [
+          tr(l, { en: "You’re receiving this because you have a Parlé 7 account. Questions? Write to hello@parle7.com.", fr: "Vous recevez ce courriel parce que vous avez un compte Parlé 7. Une question ? Écrivez à hello@parle7.com." }),
+          v.address ? `Parlé 7, ${v.address}.` : "",
+        ].filter(Boolean).join(" "),
+      };
+    }
     case "speaking_news": {
       // one-off news to everyone who tried speaking, sent twice a day apart (nth = 1, 2)
       const again = v.nth === 2;
@@ -778,6 +824,20 @@ export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
 ${b.paras.map((p) => `<p style="margin:0 0 12px 0;font-size:16px;line-height:1.55;">${esc(p)}</p>`).join("\n")}
 </td></tr>
 ${
+  b.people?.length
+    ? `<tr><td style="padding:8px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+${b.people.map((p) => `<tr><td width="64" valign="top" style="padding:8px 0;">${p.photo ? `<a href="${esc(p.url)}"><img src="${esc(p.photo)}" width="64" height="64" alt="" style="display:block;border:0;width:64px;height:64px;border-radius:32px;object-fit:cover;object-position:50% 35%;"></a>` : ""}</td><td valign="middle" style="padding:8px 0 8px 16px;font-family:${FONT};font-size:15px;line-height:1.45;color:${C.ink};"><a href="${esc(p.url)}" style="font-size:17px;font-weight:700;color:${C.blue};text-decoration:none;">${esc(p.name)}</a><br>${esc(p.line)}</td></tr>`).join("\n")}
+</table></td></tr>`
+    : ""
+}
+${
+  b.more?.length
+    ? `<tr><td style="padding:12px 32px 0 32px;font-family:${FONT};color:${C.ink};">
+${b.more.map((p) => (p.startsWith("# ") ? `<h2 style="margin:12px 0 8px 0;font-size:18px;line-height:1.3;font-weight:700;color:${C.blue};">${esc(p.slice(2))}</h2>` : `<p style="margin:0 0 8px 0;font-size:16px;line-height:1.55;">${esc(p)}</p>`)).join("\n")}
+</td></tr>`
+    : ""
+}
+${
   b.code
     ? `<tr><td style="padding:8px 32px 0 32px;"><div style="background:${C.light};border-radius:14px;padding:18px 12px;text-align:center;font-family:${FONT};font-size:36px;font-weight:700;letter-spacing:10px;color:${C.blue};">${esc(b.code)}</div></td></tr>`
     : ""
@@ -806,6 +866,8 @@ ${test ? `<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:
     "",
     hello,
     ...b.paras,
+    ...(b.people ?? []).flatMap((p) => ["", `${p.name}: ${p.line}`, p.url]),
+    ...(b.more ?? []).flatMap((p) => (p.startsWith("# ") ? ["", p.slice(2)] : [p])),
     ...(b.code ? ["", b.code, ""] : []),
     ...(rows.length ? ["", ...rows.map(([k, val]) => `${k}: ${val}`)] : []),
     ...(b.cta ? ["", `${b.cta.label}: ${b.cta.url}`] : []),
