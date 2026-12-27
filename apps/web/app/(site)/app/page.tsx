@@ -19,6 +19,7 @@ import { nextActivity } from "@/lib/plan/orchestrator";
 import { SKILL_LABEL } from "@/lib/goals";
 import { WeekRow } from "@/components/streak/bits";
 import { BasicsCard } from "@/components/course/BasicsCard";
+import { TeachersCard } from "@/components/instructors/TeachersCard";
 import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
 import { ReviewCard } from "@/components/review/ReviewCard";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
@@ -122,6 +123,10 @@ export default function HomePage() {
 
       <motion.div variants={item}>
         <BasicsCard />
+      </motion.div>
+
+      <motion.div variants={item} className="empty:hidden lg:hidden">
+        <TeachersCard />
       </motion.div>
 
       {goal === null && (

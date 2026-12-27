@@ -1010,3 +1010,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   browser can't run it, the photo is only cropped. Brightness is not evened out on purpose: that would change skin tones.
 - 2026-12-27 (e): **Exam advisors** (Jatin): a tick box in both profile editors marks someone who gives exam advice and doesn't teach. Stored as the format `Exam advisor`
   (`isAdvisor` / `asAdvisor` / `roleLabel` in `lib/instructors/shared.ts`) with years_teaching 0, no database change; cards and profile say "Exam advisor" instead of the years.
+- 2026-12-27 (f): **Teachers card on the phone Home** (Jatin: 9 in 10 learners are on phones, where teachers were only in the Menu). `TeachersCard` + `lib/instructors/home-card.ts`:
+  "coming soon" with Notify me until the first teacher is live, then their photos and "See the teachers"; ✕ = 7 days, and never hides the launch. "Notify me" only saves the
+  person in `instructor_interest`: nothing is sent automatically, the launch announcement still has to be sent.

@@ -1236,7 +1236,7 @@ export const supabaseSource: DataSource = {
   },
   async instructorsList() {
     const { data: r, error } = await supabase().rpc("instructors_list");
-    if (error || !r) return { live: [], interested: false, unread: 0 };
+    if (error || !r) throw new Error("INSTRUCTORS_UNAVAILABLE"); // each screen decides what to show then
     return r as import("@/lib/instructors/shared").InstructorsList;
   },
   async instructorGet(slug) {
