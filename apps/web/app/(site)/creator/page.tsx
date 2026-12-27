@@ -10,13 +10,13 @@ import { BarList, CHART, LineChart } from "@/components/admin/control/charts";
 import { loadData } from "@/lib/data/lazy";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { discountShort, durationText, keyFromHash, linkFor, plansText, SOURCES, type CodeState, type CreatorPortal } from "@/lib/referral/shared";
+import { cad, discountShort, durationText, keyFromHash, linkFor, plansText, SOURCES, type CodeState, type CreatorPortal } from "@/lib/referral/shared";
 
 type Bi = { en: string; fr: string };
 
 /**
  * A creator's own dashboard, opened from the private link the Parlé 7 team e-mailed them (/creator#k=…). Read-only and only
- * their numbers: clicks, sign-ups and paying learners (counts only, never revenue or amounts). Never anyone's name or e-mail. No sign-in, no other pages.
+ * their numbers: clicks, sign-ups, paying learners and what they earned with us (never our revenue). Never anyone's name or e-mail. No sign-in, no other pages.
  */
 export default function CreatorDashboardPage() {
   const { t, locale, setLocale } = useI18n();
@@ -105,9 +105,20 @@ export default function CreatorDashboardPage() {
   );
 }
 
+/** How the total was made, and what it includes. */
+function earningsText(e: { total_cents: number; each_cents: number | null }, paid: number, fr: boolean): string {
+  if (!paid) {
+    if (e.each_cents == null) return fr ? "Vos gains apparaîtront ici dès qu’une personne venue grâce à vous choisira un forfait payant." : "Your earnings appear here as soon as someone who came through you chooses a paid plan.";
+    return fr ? `Vous gagnez ${cad(e.each_cents, true)} pour chaque personne qui choisit un forfait payant grâce à vous.` : `You earn ${cad(e.each_cents)} for each person who chooses a paid plan through you.`;
+  }
+  const how = e.each_cents == null ? "" : fr ? `${cad(e.each_cents, true)} pour chaque apprenant payant. ` : `${cad(e.each_cents)} for each paying learner. `;
+  return how + (fr ? "C’est votre total depuis le début, y compris ce que nous vous avons déjà versé. Un paiement remboursé n’est plus compté. Une question ? hello@parle7.com" : "This is your total since you started, including anything we have already paid you. A refunded payment no longer counts. Questions? hello@parle7.com");
+}
+
 function Dashboard({ d, fr, t, refreshing, onRefresh }: { d: CreatorPortal; fr: boolean; t: (s: Bi) => string; refreshing: boolean; onRefresh: () => void }) {
   const s = d.stats;
   const first = d.creator.name.split(/\s+/)[0];
+  const e = d.earnings ?? null;
   const live = d.codes.find((c) => c.state === "active") ?? d.codes[0] ?? null;
   const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
   const updated = new Date(s.updated_at).toLocaleTimeString(fr ? "fr-CA" : "en-CA", { hour: "numeric", minute: "2-digit" });
@@ -126,25 +137,25 @@ function Dashboard({ d, fr, t, refreshing, onRefresh }: { d: CreatorPortal; fr: 
         </button>
       </motion.div>
 
-      {/* headline: paying learners */}
+      {/* headline: what they earned (paying learners when no commission is agreed) */}
       <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="overflow-hidden rounded-[24px] bg-ink-900 p-5 text-white sm:p-7" data-testid="creator-headline">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="flex items-center gap-2 text-[13.5px] font-semibold text-white/75">
-              <Wallet size={16} /> {t({ en: "Paying learners through you", fr: "Apprenants payants grâce à vous" })}
+              <Wallet size={16} /> {e ? t({ en: "Your total earnings with Parlé 7", fr: "Vos gains au total avec Parlé 7" }) : t({ en: "Paying learners through you", fr: "Apprenants payants grâce à vous" })}
             </p>
-            <p className="mt-2 text-[2.6rem] font-bold leading-none tabular-nums sm:text-[3.2rem]" data-testid="creator-paid-value">
-              {s.paid}
+            <p className="mt-2 text-[2.6rem] font-bold leading-none tabular-nums sm:text-[3.2rem]" data-testid={e ? "creator-earned" : "creator-paid-value"}>
+              {e ? cad(e.total_cents, fr) : s.paid}
             </p>
             <p className="mt-3 max-w-xl text-[14px] leading-relaxed text-white/80">
-              {t({
+              {e ? earningsText(e, s.paid, fr) : t({
                 en: "Learners who chose a paid plan after opening your link or typing your code. Questions about your partnership? hello@parle7.com",
                 fr: "Les apprenants qui ont choisi un forfait payant après avoir ouvert votre lien ou saisi votre code. Une question sur votre partenariat ? hello@parle7.com",
               })}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:w-[300px]">
-            <Pill label={t({ en: "Link clicks", fr: "Clics" })} value={String(s.clicks)} />
+            {e ? <Pill label={t({ en: "Paying learners", fr: "Apprenants payants" })} value={String(s.paid)} /> : <Pill label={t({ en: "Link clicks", fr: "Clics" })} value={String(s.clicks)} />}
             <Pill label={t({ en: "People who joined", fr: "Personnes inscrites" })} value={String(s.joined)} />
           </div>
         </div>

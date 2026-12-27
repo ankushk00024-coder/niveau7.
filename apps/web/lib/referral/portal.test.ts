@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@/lib/email/templates";
 import { dashboardUrl, KEY_RE, keyHash, newKey } from "./portal";
-import { commissionText, keyFromHash } from "./shared";
+import { cad, commissionText, keyFromHash } from "./shared";
 
 describe("creator dashboard", () => {
   it("makes long random keys and stores only a sha256", async () => {
@@ -27,6 +27,10 @@ describe("creator dashboard", () => {
     expect(commissionText({ type: "flat", flat_cents: 1050, percent: null })).toBe("$10.50 CAD per paying learner");
     expect(commissionText({ type: "flat", flat_cents: 1000, percent: null }, true)).toBe("10 $ CA par apprenant qui paie");
     expect(commissionText({ type: null, percent: null, flat_cents: null })).toBeNull();
+  });
+  it("writes money in both languages", () => {
+    expect([cad(0), cad(2000), cad(1050), cad(123456)]).toEqual(["$0 CAD", "$20 CAD", "$10.50 CAD", "$1,234.56 CAD"]);
+    expect(cad(1050, true)).toBe("10,50 $ CA");
   });
   it("e-mails the link without any money figures", () => {
     const m = render("creator_dashboard", { locale: "en", name: "Sarah Tremblay", appUrl: "https://www.parle7.com", url: "https://www.parle7.com/creator#k=abc", commission: "20% of what your learners pay" });

@@ -200,10 +200,12 @@ export function parseRefCookie(v: string | null | undefined): { slug: string; so
 
 export type CommissionType = "percent" | "flat";
 
-/** A creator's own dashboard: counts only — never revenue, sales, amounts paid, plans or commission money. */
+/** A creator's own dashboard: counts and their own earnings — never revenue, sales, amounts paid, plans or their percentage. */
 export interface CreatorPortal {
   creator: { name: string; handle: string | null; slug: string; status: string; since: string };
   stats: { clicks: number; visitors: number; signups: number; joined: number; paid: number; code_uses: number; updated_at: string };
+  /** What they earned with us in total (null = no commission agreed); `each_cents` when it is a fixed amount per paying learner. */
+  earnings?: { total_cents: number; each_cents: number | null } | null;
   codes: (Pick<Offer, "code" | "discount_type" | "percent_off" | "amount_off_cents" | "currency" | "applies_to" | "duration" | "duration_months" | "expires_at" | "first_time_only"> & {
     state: CodeState;
     uses: number;
@@ -216,14 +218,17 @@ export interface CreatorPortal {
   joins: { day: string; via: "link" | "code"; source: string | null; new_account: boolean; paying: boolean }[];
 }
 
+/** "$20 CAD" / "10,50 $ CA" */
+export function cad(cents: number, fr = false): string {
+  const whole = cents % 100 === 0;
+  const n = (cents / 100).toLocaleString(fr ? "fr-CA" : "en-CA", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+  return fr ? `${n} $ CA` : `$${n} CAD`;
+}
+
 /** "20% of what your learners pay" / "$10 CAD per paying learner" (null when no commission is set). */
 export function commissionText(c: { type: CommissionType | null; percent: number | null; flat_cents: number | null }, fr = false): string | null {
   if (c.type === "percent" && c.percent != null) return fr ? `${Number(c.percent)} % de ce que paient vos apprenants` : `${Number(c.percent)}% of what your learners pay`;
-  if (c.type === "flat" && c.flat_cents != null) {
-    const v = c.flat_cents / 100;
-    const n = Number.isInteger(v) ? String(v) : v.toFixed(2);
-    return fr ? `${n.replace(".", ",")} $ CA par apprenant qui paie` : `$${n} CAD per paying learner`;
-  }
+  if (c.type === "flat" && c.flat_cents != null) return fr ? `${cad(c.flat_cents, true)} par apprenant qui paie` : `${cad(c.flat_cents)} per paying learner`;
   return null;
 }
 

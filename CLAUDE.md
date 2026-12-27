@@ -970,6 +970,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Now `clipsThere(paths, fresh?)` in `lib/ai/tts-store.ts` reads the stored list 1,000 names at a time and remembers it (a missing file is looked up again after 2 minutes). Never check many
   files with `clipExists`. Christmas: `Snow.tsx` wipes the whole canvas and sets its scale every frame (a phone can hand the canvas back with its scale lost: flakes left smears at the quarter
   line); `decorFor(path, focus)` decides per screen: /onboarding has light snow only, no lights over its progress bar and no ❄ button over Back; phone lights are smaller and not tappable.
+- 2026-12-27 (c): **Creators see their total earnings** (Jatin; replaces "counts only" of 22 Dec for this one figure). `creator_portal` returns
+  `earnings {total_cents, each_cents}` = the same commission staff see (`private.creator_commission`); `each_cents` only for a fixed amount per learner. A percentage is never sent
+  (total ÷ percentage = our revenue), nor is any revenue, sale or plan. No commission set = null, headline stays paying learners. Migration 20261227000300_creator_earnings.
 - 2026-12-27 (b): **New teacher profiles wait for the team** (Jatin). Publish on a draft = `instructors.review_at` (sent; "Send for approval" in the dashboard), nobody but staff
   sees it. Admin → Instructors shows "waiting for your check" → the instructor page has `components/admin/TeacherReview.tsx`: see it as learners will, **Approve and publish** (live + e-mail)
   or **Ask for changes** (`review_note`, e-mail kind `fix`, shown at the top of the teacher's editor; they send it again). `admin_teacher_review(id, ok, note, seen)`: approving needs the

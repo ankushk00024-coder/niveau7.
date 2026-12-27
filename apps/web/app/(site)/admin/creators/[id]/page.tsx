@@ -547,7 +547,7 @@ function PortalCard({
               {cr.portal_active ? <Badge tone="mint">Link active</Badge> : <Badge tone="slate">Not shared</Badge>}
             </div>
             <p className="mt-0.5 text-[13.5px] text-slate-ink">
-              A private page where {cr.name.split(" ")[0]} sees only their own clicks, sign-ups, payers and commission. No admin access, no other creators,
+              A private page where {cr.name.split(" ")[0]} sees only their own clicks, sign-ups, paying learners and total earnings. Never our revenue, no admin access, no other creators,
               no learner names or e-mails.
             </p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-slate-ink">

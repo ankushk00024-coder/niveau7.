@@ -35,7 +35,20 @@ begin
   perform public.referral_attach('zz-portal', 'insta');
   r := public.creator_portal(h1);
   assert r->'creator'->>'name' = 'Zed Portal' and (r->'stats'->>'joined')::int = 1, 'key opens this creator''s numbers'; n := n + 1;
-  assert (r->'commission'->>'percent')::numeric = 20 and (r->'commission'->>'earned')::int = 0, 'commission shown'; n := n + 1;
+  assert (r->'earnings'->>'total_cents')::int = 0, 'nothing earned yet'; n := n + 1;
+  insert into public.billing_payments (user_id, stripe_payment_intent_id, payment_type, amount, currency, status, livemode) values (a, 'pi_zz_portal', 'subscription', 13735, 'cad', 'succeeded', true);
+  r := public.creator_portal(h1);
+  assert (r->'earnings'->>'total_cents')::int = 2747 and (r->'stats'->>'paid')::int = 1, '20% of what the learner paid'; n := n + 1;
+  assert jsonb_typeof(r->'earnings'->'each_cents') = 'null' and not (r ? 'commission'), 'a percentage is never sent with the total'; n := n + 1;
+  assert r::text not like '%13735%' and r::text !~ 'revenue|amount_paid|discount_given|commission', 'never our revenue'; n := n + 1;
+  update public.creators set commission_type = 'flat', commission_percent = null, commission_flat_cents = 1000 where id = cid;
+  r := public.creator_portal(h1);
+  assert (r->'earnings'->>'total_cents')::int = 1000 and (r->'earnings'->>'each_cents')::int = 1000, '$10 for one paying learner'; n := n + 1;
+  update public.billing_payments set status = 'refunded', amount_refunded = 13735 where stripe_payment_intent_id = 'pi_zz_portal';
+  assert (public.creator_portal(h1)->'earnings'->>'total_cents')::int = 0, 'a refunded learner no longer counts'; n := n + 1;
+  update public.creators set commission_type = null, commission_flat_cents = null where id = cid;
+  r := public.creator_portal(h1);
+  assert jsonb_typeof(r->'earnings') = 'null', 'no commission set, no earnings shown'; n := n + 1;
   txt := r::text;
   assert (select display_name from public.profiles where id = a) is null or txt not like '%' || (select display_name from public.profiles where id = a) || '%', 'no learner name'; n := n + 1;
   assert txt not like '%' || coalesce(private.user_email(a), '§none§') || '%', 'no learner e-mail'; n := n + 1;
@@ -43,7 +56,7 @@ begin
   assert not (r->'joins'->0 ? 'name') and not (r->'joins'->0 ? 'email') and not (r->'joins'->0 ? 'user_id'), 'joins carry no identity'; n := n + 1;
   assert txt not like '%Other Creator%' and txt not like '%zz-portal-other%', 'no other creator'; n := n + 1;
   assert txt not like '%stripe%' and txt not like '%' || h1 || '%', 'no Stripe ids, no key'; n := n + 1;
-  assert (select portal_views from public.creators where id = cid) = 1, 'views counted'; n := n + 1;
+  assert (select portal_views from public.creators where id = cid) = 5, 'views counted'; n := n + 1;
   assert public.creator_portal(h2) is null and public.creator_portal('nope') is null, 'unknown key opens nothing'; n := n + 1;
 
   -- a new link replaces the old one; switching off and archiving close it

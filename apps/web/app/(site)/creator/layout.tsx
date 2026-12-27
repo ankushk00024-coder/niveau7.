@@ -5,7 +5,7 @@ export const metadata = buildMetadata({
   locale: "en",
   path: "/creator",
   title: "Creator dashboard",
-  description: "Your Parlé 7 creator dashboard: clicks, sign-ups, payers and commission from your link.",
+  description: "Your Parlé 7 creator dashboard: clicks, sign-ups, paying learners and your earnings.",
   noindex: true,
 });
 
