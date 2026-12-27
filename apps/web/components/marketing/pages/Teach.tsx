@@ -16,9 +16,6 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { EMPTY_APPLICATION, validateApplication, type ApplicationErrors, type ApplicationInput } from "@/lib/instructors/apply";
 
-/** Teacher accounts (e-mail + password) exist on the test site only until the real back end is live. */
-const teacher = INSTRUCTOR_DEMO;
-
 export default function TeachPage() {
   const { t } = useI18n();
   const formRef = useRef<HTMLHeadingElement>(null);
@@ -156,10 +153,7 @@ export default function TeachPage() {
     {
       id: "faq-dashboard",
       q: t({ en: "I’m already an instructor. How do I open my dashboard?", fr: "Je suis déjà professeur. Comment ouvrir mon tableau de bord ?" }),
-      a: teacher ? t({ en: "Sign in with your e-mail and the password you chose. Forgot it? The sign-in page sends you a link for a new one.", fr: "Connectez-vous avec votre courriel et le mot de passe choisi. Oublié ? La page de connexion vous envoie un lien pour en choisir un nouveau." }) : t({
-        en: "Use the private dashboard link we e-mailed you. Lost it? Write to hello@parle7.com and we’ll send a new one.",
-        fr: "Utilisez le lien privé que nous vous avons envoyé par courriel. Perdu ? Écrivez à hello@parle7.com et nous vous en enverrons un nouveau.",
-      }),
+      a: t({ en: "Sign in with your e-mail and the password you chose. Forgot it? The sign-in page sends you a link for a new one.", fr: "Connectez-vous avec votre courriel et le mot de passe choisi. Oublié ? La page de connexion vous envoie un lien pour en choisir un nouveau." }),
     },
     { id: "faq-contact", q: t({ en: "Other questions?", fr: "D’autres questions ?" }), a: t({ en: "E-mail hello@parle7.com. We reply to every message.", fr: "Écrivez à hello@parle7.com. Nous répondons à chaque message." }) },
   ];
@@ -186,15 +180,9 @@ export default function TeachPage() {
             <button type="button" onClick={toForm} className="inline-flex h-14 items-center rounded-2xl bg-maple-400 px-9 text-[17px] font-bold text-white transition hover:bg-maple" data-testid="teach-apply-top">
               {t({ en: "Apply to teach", fr: "Postuler" })}
             </button>
-            {teacher ? (
-              <a href="/teach/sign-in" className="inline-flex h-12 items-center rounded-2xl bg-ink-900/[0.07] px-6 text-[15px] font-bold text-navy transition hover:bg-ink-900/[0.12]">
-                {t({ en: "Already an instructor? Sign in", fr: "Déjà professeur ? Connectez-vous" })}
-              </a>
-            ) : (
-              <button type="button" onClick={() => openFaq("faq-dashboard")} className="inline-flex h-12 items-center rounded-2xl bg-ink-900/[0.07] px-6 text-[15px] font-bold text-navy transition hover:bg-ink-900/[0.12]">
-                {t({ en: "Already an instructor? Open your dashboard", fr: "Déjà professeur ? Ouvrez votre tableau de bord" })}
-              </button>
-            )}
+            <a href="/teach/sign-in" className="inline-flex h-12 items-center rounded-2xl bg-ink-900/[0.07] px-6 text-[15px] font-bold text-navy transition hover:bg-ink-900/[0.12]">
+              {t({ en: "Already an instructor? Sign in", fr: "Déjà professeur ? Connectez-vous" })}
+            </a>
           </div>
         </section>
 
@@ -310,21 +298,19 @@ export default function TeachPage() {
           </ol>
         </section>
 
-        {teacher && (
-          <section className="mx-auto max-w-6xl px-5 pb-14" data-testid="teach-terms">
-            <h2 className="font-display text-[1.8rem] font-bold text-ink">{t({ en: "What it costs, what you earn", fr: "Ce que ça coûte, ce que vous gagnez" })}</h2>
-            <dl className="mt-5 divide-y divide-navy/[0.08] rounded-[24px] bg-white px-6 text-[16px]">
-              {[
-                [t({ en: "You keep", fr: "Vous gardez" }), t({ en: `${100 - DEFAULT_COMMISSION_PCT}% of every sale. Parlé 7 keeps ${DEFAULT_COMMISSION_PCT}% and pays the card fees.`, fr: `${100 - DEFAULT_COMMISSION_PCT} % de chaque vente. Parlé 7 garde ${DEFAULT_COMMISSION_PCT} % et paie les frais de carte.` })],
-                [t({ en: "Your profile", fr: "Votre profil" }), t({ en: `First month free, then ${money(HOSTING_CENTS, "en")} a month. The first ${FOUNDING_TEACHERS} instructors to publish never pay it.`, fr: `Premier mois gratuit, puis ${money(HOSTING_CENTS, "fr")} par mois. Les ${FOUNDING_TEACHERS} premiers professeurs à publier ne le paient jamais.` })],
-                [t({ en: "You’re paid", fr: "Vous êtes payé" }), t({ en: `On the 1st and the 15th, for sessions finished at least ${PAYOUT_WAIT_DAYS} days before.`, fr: `Le 1er et le 15, pour les séances terminées depuis au moins ${PAYOUT_WAIT_DAYS} jours.` })],
-                [t({ en: "Your price", fr: "Votre prix" }), t({ en: "You set it. It must not be higher here than where else you teach.", fr: "Vous le fixez. Il ne doit pas être plus élevé ici qu’ailleurs." })],
-              ].map(([k, v]) => (
-                <div key={k} className="grid gap-1 py-4 sm:grid-cols-[180px_1fr]"><dt className="font-bold text-navy">{k}</dt><dd className="text-slate-ink">{v}</dd></div>
-              ))}
-            </dl>
-          </section>
-        )}
+        <section className="mx-auto max-w-6xl px-5 pb-14" data-testid="teach-terms">
+          <h2 className="font-display text-[1.8rem] font-bold text-ink">{t({ en: "What it costs, what you earn", fr: "Ce que ça coûte, ce que vous gagnez" })}</h2>
+          <dl className="mt-5 divide-y divide-navy/[0.08] rounded-[24px] bg-white px-6 text-[16px]">
+            {[
+              [t({ en: "You keep", fr: "Vous gardez" }), t({ en: `${100 - DEFAULT_COMMISSION_PCT}% of every sale. Parlé 7 keeps ${DEFAULT_COMMISSION_PCT}% and pays the card fees.`, fr: `${100 - DEFAULT_COMMISSION_PCT} % de chaque vente. Parlé 7 garde ${DEFAULT_COMMISSION_PCT} % et paie les frais de carte.` })],
+              [t({ en: "Your profile", fr: "Votre profil" }), t({ en: `First month free, then ${money(HOSTING_CENTS, "en")} a month. The first ${FOUNDING_TEACHERS} instructors to publish never pay it.`, fr: `Premier mois gratuit, puis ${money(HOSTING_CENTS, "fr")} par mois. Les ${FOUNDING_TEACHERS} premiers professeurs à publier ne le paient jamais.` })],
+              [t({ en: "You’re paid", fr: "Vous êtes payé" }), t({ en: `On the 1st and the 15th, for sessions finished at least ${PAYOUT_WAIT_DAYS} days before.`, fr: `Le 1er et le 15, pour les séances terminées depuis au moins ${PAYOUT_WAIT_DAYS} jours.` })],
+              [t({ en: "Your price", fr: "Votre prix" }), t({ en: "You set it. It must not be higher here than where else you teach.", fr: "Vous le fixez. Il ne doit pas être plus élevé ici qu’ailleurs." })],
+            ].map(([k, v]) => (
+              <div key={k} className="grid gap-1 py-4 sm:grid-cols-[180px_1fr]"><dt className="font-bold text-navy">{k}</dt><dd className="text-slate-ink">{v}</dd></div>
+            ))}
+          </dl>
+        </section>
 
         {/* FAQ */}
         <section className="mx-auto max-w-3xl px-5 pb-14" id="faq">

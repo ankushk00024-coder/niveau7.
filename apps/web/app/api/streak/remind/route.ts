@@ -16,6 +16,8 @@ import { stopUrl } from "@/lib/email/unsubscribe";
 import { reminderCopy } from "@/lib/engage/duo-streak";
 import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
+import { flushTeacherMail } from "@/lib/instructors/server/mail";
+import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import { engagePush, type EngageKind } from "@/lib/engage/messages";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +56,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, instructor_digests: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, instructor_digests: 0, teacher_mails: 0 };
 
   // a streak that can still be saved gets its e-mail every day, longest streak first, and is first in line for the day's e-mails.
   // A streak that has already ended gets the notification only: the come-back e-mails take over.
@@ -168,11 +170,11 @@ export async function POST(req: Request) {
   }
   // instructors with unread learner messages they haven't seen: one e-mail at most every 2 hours (instructor_digest_claim)
   try {
-    const digests = (await serviceRpc<{ id: string; name: string; email: string; unread: number }[]>("instructor_digest_claim", {})) ?? [];
+    const digests = (await serviceRpc<{ id: string; name: string; email: string; unread: number; locale?: string; has_account?: boolean }[]>("instructor_digest_claim", {})) ?? [];
     if (digests.length && emailConfigured()) {
       for (const d of digests) {
         if (!(await bulkAllowed(40, { paced: false }))) break; // instructors: more important than reminders, still never at the codes' expense
-        const r = await sendEmail({ email: d.email, name: d.name }, render("instructor_messages", { locale: "en", name: d.name, appUrl: base, unread: d.unread }), "instructor_messages");
+        const r = await sendEmail({ email: d.email, name: d.name }, render("instructor_messages", { locale: d.locale === "fr" ? "fr" : "en", name: d.name, appUrl: base, unread: d.unread, account: d.has_account }), "instructor_messages");
         if (r.ok) rep.instructor_digests++;
       }
     }
@@ -180,6 +182,15 @@ export async function POST(req: Request) {
     // the marketplace tables may not exist yet on an older database: never block reminders
     blog("warn", "instructor_digest_failed", { error: errText(e) });
   }
-  if (due.length || rep.review_emails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
+  // teachers: sessions over for 48 hours count as done, reminders, refunds that are waiting, and e-mails to teachers and the team
+  try {
+    await serviceRpc("teacher_sweep", {});
+    await sendInstructorRefunds();
+    const m = await flushTeacherMail();
+    rep.teacher_mails = m.teachers + m.team;
+  } catch (e) {
+    blog("warn", "teacher_sweep_failed", { error: errText(e) });
+  }
+  if (due.length || rep.review_emails || rep.teacher_mails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

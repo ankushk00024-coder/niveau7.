@@ -31,6 +31,7 @@ const STATUS_TONE: Record<AdminInstructor["status"], "mint" | "gold" | "slate" |
 const STATUS_LABEL: Record<AdminInstructor["status"], string> = { live: "Live", draft: "Draft", paused: "Paused", archived: "Archived" };
 
 function Instructors() {
+  const { can } = useAdmin();
   const [tab, setTab] = useState<"instructors" | "applications" | "updates" | "payments">("instructors");
   const [o, setO] = useState<AdminInstructorsOverview | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -38,13 +39,13 @@ function Instructors() {
     setErr(null);
     data.admin.instructors().then(setO).catch((e: Error) => setErr(e.message));
   }, []);
+  useEffect(() => load(), [load]);
   useEffect(() => {
-    load();
     const q = new URLSearchParams(window.location.search).get("tab");
     if (q === "applications") setTab("applications");
     if (q === "updates" && data.admin.teachers) setTab("updates");
-    if (q === "payments" && data.admin.instructorMoney) setTab("payments");
-  }, [load]);
+    if (q === "payments" && data.admin.instructorMoney && can("subs.finance")) setTab("payments");
+  }, [can]);
   const live = o?.instructors.filter((i) => i.status === "live").length ?? 0;
 
   return (
@@ -80,7 +81,7 @@ function Instructors() {
           { value: "instructors", label: "Instructors" },
           { value: "applications", label: `Applications${o?.applications.new ? ` · ${o.applications.new} new` : ""}` },
           ...(data.admin.teachers ? [{ value: "updates" as const, label: `Updates${o?.updates ? ` · ${o.updates} new` : ""}` }] : []),
-          ...(data.admin.instructorMoney ? [{ value: "payments" as const, label: "Payments" }] : []),
+          ...(data.admin.instructorMoney && can("subs.finance") ? [{ value: "payments" as const, label: "Payments" }] : []),
         ]}
       />
       {tab === "instructors" ? <Grid o={o} /> : tab === "payments" ? <InstructorPayments /> : tab === "updates" ? <TeacherUpdates onRead={load} /> : <Applications onChange={load} />}
@@ -256,7 +257,7 @@ function ApplicationDialog({ a, onClose, onDone }: { a: AdminInstructorApplicati
     setBusy(status);
     setErr(null);
     try {
-      const r = await data.admin.instructorDecide(a.id, status, reason, true);
+      const r = await data.admin.instructorDecide(a.id, status, reason, !(status === "approved" && data.admin.teachers)); // approved: one e-mail, the one that opens their account
       const invite = status === "approved" && data.admin.teachers;
       if (!invite) toast(status === "in_review" ? "Marked as in review" : r.emailed ? "Saved and e-mailed to the applicant" : "Saved (e-mail not sent)");
       if (status === "approved") {

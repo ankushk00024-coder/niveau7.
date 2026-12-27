@@ -8,6 +8,7 @@
  *
  * Access is granted only by the database functions, from Stripe's own state — never from a browser redirect.
  */
+import { applyCheckout, disputeSeen, isInstructorCheckout, refundSeen, sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import type Stripe from "stripe";
 import { monthsOf, PLANS, planRank, type PlanId } from "../catalog";
 import {
@@ -100,7 +101,7 @@ export async function productFor(tier: "premium" | "pro", mode: string): Promise
 
 // ── customers ───────────────────────────────────────────────────────────────────────────────────
 
-async function customerFor(userId: string, email: string | null): Promise<string> {
+export async function customerFor(userId: string, email: string | null): Promise<string> {
   const live = livemode();
   const existing = await billingRpc<string | null>("billing_customer_get", { p_user: userId, p_livemode: live });
   if (existing) return existing;
@@ -493,6 +494,11 @@ async function apply(event: Stripe.Event): Promise<boolean> {
     case "checkout.session.async_payment_failed":
     case "checkout.session.expired": {
       const session = await s.checkout.sessions.retrieve(obj.id);
+      if (isInstructorCheckout(session)) {
+        await applyCheckout(session); // a teacher's service, paid once: nothing to do with plans
+        await sendInstructorRefunds(); // e.g. the session was cancelled while the learner was paying
+        return true;
+      }
       const r = await billingRpc<{ user_id?: string }>("billing_apply_checkout", { p: checkoutSnapshot(session) });
       if (session.mode === "subscription" && session.subscription) await syncSubscription(session.subscription as string);
       if (session.invoice) await syncInvoice(session.invoice as string, "invoice.paid");
@@ -518,12 +524,13 @@ async function apply(event: Stripe.Event): Promise<boolean> {
     case "charge.refunded": {
       const charge = await s.charges.retrieve(obj.id, { expand: ["refunds"] });
       const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : (charge.payment_intent?.id ?? null);
-      for (const r of charge.refunds?.data ?? []) await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge.amount_refunded) }));
+      for (const r of charge.refunds?.data ?? []) if (!(await refundSeen(r, pi))) await withPayment(pi, () => billingRpc("billing_apply_refund", { p: refundSnapshot(r, charge.amount_refunded) }));
       return true;
     }
     case "refund.updated":
     case "refund.failed": {
       const r = await s.refunds.retrieve(obj.id);
+      if (await refundSeen(r, typeof r.payment_intent === "string" ? r.payment_intent : (r.payment_intent?.id ?? null))) return true;
       return applyRefund(r);
     }
     case "charge.dispute.created":
@@ -531,6 +538,7 @@ async function apply(event: Stripe.Event): Promise<boolean> {
     case "charge.dispute.closed": {
       const d = await s.disputes.retrieve(obj.id);
       const pi = typeof d.payment_intent === "string" ? d.payment_intent : (d.payment_intent?.id ?? null);
+      if (await disputeSeen(pi, d.status, event.type === "charge.dispute.created")) return true;
       await withPayment(pi, () => billingRpc("billing_apply_dispute", { p: disputeSnapshot(d) }));
       return true;
     }

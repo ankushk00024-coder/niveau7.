@@ -5,22 +5,29 @@
  *   { action: "portal_revoke", instructor_id }              → dashboard switched off
  *   { action: "decide", application_id, status, reason, notify } → in_review | needs_info | approved | declined (+ status e-mail)
  *   { action: "from_application", application_id }          → draft instructor profile prefilled from an application
+ *   { action: "invite", instructor_id }                     → "create your account" e-mail (link works 14 days)
+ *   { action: "answer", request_id, text }                  → answers a teacher's request (+ e-mail)
+ *   { action: "settle", session_id, how: refund|release }   → a reported problem; a refund goes to Stripe right away
+ *   { action: "payout", instructor_id, amount, reference }  → the team paid the teacher itself: marks what is due as paid (+ e-mail)
  * Profile edits, publishing and uploads go straight to the database / storage from the browser (staff policies).
  */
+import { after } from "next/server";
 import { readJson } from "@/lib/ai/auth";
 import { json, requirePerm, rpcAs } from "@/lib/admin/server";
 import { blog } from "@/lib/billing/server/log";
 import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
 import { render } from "@/lib/email/templates";
 import { keyHash, newKey, teachDashboardUrl } from "@/lib/instructors/portal";
+import { accountUrl, flushTeacherMail, sendTeacher } from "@/lib/instructors/server/mail";
+import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KNOWN = ["no_email", "locked", "not_found", "rate_limited", "reason_required", "validation", "forbidden"];
+const KNOWN = ["no_email", "email_taken", "no_payout_details", "amount_changed", "bad_state", "locked", "not_found", "rate_limited", "reason_required", "validation", "forbidden"];
 const known = (e: string) => KNOWN.find((k) => e.includes(k)) ?? (e.includes("permission") ? "forbidden" : "failed");
 
-type Body = { action?: string; instructor_id?: string; application_id?: string; email?: string; locale?: string; status?: string; reason?: string; notify?: boolean };
+type Body = { action?: string; instructor_id?: string; application_id?: string; email?: string; locale?: string; status?: string; reason?: string; notify?: boolean; request_id?: string; text?: string; session_id?: string; how?: string; reference?: string; amount?: number };
 
 export async function POST(req: Request) {
   const g = await requirePerm(req, "users.manage");
@@ -74,6 +81,38 @@ export async function POST(req: Request) {
       if (!sent.ok) blog("warn", "instructor_status_email_failed", { application: id, error: sent.error ?? "" });
     }
     return json({ ok: true, emailed });
+  }
+
+  if (b.action === "invite") {
+    const id = String(b.instructor_id ?? "");
+    if (!UUID.test(id)) return json({ error: "validation" }, 400);
+    if (!emailConfigured()) return json({ error: "email_not_configured" }, 503);
+    const token = newKey();
+    const r = await rpcAs<{ name: string; email: string; locale: string }>(g.headers, "admin_teacher_invite", { p_id: id, p_token: await keyHash(token) });
+    if (!r.ok) return json({ error: known(r.error) }, 400);
+    const sent = await sendTeacher(r.data, { kind: "account", url: accountUrl("i", token) });
+    if (!sent.ok) {
+      blog("error", "teacher_invite_email_failed", { instructor: id, error: sent.error ?? "" });
+      return json({ error: "email_failed" }, 502);
+    }
+    return json({ sent_to: r.data.email });
+  }
+
+  if (b.action === "answer" || b.action === "settle" || b.action === "payout") {
+    const id = String((b.action === "answer" ? b.request_id : b.action === "settle" ? b.session_id : b.instructor_id) ?? "");
+    if (!UUID.test(id)) return json({ error: "validation" }, 400);
+    const r =
+      b.action === "answer"
+        ? await rpcAs(g.headers, "admin_teacher_answer", { p_request: id, p_text: String(b.text ?? "").slice(0, 2000) })
+        : b.action === "settle"
+          ? await rpcAs(g.headers, "admin_instructor_settle", { p_session: id, p_how: String(b.how ?? "") })
+          : await rpcAs(g.headers, "admin_instructor_payout", { p_id: id, p_reference: String(b.reference ?? "").slice(0, 120), p_amount: Math.round(Number(b.amount)) || 0 });
+    if (!r.ok) return json({ error: known(r.error) }, 400);
+    after(async () => {
+      if (b.action === "settle") await sendInstructorRefunds();
+      await flushTeacherMail();
+    });
+    return json({ ok: true });
   }
 
   if (b.action === "from_application") {

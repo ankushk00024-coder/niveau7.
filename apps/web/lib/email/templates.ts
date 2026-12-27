@@ -35,6 +35,8 @@ export type EmailKind =
   | "instructor_account";
 
 export interface EmailVars {
+  /** instructor_messages: they sign in with a password (otherwise: the private link) */
+  account?: boolean | null;
   locale: Locale;
   name?: string | null;
   timezone?: string | null;
@@ -483,9 +485,10 @@ function content(kind: EmailKind, v: EmailVars): Block {
             en: `You have ${n} unread ${n === 1 ? "message" : "messages"} on Parlé 7. Learners who get a reply within a few hours are far more likely to book a session with you.`,
             fr: `Vous avez ${n} ${n === 1 ? "message non lu" : "messages non lus"} sur Parlé 7. Les apprenants qui reçoivent une réponse en quelques heures réservent bien plus souvent une séance.`,
           }),
-          tr(l, { en: "Open your dashboard with the private link we sent you to reply.", fr: "Ouvrez votre tableau de bord avec le lien privé que nous vous avons envoyé pour répondre." }),
+          ...(v.account ? [] : [tr(l, { en: "Open your dashboard with the private link we sent you to reply.", fr: "Ouvrez votre tableau de bord avec le lien privé que nous vous avons envoyé pour répondre." })]),
         ],
-        note: tr(l, { en: "Lost your link? Reply to this e-mail and we’ll send a new one.", fr: "Lien perdu ? Répondez à ce courriel et nous vous en enverrons un nouveau." }),
+        ...(v.account ? { cta: { label: tr(l, { en: "Reply to them", fr: "Leur répondre" }), url: `${v.appUrl}/teach/dashboard` } } : {}),
+        note: v.account ? undefined : tr(l, { en: "Lost your link? Reply to this e-mail and we’ll send a new one.", fr: "Lien perdu ? Répondez à ce courriel et nous vous en enverrons un nouveau." }),
         footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
       };
     }

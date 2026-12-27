@@ -12,7 +12,7 @@ import { shrink } from "../image";
 
 const SESSION: Session = { userId: ME, email: "test.learner@example.com" };
 const staff = () => typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
-const PERMS: AdminPerm[] = ["users.view", "users.manage"];
+const PERMS: AdminPerm[] = ["users.view", "users.manage", "subs.finance"];
 
 const admin: AdminApi = {
   ...previewAdmin,
@@ -22,7 +22,7 @@ const admin: AdminApi = {
   instructor: async (id) => demoAdmin.one(id),
   instructorSave: async (p) => demoAdmin.save(p),
   instructorStatus: async (id, st) => demoAdmin.status(id, st),
-  instructorUpload: async (kind, file) => (kind === "photo" ? shrink(file) : `resume:${file.name}`),
+  instructorUpload: async (kind, file) => (kind !== "resume" ? shrink(file, kind === "photo") : `resume:${file.name}`),
   instructorResumeUrl: async () => {
     throw new Error("not_found");
   },
@@ -39,6 +39,7 @@ const admin: AdminApi = {
     setCommission: async (pct) => demoAdmin.setCommission(pct),
     settle: async (id, how) => demoAdmin.settle(id, how),
     payOut: async (id, ref) => demoAdmin.payOut(id, ref),
+    setOpen: async () => {},
   },
   teachers: {
     info: async (id) => demoTeachers.info(id),

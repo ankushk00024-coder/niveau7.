@@ -5,12 +5,15 @@
  * suspension, and permanently deleting an account.
  */
 import { supabase } from "@/lib/supabase/client";
-import type { AdminApi } from "@/lib/admin/types";
+import type { AdminApi, AdminInstructorMoney } from "@/lib/admin/types";
+import { adminInfoOf, withTotals, type RawState } from "@/lib/instructors/account";
+import { shrink } from "@/lib/instructors/image";
+import { totals } from "@/lib/instructors/money";
 
 /** Database error → stable code the UI can translate (e.g. "forbidden", "user_not_found", "active_subscription"). */
 function code(e: { message?: string; code?: string } | null | undefined): string {
   const m = (e?.message ?? "").toLowerCase();
-  for (const k of ["forbidden_target", "forbidden", "not signed in", "user_not_found", "reason_required", "invalid_duration", "lifetime_super_admin_only",
+  for (const k of ["unsigned", "incomplete", "held", "email_taken", "amount_changed", "no_payout_details", "bad_state", "forbidden_target", "forbidden", "not signed in", "user_not_found", "reason_required", "invalid_duration", "lifetime_super_admin_only",
     "invalid_start", "invalid_end", "not_on_yourself", "not_complimentary", "already_inactive", "not_blocked", "confirmation_mismatch",
     "active_subscription", "last_super_admin", "rate_limited", "validation", "name_required", "bad_slug", "slug_taken", "bad_code", "code_taken",
     "bad_discount", "bad_duration", "bad_dates", "locked", "not_found", "no_email", "bad_email", "bad_commission", "bad_admin_url", "bad_website", "bad_stats_url", "bad_key", "bad_numbers", "no_stats_link", "incomplete"]) if (m.includes(k)) return k.replace("not signed in", "unauthenticated");
@@ -64,12 +67,14 @@ export const supabaseAdmin: AdminApi = {
     await rpc("admin_instructor_status", { p_id: id, p_status: status });
   },
   instructorUpload: async (kind, file) => {
-    const okType = kind === "photo" ? ["image/jpeg", "image/png", "image/webp"].includes(file.type) : file.type === "application/pdf";
+    if (kind === "gallery") file = new File([await (await fetch(await shrink(file, false))).blob()], "picture.jpg", { type: "image/jpeg" });
+    const pic = kind !== "resume";
+    const okType = pic ? ["image/jpeg", "image/png", "image/webp"].includes(file.type) : file.type === "application/pdf";
     if (!okType) throw new Error("bad_file");
-    if (file.size > (kind === "photo" ? 5 : 10) * 1024 * 1024) throw new Error("too_big");
-    const ext = kind === "photo" ? (file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg") : "pdf";
-    const path = `${kind === "photo" ? "photos" : "resumes"}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase().storage.from(kind === "photo" ? "instructor-media" : "instructor-files").upload(path, file, { contentType: file.type, upsert: false });
+    if (file.size > (pic ? 5 : 10) * 1024 * 1024) throw new Error("too_big");
+    const ext = pic ? (file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg") : "pdf";
+    const path = `${pic ? "photos" : "resumes"}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase().storage.from(pic ? "instructor-media" : "instructor-files").upload(path, file, { contentType: file.type, upsert: false });
     if (error) throw new Error(code(error) === "admin_failed" ? "upload_failed" : code(error));
     return path;
   },
@@ -93,6 +98,25 @@ export const supabaseAdmin: AdminApi = {
   instructorDecide: (applicationId, status, reason, notify) =>
     server<{ emailed: boolean }>("/api/admin/instructors", { action: "decide", application_id: applicationId, status, reason, notify }),
   instructorFromApplication: (applicationId) => server<{ id: string }>("/api/admin/instructors", { action: "from_application", application_id: applicationId }),
+  instructorMoney: {
+    load: async () => {
+      type Raw = Omit<AdminInstructorMoney, "totals" | "next_payout" | "instructors"> & { instructors: Omit<AdminInstructorMoney["instructors"][number], "totals">[] };
+      const m = await rpc<Raw>("admin_instructor_money");
+      return { ...withTotals(m), instructors: m.instructors.map((i) => ({ ...i, totals: totals(m.rows.filter((r) => r.instructor_id === i.id)) })) };
+    },
+    setCommission: async (pct) => void (await rpc("admin_instructor_commission", { p_pct: Math.round(pct) })),
+    settle: async (id, how) => void (await server("/api/admin/instructors", { action: "settle", session_id: id, how })),
+    payOut: async (id, reference, amount) => void (await server("/api/admin/instructors", { action: "payout", instructor_id: id, reference, amount })),
+    setOpen: async (on) => void (await rpc("admin_instructor_payments", { p_on: on })),
+  },
+  teachers: {
+    info: async (id) => adminInfoOf(await rpc<RawState>("admin_teacher_info", { p_id: id })),
+    invite: (id) => server("/api/admin/instructors", { action: "invite", instructor_id: id }),
+    setFounder: async (id, on) => void (await rpc("admin_teacher_founder", { p_id: id, p_on: on })),
+    events: () => rpc("admin_teacher_events"),
+    markRead: async (ids) => void (await rpc("admin_teacher_read", { p_ids: ids })),
+    answer: async (id, text) => void (await server("/api/admin/instructors", { action: "answer", request_id: id, text })),
+  },
   squads: () => rpc("admin_squads", {}),
   squad: (id) => rpc("admin_squad", { p_id: id }),
   userActivity: (id, from, to) => rpc("admin_user_activity", { p_user: id, p_from: from ?? null, p_to: to ?? null }),

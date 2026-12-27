@@ -20,6 +20,8 @@ export function InstructorPayments() {
   const api = data.admin.instructorMoney!;
   const { can } = useAdmin();
   const edit = can("users.manage");
+  const boss = can("settings.manage");
+  const [ask, setAsk] = useState(false);
   const toast = useToast();
   const [d, setD] = useState<AdminInstructorMoney | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -43,8 +45,8 @@ export function InstructorPayments() {
       await fn();
       toast(ok);
       await load();
-    } catch {
-      toast("That didn’t work. Refresh the page and try again.", "error");
+    } catch (e) {
+      toast((e as Error).message === "amount_changed" ? "The amount has changed since you opened this. Look at the new one before you mark it." : "That didn’t work. Refresh the page and try again.", "error");
     } finally {
       setBusy(null);
     }
@@ -63,6 +65,33 @@ export function InstructorPayments() {
         <Stat label="Owed to instructors now" value={<span data-testid="adm-ready">{$(d.totals.ready)}</span>} sub={`next payout ${next}`} />
         <Stat label="Owed later" value={$(d.totals.held + d.totals.waiting)} sub={d.totals.refunded ? `${$(d.totals.refunded)} refunded so far` : "sessions to come, or finished this week"} />
       </div>
+
+      {(!d.payments_on_at || boss) && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-navy" data-testid="payments-state">{d.payments_on_at ? "Learners can pay instructors" : "Payments are switched off"}</p>
+            <p className="mt-0.5 text-[13.5px] text-slate-ink">
+              {d.payments_on_at ? `Since ${fmtDate(d.payments_on_at)}. Payments go to Parlé 7’s Stripe account.` : "Learners see services and prices, and can message instructors and book a free demo. Nobody can pay yet, and no monthly fee runs."}
+              {!boss && " A super admin can switch them on."}
+            </p>
+          </div>
+          {boss && <button type="button" className={d.payments_on_at ? btnGhost : btnPrimary} disabled={!!busy} onClick={() => setAsk(true)} data-testid="payments-switch">{d.payments_on_at ? "Switch off" : "Switch on"}</button>}
+        </Card>
+      )}
+      {d.refunds_failed > 0 && <p className="rounded-2xl bg-maple/10 px-4 py-3 text-[14px] font-semibold text-maple">{d.refunds_failed} {d.refunds_failed === 1 ? "refund" : "refunds"} did not reach the learner. Open Updates for the reason, then refund it by hand in Stripe.</p>}
+      {ask && (
+        <Dialog open onClose={() => setAsk(false)} title={d.payments_on_at ? "Stop learners from paying?" : "Let learners pay instructors?"}>
+          <p className="text-[14px] leading-relaxed text-navy">
+            {d.payments_on_at
+              ? "Nobody can buy a service until you switch it on again. What is already paid stays as it is: sessions, refunds and payouts go on."
+              : `Real cards are charged into Parlé 7’s Stripe account. Parlé 7 keeps ${d.commission_pct}%, and you pay instructors yourself on the 1st and the 15th. The free first month starts today for instructors who are already live.`}
+          </p>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={btnGhost} onClick={() => setAsk(false)}>Cancel</button>
+            <button type="button" className={btnPrimary} disabled={!!busy} onClick={async () => { await run("switch", () => api.setOpen(!d.payments_on_at), d.payments_on_at ? "Payments switched off" : "Payments switched on"); setAsk(false); }} data-testid="payments-confirm">{d.payments_on_at ? "Switch off" : "Switch on"}</button>
+          </div>
+        </Dialog>
+      )}
 
       {problems.length > 0 && (
         <Card>
@@ -161,7 +190,7 @@ export function InstructorPayments() {
           </label>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" className={btnGhost} onClick={() => setPay(null)}>Cancel</button>
-            <button type="button" className={btnPrimary} disabled={!!busy} onClick={async () => { await run(pay.id, () => api.payOut(pay.id, pay.ref), `${$(paying.totals.ready)} marked as paid to ${paying.name}`); setPay(null); }} data-testid="pay-confirm">
+            <button type="button" className={btnPrimary} disabled={!!busy} onClick={async () => { await run(pay.id, () => api.payOut(pay.id, pay.ref, paying.totals.ready), `${$(paying.totals.ready)} marked as paid to ${paying.name}`); setPay(null); }} data-testid="pay-confirm">
               {busy === pay.id && <Loader2 size={15} className="animate-spin" />} I’ve sent it
             </button>
           </div>

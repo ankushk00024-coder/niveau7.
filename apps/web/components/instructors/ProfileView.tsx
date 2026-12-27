@@ -51,7 +51,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
   const first = p.name.split(" ")[0];
   const toThread = (id: string) => router.push(`/app/instructors/messages?t=${id}`);
   const services = servicesOf(p, fr);
-  const canBuy = preview || !!data.instructorBuy;
+  const canBuy = preview || !!p.can_buy; // payments switched off: a service opens the conversation instead
   const hours = cleanHours(p.hours);
   const taught = new Set(hours.map((h) => h.day));
   const next = p.demo_slots?.[0];
@@ -129,7 +129,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
                     <li key={i} className="border-t border-white/15 first:border-t-0">
                       <button
                         type="button"
-                        disabled={soon || (!preview && (off || (canBuy && !p.can_buy)))}
+                        disabled={soon || (!preview && off)}
                         onClick={() => {
                           if (preview) return;
                           if (canBuy) return setBuy(s);

@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/email/templates";
 import { AGREEMENT_VERSION } from "../agreement";
 import { FOUNDING_TEACHERS, HOSTING_CENTS, HOSTING_REMIND_DAYS, hostingOf, money } from "../money";
 import { teacherMail, type TeacherMail } from "../mail";
-import { GROUP_MINUTES, mergeChanges, missingFor, problemsIn, type Change, type TeacherEventKind, type TeacherProfile } from "../teacher";
+import { GROUP_MINUTES, mergeChanges, missingFor, problemsIn, type Change, TEAM_TITLE, type TeacherEventKind, type TeacherProfile } from "../teacher";
 import type { InstructorStatus } from "../shared";
 import type { DemoInstructor, DemoState } from "./seed";
 
@@ -35,13 +35,10 @@ export const foundingLeft = (s: DemoState) => Math.max(0, FOUNDING_TEACHERS - s.
 export function mail(s: DemoState, i: DemoInstructor, m: TeacherMail) {
   if (i.email) s.mail.unshift({ id: crypto.randomUUID(), to: i.email, name: i.name, locale: i.locale, block: teacherMail(m, i.locale), at: iso() });
 }
-const TITLE: Record<TeacherEventKind, string> = {
-  account: "created their account", signed: "signed the agreement", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee",
-};
 /** One line in the team's list and one e-mail. Profile changes made within half an hour of each other stay one message. */
 export function tell(s: DemoState, i: DemoInstructor, kind: TeacherEventKind, x: { changes?: Change[]; note?: string; request_id?: string } = {}) {
   const url = `${origin()}/admin/instructors/${i.id}`;
-  const write = (changes: Change[], note: string | null) => teacherMail({ kind: "team", who: i.name, title: TITLE[kind], note, changes, url }, "en");
+  const write = (changes: Change[], note: string | null) => teacherMail({ kind: "team", who: i.name, title: TEAM_TITLE[kind], note, changes, url }, "en");
   const open = kind === "changed" && x.changes ? s.events.find((e) => e.instructor_id === i.id && e.kind === "changed" && !e.note && Date.now() - new Date(e.updated_at).getTime() < GROUP_MINUTES * 60_000) : undefined;
   if (open) {
     open.changes = mergeChanges(open.changes, x.changes!);

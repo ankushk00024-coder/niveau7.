@@ -3,6 +3,7 @@
  * messages, account deletion and the backend report go to Supabase (RLS-protected). Every other feature
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
+import { openSlots } from "@/lib/instructors/intro";
 import type { CreatorPortal, Offer } from "@/lib/referral/shared";
 import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
 import { supabase, projectRef, supabaseEnabled, SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/client";
@@ -1241,7 +1242,11 @@ export const supabaseSource: DataSource = {
   async instructorGet(slug) {
     const { data: r, error } = await supabase().rpc("instructor_get", { p_slug: slug });
     if (error) throw new Error("INSTRUCTOR_UNAVAILABLE");
-    return (r ?? null) as import("@/lib/instructors/shared").InstructorProfile | null;
+    if (!r) return null;
+    // free demo calls: the open times are worked out here from the instructor's weekly hours and what is already taken
+    const { busy, ...p } = r as import("@/lib/instructors/shared").InstructorProfile & { busy?: { starts_at: string; minutes: number }[] };
+    if (busy && p.hours?.length) p.demo_slots = openSlots(p.hours, p.timezone, busy);
+    return p;
   },
   async instructorInterest() {
     const { error } = await supabase().rpc("instructor_interest_add");
@@ -1271,12 +1276,16 @@ export const supabaseSource: DataSource = {
     const { data: r, error } = await supabase().rpc("learner_thread_typing", { p_thread: threadId, p_typing: typing });
     return !error && r === true;
   },
-  // session payments: only on the instructor test site until the team approves them (no server side yet)
-  async instructorBookDemo() {
-    throw new Error("not_available");
+  instructorBookDemo: (instructorId, startsAt) => instructorPay<{ thread: string }>({ op: "demo", instructor: instructorId, starts_at: startsAt }),
+  instructorBuy: (instructorId, s) => instructorPay<{ url: string }>({ op: "buy", instructor: instructorId, ...s }),
+  instructorBuyDone: (checkout) => instructorPay<{ thread: string }>({ op: "confirm", checkout }),
+  async instructorOrderStop(orderId) {
+    await instructorPay({ op: "stop", order: orderId });
   },
-  async instructorSessionAct() {
-    throw new Error("not_available");
+  async instructorSessionAct(sessionId, action, detail) {
+    if (action !== "pay") return void (await instructorPay({ op: "act", session: sessionId, action, detail }));
+    window.location.assign((await instructorPay<{ url: string }>({ op: "session", session: sessionId })).url);
+    await new Promise(() => {}); // the card page is opening
   },
   async instructorReview(instructorId, rating, body) {
     const { error } = await supabase().rpc("instructor_review_save", { p_instructor: instructorId, p_rating: rating, p_body: body });
@@ -1350,6 +1359,20 @@ if (typeof window !== "undefined") {
 }
 
 /** Database error → stable marketplace code. */
+/** Paying an instructor, and everything that can give money back, goes through our server (Stripe, then the database). */
+async function instructorPay<T = { ok: true }>(body: Record<string, unknown>): Promise<T> {
+  const { data: s } = await supabase().auth.getSession();
+  if (!s.session) throw new Error("unauthenticated");
+  const r = await fetch("/api/instructors/pay", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${s.session.access_token}` },
+    body: JSON.stringify({ ...body, locale: document.documentElement.lang.slice(0, 2) }),
+  });
+  const j = (await r.json().catch(() => ({}))) as T & { error?: string };
+  if (!r.ok) throw new Error(j.error || "failed");
+  return j;
+}
+
 function instrErr(message: string): string {
   const m = (message ?? "").toLowerCase();
   for (const k of ["not_available", "rate_limited", "closed", "empty", "too_long", "not_found", "no_session", "forbidden", "validation"]) if (m.includes(k)) return k;

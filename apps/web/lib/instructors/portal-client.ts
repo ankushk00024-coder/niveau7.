@@ -11,12 +11,13 @@ import { shrink } from "./image";
 
 export class PortalError extends Error {}
 
-async function call<T>(key: string, body: Record<string, unknown>): Promise<T> {
-  const r = await fetch("/api/teach/portal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, ...body }) });
+async function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) throw new PortalError(j.error || `http_${r.status}`);
   return j;
 }
+const call = <T,>(key: string, body: Record<string, unknown>) => post<T>("/api/teach/portal", { key, ...body });
 
 const real = {
   load: (key: string) => call<PortalData>(key, { op: "load" }),
@@ -47,16 +48,44 @@ export const portal: typeof real = INSTRUCTOR_DEMO ? demo : real;
 
 /**
  * Teachers' own accounts: e-mail and password, their profile, the agreement. Signing in gives the same kind of key as a private
- * link. `null` until the real site has the backend for it; every screen checks this first.
+ * link. Two implementations: the test site keeps everything in this browser, the real one talks to /api/teach/account and /studio.
  */
-const studio = {
+const testStudio = {
   peek: run(demoAccount.peek),
   setPassword: async (kind: "i" | "r", token: string, email: string, password: string) => run(demoAccount.setPassword)(kind, token, await fingerprint(email, password)),
   signIn: async (email: string, password: string) => run(demoAccount.signIn)(email, await fingerprint(email, password), password === SAMPLE_PASSWORD),
   forgot: run(demoAccount.forgot),
   load: run(demoStudio.load), preview: run(demoStudio.preview), save: run(demoStudio.save), sign: run(demoStudio.sign), publish: run(demoStudio.publish), hide: run(demoStudio.hide),
   request: run(demoStudio.request), payout: run(demoStudio.payout), payHosting: run(demoStudio.payHosting),
-  upload: (kind: "photo" | "gallery", file: File) => shrink(file, kind === "photo"),
+  upload: (_key: string, kind: "photo" | "gallery", file: File) => shrink(file, kind === "photo"),
 };
-export type TeacherApi = typeof studio;
-export const teacher: TeacherApi | null = INSTRUCTOR_DEMO ? studio : null;
+export type TeacherApi = typeof testStudio;
+
+const account = <T,>(body: Record<string, unknown>) => post<T>("/api/teach/account", body);
+const studio = <T,>(key: string, op: string, body: Record<string, unknown> = {}) => post<T>("/api/teach/studio", { key, op, ...body });
+/** The language the teacher uses the dashboard in: their e-mails follow it. */
+const locale = () => document.documentElement.lang.slice(0, 2);
+const realStudio: TeacherApi = {
+  peek: (kind, token) => account({ op: "peek", kind, token }),
+  setPassword: (kind, token, _email, password) => account({ op: "password", kind, token, password }),
+  signIn: (email, password) => account({ op: "sign_in", email, password }),
+  forgot: async (email) => void (await account({ op: "forgot", email })),
+  load: (key) => studio(key, "load"),
+  preview: (key, draft) => studio(key, "preview", { draft }),
+  save: async (key, draft) => void (await studio(key, "save", { draft, locale: locale() })),
+  sign: async (key, name) => void (await studio(key, "sign", { name })),
+  publish: async (key) => void (await studio(key, "publish")),
+  hide: async (key) => void (await studio(key, "hide")),
+  request: async (key, body) => void (await studio(key, "request", { body })),
+  payout: async (key, method, details) => void (await studio(key, "payout", { method, details })),
+  payHosting: async (key) => {
+    window.location.assign((await studio<{ url: string }>(key, "hosting", { locale: locale() })).url);
+    await new Promise(() => {}); // the card page is opening: the button keeps turning until this page is gone
+  },
+  upload: async (key, kind, file) => (await studio<{ path: string }>(key, "upload", { image: await shrink(file, kind === "photo") })).path,
+};
+export const teacher: TeacherApi = INSTRUCTOR_DEMO ? testStudio : realStudio;
+/** Back from the card page: the fee is applied now instead of when Stripe's message arrives. */
+export const hostingPaid = (key: string, checkout: string) => studio(key, "hosting_done", { checkout });
+/** Closes this device's session on the server too. */
+export const signOut = (key: string) => (INSTRUCTOR_DEMO ? Promise.resolve() : account({ op: "sign_out", key }).then(() => undefined, () => undefined));

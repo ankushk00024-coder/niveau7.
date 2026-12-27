@@ -4,6 +4,7 @@
  * Teachers edit their own profile here, one part at a time, see it as learners will, and publish it. Saving on a live profile
  * goes live at once and the team is told what changed. Contact details can't be saved: the message says where they are.
  */
+import { kept } from "./session";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, Eye, Loader2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -265,7 +266,7 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
           {part === "pictures" && (
             <>
               <p className="mb-5 max-w-[60ch] text-[15.5px] leading-relaxed">{t({ en: `Your class, your material, a certificate: up to ${LIMITS.gallery} pictures. Ask before showing other people, and hide their results.`, fr: `Votre classe, votre matériel, un certificat : jusqu’à ${LIMITS.gallery} images. Demandez avant de montrer d’autres personnes, et masquez leurs résultats.` })}</p>
-              <GalleryField value={d.gallery} onChange={(v) => set("gallery", v)} upload={(f) => api.upload("gallery", f)} />
+              <GalleryField value={d.gallery} onChange={(v) => set("gallery", v)} upload={(f) => api.upload(k, "gallery", f)} />
             </>
           )}
           {part === "sections" && (
@@ -388,7 +389,7 @@ function Photo({ name, path, onChange }: { name: string; path: string | null; on
         if (!f) return;
         setBusy(true);
         setErr(false);
-        try { onChange(await teacher!.upload("photo", f)); } catch { setErr(true); }
+        try { onChange(await teacher.upload(kept() ?? "", "photo", f)); } catch { setErr(true); }
         setBusy(false);
       }} />
     </div>

@@ -33,6 +33,25 @@ function Messages() {
   const active = sp.get("t");
   const [threads, setThreads] = useState<LearnerThreadSummary[] | null>(null);
 
+  // back from the card page: open the conversation as soon as the payment is confirmed
+  const paid = sp.get("paid");
+  const [unsure, setUnsure] = useState(false);
+  useEffect(() => {
+    if (!paid || !data.instructorBuyDone) return;
+    let on = true;
+    void (async () => {
+      for (let i = 0; i < 4 && on; i++) {
+        const r = await data.instructorBuyDone!(paid).catch(() => null);
+        if (r?.thread) return on && router.replace(`/app/instructors/messages?t=${r.thread}`);
+        await new Promise((x) => setTimeout(x, 1500));
+      }
+      if (on) setUnsure(true);
+    })();
+    return () => {
+      on = false;
+    };
+  }, [paid, router]);
+
   const loadThreads = useCallback(() => data.learnerThreads().then(setThreads).catch(() => setThreads((x) => x ?? [])), []);
   useEffect(() => {
     void loadThreads();
@@ -42,6 +61,13 @@ function Messages() {
 
   return (
     <div className="mx-auto max-w-6xl" data-testid="learner-messages">
+      {paid && (
+        <p className="mb-4 rounded-[26px] bg-white p-5 text-[15.5px] font-semibold text-navy" role="status" data-testid="paying">
+          {unsure
+            ? t({ en: "Stripe hasn’t confirmed this payment yet. If you paid, your conversation appears here within a few minutes. Don’t pay again; write to hello@parle7.com if it doesn’t.", fr: "Stripe n’a pas encore confirmé ce paiement. Si vous avez payé, la conversation apparaîtra ici d’ici quelques minutes. Ne payez pas à nouveau ; sinon, écrivez à hello@parle7.com." })
+            : t({ en: "Confirming your payment…", fr: "Confirmation de votre paiement…" })}
+        </p>
+      )}
       <div className={cn("grid gap-4 lg:grid-cols-[340px_1fr]", active ? "" : "")}>
         {/* list */}
         <section className={cn("rounded-[26px] border border-navy/[0.06] bg-white", active && "hidden lg:block")}>

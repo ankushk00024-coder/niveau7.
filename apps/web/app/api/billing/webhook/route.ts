@@ -12,6 +12,7 @@ import { cryptoProvider, stripe, stripeConfigured, webhookSecrets } from "@/lib/
 import { json } from "@/lib/billing/server/user";
 import { after } from "next/server";
 import { dispatchBillingEmails } from "@/lib/email/dispatch";
+import { flushTeacherMail } from "@/lib/instructors/server/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,10 @@ export async function POST(req: Request) {
   }
   const outcome = await processEvent(event);
   // e-mails for whatever this event put in the outbox; after the response so Stripe never waits on Brevo
-  if (outcome !== "busy") after(() => dispatchBillingEmails().then(() => undefined));
+  if (outcome !== "busy") after(async () => {
+      await dispatchBillingEmails();
+      if (event.type.startsWith("checkout.") || event.type.includes("refund") || event.type.includes("dispute")) await flushTeacherMail();
+    });
   if (outcome === "failed") return json({ received: true, outcome }, 500);
   if (outcome === "busy") return json({ received: true, outcome }, 409);
   return json({ received: true, outcome });

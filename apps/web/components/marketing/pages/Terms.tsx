@@ -5,7 +5,7 @@ import { LegalPage, type LegalSection } from "@/components/marketing/LegalPage";
 import { useI18n, type Bi } from "@/lib/i18n";
 
 /** Terms of use. Billing rules must match the Stripe setup in docs/billing.md (Premium $29 / Pro $59 CAD a month, 7-day grace, refunds). */
-const UPDATED = "2026-12-25";
+const UPDATED = "2026-12-27";
 
 const SUMMARY: Bi[] = [
   { en: "Parlé 7 helps you practise for TEF Canada and TCF Canada. Our scores are practice estimates, not official results.", fr: "Parlé 7 vous aide à vous entraîner au TEF Canada et au TCF Canada. Nos scores sont des estimations d’entraînement, pas des résultats officiels." },
@@ -129,6 +129,14 @@ const S: LegalSection[] = [
       {
         en: "Everything stays on Parlé 7: learners and instructors agree to keep conversations, scheduling, shared materials and any payments on Parlé 7, and not to move them to phone, e-mail, other apps or outside payments. Contact details shared in a chat are hidden automatically, and our team reviews attempts to take learners or payments elsewhere. This protects both sides: we can only help with what happened on Parlé 7. An instructor who takes learners or payments off Parlé 7 may lose their listing; a learner who does so may lose access to instructors.",
         fr: "Tout reste sur Parlé 7 : apprenants et professeurs s’engagent à garder sur Parlé 7 les discussions, la planification, les documents partagés et tout paiement, et à ne pas les déplacer vers le téléphone, le courriel, d’autres applis ou des paiements externes. Les coordonnées partagées dans une discussion sont masquées automatiquement, et notre équipe examine les tentatives d’emmener des apprenants ou des paiements ailleurs. Cela protège les deux parties : nous ne pouvons aider que pour ce qui s’est passé sur Parlé 7. Un professeur qui emmène des apprenants ou des paiements hors de Parlé 7 peut perdre son profil ; un apprenant qui le fait peut perdre l’accès aux professeurs.",
+      },
+      {
+        en: "Paying an instructor: when paid services are open, you pay Parlé 7 the price shown, in Canadian dollars, and we hold it until each session is done. Cancel a session at least 24 hours before it starts and it goes back to your service, or is refunded; if you cancel later, the instructor kept that time free and is paid. If the instructor cancels or doesn’t come, you pay nothing for that session. You can stop a service at any time and get back the sessions you haven’t used. Tell us within 48 hours if a session went wrong: the money stays on hold while we look into it. These rules never take away rights the law gives you.",
+        fr: "Payer un professeur : quand les services payants sont ouverts, vous payez à Parlé 7 le prix affiché, en dollars canadiens, et nous gardons l’argent jusqu’à ce que chaque séance ait eu lieu. Annulez une séance au moins 24 heures avant son début et elle revient dans votre service, ou est remboursée ; plus tard, le professeur a gardé ce temps pour vous et il est payé. Si le professeur annule ou ne vient pas, cette séance ne vous coûte rien. Vous pouvez arrêter un service à tout moment et récupérer les séances non utilisées. Dites-nous dans les 48 heures si une séance s’est mal passée : l’argent reste bloqué pendant que nous vérifions. Ces règles ne retirent aucun droit que la loi vous accorde.",
+      },
+      {
+        en: "Some reviews on a profile are marked “Shared by the instructor”: the instructor added them and confirmed their students agreed. They don’t count in the stars, which come only from learners who had a session on Parlé 7.",
+        fr: "Certains avis d’un profil portent la mention « Partagé par le professeur » : il les a ajoutés et a confirmé l’accord de ses élèves. Ils ne comptent pas dans les étoiles, qui viennent seulement d’apprenants ayant eu une séance sur Parlé 7.",
       },
       {
         en: "Reviews can only be left by learners who had a live session, must be honest, and may be hidden if they break these terms. Applying to teach is free and does not create a listing; instructors see and accept the listing terms, including any fees, before their profile goes live.",

@@ -20,7 +20,6 @@ import type { DayHours, Service } from "@/lib/instructors/intro";
 import { TeacherAccountCard } from "@/components/admin/TeacherAccountCard";
 import { GalleryField, ServicesField, TextCards } from "@/components/instructors/studio/fields";
 import { DEFAULT_COMMISSION_PCT } from "@/lib/instructors/money";
-import { teacher } from "@/lib/instructors/portal-client";
 import { LIMITS, missingFor, FIELD, type TeacherAdminInfo, type TeacherProfile } from "@/lib/instructors/teacher";
 import { EXAM_OPTIONS, FORMAT_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, SPECIALTY_OPTIONS } from "@/lib/instructors/shared";
 import { cn } from "@/lib/cn";
@@ -202,9 +201,9 @@ function Editor() {
                 <HoursEditor value={f.hours ?? []} zone={f.timezone || "America/Toronto"} onChange={(v) => set("hours", v)} disabled={!edit} />
               </div>
             )}
-            {data.admin.teachers && teacher && (
+            {data.admin.teachers && (
               <fieldset disabled={!edit} className="grid gap-6 border-t border-navy/[0.06] p-4 sm:p-5">
-                <div><p className="mb-2 text-[13px] font-semibold text-navy">Pictures</p><GalleryField value={f.gallery ?? []} onChange={(v) => set("gallery", v)} upload={(x) => teacher!.upload("gallery", x)} /></div>
+                <div><p className="mb-2 text-[13px] font-semibold text-navy">Pictures</p><GalleryField value={f.gallery ?? []} onChange={(v) => set("gallery", v)} upload={(x) => data.admin.instructorUpload("gallery", x)} /></div>
                 <div><p className="mb-2 text-[13px] font-semibold text-navy">Their own sections</p><TextCards k="title" value={f.sections ?? []} onChange={(v) => set("sections", v)} max={LIMITS.sections} holders={["Title", "Text"]} add="Add a section" tid="adm-section" /></div>
                 <div><p className="mb-2 text-[13px] font-semibold text-navy">Reviews they shared (shown as “Shared by the instructor”)</p><TextCards k="name" value={f.shared_reviews ?? []} onChange={(v) => set("shared_reviews", v)} max={LIMITS.shared_reviews} holders={["First name", "What they wrote"]} add="Add a review" tid="adm-review" /></div>
               </fieldset>

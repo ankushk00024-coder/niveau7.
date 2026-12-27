@@ -43,7 +43,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { keyFromHash } from "@/lib/referral/shared";
 import { contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage, type ThreadOrder } from "@/lib/instructors/shared";
-import { portal, PortalError, teacher } from "@/lib/instructors/portal-client";
+import { hostingPaid, portal, PortalError, signOut, teacher } from "@/lib/instructors/portal-client";
 
 type Tab = "home" | "profile" | "earnings" | "team";
 
@@ -82,7 +82,9 @@ export default function TeachDashboard() {
       return;
     }
     setKey(k);
-    void load(k);
+    const paid = new URLSearchParams(window.location.search).get("paid");
+    if (paid) history.replaceState(null, "", "/teach/dashboard?tab=earnings");
+    void (paid ? hostingPaid(k, paid).catch(() => {}) : Promise.resolve()).then(() => load(k!));
     const id = setInterval(() => document.visibilityState === "visible" && void load(k!, true), 30_000);
     return () => clearInterval(id);
   }, [load]);
@@ -127,13 +129,17 @@ export default function TeachDashboard() {
   };
 
   return (
-    <Frame t={t} locale={locale} setLocale={setLocale} me={d.profile} onLeave={s ? () => (leave(), window.location.assign("/teach/sign-in")) : undefined}>
+    <Frame t={t} locale={locale} setLocale={setLocale} me={d.profile} onLeave={s ? async () => {
+      await signOut(key);
+      leave();
+      window.location.assign("/teach/sign-in");
+    } : undefined}>
       {s && !active && (
         <nav className="-mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label={t({ en: "Dashboard", fr: "Tableau de bord" })}>
           {([
             ["home", t({ en: "Home", fr: "Accueil" }), d.stats.unread],
             ["profile", t({ en: "My profile", fr: "Mon profil" }), 0],
-            ["earnings", t({ en: "Earnings", fr: "Revenus" }), 0],
+            ...(d.money ? [["earnings", t({ en: "Earnings", fr: "Revenus" }), 0] as const] : []),
             ["team", t({ en: "Parlé 7 team", fr: "Équipe Parlé 7" }), 0],
           ] as const).map(([id, label, n]) => (
             <button key={id} type="button" onClick={() => go(id)} aria-current={at === id ? "page" : undefined} className={cn("inline-flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-[15.5px] font-bold transition", at === id ? "bg-ink-900 text-white" : "bg-white text-navy hover:bg-navy/[0.05]")} data-testid={`tab-${id}`}>

@@ -164,6 +164,10 @@ export interface AdminInstructorsOverview {
 }
 export interface AdminInstructorMoney {
   commission_pct: number;
+  /** Since when learners can pay; null = switched off. */
+  payments_on_at: string | null;
+  refunds_waiting: number;
+  refunds_failed: number;
   totals: MoneyTotals;
   rows: MoneyRow[];
   instructors: { id: string; name: string; photo_path: string | null; commission_pct: number | null; totals: MoneyTotals; payout: { method: import("@/lib/instructors/teacher").PayoutMethod; details: string } | null }[];
@@ -440,7 +444,7 @@ export interface StaffRow {
   status: AccountStatus;
   last_action: string | null;
 }
-export type AdminNotificationKind = "registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity" | "review";
+export type AdminNotificationKind = "registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity" | "review" | "instructor";
 
 /** Learner reviews (rating out of 5 + suggestion), with who wrote them. */
 export interface AdminReviewRow {
@@ -590,7 +594,7 @@ export interface AdminApi {
   instructorSave(p: InstructorSaveInput): Promise<{ id: string; slug: string }>;
   instructorStatus(id: string, status: AdminInstructor["status"]): Promise<void>;
   /** Uploads a photo (public) or résumé (private) and returns its storage path. */
-  instructorUpload(kind: "photo" | "resume", file: File): Promise<string>;
+  instructorUpload(kind: "photo" | "gallery" | "resume", file: File): Promise<string>;
   /** 5-minute signed link to a private résumé. */
   instructorResumeUrl(path: string): Promise<string>;
   instructorPortalSend(id: string, email: string): Promise<{ sent_to: string }>;
@@ -607,7 +611,10 @@ export interface AdminApi {
     setCommission(pct: number): Promise<void>;
     settle(sessionId: string, how: "refund" | "release"): Promise<void>;
     /** The team paid this teacher outside the site: marks everything that is due as paid and e-mails them. */
-    payOut(instructorId: string, reference: string): Promise<void>;
+    /** `amount` = what the team saw and sent, in cents: refused if it has changed since. */
+    payOut(instructorId: string, reference: string, amount: number): Promise<void>;
+    /** Super admins: lets learners pay, or stops it. */
+    setOpen(on: boolean): Promise<void>;
   };
   /** Teachers' own accounts; absent until they are switched on. */
   teachers?: {

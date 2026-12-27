@@ -11,7 +11,7 @@ import { fmtAgo } from "@/lib/admin/format";
 import { FIELD, type TeacherEvent, type TeacherEventKind } from "@/lib/instructors/teacher";
 
 const WHAT: Record<TeacherEventKind, string> = {
-  account: "created their account", signed: "signed the agreement", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asks for something", sale: "sold a service", hosting: "paid the monthly fee",
+  account: "created their account", signed: "signed the agreement", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asks for something", sale: "sold a service", hosting: "paid the monthly fee", money: "a payment needs a look",
 };
 
 export function TeacherUpdates({ onRead }: { onRead: () => void }) {

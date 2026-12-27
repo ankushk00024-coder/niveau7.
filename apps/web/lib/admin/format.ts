@@ -127,7 +127,7 @@ export function durationLabel(days: number | null): string {
   return `${days} days`;
 }
 
-export const NOTIF_LABEL: Record<"registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity" | "review", string> = {
+export const NOTIF_LABEL: Record<"registration" | "purchase" | "cancellation" | "payment_failed" | "suspension" | "premium_grant" | "unusual_activity" | "review" | "instructor", string> = {
   registration: "New registrations",
   purchase: "New Premium purchases",
   cancellation: "Subscription cancellations",
@@ -136,4 +136,5 @@ export const NOTIF_LABEL: Record<"registration" | "purchase" | "cancellation" | 
   premium_grant: "Complimentary Premium granted",
   unusual_activity: "Unusual account activity",
   review: "New learner reviews",
+  instructor: "Instructors: published, changed, sold, asked",
 };

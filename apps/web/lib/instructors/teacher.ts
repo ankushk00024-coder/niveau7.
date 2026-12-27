@@ -2,7 +2,7 @@
  * A teacher's own account: what they can edit, what is needed to publish, what is never allowed on a profile, and the record of
  * changes the team receives. Pure and tested; the browser uses it to help, the backend uses it to decide.
  */
-import { cleanHours, clock, comingSoon, serviceLine, sessionsIn, type DayHours, type Service } from "./intro";
+import { cleanHours, clock, comingSoon, SERVICE_KINDS, serviceLine, sessionsIn, type DayHours, type Service } from "./intro";
 import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, money, type Hosting } from "./money";
 import { contactScan, type GuardReason, type InstructorStatus, type Qualification, type ResultItem } from "./shared";
 
@@ -87,8 +87,8 @@ export function tidy(p: TeacherProfile): TeacherProfile {
     teaching_style: text(p.teaching_style, 2000),
     years_teaching: int(p.years_teaching, 60),
     learners_taught: int(p.learners_taught, 100_000),
-    country: text(p.country, 80),
-    city: text(p.city, 80),
+    country: text(p.country, 60),
+    city: text(p.city, 60),
     timezone: text(p.timezone, 60),
     intro_video_url: text(p.intro_video_url, 300),
     languages: list(p.languages),
@@ -107,7 +107,7 @@ export function tidy(p: TeacherProfile): TeacherProfile {
       .filter((s) => s.title.trim() || s.price_cents > 0)
       .slice(0, LIMITS.services)
       .map((s) => ({
-        title: s.title.trim().slice(0, 80), detail: text(s.detail, 200), kind: s.kind ?? "one_on_one", kind_name: s.kind === "other" ? text(s.kind_name, 40) : null,
+        title: s.title.trim().slice(0, 80), detail: text(s.detail, 200), kind: s.kind && s.kind in SERVICE_KINDS ? s.kind : "one_on_one", kind_name: s.kind === "other" ? text(s.kind_name, 40) : null,
         minutes: Math.min(600, Math.max(0, Math.round(s.minutes || 0))), price_cents: Math.max(0, Math.round(s.price_cents || 0)), sessions: Math.min(100, sessionsIn(s)),
         when: s.kind === "group" || s.kind === "live" ? text(s.when, 100) : null, ...(s.hidden ? { hidden: true } : {}),
       })),
@@ -236,7 +236,11 @@ export interface TeacherStudio {
   payout: { method: PayoutMethod; details: string } | null;
   payouts: Payout[];
 }
-export type TeacherEventKind = "account" | "signed" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting";
+export type TeacherEventKind = "account" | "signed" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money";
+/** How an update reads to the team, after the teacher's name. */
+export const TEAM_TITLE: Record<TeacherEventKind, string> = {
+  account: "created their account", signed: "signed the agreement", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look",
+};
 /** One line of the team's Updates list. */
 export interface TeacherEvent {
   id: string;

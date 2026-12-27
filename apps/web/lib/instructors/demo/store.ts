@@ -582,7 +582,7 @@ export const demoAdmin = {
     const s = get();
     const rows = moneyRows(s);
     return {
-      commission_pct: s.commission_pct, totals: totals(rows), rows,
+      commission_pct: s.commission_pct, payments_on_at: s.instructors[0]?.published_at ?? iso(), refunds_waiting: 0, refunds_failed: 0, totals: totals(rows), rows,
       instructors: s.instructors.map((i) => ({ id: i.id, name: i.name, photo_path: i.photo_path, commission_pct: i.commission_pct ?? null, totals: totals(rows.filter((r) => r.instructor_id === i.id)), payout: i.payout })),
       next_payout: nextPayout(), payouts: s.payouts.map((p) => ({ ...p, instructor: inst(s, p.instructor_id).name })),
     };
