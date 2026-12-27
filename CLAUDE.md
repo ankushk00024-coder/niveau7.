@@ -986,12 +986,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   agreement text `lib/instructors/agreement.ts` (a new version must be signed again before publishing). Money: learners pay Parlé 7's own Stripe account, 10% commission, paid by hand
   on the 1st / 15th, 7 days after a session, "Mark as paid" in Admin → Instructors → Payments; hosting $19 a month after a free month, first five never (`lib/instructors/money.ts`).
   Team: Updates tab (before / now, requests), account card, Pause (`held`: only the team brings it back). Data = the browser (`lib/instructors/demo/{store,account,team}.ts`), e-mails shown
-  at `/instructor-test/mail`. `teacher` in `portal-client.ts` and `data.admin.teachers` are null on the real site. Still to build before release: database, real sign-in, e-mails, Stripe Checkout.
-- 2026-12-27: **Teacher accounts + paid services** (branch `instructors-test`; NOT live until the team says so; apply migration `20261227000100_teacher_accounts` BEFORE
-  deploying the code). Approve = one e-mail with a link to choose a password (`/teach/account`), then `/teach/sign-in` and `/teach/dashboard`: profile editor, services, hours, preview, sign the
+  at `/instructor-test/mail`. `teacher` in `portal-client.ts` and `data.admin.teachers` are null on the real site.
+- 2026-12-27: **Teacher accounts + paid services** (released on Jatin's word, 27 Dec; migration `20261227000100_teacher_accounts` is live, sent in five parts
+  `teacher_accounts_1…5`, compared function by function with the file). Approve = one e-mail with a link to choose a password (`/teach/account`), then `/teach/sign-in` and `/teach/dashboard`: profile editor, services, hours, preview, sign the
   agreement (`lib/instructors/agreement.ts`; a changed text = new `AGREEMENT_VERSION`, everyone signs again), publish. Own small login, not Supabase Auth: PBKDF2 (`server/password.ts`),
-  session key stored as sha256. Rules live in `lib/instructors/teacher.ts` + SQL; routes `/api/teach/{account,studio,portal}`, learner money `/api/instructors/pay`. Payments are OFF until a super
-  admin switches them on in Admin → Instructors → Payments (`instructor_settings.payments_on_at`). Learners pay Parlé 7's own Stripe account (metadata `kind: "instructor"`, handled before plans in the
+  session key stored as sha256. Rules live in `lib/instructors/teacher.ts` + SQL; routes `/api/teach/{account,studio,portal}`, learner money `/api/instructors/pay`. Payments have one switch, for super
+  admins, in Admin → Instructors → Payments (`instructor_settings.payments_on_at`). Learners pay Parlé 7's own Stripe account (metadata `kind: "instructor"`, handled before plans in the
   webhook); 10% commission, card fee on us; money held until the session is done, payable 7 days later on the 1st / 15th, sent BY HAND and then "Mark as paid". $19/month from the second month, first
   5 to publish never. Every publish/change → Admin → Updates, admin bell and an e-mail to `TEAM_EMAIL` (default hello@parle7.com; changes within 30 min grouped). SQL test `teacher_accounts_test.sql`.
   The invented-data test site uses `INSTRUCTOR_DEMO` (`lib/demo.ts`), only on that branch.
