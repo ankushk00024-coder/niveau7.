@@ -77,7 +77,7 @@ export function TeachersCard() {
           <Link href="/app/instructors" className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[15.5px] font-bold text-navy" data-testid="teachers-see">
             {t({ en: "See the teachers", fr: "Voir les professeurs" })}
           </Link>
-        ) : state === "done" ? (
+        ) : state === "done" || (card.kind === "soon" && card.asked) ? (
           <p className="flex min-h-12 items-center gap-2 text-[15px] font-semibold" data-testid="teachers-done">
             <Check size={20} className="shrink-0" aria-hidden /> {t({ en: "You’re on the list. You’ll see them here as soon as they open.", fr: "C’est noté. Vous les verrez ici dès l’ouverture." })}
           </p>

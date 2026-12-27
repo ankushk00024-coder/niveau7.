@@ -1017,3 +1017,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   once, 200 per call, "Notify me" people first; live teachers' names, photos and prices are read when it is sent. Without `{"send":true}` it only returns the finished e-mail. It refuses
   while no teacher is live or `MAILING_ADDRESS` (`lib/engage/server/teachers-launch.ts`) is empty: a street or PO box address, required by Canada's anti-spam law. `broadcast.ts` is
   the shared one-off sender (also speaking news); these e-mails carry `NEWS_TAG`, outside the reminders' daily allowance.
+- 2026-12-27 (h): **Phone Home order** (Jatin): greeting, then streak and "Start from zero" as two tiles of the same size (`BasicsTile`), then the teachers card. Laptops keep the wide green
+  card. People who tapped "Notify me" now see the teachers card too ("You're on the list") until they close it.

@@ -14,8 +14,8 @@ import { useI18n } from "@/lib/i18n";
  * Home card for "French from zero". Big for beginners (course started, or level at A1 or below / unknown);
  * a slim link for everyone else; hidden once the course is complete.
  */
-export function BasicsCard() {
-  const { t } = useI18n();
+/** What both sizes of the card need, loaded once; null = still loading or the course is finished. */
+export function useBasics() {
   const { billing } = useBilling();
   const [p, setP] = useState<CourseProgress | null>(null);
   const [level, setLevel] = useState<number | null | undefined>(undefined);
@@ -28,6 +28,31 @@ export function BasicsCard() {
   const next = nextLessonId(p);
   const stop = !!billing && needsPlan(p, next ?? CHECKPOINT_ID, billing.has_access);
   const beginner = done > 0 || level == null || level <= 3;
+  return { done, next, stop, beginner, href: next || stop ? `/app/basics/${next ?? CHECKPOINT_ID}` : "/app/basics" };
+}
+type Basics = ReturnType<typeof useBasics>;
+
+/** Phones: a small tile beside the streak, same size. */
+export function BasicsTile({ b }: { b: Basics }) {
+  const { t } = useI18n();
+  if (!b) return null;
+  return (
+    <Link href={b.beginner ? b.href : "/app/basics"} className="flex items-center gap-3 rounded-[22px] bg-[#1d6b47] p-2.5 text-white transition hover:bg-[#185a3b] max-[374px]:gap-2 lg:hidden" data-testid="basics-tile">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/15 max-[374px]:h-10 max-[374px]:w-10">
+        <Sprout size={24} aria-hidden />
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[15.5px] font-bold max-[374px]:text-[13.5px]">{t({ en: "Start from zero", fr: "Partir de zéro" })}</span>
+        {b.done > 0 && <span className="mt-0.5 block text-[13px] text-white/90">{t({ en: `${b.done} of ${LESSON_COUNT}`, fr: `${b.done} sur ${LESSON_COUNT}` })}</span>}
+      </span>
+    </Link>
+  );
+}
+
+export function BasicsCard({ b }: { b: Basics }) {
+  const { t } = useI18n();
+  if (!b) return null;
+  const { done, next, stop, beginner } = b;
 
   if (!beginner)
     return (
@@ -58,7 +83,7 @@ export function BasicsCard() {
           </div>
         </div>
       </div>
-      <Link href={next || stop ? `/app/basics/${next ?? CHECKPOINT_ID}` : "/app/basics"} className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-white px-6 text-[15.5px] font-bold text-[#1d6b47]">
+      <Link href={b.href} className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-white px-6 text-[15.5px] font-bold text-[#1d6b47]">
         {stop ? t({ en: "Continue with Premium", fr: "Continuer avec Premium" }) : done === 0 ? t({ en: "Start lesson 1", fr: "Commencer la leçon 1" }) : t({ en: "Continue", fr: "Continuer" })}
       </Link>
     </section>

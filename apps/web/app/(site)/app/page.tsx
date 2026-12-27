@@ -18,7 +18,7 @@ import { data } from "@/lib/data";
 import { nextActivity } from "@/lib/plan/orchestrator";
 import { SKILL_LABEL } from "@/lib/goals";
 import { WeekRow } from "@/components/streak/bits";
-import { BasicsCard } from "@/components/course/BasicsCard";
+import { BasicsCard, BasicsTile, useBasics } from "@/components/course/BasicsCard";
 import { TeachersCard } from "@/components/instructors/TeachersCard";
 import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
 import { ReviewCard } from "@/components/review/ReviewCard";
@@ -38,6 +38,7 @@ function localToday() {
 export default function HomePage() {
   const { t, locale } = useI18n();
   const { profile } = useAuth();
+  const basics = useBasics();
   const { goal, setGoal } = useActiveGoal();
   const [estimates, setEstimates] = useState<LevelEstimate[] | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -104,25 +105,29 @@ export default function HomePage() {
             {first ? <>{greet}, <span>{first}</span>.</> : <>{greet}.</>}
           </h1>
         </div>
-        {streak && (
-          <Link
-            href="/app/streak"
-            data-testid="streak-big"
-            className="flex items-center gap-3 rounded-[22px] border border-navy/[0.08] bg-white py-2.5 pl-2.5 pr-5 transition hover:border-navy/25"
-          >
-            <span className={cn("grid h-12 w-12 place-items-center rounded-2xl", streak.current ? "bg-maple-400 text-white" : "bg-light text-slate-ink")}>
-              <Flame size={24} className={streak.current ? "fill-white/30" : ""} />
-            </span>
-            <span className="leading-none">
-              <span className="font-display block text-[2rem] text-ink">{streak.current}</span>
-              <span className="mt-1 block text-[13px] text-slate-ink">{t({ en: streak.current === 1 ? "day streak" : "day streak", fr: "jours de suite" })}</span>
-            </span>
-          </Link>
-        )}
+        {/* phones: streak and French from zero side by side, same size; laptops: the streak beside the greeting */}
+        <div className="grid w-full grid-cols-2 gap-3 empty:hidden lg:block lg:w-auto">
+          {streak && (
+            <Link
+              href="/app/streak"
+              data-testid="streak-big"
+              className="only:col-span-2 flex items-center gap-3 rounded-[22px] border border-navy/[0.08] bg-white p-2.5 max-[374px]:gap-2 lg:pr-5 transition hover:border-navy/25"
+            >
+              <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl max-[374px]:h-10 max-[374px]:w-10", streak.current ? "bg-maple-400 text-white" : "bg-light text-slate-ink")}>
+                <Flame size={24} className={streak.current ? "fill-white/30" : ""} />
+              </span>
+              <span className="leading-none">
+                <span className="font-display block text-[2rem] text-ink">{streak.current}</span>
+                <span className="mt-1 block text-[13px] text-slate-ink">{t({ en: streak.current === 1 ? "day streak" : "day streak", fr: "jours de suite" })}</span>
+              </span>
+            </Link>
+          )}
+          <BasicsTile b={basics} />
+        </div>
       </motion.div>
 
-      <motion.div variants={item}>
-        <BasicsCard />
+      <motion.div variants={item} className="hidden lg:block lg:empty:hidden">
+        <BasicsCard b={basics} />
       </motion.div>
 
       <motion.div variants={item} className="empty:hidden lg:hidden">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, AudioLines, FileText, Shapes, BookHeart, BookOpen, Dna, Ghost, Headphones, Mic, PenLine, Radar, Swords, Trophy, Users } from "lucide-react";
 import { useI18n, type Bi } from "@/lib/i18n";
-import { BasicsCard } from "@/components/course/BasicsCard";
+import { BasicsCard, useBasics } from "@/components/course/BasicsCard";
 
 type Tile = { icon: typeof Mic; title: Bi; line: Bi; href: string; grad: string };
 
@@ -35,12 +35,13 @@ const GROUPS: { title: Bi; hrefs: string[] }[] = [
 ];
 
 export default function TrainPage() {
+  const basics = useBasics();
   const { t } = useI18n();
   return (
     <div>
       <h1 className="text-[2rem] font-semibold tracking-[-0.03em] text-navy">{t({ en: "Practice", fr: "Pratique" })}</h1>
       <div className="mt-4">
-        <BasicsCard />
+        <BasicsCard b={basics} />
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
