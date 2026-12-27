@@ -15,6 +15,7 @@ import { teacher } from "@/lib/instructors/portal-client";
 import { EXAM_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, REASON_TEXT, SPECIALTY_OPTIONS, type InstructorProfile } from "@/lib/instructors/shared";
 import { FIELD, LIMITS, missingFor, problemsIn, tidy, type Problem, type TeacherField, type TeacherProfile, type TeacherStudio } from "@/lib/instructors/teacher";
 import { InstructorPhoto } from "../bits";
+import { loadPortraitTools, photoHelp } from "@/lib/instructors/portrait";
 import { ProfileView } from "../ProfileView";
 import { Sheet } from "../SessionCard";
 import { AgreementSheet } from "./AgreementSheet";
@@ -403,26 +404,26 @@ function Photo({ name, path, onChange }: { name: string; path: string | null; on
   const { t } = useI18n();
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<{ en: string; fr: string } | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
       <InstructorPhoto name={name || "?"} path={path} size={132} rounded="rounded-[28px]" />
       <div className="min-w-0 flex-1 basis-52">
         <p className="text-[14.5px] font-bold">{t({ en: "Your photo", fr: "Votre photo" })}</p>
-        <p className="text-[13.5px] leading-snug text-slate-ink">{t({ en: "Your face, well lit, looking at the camera.", fr: "Votre visage, bien éclairé, face à l’appareil." })}</p>
+        <p className="text-[13.5px] leading-snug text-slate-ink" role="status">{busy ? t({ en: "Preparing your photo. The first time can take up to a minute.", fr: "On prépare votre photo. La première fois peut prendre jusqu’à une minute." }) : t({ en: "Face a window, look at the camera, head and shoulders visible, nobody else. We add the same blue background for every teacher; your face is never changed.", fr: "Face à une fenêtre, regard vers l’appareil, tête et épaules visibles, sans personne d’autre. Nous mettons le même fond bleu pour tous les professeurs ; votre visage n’est jamais modifié." })}</p>
         <div className="mt-2.5 flex gap-1">
-          <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink-900 px-5 text-[14.5px] font-bold text-white">{busy ? <Loader2 size={17} className="animate-spin" /> : <Camera size={17} aria-hidden />} {path ? t({ en: "Change photo", fr: "Changer" }) : t({ en: "Add a photo", fr: "Ajouter une photo" })}</button>
+          <button type="button" disabled={busy} onClick={() => { void loadPortraitTools().catch(() => {}); ref.current?.click(); }} className="inline-flex h-11 items-center gap-2 rounded-full bg-ink-900 px-5 text-[14.5px] font-bold text-white">{busy ? <Loader2 size={17} className="animate-spin" /> : <Camera size={17} aria-hidden />} {path ? t({ en: "Change photo", fr: "Changer" }) : t({ en: "Add a photo", fr: "Ajouter une photo" })}</button>
           {path && <button type="button" onClick={() => onChange(null)} aria-label={t({ en: "Remove photo", fr: "Retirer la photo" })} className="grid h-11 w-11 place-items-center rounded-full text-slate-ink hover:bg-light"><X size={18} /></button>}
         </div>
-        {err && <p className="mt-2 text-[14px] font-semibold text-maple" role="alert">{t({ en: "Use a JPG, PNG or WebP picture.", fr: "Utilisez une image JPG, PNG ou WebP." })}</p>}
+        {err && <p className="mt-2 text-[14px] font-semibold text-maple" role="alert">{t(err)}</p>}
       </div>
       <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp" hidden data-testid="photo-file" onChange={async (e) => {
         const f = e.target.files?.[0];
         e.target.value = "";
         if (!f) return;
         setBusy(true);
-        setErr(false);
-        try { onChange(await teacher.upload(kept() ?? "", "photo", f)); } catch { setErr(true); }
+        setErr(null);
+        try { onChange(await teacher.upload(kept() ?? "", "photo", f)); } catch (x) { setErr(photoHelp(x) ?? { en: "The photo didn’t upload. Please try again.", fr: "La photo n’a pas été envoyée. Réessayez." }); }
         setBusy(false);
       }} />
     </div>

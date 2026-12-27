@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase/client";
 import type { AdminApi, AdminInstructorMoney } from "@/lib/admin/types";
 import { adminInfoOf, withTotals, type RawState } from "@/lib/instructors/account";
 import { shrink } from "@/lib/instructors/image";
+import { portrait } from "@/lib/instructors/portrait";
 import { totals } from "@/lib/instructors/money";
 
 /** Database error → stable code the UI can translate (e.g. "forbidden", "user_not_found", "active_subscription"). */
@@ -67,7 +68,7 @@ export const supabaseAdmin: AdminApi = {
     await rpc("admin_instructor_status", { p_id: id, p_status: status });
   },
   instructorUpload: async (kind, file) => {
-    if (kind === "gallery") file = new File([await (await fetch(await shrink(file, false))).blob()], "picture.jpg", { type: "image/jpeg" });
+    if (kind !== "resume") file = new File([await (await fetch(kind === "photo" ? (await portrait(file)).image : await shrink(file, false))).blob()], "picture.jpg", { type: "image/jpeg" });
     const pic = kind !== "resume";
     const okType = pic ? ["image/jpeg", "image/png", "image/webp"].includes(file.type) : file.type === "application/pdf";
     if (!okType) throw new Error("bad_file");

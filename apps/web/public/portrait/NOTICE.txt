@@ -1,0 +1,5 @@
+Used in the browser to give teacher photos the same background and crop (lib/instructors/portrait.ts). Files are unmodified.
+person.onnx  MODNet, Zhanghan Ke et al., Apache License 2.0, https://github.com/ZHKKKe/MODNet (ONNX export: Xenova/modnet, quantized)
+face.onnx    Ultra-Light-Fast-Generic-Face-Detector (version-RFB-320), Copyright (c) 2019 linzai, MIT License
+ort*         ONNX Runtime Web 1.31.1, Copyright (c) Microsoft Corporation, MIT License
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0   MIT License: https://opensource.org/license/mit

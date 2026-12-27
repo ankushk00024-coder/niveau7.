@@ -9,6 +9,7 @@ import { demoTeachers } from "./account";
 import { demoAdmin, demoLearner } from "./store";
 import { ME } from "./seed";
 import { shrink } from "../image";
+import { portrait } from "@/lib/instructors/portrait";
 
 const SESSION: Session = { userId: ME, email: "test.learner@example.com" };
 const staff = () => typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
@@ -22,7 +23,7 @@ const admin: AdminApi = {
   instructor: async (id) => demoAdmin.one(id),
   instructorSave: async (p) => demoAdmin.save(p),
   instructorStatus: async (id, st) => demoAdmin.status(id, st),
-  instructorUpload: async (kind, file) => (kind !== "resume" ? shrink(file, kind === "photo") : `resume:${file.name}`),
+  instructorUpload: async (kind, file) => (kind === "photo" ? (await portrait(file)).image : kind === "gallery" ? shrink(file, false) : `resume:${file.name}`),
   instructorResumeUrl: async () => {
     throw new Error("not_found");
   },

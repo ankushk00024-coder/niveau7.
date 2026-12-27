@@ -8,6 +8,10 @@ import { demoAccount, demoStudio, fingerprint } from "./demo/account";
 import { SAMPLE_PASSWORD } from "./demo/seed";
 import { demoPortal } from "./demo/store";
 import { shrink } from "./image";
+import { portrait } from "@/lib/instructors/portrait";
+
+/** The photo gets the same background and crop as every other teacher's; gallery pictures stay whole. */
+const picture = async (kind: "photo" | "gallery", file: File) => (kind === "photo" ? (await portrait(file)).image : shrink(file, false));
 
 export class PortalError extends Error {}
 
@@ -57,7 +61,7 @@ const testStudio = {
   forgot: run(demoAccount.forgot),
   load: run(demoStudio.load), preview: run(demoStudio.preview), save: run(demoStudio.save), sign: run(demoStudio.sign), publish: run(demoStudio.publish), hide: run(demoStudio.hide),
   request: run(demoStudio.request), payout: run(demoStudio.payout), payHosting: run(demoStudio.payHosting),
-  upload: (_key: string, kind: "photo" | "gallery", file: File) => shrink(file, kind === "photo"),
+  upload: (_key: string, kind: "photo" | "gallery", file: File) => picture(kind, file),
 };
 export type TeacherApi = typeof testStudio;
 
@@ -82,7 +86,7 @@ const realStudio: TeacherApi = {
     window.location.assign((await studio<{ url: string }>(key, "hosting", { locale: locale() })).url);
     await new Promise(() => {}); // the card page is opening: the button keeps turning until this page is gone
   },
-  upload: async (key, kind, file) => (await studio<{ path: string }>(key, "upload", { image: await shrink(file, kind === "photo") })).path,
+  upload: async (key, kind, file) => (await studio<{ path: string }>(key, "upload", { image: await picture(kind, file) })).path,
 };
 export const teacher: TeacherApi = INSTRUCTOR_DEMO ? testStudio : realStudio;
 /** Back from the card page: the fee is applied now instead of when Stripe's message arrives. */

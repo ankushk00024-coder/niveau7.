@@ -1003,3 +1003,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   webhook); 10% commission, card fee on us; money held until the session is done, payable 7 days later on the 1st / 15th, sent BY HAND and then "Mark as paid". $19/month from the second month, first
   5 to publish never. Every publish/change → Admin → Updates, admin bell and an e-mail to `TEAM_EMAIL` (default hello@parle7.com; changes within 30 min grouped). SQL test `teacher_accounts_test.sql`.
   The invented-data test site uses `INSTRUCTOR_DEMO` (`lib/demo.ts`), only on that branch.
+- 2026-12-27 (d): **Every teacher photo looks the same** (Jatin): `lib/instructors/portrait.ts` puts the REAL photo (never an AI face, never retouched) on the pale blue of the
+  cards (#dce6f5) with the head always the same size and place (`portrait-crop.ts`, tested). Runs in the browser with the files in `public/portrait` (MODNet + a small face finder +
+  ONNX Runtime, licences in NOTICE.txt, ~22 MB, loaded only when a photo is picked); only the finished 800 px JPEG is uploaded. Used by the teacher's editor and
+  /admin/instructors; "Match background" there redoes an older photo. Refused with a plain reason: no face, two people, too small, cropped too tightly. If a
+  browser can't run it, the photo is only cropped. Brightness is not evened out on purpose: that would change skin tones.

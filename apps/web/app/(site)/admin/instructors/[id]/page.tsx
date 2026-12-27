@@ -14,9 +14,10 @@ import { data } from "@/lib/data";
 import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, errorText, inputCls, Skeleton, useToast } from "@/components/admin/control/ui";
 import { InstructorPhoto } from "@/components/instructors/bits";
+import { loadPortraitTools, photoHelp } from "@/lib/instructors/portrait";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorDetail, InstructorSaveInput } from "@/lib/admin/types";
-import type { InstructorProfile } from "@/lib/instructors/shared";
+import { photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
 import type { DayHours, Service } from "@/lib/instructors/intro";
 import { ProfileView } from "@/components/instructors/ProfileView";
 import { TeacherReview } from "@/components/admin/TeacherReview";
@@ -322,6 +323,23 @@ function PhotoPicker({ path, name, disabled, onChange }: { path: string | null; 
   const toast = useToast();
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const put = async (file: Blob) => {
+    setBusy(true);
+    try {
+      onChange(await data.admin.instructorUpload("photo", file as File));
+      toast("Photo ready, with the Parlé 7 background. Save to keep it.");
+    } catch (err) {
+      toast(photoHelp(err)?.en ?? errorText((err as Error).message) ?? "Upload failed", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** A photo uploaded before every teacher had the same background. */
+  const redo = async () => {
+    const old = await fetch(photoUrl(path)!).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+    if (old) await put(old);
+    else toast("We couldn’t open the current photo. Upload it again.", "error");
+  };
   return (
     <div className="flex flex-col items-center gap-2">
       <div className="relative">
@@ -333,24 +351,15 @@ function PhotoPicker({ path, name, disabled, onChange }: { path: string | null; 
         type="file"
         accept="image/jpeg,image/png,image/webp"
         hidden
-        onChange={async (e) => {
+        onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          if (!file) return;
-          setBusy(true);
-          try {
-            onChange(await data.admin.instructorUpload("photo", file));
-            toast("Photo uploaded. Save to keep it.");
-          } catch (err) {
-            toast(errorText((err as Error).message) ?? "Upload failed", "error");
-          } finally {
-            setBusy(false);
-          }
+          if (file) void put(file);
         }}
       />
       {!disabled && (
         <div className="flex gap-1.5">
-          <button type="button" onClick={() => ref.current?.click()} className={btnGhost}>
+          <button type="button" disabled={busy} onClick={() => { void loadPortraitTools().catch(() => {}); ref.current?.click(); }} className={btnGhost}>
             <Camera size={15} /> {path ? "Change" : "Add photo"}
           </button>
           {path && (
@@ -360,7 +369,14 @@ function PhotoPicker({ path, name, disabled, onChange }: { path: string | null; 
           )}
         </div>
       )}
-      <p className="text-center text-[11.5px] text-slate-ink">Square, at least 600 px. JPG, PNG or WebP, up to 5 MB.</p>
+      {!disabled && path && (
+        <button type="button" disabled={busy} onClick={() => void redo()} className={btnGhost} data-testid="photo-redo">
+          Match background
+        </button>
+      )}
+      <p className="text-center text-[12px] leading-snug text-slate-ink" role="status">
+        {busy ? "Preparing the photo. The first time can take up to a minute." : "Head and shoulders, facing the camera, good light. The background and size are set for you; the face is never changed."}
+      </p>
     </div>
   );
 }

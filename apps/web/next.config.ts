@@ -11,7 +11,7 @@ const withAnalyzer = bundleAnalyzer({ enabled: process.env.ANALYZE === "true" })
 // Switch the key to "Content-Security-Policy" once a week of reports is clean.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://js.stripe.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://js.stripe.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
