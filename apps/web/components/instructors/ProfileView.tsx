@@ -13,7 +13,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { cleanHours, DEMO_MINUTES, hoursLines, comingSoon, serviceLine, servicesOf, zoneCity, type Service } from "@/lib/instructors/intro";
 import { FREE_CANCEL_HOURS, money } from "@/lib/instructors/money";
-import { photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
+import { ADVISOR_LABEL, isAdvisor, photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
 import { AskCard } from "@/components/instructors/AskCard";
 import { InstructorPhoto, fmtWhen } from "@/components/instructors/bits";
 import { AboutSheet, BuySheet, DemoSheet, ReviewSheet } from "@/components/instructors/ProfileSheets";
@@ -55,9 +55,10 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
   const hours = cleanHours(p.hours);
   const taught = new Set(hours.map((h) => h.day));
   const next = p.demo_slots?.[0];
+  const advisor = isAdvisor(p);
   const stats = [
-    p.years_teaching != null && { value: String(p.years_teaching), label: t({ en: p.years_teaching === 1 ? "year teaching" : "years teaching", fr: p.years_teaching <= 1 ? "an d’expérience" : "ans d’expérience" }) },
-    !!p.learners_taught && { value: `${p.learners_taught}+`, label: t({ en: "learners taught", fr: "apprenants formés" }) },
+    !advisor && p.years_teaching != null && { value: String(p.years_teaching), label: t({ en: p.years_teaching === 1 ? "year teaching" : "years teaching", fr: p.years_teaching <= 1 ? "an d’expérience" : "ans d’expérience" }) },
+    !!p.learners_taught && { value: `${p.learners_taught}+`, label: advisor ? t({ en: "people helped", fr: "personnes aidées" }) : t({ en: "learners taught", fr: "apprenants formés" }) },
     p.rating != null && { value: p.rating.toFixed(1).replace(".", fr ? "," : "."), label: t({ en: `from ${p.reviews} ${p.reviews === 1 ? "review" : "reviews"}`, fr: `sur ${p.reviews} avis` }) },
     p.languages.length > 0 && { value: String(p.languages.length), label: t({ en: p.languages.length === 1 ? "language" : "languages", fr: p.languages.length === 1 ? "langue" : "langues" }) },
   ].filter(Boolean) as { value: string; label: string }[];
@@ -78,7 +79,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
     </button>
   );
   const ctaNote = demo && !demo.over ? fmtWhen(demo.starts_at, locale) : !demo && p.demo_slots ? t({ en: `Free, ${DEMO_MINUTES} minutes`, fr: `Gratuit, ${DEMO_MINUTES} minutes` }) : null;
-  const badge = p.preview ? t({ en: "Draft, only staff can see it", fr: "Brouillon, visible par l’équipe" }) : p.status === "paused" ? t({ en: "Not taking new learners", fr: "Complet pour le moment" }) : null;
+  const badge = p.preview ? t({ en: "Draft, only staff can see it", fr: "Brouillon, visible par l’équipe" }) : p.status === "paused" ? t({ en: "Not taking new learners", fr: "Complet pour le moment" }) : advisor ? t(ADVISOR_LABEL) : null;
 
   return (
     <div className="pb-20 text-navy md:pb-0" data-testid="instructor-profile">

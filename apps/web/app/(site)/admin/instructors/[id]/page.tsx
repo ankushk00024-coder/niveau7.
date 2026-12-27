@@ -25,7 +25,7 @@ import { TeacherAccountCard } from "@/components/admin/TeacherAccountCard";
 import { GalleryField, ServicesField, TextCards } from "@/components/instructors/studio/fields";
 import { DEFAULT_COMMISSION_PCT } from "@/lib/instructors/money";
 import { LIMITS, missingFor, FIELD, type TeacherAdminInfo, type TeacherProfile } from "@/lib/instructors/teacher";
-import { EXAM_OPTIONS, FORMAT_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, SPECIALTY_OPTIONS } from "@/lib/instructors/shared";
+import { asAdvisor, isAdvisor, EXAM_OPTIONS, FORMAT_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, SPECIALTY_OPTIONS } from "@/lib/instructors/shared";
 import { cn } from "@/lib/cn";
 
 export default function InstructorEditPage() {
@@ -172,10 +172,17 @@ function Editor() {
                 <L label="Headline (one line)" className="sm:col-span-2" hint="e.g. TEF Canada oral coach · 9 years with adult learners">
                   <input value={f.headline ?? ""} onChange={(e) => set("headline", e.target.value.slice(0, 140))} className={inputCls} disabled={!edit} />
                 </L>
-                <L label="Years teaching">
+                <label className="flex items-start gap-3 rounded-xl bg-light p-3 text-[14px] text-navy sm:col-span-2">
+                  <input type="checkbox" checked={isAdvisor(f)} onChange={(e) => { const x = asAdvisor(e.target.checked, f.formats ?? []); set("formats", x.formats); set("years_teaching", x.years_teaching); }} disabled={!edit} className="mt-1 h-4 w-4 accent-[#002654]" data-testid="advisor" />
+                  <span>
+                    <b>Exam advisor, not a teacher</b>
+                    <span className="block text-[12.5px] text-slate-ink">Learners see “Exam advisor” instead of the years of teaching.</span>
+                  </span>
+                </label>
+                {!isAdvisor(f) && <L label="Years teaching">
                   <input type="number" min={0} max={60} value={f.years_teaching ?? ""} onChange={(e) => set("years_teaching", e.target.value === "" ? null : Number(e.target.value))} className={inputCls} disabled={!edit} />
-                </L>
-                <L label="Learners taught (approx.)">
+                </L>}
+                <L label={isAdvisor(f) ? "People helped (approx.)" : "Learners taught (approx.)"}>
                   <input type="number" min={0} value={f.learners_taught ?? ""} onChange={(e) => set("learners_taught", e.target.value === "" ? null : Number(e.target.value))} className={inputCls} disabled={!edit} />
                 </L>
                 {data.admin.instructorMoney && (

@@ -4,7 +4,7 @@
  */
 import { comingSoon, DEMO_MINUTES, hoursLines, serviceLine, servicesOf, zoneCity } from "./intro";
 import { FREE_CANCEL_HOURS, money } from "./money";
-import type { InstructorProfile } from "./shared";
+import { isAdvisor, type InstructorProfile } from "./shared";
 
 export type Topic = "demo" | "refund" | "price" | "hours" | "language" | "exam" | "background" | "how";
 /** First match wins, so the narrow topics come first. */
@@ -52,7 +52,7 @@ export function answerFor(q: string, p: InstructorProfile, fr: boolean): string 
       return [a, b].filter(Boolean).join(" ") || null;
     }
     case "background": {
-      const a = p.years_teaching != null ? (fr ? `Années d’enseignement : ${p.years_teaching}.` : `Years teaching: ${p.years_teaching}.`) : "";
+      const a = isAdvisor(p) ? (fr ? "Conseil pour l’examen, pas de cours de français." : "Exam advice, not French lessons.") : p.years_teaching != null ? (fr ? `Années d’enseignement : ${p.years_teaching}.` : `Years teaching: ${p.years_teaching}.`) : "";
       const b = p.qualifications.length ? (fr ? `Diplômes : ${p.qualifications.map((x) => x.title).join(" ; ")}.` : `Qualifications: ${p.qualifications.map((x) => x.title).join("; ")}.`) : "";
       return [a, b].filter(Boolean).join(" ") || null;
     }

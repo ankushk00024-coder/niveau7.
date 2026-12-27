@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { DEMO_MINUTES, serviceLine, sessionsIn, type Service } from "@/lib/instructors/intro";
 import { FREE_CANCEL_HOURS } from "@/lib/instructors/money";
-import type { InstructorProfile } from "@/lib/instructors/shared";
+import { isAdvisor, type InstructorProfile } from "@/lib/instructors/shared";
 import { PaySheet, Sheet } from "./SessionCard";
 
 export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () => void }) {
@@ -32,7 +32,7 @@ export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () =
         <div className="mt-8 grid gap-8 sm:grid-cols-2">
           {p.teaching_style && (
             <section>
-              <h3 className={h3}>{t({ en: "How I teach", fr: "Ma façon d’enseigner" })}</h3>
+              <h3 className={h3}>{isAdvisor(p) ? t({ en: "How I help", fr: "Comment je vous aide" }) : t({ en: "How I teach", fr: "Ma façon d’enseigner" })}</h3>
               <p className="mt-2 whitespace-pre-wrap text-[15.5px] leading-relaxed text-slate-ink">{p.teaching_style}</p>
             </section>
           )}

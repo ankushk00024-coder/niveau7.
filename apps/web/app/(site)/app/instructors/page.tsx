@@ -13,7 +13,7 @@ import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { money } from "@/lib/instructors/money";
-import { yearsLabel, type InstructorCard, type InstructorsList } from "@/lib/instructors/shared";
+import { roleLabel, type InstructorCard, type InstructorsList } from "@/lib/instructors/shared";
 import { Chips, InstructorPhoto, SafetyNote } from "@/components/instructors/bits";
 
 const FILTERS: { key: string; label: { en: string; fr: string }; match: (c: InstructorCard) => boolean }[] = [
@@ -213,8 +213,8 @@ function Card({ c, big, fr, i }: { c: InstructorCard; big: boolean; fr: boolean;
       >
         <div className={cn("relative overflow-hidden bg-[#dce6f5]", big ? "aspect-[4/3] sm:aspect-auto sm:w-[46%]" : "aspect-[4/3]")}>
           <InstructorPhoto name={c.name} path={c.photo_path} rounded="rounded-none" className="h-full w-full text-[42px] transition duration-500 group-hover:scale-[1.03]" />
-          {c.years_teaching != null && (
-            <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-navy shadow-sm">{yearsLabel(c.years_teaching, fr)}</span>
+          {roleLabel(c, fr) && (
+            <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-navy shadow-sm">{roleLabel(c, fr)}</span>
           )}
           {c.preview && <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-navy shadow-sm">{t({ en: "Preview · staff only", fr: "Aperçu · équipe seulement" })}</span>}
           {c.featured && <span className="absolute right-3 top-3 rounded-full bg-maple-400 px-2.5 py-1 text-[12px] font-bold text-white">{t({ en: "Top pick", fr: "Coup de cœur" })}</span>}

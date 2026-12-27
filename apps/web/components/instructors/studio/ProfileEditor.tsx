@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { zoneCity } from "@/lib/instructors/intro";
 import { HOSTING_CENTS, money } from "@/lib/instructors/money";
 import { teacher } from "@/lib/instructors/portal-client";
-import { EXAM_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, REASON_TEXT, SPECIALTY_OPTIONS, type InstructorProfile } from "@/lib/instructors/shared";
+import { asAdvisor, isAdvisor, EXAM_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, REASON_TEXT, SPECIALTY_OPTIONS, type InstructorProfile } from "@/lib/instructors/shared";
 import { FIELD, LIMITS, missingFor, problemsIn, tidy, type Problem, type TeacherField, type TeacherProfile, type TeacherStudio } from "@/lib/instructors/teacher";
 import { InstructorPhoto } from "../bits";
 import { loadPortraitTools, photoHelp } from "@/lib/instructors/portrait";
@@ -228,8 +228,12 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
               <Field label={t({ en: "Headline", fr: "Titre" })} hint={t({ en: "One line: who you help and with what.", fr: "Une ligne : qui vous aidez, et à quoi." })} className="sm:col-span-2">
                 <input value={d.headline ?? ""} onChange={(e) => set("headline", e.target.value.slice(0, 140))} placeholder={t({ en: "e.g. TEF speaking coach for busy adults", fr: "ex. Coach TEF oral pour adultes pressés" })} className={line} data-testid="e-headline" />
               </Field>
-              <Field label={t({ en: "Years teaching", fr: "Années d’enseignement" })}><Whole v={d.years_teaching} max={60} on={(x) => set("years_teaching", x)} tid="e-years" /></Field>
-              <Field label={t({ en: "Learners taught, about", fr: "Apprenants formés, environ" })}><Whole v={d.learners_taught} max={100000} on={(x) => set("learners_taught", x)} /></Field>
+              <label className="flex items-center gap-3 text-[15px] font-semibold text-navy sm:col-span-2">
+                <input type="checkbox" checked={isAdvisor(d)} onChange={(e) => { const x = asAdvisor(e.target.checked, d.formats); set("formats", x.formats); set("years_teaching", x.years_teaching); }} className="h-5 w-5 shrink-0 accent-[#002654]" data-testid="e-advisor" />
+                {t({ en: "I give exam advice, I don’t teach French", fr: "Je donne des conseils pour l’examen, je n’enseigne pas le français" })}
+              </label>
+              {!isAdvisor(d) && <Field label={t({ en: "Years teaching", fr: "Années d’enseignement" })}><Whole v={d.years_teaching} max={60} on={(x) => set("years_teaching", x)} tid="e-years" /></Field>}
+              <Field label={isAdvisor(d) ? t({ en: "People helped, about", fr: "Personnes aidées, environ" }) : t({ en: "Learners taught, about", fr: "Apprenants formés, environ" })}><Whole v={d.learners_taught} max={100000} on={(x) => set("learners_taught", x)} /></Field>
               <Field label={t({ en: "City", fr: "Ville" })}><input value={d.city ?? ""} onChange={(e) => set("city", e.target.value.slice(0, 80))} className={line} /></Field>
               <Field label={t({ en: "Country", fr: "Pays" })}><input value={d.country ?? ""} onChange={(e) => set("country", e.target.value.slice(0, 80))} className={line} /></Field>
               <div className="sm:col-span-2"><Chips label={t({ en: "Languages you speak", fr: "Langues parlées" })} options={LANGUAGE_OPTIONS} value={d.languages} onChange={(v) => set("languages", v)} /></div>

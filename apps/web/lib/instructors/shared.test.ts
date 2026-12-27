@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactScan, normalizeMeet, splitNumber, sessionWindow, yearsLabel } from "./shared";
+import { asAdvisor, isAdvisor, roleLabel, contactScan, normalizeMeet, splitNumber, sessionWindow, yearsLabel } from "./shared";
 
 describe("contact guard (mirror of private.contact_scan)", () => {
   it("hides phone numbers but leaves dates, times and prices", () => {
@@ -86,5 +86,17 @@ describe("labels", () => {
     expect(yearsLabel(1, false)).toBe("1 year teaching");
     expect(yearsLabel(8, true)).toBe("8 ans d’enseignement");
     expect(yearsLabel(null, false)).toBeNull();
+  });
+});
+
+describe("exam advisors", () => {
+  it("are marked, never shown with years of teaching, and can be changed back", () => {
+    const on = asAdvisor(true, ["One-on-one"]);
+    expect(on).toEqual({ formats: ["Exam advisor", "One-on-one"], years_teaching: 0 }); // 0 lets the profile be published
+    expect(isAdvisor(on)).toBe(true);
+    expect(roleLabel(on, false)).toBe("Exam advisor");
+    expect(roleLabel(on, true)).toBe("Conseil pour l’examen");
+    expect(asAdvisor(false, on.formats)).toEqual({ formats: ["One-on-one"], years_teaching: null });
+    expect(roleLabel({ formats: ["One-on-one"], years_teaching: 0 }, false)).toBe("0 years teaching"); // a new teacher stays a teacher
   });
 });

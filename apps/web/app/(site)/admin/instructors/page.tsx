@@ -15,6 +15,7 @@ import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, 
 import { InstructorPayments } from "@/components/admin/InstructorPayments";
 import { TeacherUpdates } from "@/components/admin/TeacherUpdates";
 import { InstructorPhoto } from "@/components/instructors/bits";
+import { isAdvisor } from "@/lib/instructors/shared";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructor, AdminInstructorApplication, AdminInstructorsOverview, ApplicationStatus } from "@/lib/admin/types";
 import { cn } from "@/lib/cn";
@@ -128,7 +129,7 @@ function Grid({ o }: { o: AdminInstructorsOverview | null }) {
             <p className="text-[17px] font-semibold text-navy">{i.name}</p>
             <p className="line-clamp-2 text-[13.5px] text-slate-ink">{i.headline || "No headline yet"}</p>
             <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
-              {i.years_teaching != null && <Badge>{i.years_teaching} yrs teaching</Badge>}
+              {isAdvisor(i) ? <Badge>Exam advisor</Badge> : i.years_teaching != null && <Badge>{i.years_teaching} yrs teaching</Badge>}
               {i.stats.rating != null && (
                 <Badge tone="gold">
                   <Star size={11} /> {i.stats.rating} ({i.stats.reviews})

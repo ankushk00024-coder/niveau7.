@@ -1008,3 +1008,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   ONNX Runtime, licences in NOTICE.txt, ~22 MB, loaded only when a photo is picked); only the finished 800 px JPEG is uploaded. Used by the teacher's editor and
   /admin/instructors; "Match background" there redoes an older photo. Refused with a plain reason: no face, two people, too small, cropped too tightly. If a
   browser can't run it, the photo is only cropped. Brightness is not evened out on purpose: that would change skin tones.
+- 2026-12-27 (e): **Exam advisors** (Jatin): a tick box in both profile editors marks someone who gives exam advice and doesn't teach. Stored as the format `Exam advisor`
+  (`isAdvisor` / `asAdvisor` / `roleLabel` in `lib/instructors/shared.ts`) with years_teaching 0, no database change; cards and profile say "Exam advisor" instead of the years.

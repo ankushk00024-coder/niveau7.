@@ -371,6 +371,20 @@ export const EXAM_OPTIONS = ["TEF Canada", "TCF Canada", "DELF", "DALF", "TCF Qu
 export const FORMAT_OPTIONS = ["One-on-one", "Small group", "Writing feedback", "Speaking practice", "Mock exam review", "Course"];
 export const LANGUAGE_OPTIONS = ["French", "English", "Hindi", "Punjabi", "Gujarati", "Tamil", "Urdu", "Arabic", "Spanish", "Portuguese"];
 
+/**
+ * Someone who gives exam advice and doesn't teach (Jatin, 27 Dec). Kept as one of their formats, so nothing new is stored; their
+ * years of teaching are saved as 0 (publishing needs a number) and never shown.
+ */
+export const ADVISOR = "Exam advisor";
+export const ADVISOR_LABEL = { en: "Exam advisor", fr: "Conseil pour l’examen" };
+export const isAdvisor = (p: { formats?: string[] | null }) => !!p.formats?.includes(ADVISOR);
+export const asAdvisor = (on: boolean, formats: string[]) => ({
+  formats: on ? [ADVISOR, ...formats.filter((x) => x !== ADVISOR)] : formats.filter((x) => x !== ADVISOR),
+  years_teaching: on ? 0 : null,
+});
+/** The small label on a card: what they are, or how long they have taught. */
+export const roleLabel = (p: { formats?: string[] | null; years_teaching: number | null }, fr: boolean) => (isAdvisor(p) ? ADVISOR_LABEL[fr ? "fr" : "en"] : yearsLabel(p.years_teaching, fr));
+
 /** Years label: "8 years teaching" / "8 ans d’enseignement". */
 export function yearsLabel(n: number | null | undefined, fr: boolean): string | null {
   if (n == null) return null;
