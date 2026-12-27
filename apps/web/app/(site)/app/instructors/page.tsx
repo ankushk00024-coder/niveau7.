@@ -243,9 +243,11 @@ function Card({ c, big, fr, i }: { c: InstructorCard; big: boolean; fr: boolean;
               ))}
             </ul>
           )}
-          {c.hourly_cents != null && (
+          {(c.from_cents ?? c.hourly_cents) != null && (
             <p className="mt-3 text-[13px] text-slate-ink" data-testid="card-price">
-              <span className="text-[19px] font-bold text-navy">{money(c.hourly_cents, fr ? "fr" : "en")}</span> {t({ en: "an hour", fr: "l’heure" })}
+              {c.from_cents != null && t({ en: "From ", fr: "À partir de " })}
+              <span className="text-[19px] font-bold text-navy">{money((c.from_cents ?? c.hourly_cents)!, fr ? "fr" : "en")}</span>
+              {c.from_cents == null && t({ en: " an hour", fr: " l’heure" })}
             </p>
           )}
           <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-[12.5px] text-slate-ink">

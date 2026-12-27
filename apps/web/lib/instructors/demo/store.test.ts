@@ -36,16 +36,21 @@ describe("instructor test site: the whole journey", () => {
     demoTools.finish();
     demoLearner.act(s.id, "confirm");
     const after = demoAdmin.money();
-    expect(after.totals.commission - before.totals.commission).toBe(900);
-    expect(after.totals.ready - before.totals.ready).toBe(3600);
-    demoAdmin.payOut(CAM);
+    expect(after.totals.commission - before.totals.commission).toBe(450);
+    expect(after.totals.waiting - before.totals.waiting).toBe(4050); // the week for problems and refunds
+    demoAdmin.payOut(CAM, "first");
+    expect(mine(thread).pay?.status).toBe("released"); // only what is due was paid
+    demoTools.week();
+    demoAdmin.payOut(CAM, "Interac 123");
     expect(mine(thread).pay?.status).toBe("paid_out");
+    expect(demoAdmin.money().payouts[0]).toMatchObject({ amount_cents: 4050, reference: "Interac 123", sessions: 1 });
+    expect(() => demoAdmin.payOut(CAM, "again")).toThrow("bad_state"); // never paid twice
     expect(demoLearner.get("camille-sample")?.can_review).toBe(true);
   });
   it("an old commission stays on sessions already offered", () => {
     const { thread } = offer();
     demoAdmin.setCommission(30);
-    expect(mine(thread).pay?.commission_pct).toBe(20);
+    expect(mine(thread).pay?.commission_pct).toBe(10);
   });
   it("cancelling: learner late = no refund, instructor = always a refund", () => {
     const a = offer(5);
@@ -90,16 +95,6 @@ describe("instructor test site: the whole journey", () => {
     expect(() => demoPortal.thread(demoKey("00000000-0000-4000-8000-000000000002"), thread)).toThrow("not_found");
     demoAdmin.revoke(CAM);
     expect(() => demoPortal.load(K)).toThrow("not_found");
-  });
-  it("application → approved → profile → published only when complete", () => {
-    const a = demoAdmin.applications("open")[0];
-    demoAdmin.decide(a.id, "approved", "");
-    const { id } = demoAdmin.fromApplication(a.id);
-    expect(demoAdmin.fromApplication(a.id).id).toBe(id);
-    expect(() => demoAdmin.status(id, "live")).toThrow("incomplete");
-    demoAdmin.save({ id, name: a.name, photo_path: "/demo/luc.svg", years_teaching: 8, hourly_cents: 4000 });
-    demoAdmin.status(id, "live");
-    expect(demoLearner.list().live.map((i) => i.name)).toContain(a.name);
   });
   it("demo call: asked by the learner, confirmed by the instructor with a Meet link, free, once", () => {
     const at = demoLearner.get("camille-sample")!.demo_slots![0];

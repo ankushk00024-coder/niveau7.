@@ -5,24 +5,14 @@ import { mockSource } from "@/lib/data/mock";
 import { previewAdmin } from "@/lib/data/admin-preview";
 import { read, write } from "@/lib/data/store";
 import type { Profile } from "@/lib/types";
+import { demoTeachers } from "./account";
 import { demoAdmin, demoLearner } from "./store";
 import { ME } from "./seed";
+import { shrink } from "../image";
 
 const SESSION: Session = { userId: ME, email: "test.learner@example.com" };
 const staff = () => typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
 const PERMS: AdminPerm[] = ["users.view", "users.manage"];
-
-/** Photos picked in the test admin stay on this device, shrunk to fit. */
-async function shrink(file: File): Promise<string> {
-  const img = await createImageBitmap(file).catch(() => {
-    throw new Error("bad_file");
-  });
-  const side = Math.min(img.width, img.height);
-  const c = document.createElement("canvas");
-  c.width = c.height = Math.min(600, side);
-  c.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.82);
-}
 
 const admin: AdminApi = {
   ...previewAdmin,
@@ -48,7 +38,15 @@ const admin: AdminApi = {
     load: async () => demoAdmin.money(),
     setCommission: async (pct) => demoAdmin.setCommission(pct),
     settle: async (id, how) => demoAdmin.settle(id, how),
-    payOut: async (id) => demoAdmin.payOut(id),
+    payOut: async (id, ref) => demoAdmin.payOut(id, ref),
+  },
+  teachers: {
+    info: async (id) => demoTeachers.info(id),
+    invite: async (id) => demoTeachers.invite(id),
+    setFounder: async (id, on) => demoTeachers.setFounder(id, on),
+    events: async () => demoTeachers.events(),
+    markRead: async (ids) => demoTeachers.markRead(ids),
+    answer: async (id, text) => demoTeachers.answer(id, text),
   },
 };
 
@@ -74,6 +72,8 @@ export const demoSource: DataSource = {
   async learnerThreadSend(id, body) { return demoLearner.send(id, body); },
   async learnerThreadTyping() { return false; },
   async instructorBookDemo(id, at) { return demoLearner.bookDemo(id, at); },
+  async instructorBuy(id, service) { return demoLearner.buy(id, service); },
+  async instructorOrderStop(id) { demoLearner.stop(id); },
   async instructorReview(id, stars, body) { demoLearner.review(id, stars, body); },
   async instructorSessionAct(id, action, detail) { demoLearner.act(id, action, detail); },
 };

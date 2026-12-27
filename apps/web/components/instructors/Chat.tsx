@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { contactScan, REASON_TEXT, type ThreadMessage } from "@/lib/instructors/shared";
 import { NoteCard, NoteSheet } from "./bits";
+import { OrderCard } from "./OrderCard";
 import { SessionCard } from "./SessionCard";
 import type { SessionAction } from "@/lib/instructors/money";
 import { joinThread, type LiveThread } from "@/lib/instructors/live";
@@ -28,6 +29,7 @@ export function Chat({
   onSend,
   tools,
   onSession,
+  onStopOrder,
   empty,
   typingPing,
   onOtherStopped,
@@ -42,6 +44,8 @@ export function Chat({
   onSend: (body: string) => Promise<{ reasons?: string[] } | void>;
   tools?: ReactNode;
   onSession?: (sessionId: string, action: SessionAction, detail?: string) => Promise<void>;
+  /** The learner stops a paid service. */
+  onStopOrder?: (orderId: string) => Promise<void>;
   empty?: ReactNode;
   /** Tells the server whether I'm typing and returns whether the other person is (polled every 2 s while visible). */
   typingPing?: (typing: boolean) => Promise<boolean>;
@@ -264,6 +268,8 @@ export function Chat({
                           : undefined
                       }
                     />
+                  ) : m.kind === "order" && m.data.order ? (
+                    <OrderCard o={m.data.order} side={side} otherName={otherName} mine={mine} onStop={onStopOrder && (async (id) => { await onStopOrder(id); liveRef.current?.sent(); })} />
                   ) : m.kind === "note" ? (
                     <NoteCard title={m.data.title ?? m.body} body={m.data.body} mine={mine} onOpen={() => setNote({ title: m.data.title ?? m.body, body: m.data.body ?? "" })} />
                   ) : (

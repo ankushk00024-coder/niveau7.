@@ -6,6 +6,7 @@
 
 import type { DayHours, Service } from "./intro";
 import type { MoneyRow, MoneyTotals, SessionPay } from "./money";
+import type { ExtraSection, GalleryImage, SharedReview } from "./teacher";
 
 export type InstructorStatus = "draft" | "live" | "paused" | "archived";
 
@@ -33,6 +34,8 @@ export interface InstructorCard {
   learners: number;
   /** Hourly rate in cents (CAD). Absent until session payments are switched on. */
   hourly_cents?: number | null;
+  /** Lowest price among their services ("from $X"). */
+  from_cents?: number | null;
 }
 export interface Qualification {
   title: string;
@@ -58,6 +61,12 @@ export interface InstructorProfile extends InstructorCard {
   /** What they offer, with prices, and their weekly hours (absent until session payments are switched on). */
   services?: Service[] | null;
   hours?: DayHours[] | null;
+  /** Pictures, own sections and student reviews the teacher added themselves (labelled as theirs). */
+  gallery?: GalleryImage[];
+  sections?: ExtraSection[];
+  shared_reviews?: SharedReview[];
+  /** Services can be paid for from the profile. */
+  can_buy?: boolean;
   /** Free times for a demo call (absent = no demo booking here yet). */
   demo_slots?: string[];
   /** My demo with this instructor: waiting for them, or confirmed. */
@@ -69,7 +78,22 @@ export interface InstructorsList {
   unread: number;
 }
 
-export type MessageKind = "text" | "session" | "note" | "system";
+export type MessageKind = "text" | "session" | "note" | "system" | "order";
+/** A service a learner paid for; its sessions are scheduled one by one in the conversation. */
+export interface ThreadOrder {
+  id: string;
+  title: string;
+  price_cents: number;
+  commission_pct: number;
+  minutes: number;
+  sessions: number;
+  left: number;
+  status: "active" | "refunded";
+  refund_cents?: number;
+  /** What the learner gets back by stopping now. */
+  refundable_cents: number;
+  paid_at: string;
+}
 export interface ThreadMessage {
   id: number;
   sender: "learner" | "instructor" | "system";
@@ -88,6 +112,8 @@ export interface ThreadMessage {
     status?: SessionStatus;
     pay?: SessionPay;
     demo?: boolean;
+    order_id?: string;
+    order?: ThreadOrder;
   };
 }
 export type SessionStatus = "scheduled" | "done" | "cancelled";
@@ -102,6 +128,8 @@ export interface ThreadSession {
   pay?: SessionPay;
   /** A free first call the learner asked for. No Meet link yet = the instructor still has to confirm it. */
   demo?: boolean;
+  /** Part of a service that was paid at once. */
+  order_id?: string;
 }
 export interface ThreadNote {
   id: string;
@@ -133,6 +161,7 @@ export interface LearnerThread {
   messages: ThreadMessage[];
   notes: ThreadNote[] | null;
   sessions: ThreadSession[];
+  orders?: ThreadOrder[];
 }
 export interface PortalLearner {
   name: string;
@@ -156,7 +185,7 @@ export interface PortalData {
   upcoming: { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; learner: PortalLearner }[];
   reviews: { name: string; rating: number; body: string | null; created_at: string }[];
   /** Earnings (absent until session payments are switched on). */
-  money?: { commission_pct: number; payouts_ready: boolean; totals: MoneyTotals; rows: MoneyRow[] };
+  money?: { commission_pct: number; next_payout: string; totals: MoneyTotals; rows: MoneyRow[] };
 }
 export interface PortalThread {
   id: string;
@@ -165,6 +194,7 @@ export interface PortalThread {
   messages: ThreadMessage[];
   notes: ThreadNote[] | null;
   sessions: ThreadSession[];
+  orders?: ThreadOrder[];
 }
 
 /** Public photo URL (bucket instructor-media is public; paths are photos/<uuid>.<ext>). */

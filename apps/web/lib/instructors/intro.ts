@@ -4,11 +4,39 @@
  */
 import { priceFor } from "./money";
 
+export type ServiceKind = "one_on_one" | "group" | "live" | "recorded" | "other";
 export interface Service {
   title: string;
   detail?: string | null;
   minutes: number;
   price_cents: number;
+  /** Absent = one-to-one (profiles made before kinds existed). */
+  kind?: ServiceKind;
+  /** Their own word for it, when kind is "other". */
+  kind_name?: string | null;
+  /** How many live sessions the price covers (default 1). */
+  sessions?: number;
+  /** Group and live classes: when it runs, in their words ("Saturdays at 10 am"). */
+  when?: string | null;
+  /** Taken off the profile by the Parlé 7 team (for example a price higher than elsewhere). */
+  hidden?: boolean;
+}
+export const SERVICE_KINDS: Record<ServiceKind, { en: string; fr: string }> = {
+  one_on_one: { en: "One-to-one", fr: "Individuel" },
+  group: { en: "Group", fr: "En groupe" },
+  live: { en: "Live class", fr: "Classe en direct" },
+  recorded: { en: "Recorded course", fr: "Cours enregistré" },
+  other: { en: "Something else", fr: "Autre" },
+};
+/** Recorded courses are announced but can't be bought yet. */
+export const comingSoon = (s: Service) => s.kind === "recorded";
+export const sessionsIn = (s: Service) => Math.max(1, Math.round(s.sessions ?? 1));
+/** "Group, 6 sessions of 60 min" */
+export function serviceLine(s: Service, fr: boolean): string {
+  const kind = s.kind === "other" ? s.kind_name?.trim() || "" : s.kind ? SERVICE_KINDS[s.kind][fr ? "fr" : "en"] : "";
+  const n = sessionsIn(s);
+  const time = comingSoon(s) ? "" : n > 1 ? `${n} ${fr ? "séances de" : "sessions of"} ${s.minutes} min` : `${s.minutes} min`;
+  return [kind, time].filter(Boolean).join(", ");
 }
 /** Weekly teaching hours. day: 0 = Sunday … 6 = Saturday; from/to "HH:MM" in the instructor's time zone. */
 export interface DayHours {
@@ -72,10 +100,16 @@ export function openSlots(hours: DayHours[], timezone: string | null, busy: { st
 
 /** What an instructor offers; one who only gave an hourly price still shows a clear list. */
 export function servicesOf(p: { services?: Service[] | null; hourly_cents?: number | null }, fr: boolean): Service[] {
-  const own = (p.services ?? []).filter((s) => s.title.trim() && s.price_cents > 0 && s.minutes > 0);
-  if (own.length || p.hourly_cents == null) return own;
+  const own = (p.services ?? []).filter((s) => !s.hidden && s.title.trim() && s.minutes > 0 && (s.price_cents > 0 || comingSoon(s)));
+  if (own.length || p.hourly_cents == null || p.services?.some((s) => s.hidden)) return own;
   return [60, 30].map((minutes) => ({ title: fr ? "Séance individuelle" : "One-to-one session", minutes, price_cents: priceFor(p.hourly_cents!, minutes) }));
 }
+
+/** The lowest price on the profile, for "from $X". */
+export const fromCents = (p: { services?: Service[] | null; hourly_cents?: number | null }): number | null => {
+  const all = servicesOf(p, false).filter((s) => !comingSoon(s)).map((s) => s.price_cents);
+  return all.length ? Math.min(...all) : null;
+};
 
 const DAY = { en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], fr: ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."] };
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Monday first

@@ -169,6 +169,12 @@ export interface DataSource {
   instructorBookDemo(instructorId: string, startsAt: string): Promise<{ thread: string }>;
   instructorReview(instructorId: string, rating: number, body: string): Promise<void>;
   /** Pay, cancel, confirm or report a session paid through Parlé 7. */
+  /** Pays for a service: `url` = continue on the card page, `thread` = paid, the conversation is open. */
+  instructorBuy?(instructorId: string, service: { title: string; price_cents: number }): Promise<{ url: string } | { thread: string }>;
+  /** Back from the card page. */
+  instructorBuyDone?(checkout: string): Promise<{ thread: string }>;
+  /** Stops a paid service: everything not given yet is refunded. */
+  instructorOrderStop?(orderId: string): Promise<void>;
   instructorSessionAct(sessionId: string, action: import("@/lib/instructors/money").SessionAction, detail?: string): Promise<void>;
   /** A paying learner who turned renewal off: should we ask why? */
   cancelAskState(): Promise<{ ask: boolean; answered?: boolean; ends_at?: string }>;

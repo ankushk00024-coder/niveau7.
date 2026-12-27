@@ -41,7 +41,7 @@ describe("hours and services", () => {
 describe("ask a question", () => {
   const p = { name: "Camille Dufour", hourly_cents: 4500, services: [{ title: "Speaking", minutes: 60, price_cents: 4500 }], hours: evenings, timezone: "America/Toronto", demo_slots: [], languages: ["French", "English"], exams: ["TEF Canada"], levels: ["A2", "B1"], qualifications: [], years_teaching: 9, availability: null } as unknown as InstructorProfile;
   it("answers from the profile only", () => {
-    expect(answerFor("How much does it cost?", p, false)).toBe("Speaking, 60 min: $45.");
+    expect(answerFor("How much does it cost?", p, false)).toBe("Speaking (60 min): $45.");
     expect(answerFor("Can I get a refund if I cancel?", p, false)).toContain("24 hours");
     expect(answerFor("Do you speak English?", p, false)).toBe("Camille speaks French and English.");
     expect(answerFor("Is the first call free?", p, false)).toContain("15 minutes");

@@ -9,9 +9,11 @@ import { TEACH_LINK } from "./DemoHub";
 
 const LINKS = [
   { href: "/app/instructors", label: "Learner", on: "/app" },
-  { href: TEACH_LINK, label: "Instructor (Camille)", on: "/teach/dashboard" },
+  { href: TEACH_LINK, label: "Teacher (Camille)", on: "/teach/dashboard" },
+  { href: "/teach/sign-in", label: "Teacher sign-in", on: "/teach/sign-in" },
   { href: "/admin/instructors", label: "Parlé 7 team", on: "/admin" },
   { href: "/teach", label: "Public page and form", on: "/teach" },
+  { href: "/instructor-test/mail", label: "Mailbox (every e-mail)", on: "/instructor-test/mail" },
   { href: "/instructor-test", label: "Start page and steps", on: "/instructor-test" },
 ];
 
@@ -43,7 +45,13 @@ export default function DemoBar() {
           <div className="mt-2 grid gap-1.5">
             <button type="button" className={btn} data-testid="tool-start" onClick={tool(demoTools.start, (x) => `“${x}” now starts in 5 minutes`, "Pay for a session first")}>It starts in 5 minutes</button>
             <button type="button" className={btn} data-testid="tool-finish" onClick={tool(demoTools.finish, (x) => `“${x}” has just finished`, "Pay for a session first")}>It has just finished</button>
+            <button type="button" className={btn} data-testid="tool-week" onClick={tool(demoTools.week, (x) => `A week passed since “${x}”: it can be paid out`, "Finish and confirm a session first")}>A week went by: ready to pay out</button>
             <button type="button" className={btn} data-testid="tool-48" onClick={tool(demoTools.skip48, (x) => `48 hours passed since “${x}”`, "Finish a session first")}>48 hours went by with no answer</button>
+          </div>
+          <p className="mt-4 text-[15px] font-bold text-navy">Reminders</p>
+          <div className="mt-2 grid gap-1.5">
+            <button type="button" className={btn} data-testid="tool-2d" onClick={tool(demoTools.twoDays, (x) => `Two days passed: ${x} gets a reminder`, "Approve a teacher first, and don’t publish")}>2 days, profile not finished</button>
+            <button type="button" className={btn} data-testid="tool-hosting" onClick={tool(demoTools.hosting, (x) => `The monthly fee of ${x} moved on`, "Every published teacher is a founder. In the team’s page, untick Founder on one first")}>Monthly fee: soon due, then late</button>
           </div>
           {said && <p className="mt-2 text-[13px] font-semibold text-navy" role="status">{said}</p>}
           <button type="button" data-testid="tool-reset" onClick={() => { resetDemo(); window.location.reload(); }} className="mt-4 w-full rounded-xl px-3 py-2 text-[13.5px] font-bold text-maple underline underline-offset-4">

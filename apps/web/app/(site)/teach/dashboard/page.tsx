@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Instructor dashboard (/teach/dashboard#k=…), opened from the private link staff issue in the admin. A bento of the
- * instructor's numbers, their inbox, one conversation at a time with two tools — schedule a Google Meet session, share notes —
- * upcoming sessions, reviews and the house rules. Everything goes through /api/teach/portal; no Parlé 7 sign-in needed.
+ * Instructor dashboard, opened by signing in (/teach/sign-in) or from a private link (#k=…). Home: numbers, inbox, one conversation
+ * at a time with two tools (schedule a Google Meet session, share notes), upcoming sessions, reviews, house rules. With an account
+ * also: their profile (edit, preview, publish), earnings, and the Parlé 7 team.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -23,6 +24,7 @@ import {
   Users,
   Video,
   X,
+  LogOut,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Chat } from "@/components/instructors/Chat";
@@ -30,15 +32,20 @@ import type { LiveThread } from "@/lib/instructors/live";
 import { Chips, InstructorPhoto, SafetyNote, Stars, fmtWhen } from "@/components/instructors/bits";
 import { SessionCard } from "@/components/instructors/SessionCard";
 import { Earnings } from "@/components/instructors/Earnings";
+import { OrderCard } from "@/components/instructors/OrderCard";
+import { ProfileEditor } from "@/components/instructors/studio/ProfileEditor";
+import { TeamTab } from "@/components/instructors/studio/TeamTab";
+import { keep, kept, leave } from "@/components/instructors/studio/session";
+import type { TeacherStudio } from "@/lib/instructors/teacher";
 import { money, priceFor, split, MAX_PRICE_CENTS, MIN_PRICE_CENTS } from "@/lib/instructors/money";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { keyFromHash } from "@/lib/referral/shared";
-import { contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage } from "@/lib/instructors/shared";
-import { portal, PortalError } from "@/lib/instructors/portal-client";
+import { contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage, type ThreadOrder } from "@/lib/instructors/shared";
+import { portal, PortalError, teacher } from "@/lib/instructors/portal-client";
 
-const KEY = "p7.teach.key";
+type Tab = "home" | "profile" | "earnings" | "team";
 
 export default function TeachDashboard() {
   const { t, locale, setLocale } = useI18n();
@@ -46,11 +53,16 @@ export default function TeachDashboard() {
   const [key, setKey] = useState<string | null>(null);
   const [d, setD] = useState<PortalData | null>(null);
   const [active, setActive] = useState<string | null>(null);
+  const [s, setS] = useState<TeacherStudio | null>(null);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const dirty = useRef(false);
 
   const load = useCallback(async (k: string, quiet = false) => {
     try {
-      const r = await portal.load(k);
+      const [r, me] = await Promise.all([portal.load(k), teacher?.load(k) ?? null]);
       setD(r);
+      setS(me);
+      setTab((x) => x ?? (me?.status === "draft" ? "profile" : "home")); // decided once: publishing must not move them away
       setState("ok");
     } catch (e) {
       if (quiet) return;
@@ -60,10 +72,10 @@ export default function TeachDashboard() {
 
   useEffect(() => {
     let k = keyFromHash(window.location.hash);
-    try {
-      if (k) sessionStorage.setItem(KEY, k);
-      else k = sessionStorage.getItem(KEY);
-    } catch {}
+    if (k) keep(k, false);
+    else k = kept();
+    const q = new URLSearchParams(window.location.search).get("tab");
+    if (q === "profile" || q === "earnings" || q === "team") setTab(q);
     if (k && window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     if (!k) {
       setState("nokey");
@@ -87,31 +99,65 @@ export default function TeachDashboard() {
               <p className="mt-3 text-[17px] font-bold text-navy">
                 {state === "error"
                   ? t({ en: "We couldn’t load your dashboard.", fr: "Impossible de charger votre tableau de bord." })
-                  : t({ en: "This dashboard link isn’t valid any more.", fr: "Ce lien de tableau de bord n’est plus valide." })}
+                  : teacher ? t({ en: "Sign in to open your dashboard.", fr: "Connectez-vous pour ouvrir votre tableau de bord." }) : t({ en: "This dashboard link isn’t valid any more.", fr: "Ce lien de tableau de bord n’est plus valide." })}
               </p>
               <p className="mt-1 text-[14px] text-slate-ink">
                 {state === "error"
                   ? t({ en: "Check your connection and refresh the page.", fr: "Vérifiez votre connexion et actualisez la page." })
-                  : t({ en: "Open the latest link we e-mailed you, or write to hello@parle7.com for a new one.", fr: "Ouvrez le dernier lien que nous vous avons envoyé, ou écrivez à hello@parle7.com pour en recevoir un nouveau." })}
+                  : teacher ? t({ en: "Use your e-mail and the password you chose.", fr: "Utilisez votre courriel et le mot de passe choisi." }) : t({ en: "Open the latest link we e-mailed you, or write to hello@parle7.com for a new one.", fr: "Ouvrez le dernier lien que nous vous avons envoyé, ou écrivez à hello@parle7.com pour en recevoir un nouveau." })}
               </p>
+              {teacher && state !== "error" && (
+                <Link href="/teach/sign-in" className="mt-5 inline-grid h-12 place-items-center rounded-full bg-maple px-8 text-[15px] font-bold text-white">
+                  {t({ en: "Sign in", fr: "Se connecter" })}
+                </Link>
+              )}
             </>
           )}
         </div>
       </Frame>
     );
+  const pct = d.money?.commission_pct ?? 0;
+  const reload = () => load(key, true);
+  const at: Tab = tab ?? "home";
+  const go = (x: Tab) => {
+    if (dirty.current && x !== at && !window.confirm(t({ en: "Leave without saving your changes?", fr: "Partir sans enregistrer vos changements ?" }))) return;
+    setActive(null);
+    setTab(x);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
-    <Frame t={t} locale={locale} setLocale={setLocale} me={d.profile}>
+    <Frame t={t} locale={locale} setLocale={setLocale} me={d.profile} onLeave={s ? () => (leave(), window.location.assign("/teach/sign-in")) : undefined}>
+      {s && !active && (
+        <nav className="-mx-4 mb-5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label={t({ en: "Dashboard", fr: "Tableau de bord" })}>
+          {([
+            ["home", t({ en: "Home", fr: "Accueil" }), d.stats.unread],
+            ["profile", t({ en: "My profile", fr: "Mon profil" }), 0],
+            ["earnings", t({ en: "Earnings", fr: "Revenus" }), 0],
+            ["team", t({ en: "Parlé 7 team", fr: "Équipe Parlé 7" }), 0],
+          ] as const).map(([id, label, n]) => (
+            <button key={id} type="button" onClick={() => go(id)} aria-current={at === id ? "page" : undefined} className={cn("inline-flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-[15.5px] font-bold transition", at === id ? "bg-ink-900 text-white" : "bg-white text-navy hover:bg-navy/[0.05]")} data-testid={`tab-${id}`}>
+              {label} {n > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-maple px-1.5 text-[12.5px] text-white">{n}</span>}
+            </button>
+          ))}
+        </nav>
+      )}
       {active ? (
-        <ThreadPane k={key} rate={d.money ? { hourly: d.profile.hourly_cents ?? 4000, pct: d.money.commission_pct } : undefined} id={active} onBack={() => setActive(null)} onChange={() => void load(key, true)} />
+        <ThreadPane k={key} rate={d.money ? { hourly: d.profile.hourly_cents ?? 4000, pct } : undefined} id={active} onBack={() => setActive(null)} onChange={() => void reload()} />
+      ) : s && at === "profile" ? (
+        <ProfileEditor k={key} s={s} pct={pct} reload={reload} onDirty={(x) => (dirty.current = x)} />
+      ) : s && at === "earnings" && d.money ? (
+        <Earnings m={d.money} s={s} k={key} reload={reload} />
+      ) : s && at === "team" ? (
+        <TeamTab k={key} s={s} reload={reload} />
       ) : (
-        <Overview d={d} onOpen={setActive} onPayouts={() => portal.payouts(key).then(() => load(key, true))} />
+        <Overview d={d} onOpen={setActive} todo={s && s.status === "draft" ? () => go("profile") : undefined} money={!s && d.money ? <Earnings m={d.money} s={null} k={key} reload={reload} /> : undefined} />
       )}
     </Frame>
   );
 }
 
-function Frame({ children, t, locale, setLocale, me }: { children: React.ReactNode; t: ReturnType<typeof useI18n>["t"]; locale: string; setLocale: (l: "en" | "fr") => void; me?: PortalData["profile"] }) {
+function Frame({ children, t, locale, setLocale, me, onLeave }: { children: React.ReactNode; t: ReturnType<typeof useI18n>["t"]; locale: string; setLocale: (l: "en" | "fr") => void; me?: PortalData["profile"]; onLeave?: () => void }) {
   return (
     <div className="min-h-dvh bg-light" data-testid="teach-dashboard">
       <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white/90 backdrop-blur">
@@ -127,6 +173,7 @@ function Frame({ children, t, locale, setLocale, me }: { children: React.ReactNo
               ))}
             </div>
             {me && <InstructorPhoto name={me.name} path={me.photo_path} size={36} rounded="rounded-full" />}
+            {onLeave && <button type="button" onClick={onLeave} aria-label={t({ en: "Sign out", fr: "Se déconnecter" })} className="grid h-11 min-w-11 place-items-center text-[14px] font-bold text-navy underline-offset-4 hover:underline" data-testid="sign-out"><LogOut size={19} className="sm:hidden" aria-hidden /><span className="hidden sm:inline">{t({ en: "Sign out", fr: "Se déconnecter" })}</span></button>}
           </div>
         </div>
       </header>
@@ -135,7 +182,7 @@ function Frame({ children, t, locale, setLocale, me }: { children: React.ReactNo
   );
 }
 
-function Overview({ d, onOpen, onPayouts }: { d: PortalData; onOpen: (id: string) => void; onPayouts: () => Promise<void> }) {
+function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: string) => void; todo?: () => void; money?: React.ReactNode }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const first = d.profile.name.split(" ")[0];
@@ -155,15 +202,15 @@ function Overview({ d, onOpen, onPayouts }: { d: PortalData; onOpen: (id: string
   const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.04 * i } });
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <motion.section {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white col-span-2 lg:row-span-2">
-          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold", d.profile.status === "live" ? "bg-mint text-white" : "bg-white/12 text-white")}>
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold", d.profile.status === "live" ? "bg-[#0b7a5a] text-white" : "bg-white/12 text-white")}>
             <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden /> {t(statusLabel[d.profile.status] ?? statusLabel.draft)}
           </span>
           <h1 className="mt-4 font-display text-[2rem] font-bold leading-tight">{t({ en: `Bonjour ${first} 👋`, fr: `Bonjour ${first} 👋` })}</h1>
           <p className="mt-1.5 max-w-md text-[15px] text-white/80">
             {d.stats.unread > 0
-              ? t({ en: `${d.stats.unread} ${d.stats.unread === 1 ? "message is" : "messages are"} waiting for you. Learners who hear back quickly book more sessions.`, fr: `${d.stats.unread} ${d.stats.unread === 1 ? "message vous attend" : "messages vous attendent"}. Les apprenants qui reçoivent vite une réponse réservent plus de séances.` })
+              ? t({ en: `${d.stats.unread} ${d.stats.unread === 1 ? "message is" : "messages are"} waiting for you.`, fr: `${d.stats.unread} ${d.stats.unread === 1 ? "message vous attend" : "messages vous attendent"}.` })
               : t({ en: "You’re all caught up. Nice work.", fr: "Vous êtes à jour. Bravo." })}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -178,16 +225,22 @@ function Overview({ d, onOpen, onPayouts }: { d: PortalData; onOpen: (id: string
           </div>
         </motion.section>
         {tiles.map((x, i) => (
-          <motion.div key={i} {...fade(i + 1)} className={cn("rounded-[24px] p-4", x.hot ? "bg-maple-400 text-white" : "border border-navy/[0.06] bg-white text-navy")}>
+          <motion.div key={i} {...fade(i + 1)} className={cn("rounded-[24px] p-4", x.hot ? "bg-maple text-white" : "border border-navy/[0.06] bg-white text-navy")}>
             <x.icon size={18} className={x.hot ? "text-white" : "text-slate-ink"} aria-hidden />
             <p className="mt-2 text-[28px] font-bold leading-none">{x.value}</p>
-            <p className={cn("mt-1 text-[12.5px]", x.hot ? "text-white/85" : "text-slate-ink")}>{x.label}</p>
-            {x.sub && <p className="mt-1 text-[12px] font-bold text-mint">{x.sub}</p>}
+            <p className={cn("mt-1 text-[12.5px]", x.hot ? "text-white" : "text-slate-ink")}>{x.label}</p>
+            {x.sub && <p className="mt-1 text-[12px] font-bold text-[#0b7a5a]">{x.sub}</p>}
           </motion.div>
         ))}
       </div>
 
-      {d.money && <Earnings m={d.money} onPayouts={onPayouts} />}
+      {todo && (
+        <button type="button" onClick={todo} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-[28px] bg-white p-5 text-left text-navy sm:p-6">
+          <span className="text-[18px] font-bold">{t({ en: "Finish your profile so learners can find you", fr: "Terminez votre profil pour que les apprenants vous trouvent" })}</span>
+          <span className="grid h-12 place-items-center rounded-full bg-maple px-7 text-[15px] font-bold text-white">{t({ en: "Continue", fr: "Continuer" })}</span>
+        </button>
+      )}
+      {money}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <motion.section {...fade(7)} className="rounded-[26px] border border-navy/[0.06] bg-white lg:col-span-2" data-testid="teach-inbox">
@@ -204,7 +257,7 @@ function Overview({ d, onOpen, onPayouts }: { d: PortalData; onOpen: (id: string
               <p className="mt-1 text-[13.5px] text-slate-ink">
                 {d.profile.status === "live"
                   ? t({ en: "Your profile is live. New conversations appear here, and we e-mail you when someone writes.", fr: "Votre profil est en ligne. Les nouvelles conversations apparaissent ici, et nous vous écrivons quand quelqu’un vous contacte." })
-                  : t({ en: "Once the Parlé 7 team publishes your profile, learners can contact you here.", fr: "Dès que l’équipe Parlé 7 publiera votre profil, les apprenants pourront vous contacter ici." })}
+                  : t({ en: "Once your profile is published, learners can contact you here.", fr: "Dès que votre profil sera publié, les apprenants pourront vous contacter ici." })}
               </p>
             </div>
           ) : (
@@ -220,7 +273,7 @@ function Overview({ d, onOpen, onPayouts }: { d: PortalData; onOpen: (id: string
                       </span>
                       <span className="mt-0.5 flex items-center gap-2">
                         <span className={cn("truncate text-[13px]", th.unread ? "font-bold text-navy" : "text-slate-ink")}>{th.last?.body ?? ""}</span>
-                        {th.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-maple-400 px-1 text-[11px] font-bold text-white">{th.unread}</span>}
+                        {th.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-maple px-1 text-[11px] font-bold text-white">{th.unread}</span>}
                       </span>
                       <LearnerMeta l={th.learner} />
                     </span>
@@ -304,7 +357,7 @@ function LearnerBadge({ l, size = 46 }: { l: PortalLearner; size?: number }) {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <span className="grid shrink-0 place-items-center rounded-full bg-maple-400 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>
+    <span className="grid shrink-0 place-items-center rounded-full bg-maple font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.36 }} aria-hidden>
       {ini}
     </span>
   );
@@ -402,7 +455,8 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
         <section className="rounded-[26px] border border-navy/[0.06] bg-white p-4">
           <h2 className="text-[14px] font-bold text-navy">{t({ en: "Sessions", fr: "Séances" })}</h2>
           <div className="mt-3 space-y-2.5">
-            {th.sessions.length === 0 ? (
+            {th.orders?.map((o) => <OrderCard key={o.id} o={o} side="instructor" otherName={th.learner.name.split(" ")[0]} />)}
+            {th.sessions.length === 0 && !th.orders?.length ? (
               <p className="text-[13px] text-slate-ink">{t({ en: "None yet.", fr: "Aucune pour l’instant." })}</p>
             ) : (
               [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="instructor" otherName={th.learner.name.split(" ")[0]} />)
@@ -428,6 +482,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
       {modal === "session" && (
         <SessionModal
           rate={rate}
+          orders={(th.orders ?? []).filter((o) => o.status === "active" && o.left > 0)}
           onClose={() => setModal(null)}
           onSave={async (s) => {
             await portal.session(k, id, s);
@@ -473,7 +528,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 
 const field = "mt-1 w-full rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] text-navy outline-none focus:border-navy-600 sm:text-[15px]";
 
-function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct: number }; onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number }) => Promise<void> }) {
+function SessionModal({ rate, orders, onClose, onSave }: { rate?: { hourly: number; pct: number }; orders: ThreadOrder[]; onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number; order_id?: string }) => Promise<void> }) {
   const { t, locale } = useI18n();
   const tomorrow = useMemo(() => {
     const d = new Date(Date.now() + 24 * 3600_000);
@@ -481,14 +536,15 @@ function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct:
     const p = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
   }, []);
-  const [title, setTitle] = useState("");
+  const [order, setOrder] = useState<ThreadOrder | null>(orders[0] ?? null); // a session of something already paid, or a new one with its own price
+  const [title, setTitle] = useState(orders[0]?.title ?? "");
   const [when, setWhen] = useState(tomorrow);
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState(orders[0]?.minutes ?? 60);
   const [meet, setMeet] = useState("");
   const [price, setPrice] = useState<string | null>(null); // null = follows the hourly rate
   const priceText = price ?? (rate ? String(priceFor(rate.hourly, minutes) / 100) : "");
   const cents = Math.round(Number(priceText.replace(",", ".")) * 100);
-  const priceOk = !rate || (cents >= MIN_PRICE_CENTS && cents <= MAX_PRICE_CENTS);
+  const priceOk = !rate || !!order || (cents >= MIN_PRICE_CENTS && cents <= MAX_PRICE_CENTS);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const meetOk = normalizeMeet(meet);
@@ -506,6 +562,15 @@ function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct:
         <li>2. {t({ en: "Copy the meeting link and paste it below.", fr: "Copiez le lien de la réunion et collez-le ci-dessous." })}</li>
         <li>3. {t({ en: "The learner gets a card with a Join button, from 15 minutes before.", fr: "L’apprenant reçoit une carte avec un bouton Rejoindre, 15 minutes avant." })}</li>
       </ol>
+      {orders.length > 0 && (
+        <div className="mt-4 grid gap-1.5" role="radiogroup" aria-label={t({ en: "What is this session for?", fr: "Pour quoi est cette séance ?" })}>
+          {[...orders, null].map((o) => (
+            <button key={o?.id ?? "new"} type="button" role="radio" aria-checked={order?.id === o?.id} onClick={() => { setOrder(o); setTitle(o?.title ?? ""); if (o) setMinutes(o.minutes); }} className={cn("rounded-2xl px-4 py-3 text-left text-[14.5px] font-semibold", order?.id === o?.id ? "bg-ink-900 text-white" : "bg-light text-navy")} data-testid="session-for">
+              {o ? t({ en: `${o.title}: already paid, ${o.left} left to plan`, fr: `${o.title} : déjà payé, ${o.left} à planifier` }) : t({ en: "A new session with its own price", fr: "Une nouvelle séance avec son prix" })}
+            </button>
+          ))}
+        </div>
+      )}
       <label className="mt-4 block text-[13px] font-semibold text-navy">
         {t({ en: "Title", fr: "Titre" })}
         <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} placeholder={t({ en: "e.g. TEF speaking: Section A practice", fr: "ex. TEF oral : entraînement section A" })} className={field} />
@@ -518,7 +583,7 @@ function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct:
         <label className="block text-[13px] font-semibold text-navy">
           {t({ en: "Length", fr: "Durée" })}
           <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={field}>
-            {[30, 45, 60, 90, 120].map((m) => (
+            {[...new Set([30, 45, 60, 90, 120, minutes])].sort((a, b) => a - b).map((m) => (
               <option key={m} value={m}>
                 {m} min
               </option>
@@ -536,7 +601,7 @@ function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct:
           {t({ en: "Test site: use a sample link", fr: "Site de test : utiliser un lien d’exemple" })}
         </button>
       )}
-      {rate && (
+      {rate && !order && (
         <div className="mt-3 rounded-2xl bg-light p-3.5">
           <label className="flex items-center justify-between gap-3 text-[13px] font-semibold text-navy">
             {t({ en: "Price for the learner (CAD)", fr: "Prix pour l’apprenant (CAD)" })}
@@ -552,7 +617,7 @@ function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct:
               {t({ en: ` after Parlé 7’s ${rate.pct}% (${money(split(cents, rate.pct).commission, locale)}). The learner pays before the session.`, fr: ` après les ${rate.pct} % de Parlé 7 (${money(split(cents, rate.pct).commission, locale)}). L’apprenant paie avant la séance.` })}
             </p>
           ) : (
-            <p className="mt-2 text-[12.5px] font-semibold text-maple">{t({ en: "Choose a price from $5 to $500.", fr: "Choisissez un prix de 5 $ à 500 $." })}</p>
+            <p className="mt-2 text-[12.5px] font-semibold text-maple">{t({ en: "Choose a price from $5 to $3,000.", fr: "Choisissez un prix de 5 $ à 3 000 $." })}</p>
           )}
         </div>
       )}
@@ -568,14 +633,14 @@ function SessionModal({ rate, onClose, onSave }: { rate?: { hourly: number; pct:
           setBusy(true);
           setErr(null);
           try {
-            await onSave({ title: title.trim(), starts_at: new Date(when).toISOString(), minutes, meet_url: meetOk!, ...(rate ? { price_cents: cents } : {}) });
+            await onSave({ title: title.trim(), starts_at: new Date(when).toISOString(), minutes, meet_url: meetOk!, ...(order ? { order_id: order.id } : rate ? { price_cents: cents } : {}) });
           } catch (e) {
             const m = (e as Error).message;
             setErr(m === "bad_time" ? t({ en: "Pick a time in the next 4 months.", fr: "Choisissez une date dans les 4 prochains mois." }) : t({ en: "Couldn’t schedule. Try again.", fr: "Planification impossible. Réessayez." }));
             setBusy(false);
           }
         }}
-        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple-400 text-[15.5px] font-bold text-white disabled:opacity-50"
+        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple text-[15.5px] font-bold text-white disabled:opacity-50"
         data-testid="session-save"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <CalendarPlus size={18} />} {t({ en: "Send to the learner", fr: "Envoyer à l’apprenant" })}
@@ -623,7 +688,7 @@ function NoteModal({ onClose, onSave }: { onClose: () => void; onSave: (n: { tit
             setBusy(false);
           }
         }}
-        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple-400 text-[15.5px] font-bold text-white disabled:opacity-50"
+        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple text-[15.5px] font-bold text-white disabled:opacity-50"
         data-testid="note-save"
       >
         {busy ? <Loader2 size={18} className="animate-spin" /> : <NotebookPen size={18} />} {t({ en: "Share with the learner", fr: "Partager avec l’apprenant" })}

@@ -52,6 +52,15 @@ export function ReviewsRail({ p, onRate }: { p: InstructorProfile; onRate?: () =
         </li>,
       );
   }
+  p.shared_reviews?.forEach((r, i) =>
+    cards.push(
+      <li key={`s${i}`} className="flex w-[78%] shrink-0 snap-start flex-col rounded-[22px] bg-light p-5 sm:w-[calc((100%-12px)/2)] xl:p-4 xl:w-[calc((100%-24px)/3)]" data-testid="shared-review">
+        <p className="text-[15px] leading-snug">{r.body}</p>
+        <p className="mt-auto pt-4 text-[14px] font-bold">{r.name}</p>
+        <p className="text-[13px] text-slate-ink">{t({ en: "Shared by the instructor", fr: "Partagé par le professeur" })}</p>
+      </li>,
+    ),
+  );
   const arrow = "absolute top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-navy transition hover:bg-light disabled:pointer-events-none disabled:opacity-25 sm:grid";
   return (
     <section className="flex min-w-0 flex-col overflow-hidden rounded-[32px] bg-white p-6 sm:p-8" data-testid="reviews-rail">

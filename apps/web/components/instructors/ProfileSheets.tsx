@@ -6,9 +6,10 @@ import { Loader2, PlayCircle, Star } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { DEMO_MINUTES } from "@/lib/instructors/intro";
+import { DEMO_MINUTES, serviceLine, sessionsIn, type Service } from "@/lib/instructors/intro";
+import { FREE_CANCEL_HOURS } from "@/lib/instructors/money";
 import type { InstructorProfile } from "@/lib/instructors/shared";
-import { Sheet } from "./SessionCard";
+import { PaySheet, Sheet } from "./SessionCard";
 
 export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () => void }) {
   const { t } = useI18n();
@@ -68,6 +69,50 @@ export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () =
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** The learner pays for a service in full; the sessions are planned afterwards in the conversation. */
+export function BuySheet({ p, s, onClose, onDone }: { p: InstructorProfile; s: Service; onClose: () => void; onDone: (thread: string) => void }) {
+  const { t, locale } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const first = p.name.split(" ")[0];
+  const n = sessionsIn(s);
+  const pay = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await data.instructorBuy!(p.id, { title: s.title, price_cents: s.price_cents });
+      if ("url" in r) window.location.assign(r.url);
+      else onDone(r.thread);
+    } catch (e) {
+      const m = (e as Error).message;
+      setErr(
+        m === "price_changed"
+          ? t({ en: `${first} has just changed this price. Close this window and look again. You weren’t charged.`, fr: `${first} vient de changer ce prix. Fermez cette fenêtre et regardez à nouveau. Rien n’a été débité.` })
+          : m === "not_available"
+            ? t({ en: "This service isn’t available any more. You weren’t charged.", fr: "Ce service n’est plus proposé. Rien n’a été débité." })
+            : t({ en: "The payment didn’t go through. You weren’t charged. Try again.", fr: "Le paiement n’a pas abouti. Rien n’a été débité. Réessayez." }),
+      );
+      setBusy(false);
+    }
+  };
+  return (
+    <PaySheet
+      heading={t({ en: `Learn with ${first}`, fr: `Apprendre avec ${first}` })}
+      title={s.title}
+      line={[serviceLine(s, locale === "fr"), s.when, s.detail].filter(Boolean).join(". ")}
+      promise={t({
+        en: `Next, you and ${first} agree on ${n > 1 ? "the times" : "a time"} in your messages. Parlé 7 holds your money until each session is done. Full refund until ${FREE_CANCEL_HOURS} hours before a session, and for every session not given.`,
+        fr: `Ensuite, vous choisissez ${n > 1 ? "les heures" : "l’heure"} avec ${first} dans vos messages. Parlé 7 garde votre argent jusqu’à la fin de chaque séance. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant une séance, et pour toute séance non donnée.`,
+      })}
+      price={s.price_cents}
+      busy={busy}
+      err={err}
+      onClose={onClose}
+      onPay={pay}
+    />
   );
 }
 

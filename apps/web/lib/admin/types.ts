@@ -117,6 +117,10 @@ export interface AdminInstructor {
   commission_pct?: number | null;
   services?: import("@/lib/instructors/intro").Service[] | null;
   hours?: import("@/lib/instructors/intro").DayHours[] | null;
+  gallery?: import("@/lib/instructors/teacher").GalleryImage[];
+  sections?: import("@/lib/instructors/teacher").ExtraSection[];
+  shared_reviews?: import("@/lib/instructors/teacher").SharedReview[];
+  students_agreed?: boolean;
   has_portal: boolean;
   portal_sent_at: string | null;
   portal_sent_to: string | null;
@@ -155,12 +159,16 @@ export interface AdminInstructorsOverview {
   flags_open: number;
   threads: number;
   sessions_week: number;
+  /** Teacher updates the team hasn't read. */
+  updates?: number;
 }
 export interface AdminInstructorMoney {
   commission_pct: number;
   totals: MoneyTotals;
   rows: MoneyRow[];
-  instructors: { id: string; name: string; photo_path: string | null; commission_pct: number | null; payouts_ready: boolean; totals: MoneyTotals }[];
+  instructors: { id: string; name: string; photo_path: string | null; commission_pct: number | null; totals: MoneyTotals; payout: { method: import("@/lib/instructors/teacher").PayoutMethod; details: string } | null }[];
+  next_payout: string;
+  payouts: (import("@/lib/instructors/teacher").Payout & { instructor: string })[];
 }
 export type ApplicationStatus = "submitted" | "in_review" | "needs_info" | "approved" | "declined";
 export interface AdminInstructorApplication {
@@ -598,7 +606,17 @@ export interface AdminApi {
     load(): Promise<AdminInstructorMoney>;
     setCommission(pct: number): Promise<void>;
     settle(sessionId: string, how: "refund" | "release"): Promise<void>;
-    payOut(instructorId: string): Promise<void>;
+    /** The team paid this teacher outside the site: marks everything that is due as paid and e-mails them. */
+    payOut(instructorId: string, reference: string): Promise<void>;
+  };
+  /** Teachers' own accounts; absent until they are switched on. */
+  teachers?: {
+    info(id: string): Promise<import("@/lib/instructors/teacher").TeacherAdminInfo>;
+    invite(id: string): Promise<{ sent_to: string }>;
+    setFounder(id: string, on: boolean): Promise<void>;
+    events(): Promise<import("@/lib/instructors/teacher").TeacherEvent[]>;
+    markRead(ids: string[]): Promise<void>;
+    answer(requestId: string, text: string): Promise<void>;
   };
   userEngagement(id: string): Promise<AdminUserEngagement>;
   squads(): Promise<AdminSquadRow[]>;

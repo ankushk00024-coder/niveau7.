@@ -3,7 +3,7 @@ import { autoReleaseDue, priceFor, refundOnCancel, split, totals, type SessionPa
 
 const now = Date.UTC(2026, 11, 26, 12);
 const at = (h: number) => new Date(now + h * 3600_000).toISOString();
-const pay = (status: SessionPay["status"], price_cents = 4500): { pay: SessionPay } => ({ pay: { price_cents, commission_pct: 20, status } });
+const pay = (status: SessionPay["status"], price_cents = 4500, h = -24 * 9) => ({ starts_at: at(h), minutes: 60, pay: { price_cents, commission_pct: 20, status } as SessionPay });
 
 describe("session money", () => {
   it("commission + instructor share always equals the price", () => {
@@ -29,7 +29,7 @@ describe("session money", () => {
     expect(autoReleaseDue({ starts_at: at(-400), minutes: 60 }, "disputed", now)).toBe(false);
   });
   it("totals", () => {
-    const t = totals([pay("awaiting"), pay("held"), pay("released"), pay("paid_out"), pay("refunded"), pay("disputed")]);
-    expect(t).toEqual({ paid: 18000, held: 7200, ready: 3600, paid_out: 3600, commission: 1800, refunded: 4500 });
+    const t = totals([pay("awaiting"), pay("held"), pay("released"), pay("released", 1000, -30), pay("paid_out"), pay("refunded"), pay("disputed")], now);
+    expect(t).toEqual({ paid: 19000, held: 7200, waiting: 800, ready: 3600, paid_out: 3600, commission: 2000, refunded: 4500 });
   });
 });

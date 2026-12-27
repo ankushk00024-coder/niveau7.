@@ -17,6 +17,11 @@ import { InstructorPhoto } from "@/components/instructors/bits";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorDetail, InstructorSaveInput } from "@/lib/admin/types";
 import type { DayHours, Service } from "@/lib/instructors/intro";
+import { TeacherAccountCard } from "@/components/admin/TeacherAccountCard";
+import { GalleryField, ServicesField, TextCards } from "@/components/instructors/studio/fields";
+import { DEFAULT_COMMISSION_PCT } from "@/lib/instructors/money";
+import { teacher } from "@/lib/instructors/portal-client";
+import { LIMITS, missingFor, FIELD, type TeacherAdminInfo, type TeacherProfile } from "@/lib/instructors/teacher";
 import { EXAM_OPTIONS, FORMAT_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, SPECIALTY_OPTIONS } from "@/lib/instructors/shared";
 import { cn } from "@/lib/cn";
 
@@ -72,6 +77,7 @@ function Editor() {
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [info, setInfo] = useState<TeacherAdminInfo | null>(null);
 
   const load = useCallback(async () => {
     if (isNew) return;
@@ -152,9 +158,6 @@ function Editor() {
                 </L>
                 {data.admin.instructorMoney && (
                   <>
-                    <L label="Price for one hour (CAD)" hint="Learners see it on the card and profile">
-                      <input type="number" min={5} max={500} step={1} value={f.hourly_cents == null ? "" : f.hourly_cents / 100} onChange={(e) => set("hourly_cents", e.target.value === "" ? null : Math.round(Number(e.target.value) * 100))} className={inputCls} disabled={!edit} data-testid="f-rate" />
-                    </L>
                     <L label="Parlé 7 commission (%)" hint="Private. Empty = the general commission">
                       <input type="number" min={0} max={60} value={f.commission_pct ?? ""} onChange={(e) => set("commission_pct", e.target.value === "" ? null : Math.min(60, Math.max(0, Number(e.target.value))))} className={inputCls} disabled={!edit} />
                     </L>
@@ -192,9 +195,19 @@ function Editor() {
             </div>
             {data.admin.instructorMoney && (
               <div className="grid gap-6 border-t border-navy/[0.06] p-4 sm:p-5">
-                <ServicesEditor value={f.services ?? []} onChange={(v) => set("services", v)} disabled={!edit} />
+                <fieldset disabled={!edit}>
+                  <p className="mb-2 text-[13px] font-semibold text-navy">Services and prices</p>
+                  <ServicesField value={f.services ?? []} onChange={(v) => set("services", v)} pct={f.commission_pct ?? DEFAULT_COMMISSION_PCT} staff />
+                </fieldset>
                 <HoursEditor value={f.hours ?? []} zone={f.timezone || "America/Toronto"} onChange={(v) => set("hours", v)} disabled={!edit} />
               </div>
+            )}
+            {data.admin.teachers && teacher && (
+              <fieldset disabled={!edit} className="grid gap-6 border-t border-navy/[0.06] p-4 sm:p-5">
+                <div><p className="mb-2 text-[13px] font-semibold text-navy">Pictures</p><GalleryField value={f.gallery ?? []} onChange={(v) => set("gallery", v)} upload={(x) => teacher!.upload("gallery", x)} /></div>
+                <div><p className="mb-2 text-[13px] font-semibold text-navy">Their own sections</p><TextCards k="title" value={f.sections ?? []} onChange={(v) => set("sections", v)} max={LIMITS.sections} holders={["Title", "Text"]} add="Add a section" tid="adm-section" /></div>
+                <div><p className="mb-2 text-[13px] font-semibold text-navy">Reviews they shared (shown as “Shared by the instructor”)</p><TextCards k="name" value={f.shared_reviews ?? []} onChange={(v) => set("shared_reviews", v)} max={LIMITS.shared_reviews} holders={["First name", "What they wrote"]} add="Add a review" tid="adm-review" /></div>
+              </fieldset>
             )}
             <div className="grid gap-4 border-t border-navy/[0.06] p-4 sm:p-5">
               <ChipPicker label="Specialties" options={SPECIALTY_OPTIONS} value={f.specialties ?? []} onChange={(v) => set("specialties", v)} disabled={!edit} />
@@ -232,7 +245,7 @@ function Editor() {
           <Card>
             <CardHead title="Private (staff only)" sub="Never shown to learners." />
             <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
-              <L label="E-mail (dashboard link and alerts go here)">
+              <L label="E-mail (their account and alerts use it)">
                 <input type="email" value={f.email ?? ""} onChange={(e) => set("email", e.target.value)} className={inputCls} disabled={!edit} />
               </L>
               <L label="Phone">
@@ -248,12 +261,13 @@ function Editor() {
 
         {/* right column */}
         <div className="space-y-4">
-          {d && <StatusCard d={d} edit={edit} dirty={dirty} onChange={load} />}
-          {d && <PortalCard d={d} edit={edit} onChange={load} />}
+          {d && <StatusCard d={d} info={info} edit={edit} dirty={dirty} onChange={load} />}
+          {d && data.admin.teachers && <TeacherAccountCard d={d} edit={edit} onInfo={setInfo} />}
+          {d && !data.admin.teachers && <PortalCard d={d} edit={edit} onChange={load} />}
           {d && <ActivityCard d={d} edit={edit} onChange={load} />}
           {isNew && (
             <Card className="p-5 text-[13.5px] text-slate-ink">
-              Save first: the instructor is created as a <b>draft</b>. Then you can publish them and send their private dashboard link.
+              Save first: the instructor is created as a <b>draft</b>. Then you can publish them and send them their account e-mail.
             </Card>
           )}
         </div>
@@ -462,41 +476,6 @@ function RowsEditor({ label, rows, placeholders, onChange, disabled, max = 10 }:
   );
 }
 
-/** Services with prices: the numbered list on the profile. */
-function ServicesEditor({ value, onChange, disabled }: { value: Service[]; onChange: (v: Service[]) => void; disabled: boolean }) {
-  const put = (i: number, x: Partial<Service>) => onChange(value.map((s, k) => (k === i ? { ...s, ...x } : s)));
-  return (
-    <div data-testid="services-editor">
-      <p className="text-[13px] font-semibold text-navy">Services and prices</p>
-      <p className="text-[12px] text-slate-ink">Learners see them as a numbered list. Empty = one hour and 30 minutes at the hourly price.</p>
-      <div className="mt-2 space-y-3">
-        {value.map((s, i) => (
-          <div key={i} className="grid gap-2 rounded-xl bg-light p-3 sm:grid-cols-[1fr_110px_110px_40px]">
-            <input value={s.title} onChange={(e) => put(i, { title: e.target.value.slice(0, 80) })} placeholder="e.g. TEF speaking session" aria-label="Service" className={inputCls} disabled={disabled} />
-            <label className="flex items-center gap-2 text-[13px] text-slate-ink">
-              <input type="number" min={15} max={180} step={5} value={s.minutes || ""} onChange={(e) => put(i, { minutes: Number(e.target.value) })} aria-label="Minutes" className={cn(inputCls, "min-w-0")} disabled={disabled} /> min
-            </label>
-            <label className="flex items-center gap-2 text-[13px] text-slate-ink">
-              $ <input type="number" min={5} max={500} value={s.price_cents ? s.price_cents / 100 : ""} onChange={(e) => put(i, { price_cents: Math.round(Number(e.target.value) * 100) })} aria-label="Price in CAD" className={cn(inputCls, "min-w-0")} disabled={disabled} />
-            </label>
-            {!disabled && (
-              <button type="button" onClick={() => onChange(value.filter((_, k) => k !== i))} className="grid h-10 w-10 place-items-center rounded-xl text-slate-ink hover:bg-white" aria-label="Remove service">
-                <Trash2 size={15} />
-              </button>
-            )}
-            <input value={s.detail ?? ""} onChange={(e) => put(i, { detail: e.target.value.slice(0, 120) })} placeholder="One line about it (optional)" aria-label="Detail" className={cn(inputCls, "sm:col-span-3")} disabled={disabled} />
-          </div>
-        ))}
-        {!disabled && value.length < 5 && (
-          <button type="button" onClick={() => onChange([...value, { title: "", detail: "", minutes: 60, price_cents: 0 }])} className="inline-flex items-center gap-1 text-[13px] font-semibold text-navy-600" data-testid="add-service">
-            <Plus size={14} /> Add a service
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /** Weekly hours: shown on the profile and used for the demo times learners can book. */
 function HoursEditor({ value, zone, onChange, disabled }: { value: DayHours[]; zone: string; onChange: (v: DayHours[]) => void; disabled: boolean }) {
   const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -527,16 +506,18 @@ function HoursEditor({ value, zone, onChange, disabled }: { value: DayHours[]; z
   );
 }
 
-function StatusCard({ d, edit, dirty, onChange }: { d: AdminInstructorDetail; edit: boolean; dirty: boolean; onChange: () => void }) {
+function StatusCard({ d, info, edit, dirty, onChange }: { d: AdminInstructorDetail; info: TeacherAdminInfo | null; edit: boolean; dirty: boolean; onChange: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
-  const missing = [!d.photo_path && "photo", !d.headline && "headline", !d.bio && "bio", d.years_teaching == null && "years teaching", data.admin.instructorMoney && !d.hourly_cents && "price"].filter(Boolean) as string[];
+  const missing = data.admin.teachers
+    ? [...missingFor({ ...d, services: d.services ?? [] } as unknown as TeacherProfile).map((x) => FIELD[x].en.toLowerCase()), ...(info?.must_sign ? ["the signed agreement (only they can sign it)"] : [])]
+    : ([!d.photo_path && "photo", !d.headline && "headline", !d.bio && "bio", d.years_teaching == null && "years teaching"].filter(Boolean) as string[]);
   const go = async (s: AdminInstructorDetail["status"]) => {
     if (s === "archived" && !window.confirm("Archive this instructor? Their profile disappears, conversations close and the dashboard link stops working.")) return;
     setBusy(s);
     try {
       await data.admin.instructorStatus(d.id, s);
-      toast(s === "live" ? "Published: learners can see this instructor now" : s === "paused" ? "Paused: hidden from the list, existing chats continue" : "Status changed");
+      toast(s === "live" ? "Published: learners can see this instructor now" : s === "paused" ? "Paused: hidden from learners now, existing chats continue" : "Status changed");
       onChange();
     } catch (e) {
       toast(errorText((e as Error).message) ?? "Couldn’t change status", "error");
@@ -551,12 +532,12 @@ function StatusCard({ d, edit, dirty, onChange }: { d: AdminInstructorDetail; ed
         {d.status === "live"
           ? `Live since ${fmtDate(d.published_at)}. Shown in the app now.`
           : d.status === "paused"
-            ? "Paused: not in the list; learners already chatting can continue."
+            ? info && !info.held ? "They hid their profile themselves. Learners already chatting can continue." : "Paused by the team: hidden from learners, and only the team can bring it back. Learners already chatting can continue."
             : d.status === "archived"
               ? "Archived: hidden, conversations closed."
               : "Draft: only staff can see it."}
       </p>
-      {missing.length > 0 && d.status !== "live" && <p className="mt-2 rounded-xl bg-gold/15 px-3 py-2 text-[12.5px] text-[#7a5600]">To publish, add: {missing.join(", ")}.</p>}
+      {missing.length > 0 && d.status !== "live" && <p className="mt-2 rounded-xl bg-gold/15 px-3 py-2 text-[12.5px] text-[#7a5600]">Still needed: {missing.join(", ")}.</p>}
       {dirty && <p className="mt-2 text-[12.5px] text-slate-ink">Save your changes before publishing.</p>}
       {edit && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -566,8 +547,8 @@ function StatusCard({ d, edit, dirty, onChange }: { d: AdminInstructorDetail; ed
             </button>
           )}
           {d.status === "live" && (
-            <button type="button" disabled={!!busy} onClick={() => go("paused")} className={btnGhost}>
-              Pause
+            <button type="button" disabled={!!busy} onClick={() => go("paused")} className={btnGhost} data-testid="pause">
+              Pause: hide from learners
             </button>
           )}
           {d.status === "archived" && (

@@ -3,12 +3,24 @@ import type { AdminInstructor, AdminInstructorApplication } from "@/lib/admin/ty
 import type { MessageKind, SessionStatus } from "../shared";
 import type { DayHours } from "../intro";
 import { DEFAULT_COMMISSION_PCT, type SessionPay } from "../money";
+import { AGREEMENT_VERSION } from "../agreement";
+import type { Block, Locale } from "@/lib/email/templates";
+import type { Change, ExtraSection, GalleryImage, Payout, PayoutMethod, SharedReview, Signature, TeacherEventKind, TeacherRequest } from "../teacher";
 
-export type DemoInstructor = Omit<AdminInstructor, "stats"> & { payouts_ready: boolean };
+export type DemoInstructor = Omit<AdminInstructor, "stats" | "gallery" | "sections" | "shared_reviews" | "students_agreed"> & {
+  gallery: GalleryImage[]; sections: ExtraSection[]; shared_reviews: SharedReview[]; students_agreed: boolean;
+  founder: boolean; signature: Signature | null; held: boolean; hosting_paid_until: string | null; hosting_reminded: string | null; payout: { method: PayoutMethod; details: string } | null;
+  /** The teacher's sign-in. Only a fingerprint of the password is kept, even here. */
+  account: { invited_at: string | null; invite: string | null; password: string | null; reset: string | null; reset_at: string | null; last_sign_in: string | null; reminded: boolean };
+  locale: Locale;
+};
+export interface DemoOrder { id: string; thread_id: string; title: string; price_cents: number; commission_pct: number; minutes: number; sessions: number; status: "active" | "refunded"; refund_cents?: number; paid_at: string; ref?: string }
+export interface DemoEvent { id: string; instructor_id: string; kind: TeacherEventKind; at: string; updated_at: string; read: boolean; changes: Change[]; note: string | null; request_id?: string; mail_id?: string }
+export interface DemoMail { id: string; to: string; name: string | null; locale: Locale; block: Block; at: string }
 export interface DemoLearner { id: string; name: string; exam: string | null; exam_date: string | null }
 export interface DemoThread { id: string; instructor_id: string; learner_id: string; status: "open" | "closed"; created_at: string; seen: { learner: number; instructor: number } }
-export interface DemoMessage { id: number; thread_id: string; sender: "learner" | "instructor" | "system"; kind: MessageKind; body: string; raw?: string; flagged: boolean; reasons: string[]; reviewed?: boolean; created_at: string; session_id?: string; note_id?: string }
-export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean }
+export interface DemoMessage { id: number; thread_id: string; sender: "learner" | "instructor" | "system"; kind: MessageKind; body: string; raw?: string; flagged: boolean; reasons: string[]; reviewed?: boolean; created_at: string; session_id?: string; note_id?: string; order_id?: string }
+export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean; order_id?: string }
 export interface DemoNote { id: string; thread_id: string; title: string; body: string; created_at: string }
 export interface DemoReview { instructor_id: string; learner_id: string; name: string; rating: number; body: string | null; created_at: string; hidden: boolean }
 export interface DemoState {
@@ -24,9 +36,17 @@ export interface DemoState {
   sessions: DemoSession[];
   notes: DemoNote[];
   reviews: DemoReview[];
+  orders: DemoOrder[];
+  events: DemoEvent[];
+  requests: (TeacherRequest & { instructor_id: string })[];
+  payouts: Payout[];
+  mail: DemoMail[];
 }
 
-export const VERSION = 2;
+export const VERSION = 3;
+export const NO_ACCOUNT: DemoInstructor["account"] = { invited_at: null, invite: null, password: null, reset: null, reset_at: null, last_sign_in: null, reminded: false };
+/** Fingerprint of the sample teachers' password ("parle7test"), so the sign-in page can be tried at once. */
+export const SAMPLE_PASSWORD = "parle7test";
 export const ME = "00000000-0000-4000-8000-0000000000aa"; // the learner the tester plays
 const H = 3600_000;
 const week = (days: number[], from: string, to: string): DayHours[] => days.map((day) => ({ day, from, to }));
@@ -36,7 +56,9 @@ export function seed(now = Date.now()): DemoState {
   const ago = (h: number) => new Date(now - h * H).toISOString();
   const base = {
     phone: null, resume_path: null, internal_notes: null, application_id: null, has_portal: true, portal_sent_at: ago(200), portal_sent_to: null, portal_opened_at: ago(3), portal_opens: 12,
-    published_at: ago(200), created_at: ago(240), updated_at: ago(30), intro_video_url: null, status: "live" as const, commission_pct: null, payouts_ready: true,
+    published_at: ago(200), created_at: ago(240), updated_at: ago(30), intro_video_url: null, status: "live" as const, commission_pct: null,
+    gallery: [], sections: [], shared_reviews: [], students_agreed: true, founder: true, held: false, hosting_paid_until: null, hosting_reminded: null, locale: "en" as const, payout: { method: "interac" as const, details: "camille@example.com" },
+    signature: { name: "Sample Teacher", version: AGREEMENT_VERSION, at: ago(201) }, account: { ...NO_ACCOUNT, invited_at: ago(240), password: SAMPLE_PASSWORD, last_sign_in: ago(3) },
   };
   const instructors: DemoInstructor[] = [
     {
@@ -48,10 +70,14 @@ export function seed(now = Date.now()): DemoState {
       qualifications: [{ title: "DAEFLE, teaching French as a foreign language", issuer: "Sample school", year: "2016" }, { title: "Bachelor’s in Linguistics", issuer: "Sample school", year: "2014" }],
       results: [{ label: "A2 to B2 in 7 months", detail: "One learner, two sessions a week (sample)" }, { label: "NCLC 7 in speaking", detail: "TEF Canada, second try (sample)" }], hourly_cents: 4500,
       hours: [...week([1, 2, 3, 4, 5], "18:00", "21:00"), ...week([6], "09:00", "12:00")],
+      sections: [{ title: "My 8-week TEF plan", body: "Weeks 1 to 3: section A, asking the right questions. Weeks 4 to 6: section B, arguing without notes. Weeks 7 and 8: full mocks, one every session.\n\nYou get the plan after the demo, adapted to your exam date. (sample)" }],
+      shared_reviews: [{ name: "Former student, Montréal", body: "She made me speak from the first minute. By the exam, section B felt like a chat with a friend. (sample)" }],
       services: [
-        { title: "TEF speaking session", detail: "Sections A and B, with corrections as you speak", minutes: 60, price_cents: 4500 },
+        { title: "TEF speaking session", detail: "Sections A and B, with corrections as you speak", minutes: 60, price_cents: 4500, kind: "one_on_one" },
+        { title: "8-week TEF programme", detail: "One session a week, homework corrected in between", minutes: 60, price_cents: 32000, kind: "one_on_one", sessions: 8 },
         { title: "Full speaking mock", detail: "Real timing, then feedback in writing the same day", minutes: 45, price_cents: 3900 },
-        { title: "Pronunciation clinic", detail: "The sounds that cost you points, one by one", minutes: 30, price_cents: 2300 },
+        { title: "Saturday speaking group", detail: "Up to six learners, a new topic every week", minutes: 60, price_cents: 1800, kind: "group", when: "Saturdays at 10 am, Toronto time" },
+        { title: "Section B on video", detail: "Twelve short lessons to watch at your own pace", minutes: 60, price_cents: 0, kind: "recorded" },
       ],
     },
     {
@@ -98,8 +124,8 @@ export function seed(now = Date.now()): DemoState {
   const t2 = uid(102);
   const pay = (status: SessionPay["status"], price_cents: number, h: number): SessionPay => ({ price_cents, commission_pct: DEFAULT_COMMISSION_PCT, status, paid_at: ago(h + 40), released_at: status === "held" ? null : ago(h - 1) });
   const sessions: DemoSession[] = [
-    { id: uid(201), thread_id: t1, title: "TEF speaking: section A practice", starts_at: ago(170), minutes: 60, meet_url: "https://meet.google.com/abc-defg-hij", status: "done", pay: pay("paid_out", 4500, 170) },
-    { id: uid(202), thread_id: t1, title: "Section B: convince your friend", starts_at: ago(50), minutes: 60, meet_url: "https://meet.google.com/abc-defg-hij", status: "done", pay: pay("released", 4500, 50) },
+    { id: uid(201), thread_id: t1, title: "TEF speaking: section A practice", starts_at: ago(500), minutes: 60, meet_url: "https://meet.google.com/abc-defg-hij", status: "done", pay: pay("paid_out", 4500, 500) },
+    { id: uid(202), thread_id: t1, title: "Section B: convince your friend", starts_at: ago(190), minutes: 60, meet_url: "https://meet.google.com/abc-defg-hij", status: "done", pay: pay("released", 4500, 190) },
     { id: uid(203), thread_id: t2, title: "TCF task 2: ask for information", starts_at: new Date(Math.ceil(now / H) * H + 47 * H).toISOString(), minutes: 45, meet_url: "https://meet.google.com/xyz-abcd-efg", status: "scheduled", pay: { ...pay("held", 2900, 0), paid_at: ago(5) } },
   ];
   let id = 1;
@@ -119,7 +145,8 @@ export function seed(now = Date.now()): DemoState {
     m(t2, "learner", 5, "Paid! Is it easier if you message me at •••?", { raw: "Paid! Is it easier if you message me at 416 555 0199?", flagged: true, reasons: ["phone"] }),
   ];
   return {
-    v: VERSION, commission_pct: DEFAULT_COMMISSION_PCT, interested: false, next: 1000, learners, instructors, messages, sessions, notes,
+    v: VERSION, commission_pct: DEFAULT_COMMISSION_PCT, interested: false, next: 1000, orders: [], events: [], requests: [], mail: [],
+    payouts: [{ id: uid(501), instructor_id: uid(1), amount_cents: 4050, at: ago(120), reference: "Interac, sample", sessions: 1 }], learners, instructors, messages, sessions, notes,
     threads: [
       { id: t1, instructor_id: uid(1), learner_id: uid(51), status: "open", created_at: ago(200), seen: { learner: 99, instructor: 6 } },
       { id: t2, instructor_id: uid(2), learner_id: uid(52), status: "open", created_at: ago(8), seen: { learner: 99, instructor: 99 } },

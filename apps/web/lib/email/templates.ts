@@ -31,7 +31,8 @@ export type EmailKind =
   | "instructor_received"
   | "instructor_status"
   | "instructor_dashboard"
-  | "instructor_messages";
+  | "instructor_messages"
+  | "instructor_account";
 
 export interface EmailVars {
   locale: Locale;
@@ -83,6 +84,8 @@ export interface EmailVars {
   reason?: string | null;
   unread?: number | null;
   nth?: number | null;
+  /** teacher account e-mails: written in lib/instructors/mail.ts */
+  block?: Block | null;
 }
 
 export interface RenderedEmail {
@@ -134,7 +137,7 @@ export function firstName(name?: string | null) {
   return n.slice(0, 40);
 }
 
-interface Block {
+export interface Block {
   subject: string;
   preheader: string;
   heading: string;
@@ -486,6 +489,9 @@ function content(kind: EmailKind, v: EmailVars): Block {
         footer: tr(l, { en: "Parlé 7 · hello@parle7.com", fr: "Parlé 7 · hello@parle7.com" }),
       };
     }
+    case "instructor_account":
+      if (!v.block) throw new Error("missing_block");
+      return v.block;
     case "push_on": {
       // notifications are off on every device: how to turn them on; iPhone needs the home-screen app first, and everyone who hasn't
       // added Parlé 7 to their home screen gets those steps in the same e-mail (one e-mail instead of two). Sent at most 15 times.

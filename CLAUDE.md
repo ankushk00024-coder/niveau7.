@@ -980,3 +980,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `lib/instructors/intro.ts` (services, weekly hours → open demo times, tested), `ask.ts` (instant answers only from the profile and our rules; anything else is offered as a
   message, never made up). Demo = one free 15-minute Google Meet call per instructor: learner picks a time, instructor confirms by pasting a Meet link (`accept`). Demos carry no
   money and don't open reviews. Staff edit services and hours in the admin profile editor. Going live needs `services` + `hours` columns, demo booking RPCs and Stripe Connect.
+- 2026-12-27: **Teacher accounts, services and manual payouts: TEST SITE ONLY** (branch `instructors-test`, `INSTRUCTOR_DEMO`; nothing on the real site changes). Approve →
+  e-mail `instructor_account` → `/teach/account#i=` (own password) → `/teach/sign-in` → `/teach/dashboard` tabs Home / My profile (`components/instructors/studio/ProfileEditor.tsx`:
+  parts, preview, publish) / Earnings / Parlé 7 team (requests, agreement). Rules shared by editor and store: `lib/instructors/teacher.ts` (`missingFor`, `problemsIn`, `diffProfile`),
+  agreement text `lib/instructors/agreement.ts` (a new version must be signed again before publishing). Money: learners pay Parlé 7's own Stripe account, 10% commission, paid by hand
+  on the 1st / 15th, 7 days after a session, "Mark as paid" in Admin → Instructors → Payments; hosting $19 a month after a free month, first five never (`lib/instructors/money.ts`).
+  Team: Updates tab (before / now, requests), account card, Pause (`held`: only the team brings it back). Data = the browser (`lib/instructors/demo/{store,account,team}.ts`), e-mails shown
+  at `/instructor-test/mail`. `teacher` in `portal-client.ts` and `data.admin.teachers` are null on the real site. Still to build before release: database, real sign-in, e-mails, Stripe Checkout.

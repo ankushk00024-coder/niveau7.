@@ -13,6 +13,7 @@ import { data } from "@/lib/data";
 import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, ErrorBox, errorText, Segmented, Skeleton, Stat, useToast } from "@/components/admin/control/ui";
 import { InstructorPayments } from "@/components/admin/InstructorPayments";
+import { TeacherUpdates } from "@/components/admin/TeacherUpdates";
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructor, AdminInstructorApplication, AdminInstructorsOverview, ApplicationStatus } from "@/lib/admin/types";
@@ -30,7 +31,7 @@ const STATUS_TONE: Record<AdminInstructor["status"], "mint" | "gold" | "slate" |
 const STATUS_LABEL: Record<AdminInstructor["status"], string> = { live: "Live", draft: "Draft", paused: "Paused", archived: "Archived" };
 
 function Instructors() {
-  const [tab, setTab] = useState<"instructors" | "applications" | "payments">("instructors");
+  const [tab, setTab] = useState<"instructors" | "applications" | "updates" | "payments">("instructors");
   const [o, setO] = useState<AdminInstructorsOverview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -41,6 +42,7 @@ function Instructors() {
     load();
     const q = new URLSearchParams(window.location.search).get("tab");
     if (q === "applications") setTab("applications");
+    if (q === "updates" && data.admin.teachers) setTab("updates");
     if (q === "payments" && data.admin.instructorMoney) setTab("payments");
   }, [load]);
   const live = o?.instructors.filter((i) => i.status === "live").length ?? 0;
@@ -77,10 +79,11 @@ function Instructors() {
         options={[
           { value: "instructors", label: "Instructors" },
           { value: "applications", label: `Applications${o?.applications.new ? ` · ${o.applications.new} new` : ""}` },
+          ...(data.admin.teachers ? [{ value: "updates" as const, label: `Updates${o?.updates ? ` · ${o.updates} new` : ""}` }] : []),
           ...(data.admin.instructorMoney ? [{ value: "payments" as const, label: "Payments" }] : []),
         ]}
       />
-      {tab === "instructors" ? <Grid o={o} /> : tab === "payments" ? <InstructorPayments /> : <Applications onChange={load} />}
+      {tab === "instructors" ? <Grid o={o} /> : tab === "payments" ? <InstructorPayments /> : tab === "updates" ? <TeacherUpdates onRead={load} /> : <Applications onChange={load} />}
     </div>
   );
 }
@@ -120,7 +123,7 @@ function Grid({ o }: { o: AdminInstructorsOverview | null }) {
                   <Star size={11} /> {i.stats.rating} ({i.stats.reviews})
                 </Badge>
               )}
-              {i.has_portal ? <Badge tone="mint">Dashboard sent</Badge> : <Badge tone="slate">No dashboard link</Badge>}
+              {data.admin.teachers ? !i.has_portal && <Badge tone="slate">No account yet</Badge> : i.has_portal ? <Badge tone="mint">Dashboard sent</Badge> : <Badge tone="slate">No dashboard link</Badge>}
             </div>
             <div className="mt-auto grid grid-cols-3 gap-2 pt-4 text-center">
               <Mini icon={Users} value={i.stats.learners} label="learners" />
@@ -254,9 +257,15 @@ function ApplicationDialog({ a, onClose, onDone }: { a: AdminInstructorApplicati
     setErr(null);
     try {
       const r = await data.admin.instructorDecide(a.id, status, reason, true);
-      toast(status === "in_review" ? "Marked as in review" : r.emailed ? "Saved and e-mailed to the applicant" : "Saved (e-mail not sent)");
+      const invite = status === "approved" && data.admin.teachers;
+      if (!invite) toast(status === "in_review" ? "Marked as in review" : r.emailed ? "Saved and e-mailed to the applicant" : "Saved (e-mail not sent)");
       if (status === "approved") {
         const made = await data.admin.instructorFromApplication(a.id);
+        if (invite) {
+          const sent = await data.admin.teachers!.invite(made.id).catch((e: Error) => e);
+          if (sent instanceof Error) toast(sent.message === "email_taken" ? "Approved, but another instructor already uses this e-mail. Change it here, then send the account e-mail." : "Approved, but the account e-mail wasn’t sent. Send it from this page.", "error");
+          else toast(`Approved. ${a.name.split(" ")[0]} gets an e-mail to create their account.`);
+        }
         router.push(`/admin/instructors/${made.id}`);
         return;
       }
@@ -335,7 +344,7 @@ function ApplicationDialog({ a, onClose, onDone }: { a: AdminInstructorApplicati
                 {busy === "needs_info" ? <Loader2 size={15} className="animate-spin" /> : <Bell size={15} />} Ask for more
               </button>
               <button type="button" disabled={!!busy} onClick={() => act("approved")} className={btnPrimary} data-testid="approve">
-                {busy === "approved" ? <Loader2 size={15} className="animate-spin" /> : <GraduationCap size={15} />} Approve and create profile
+                {busy === "approved" ? <Loader2 size={15} className="animate-spin" /> : <GraduationCap size={15} />} {data.admin.teachers ? "Approve and send the account e-mail" : "Approve and create profile"}
               </button>
               <button type="button" disabled={!!busy || reason.trim().length < 5} onClick={() => act("declined")} className={btnDanger}>
                 {busy === "declined" ? <Loader2 size={15} className="animate-spin" /> : null} Decline

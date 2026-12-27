@@ -173,7 +173,20 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
         {err && !sheet && !(asked && !learner) && <p className={cn("mt-2 text-[12.5px] font-semibold", mine ? "text-white" : "text-maple")} role="alert">{t({ en: "That didn’t work. Try again.", fr: "Cela n’a pas fonctionné. Réessayez." })}</p>}
       </div>
 
-      {sheet === "pay" && pay && <PaySheet s={s} price={pay.price_cents} otherName={otherName} busy={busy === "pay"} err={err} onClose={() => setSheet(null)} onPay={() => act("pay")} />}
+      {sheet === "pay" && pay && <PaySheet
+          heading={t({ en: "Confirm your session", fr: "Confirmer votre séance" })}
+          title={s.title}
+          line={t({ en: `With ${otherName}, ${fmtWhen(s.starts_at, locale)}, ${s.minutes} min`, fr: `Avec ${otherName}, ${fmtWhen(s.starts_at, locale)}, ${s.minutes} min` })}
+          promise={t({
+            en: `Parlé 7 holds your money until the session is done. Full refund until ${FREE_CANCEL_HOURS} hours before, or any time if ${otherName} cancels.`,
+            fr: `Parlé 7 garde votre argent jusqu’à la fin de la séance. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant, ou à tout moment si ${otherName} annule.`,
+          })}
+          price={pay.price_cents}
+          busy={busy === "pay"}
+          err={err ? t({ en: "The payment didn’t go through. You weren’t charged. Try again.", fr: "Le paiement n’a pas abouti. Rien n’a été débité. Réessayez." }) : null}
+          onClose={() => setSheet(null)}
+          onPay={() => act("pay")}
+        />}
       {sheet === "cancel" && pay && (
         <Sheet title={t({ en: "Cancel this session?", fr: "Annuler cette séance ?" })} onClose={() => setSheet(null)}>
           <p className="mt-2 text-[14.5px] leading-relaxed text-navy" data-testid="cancel-text">
@@ -230,15 +243,16 @@ export function Sheet({ title, onClose, wide, children }: { title: string; onClo
   );
 }
 
-function PaySheet({ s, price, otherName, busy, err, onClose, onPay }: { s: S; price: number; otherName: string; busy: boolean; err: boolean; onClose: () => void; onPay: () => Promise<void> }) {
+/** Checks what is being bought before Stripe's page: a single session, or a whole service. */
+export function PaySheet({ heading, title, line, promise, price, busy, err, onClose, onPay }: { heading: string; title: string; line: string; promise: string; price: number; busy: boolean; err: string | null; onClose: () => void; onPay: () => Promise<void> }) {
   const { t, locale } = useI18n();
   const [declined, setDeclined] = useState(false);
   return (
-    <Sheet title={t({ en: "Confirm your session", fr: "Confirmer votre séance" })} onClose={onClose}>
+    <Sheet title={heading} onClose={onClose}>
       <div className="mt-4 rounded-2xl bg-light p-4">
-        <p className="text-[15.5px] font-bold">{s.title}</p>
+        <p className="text-[15.5px] font-bold">{title}</p>
         <p className="mt-0.5 text-[13.5px] text-slate-ink">
-          {t({ en: `With ${otherName}, ${fmtWhen(s.starts_at, locale)}, ${s.minutes} min`, fr: `Avec ${otherName}, ${fmtWhen(s.starts_at, locale)}, ${s.minutes} min` })}
+          {line}
         </p>
         <p className="mt-3 flex items-baseline justify-between border-t border-navy/10 pt-3 text-[14px] font-semibold">
           {t({ en: "Total (CAD)", fr: "Total (CAD)" })} <span className="text-[24px] font-bold">{money(price, locale)}</span>
@@ -246,14 +260,11 @@ function PaySheet({ s, price, otherName, busy, err, onClose, onPay }: { s: S; pr
       </div>
       <p className="mt-4 flex items-start gap-2.5 text-[13.5px] leading-relaxed">
         <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[#0b7a5a]" aria-hidden />
-        {t({
-          en: `Parlé 7 holds your money until the session is done. Full refund until ${FREE_CANCEL_HOURS} hours before, or any time if ${otherName} cancels.`,
-          fr: `Parlé 7 garde votre argent jusqu’à la fin de la séance. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant, ou à tout moment si ${otherName} annule.`,
-        })}
+        {promise}
       </p>
       {(declined || err) && (
         <p className="mt-3 rounded-xl bg-maple/[0.07] px-3 py-2 text-[13px] font-semibold text-maple" role="alert" data-testid="pay-declined">
-          {declined ? t({ en: "Your card was declined. You weren’t charged. Try another card.", fr: "Votre carte a été refusée. Rien n’a été débité. Essayez une autre carte." }) : t({ en: "The payment didn’t go through. You weren’t charged. Try again.", fr: "Le paiement n’a pas abouti. Rien n’a été débité. Réessayez." })}
+          {declined ? t({ en: "Your card was declined. You weren’t charged. Try another card.", fr: "Votre carte a été refusée. Rien n’a été débité. Essayez une autre carte." }) : err}
         </p>
       )}
       <button type="button" disabled={busy} onClick={() => (setDeclined(false), void onPay())} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-maple text-[15.5px] font-bold text-white disabled:opacity-50" data-testid="pay-now">

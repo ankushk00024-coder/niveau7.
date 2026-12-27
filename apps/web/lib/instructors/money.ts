@@ -19,11 +19,19 @@ export interface SessionPay {
 /** What a learner (and the instructor) can do with a session card. */
 export type SessionAction = "pay" | "cancel" | "confirm" | "report" | "done" | "accept";
 
-export const DEFAULT_COMMISSION_PCT = 20; // proposal, the team sets it in Admin → Instructors → Payments
+export const DEFAULT_COMMISSION_PCT = 10; // agreed with the team; can be changed in Admin → Instructors → Payments
 export const FREE_CANCEL_HOURS = 24;
 export const AUTO_RELEASE_HOURS = 48;
 export const MIN_PRICE_CENTS = 500;
-export const MAX_PRICE_CENTS = 50_000;
+export const MAX_PRICE_CENTS = 300_000; // a course of many sessions is paid at once
+/** Teachers are paid by hand on these days of the month, for sessions that ended at least PAYOUT_WAIT_DAYS before. */
+export const PAYOUT_DAYS = [1, 15] as const;
+export const PAYOUT_WAIT_DAYS = 7;
+/** Hosting: first month free, then monthly. The first teachers to publish never pay it. */
+export const HOSTING_CENTS = 1900;
+export const FOUNDING_TEACHERS = 5;
+export const HOSTING_REMIND_DAYS = 7; // before the first charge
+export const HOSTING_GRACE_DAYS = 7; // after the due date, then the profile is hidden (never deleted)
 
 const H = 3600_000;
 
@@ -57,6 +65,41 @@ export function money(cents: number, locale: string): string {
   }).format(cents / 100);
 }
 
+/** The next payout day, today included (UTC dates). */
+export function nextPayout(now = Date.now()): string {
+  const d = new Date(now);
+  for (let i = 0; ; i++) {
+    const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + i));
+    if ((PAYOUT_DAYS as readonly number[]).includes(x.getUTCDate())) return x.toISOString().slice(0, 10);
+  }
+}
+/** Released money joins a payout once the session has been over for a week (time for a refund or a problem to surface). */
+export const payoutDue = (r: { starts_at: string; minutes: number; pay: SessionPay }, now = Date.now()) =>
+  r.pay.status === "released" && now >= new Date(r.starts_at).getTime() + r.minutes * 60_000 + PAYOUT_WAIT_DAYS * 24 * H;
+
+export type Hosting = { kind: "none" } | { kind: "founder" } | { kind: "free" | "paid"; until: string } | { kind: "due"; since: string; hidden: boolean };
+export function hostingOf(i: { published_at: string | null; founder?: boolean; hosting_paid_until?: string | null }, now = Date.now()): Hosting {
+  if (!i.published_at) return { kind: "none" };
+  if (i.founder) return { kind: "founder" };
+  const free = addMonth(i.published_at);
+  const until = i.hosting_paid_until && i.hosting_paid_until > free ? i.hosting_paid_until : free;
+  if (now < new Date(until).getTime()) return { kind: until === free ? "free" : "paid", until };
+  return { kind: "due", since: until, hidden: now >= new Date(until).getTime() + HOSTING_GRACE_DAYS * 24 * H };
+}
+/** One month later, same day (31 January → 28 or 29 February). */
+export function addMonth(iso: string): string {
+  const d = new Date(iso);
+  const day = d.getUTCDate();
+  const n = new Date(d);
+  n.setUTCDate(1);
+  n.setUTCMonth(n.getUTCMonth() + 1);
+  n.setUTCDate(Math.min(day, new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 0)).getUTCDate()));
+  return n.toISOString();
+}
+
+/** A service of several sessions is paid at once and handed over session by session; the parts always add up to the price. */
+export const nextShare = (leftCents: number, sessionsLeft: number) => (sessionsLeft <= 1 ? leftCents : Math.round(leftCents / sessionsLeft));
+
 export interface MoneyRow {
   id: string;
   instructor_id: string;
@@ -64,19 +107,24 @@ export interface MoneyRow {
   learner: string;
   title: string;
   starts_at: string;
+  minutes: number;
   pay: SessionPay;
+  /** Paid for, but these sessions of the service aren't scheduled yet. */
+  unscheduled?: number;
 }
 export interface MoneyTotals {
   paid: number; // learners paid, after refunds
   held: number; // instructors' share still on hold (including reported problems)
-  ready: number; // instructors' share ready to pay out
+  waiting: number; // session done, less than a week ago
+  ready: number; // instructors' share ready for the next payout
   paid_out: number;
   commission: number; // Parlé 7's share of released money
   refunded: number;
 }
-export function totals(rows: { pay: SessionPay }[]): MoneyTotals {
-  const t: MoneyTotals = { paid: 0, held: 0, ready: 0, paid_out: 0, commission: 0, refunded: 0 };
-  for (const { pay } of rows) {
+export function totals(rows: { starts_at: string; minutes: number; pay: SessionPay }[], now = Date.now()): MoneyTotals {
+  const t: MoneyTotals = { paid: 0, held: 0, waiting: 0, ready: 0, paid_out: 0, commission: 0, refunded: 0 };
+  for (const r of rows) {
+    const { pay } = r;
     const s = split(pay.price_cents, pay.commission_pct);
     if (pay.status === "awaiting") continue;
     if (pay.status === "refunded") {
@@ -87,7 +135,7 @@ export function totals(rows: { pay: SessionPay }[]): MoneyTotals {
     if (pay.status === "held" || pay.status === "disputed") t.held += s.instructor;
     else {
       t.commission += s.commission;
-      if (pay.status === "released") t.ready += s.instructor;
+      if (pay.status === "released") t[payoutDue(r, now) ? "ready" : "waiting"] += s.instructor;
       else t.paid_out += s.instructor;
     }
   }

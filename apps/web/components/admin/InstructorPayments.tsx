@@ -5,12 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { data } from "@/lib/data";
 import { useAdmin } from "@/components/admin/control/context";
-import { Badge, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, inputCls, Skeleton, Stat, useToast } from "@/components/admin/control/ui";
+import { Badge, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, ErrorBox, inputCls, Skeleton, Stat, useToast } from "@/components/admin/control/ui";
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { PAY_LABEL } from "@/components/instructors/Earnings";
 import { fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorMoney } from "@/lib/admin/types";
-import { money, split, type PayStatus } from "@/lib/instructors/money";
+import { PAYOUT_METHOD } from "@/lib/instructors/teacher";
+import { FOUNDING_TEACHERS, HOSTING_CENTS, money, PAYOUT_WAIT_DAYS, split, type PayStatus } from "@/lib/instructors/money";
 
 const TONE: Record<PayStatus, "slate" | "navy" | "mint" | "gold" | "maple"> = { awaiting: "slate", held: "gold", released: "navy", paid_out: "mint", refunded: "slate", disputed: "maple" };
 const $ = (c: number) => money(c, "en");
@@ -24,6 +25,7 @@ export function InstructorPayments() {
   const [err, setErr] = useState<string | null>(null);
   const [pct, setPct] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [pay, setPay] = useState<{ id: string; ref: string } | null>(null);
   const load = useCallback(async () => {
     try {
       const r = await api.load();
@@ -50,14 +52,16 @@ export function InstructorPayments() {
   if (err) return <ErrorBox code={err} onRetry={load} />;
   if (!d) return <Skeleton className="h-64" />;
   const problems = d.rows.filter((r) => r.pay.status === "disputed");
-  const due = d.instructors.filter((i) => i.totals.ready > 0 || i.totals.held > 0 || i.totals.paid_out > 0);
+  const due = d.instructors.filter((i) => i.totals.ready > 0 || i.totals.waiting > 0 || i.totals.held > 0 || i.totals.paid_out > 0);
+  const next = fmtDate(`${d.next_payout}T12:00:00`);
+  const paying = pay && d.instructors.find((i) => i.id === pay.id);
   return (
     <div className="space-y-4" data-testid="instructor-payments">
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <Stat label="Paid by learners" value={$(d.totals.paid)} sub="after refunds" />
-        <Stat label="Parlé 7 commission" value={<span data-testid="adm-commission">{$(d.totals.commission)}</span>} sub="finished sessions, before Stripe’s card fees" tone="mint" />
-        <Stat label="Ready to pay out" value={<span data-testid="adm-ready">{$(d.totals.ready)}</span>} sub="instructors’ share" />
-        <Stat label="On hold" value={$(d.totals.held)} sub={d.totals.refunded ? `${$(d.totals.refunded)} refunded so far` : "until sessions are confirmed"} />
+        <Stat label="Parlé 7 commission" value={<span data-testid="adm-commission">{$(d.totals.commission)}</span>} sub="finished sessions, before Stripe’s card fee" tone="mint" />
+        <Stat label="Owed to instructors now" value={<span data-testid="adm-ready">{$(d.totals.ready)}</span>} sub={`next payout ${next}`} />
+        <Stat label="Owed later" value={$(d.totals.held + d.totals.waiting)} sub={d.totals.refunded ? `${$(d.totals.refunded)} refunded so far` : "sessions to come, or finished this week"} />
       </div>
 
       {problems.length > 0 && (
@@ -88,7 +92,7 @@ export function InstructorPayments() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <Card>
-          <CardHead title="Payouts" sub="Only released money can be paid out, and only to a connected bank account." />
+          <CardHead title="What we owe each instructor" sub={`Learners pay into Parlé 7’s Stripe account. On the 1st and 15th, send each instructor their amount yourself (Interac or bank), then mark it as paid here. A session counts ${PAYOUT_WAIT_DAYS} days after it’s done.`} />
           {due.length === 0 ? (
             <Empty title="No paid sessions yet" />
           ) : (
@@ -99,13 +103,17 @@ export function InstructorPayments() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14.5px] font-semibold text-navy">{i.name}</span>
                     <span className="block text-[12.5px] text-slate-ink">
-                      {$(i.totals.ready)} ready, {$(i.totals.held)} on hold, {$(i.totals.paid_out)} paid{i.commission_pct != null ? `, ${i.commission_pct}% commission` : ""}
+                      {$(i.totals.waiting)} finished this week, {$(i.totals.held)} for sessions to come, {$(i.totals.paid_out)} already paid{i.commission_pct != null ? `, ${i.commission_pct}% commission` : ""}
                     </span>
-                    {!i.payouts_ready && <span className="block text-[12.5px] font-semibold text-maple">No bank account connected</span>}
+                    {i.payout ? <span className="block break-words text-[13px] text-navy">{PAYOUT_METHOD[i.payout.method].en}: {i.payout.details}</span> : <span className="block text-[12.5px] font-semibold text-maple">They haven’t said how to be paid yet</span>}
+                  </span>
+                  <span className="text-right">
+                    <span className="block text-[18px] font-bold text-navy" data-testid="owed">{$(i.totals.ready)}</span>
+                    <span className="block text-[12.5px] text-slate-ink">to pay now</span>
                   </span>
                   {edit && i.totals.ready > 0 && (
-                    <button type="button" className={btnPrimary} disabled={!!busy || !i.payouts_ready} onClick={() => run(i.id, () => api.payOut(i.id), `${$(i.totals.ready)} paid to ${i.name}`)} data-testid="pay-out">
-                      {busy === i.id && <Loader2 size={15} className="animate-spin" />} Pay {$(i.totals.ready)}
+                    <button type="button" className={btnPrimary} disabled={!!busy || !i.payout} onClick={() => setPay({ id: i.id, ref: "" })} data-testid="pay-out">
+                      Mark as paid
                     </button>
                   )}
                 </li>
@@ -115,7 +123,7 @@ export function InstructorPayments() {
         </Card>
         <Card className="p-4 sm:p-5">
           <label htmlFor="commission" className="text-[15px] font-semibold text-navy">Commission</label>
-          <p className="mt-1 text-[13px] text-slate-ink">Parlé 7’s part of each session. Applies to sessions offered from now on; one instructor can have a different rate on their profile.</p>
+          <p className="mt-1 text-[13px] text-slate-ink">Parlé 7’s part of each session. Applies to sales from now on; one instructor can have a different rate on their profile.</p>
           <div className="mt-3 flex items-center gap-2">
             <input id="commission" type="number" min={0} max={60} value={pct} onChange={(e) => setPct(e.target.value)} disabled={!edit} className={`${inputCls} w-20`} />
             <span className="text-[15px] font-semibold text-navy">%</span>
@@ -125,12 +133,43 @@ export function InstructorPayments() {
               </button>
             )}
           </div>
-          {pct !== "" && <p className="mt-3 text-[13px] text-navy">On a $50 session: Parlé 7 keeps <b>{$(split(5000, Number(pct)).commission)}</b>, the instructor gets <b>{$(split(5000, Number(pct)).instructor)}</b>.</p>}
+          {pct !== "" && <p className="mt-3 text-[13px] text-navy">On a $50 session: Parlé 7 keeps <b>{$(split(5000, Number(pct)).commission)}</b>, the instructor gets <b>{$(split(5000, Number(pct)).instructor)}</b>. Stripe’s card fee comes out of Parlé 7’s part.</p>}
+          <p className="mt-3 border-t border-navy/[0.06] pt-3 text-[13px] text-slate-ink">Monthly profile fee: {$(HOSTING_CENTS)} after a free first month. The first {FOUNDING_TEACHERS} to publish never pay it.</p>
         </Card>
       </div>
 
+      {d.payouts.length > 0 && (
+        <Card>
+          <CardHead title="Payouts made" sub="Newest first." />
+          <ul className="divide-y divide-navy/[0.06]">
+            {d.payouts.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px] text-navy sm:px-5" data-testid="payout-row">
+                <span className="min-w-0"><b className="block truncate font-semibold">{p.instructor}</b><span className="block truncate text-[12.5px] text-slate-ink">{fmtDate(p.at)}, {p.sessions} {p.sessions === 1 ? "session" : "sessions"}{p.reference ? `, ${p.reference}` : ""}</span></span>
+                <b className="shrink-0">{$(p.amount_cents)}</b>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {pay && paying && (
+        <Dialog open onClose={() => setPay(null)} title={`Mark ${$(paying.totals.ready)} as paid to ${paying.name}`}>
+          <p className="text-[14px] leading-relaxed text-navy">First send the money yourself: {paying.payout && <b className="break-words">{PAYOUT_METHOD[paying.payout.method].en}, {paying.payout.details}</b>}. This button doesn’t move any money. It records the payout and e-mails {paying.name.split(" ")[0]}.</p>
+          <label className="mt-4 block text-[13px] font-semibold text-navy">
+            Reference (optional), so you can find it later
+            <input value={pay.ref} onChange={(e) => setPay({ ...pay, ref: e.target.value.slice(0, 120) })} placeholder="e.g. Interac CA1234" className={`${inputCls} mt-1`} data-testid="pay-ref" />
+          </label>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" className={btnGhost} onClick={() => setPay(null)}>Cancel</button>
+            <button type="button" className={btnPrimary} disabled={!!busy} onClick={async () => { await run(pay.id, () => api.payOut(pay.id, pay.ref), `${$(paying.totals.ready)} marked as paid to ${paying.name}`); setPay(null); }} data-testid="pay-confirm">
+              {busy === pay.id && <Loader2 size={15} className="animate-spin" />} I’ve sent it
+            </button>
+          </div>
+        </Dialog>
+      )}
+
       <Card>
-        <CardHead title="Every session" sub="Newest first." />
+        <CardHead title="Every sale" sub="Newest first. A service with several sessions is split over them." />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[13.5px]">
             <thead className="text-[12.5px] text-slate-ink">
@@ -148,14 +187,14 @@ export function InstructorPayments() {
                   <tr key={r.id} data-testid="pay-row">
                     <td className="px-4 py-3 sm:px-5">
                       <span className="block font-semibold text-navy">{r.title}</span>
-                      <span className="text-[12.5px] text-slate-ink">{fmtDate(r.starts_at, true)}</span>
+                      <span className="text-[12.5px] text-slate-ink">{r.unscheduled ? `${r.unscheduled} left to plan` : fmtDate(r.starts_at, true)}</span>
                     </td>
                     <td className="px-4 py-3 text-navy sm:px-5">{r.learner}</td>
                     <td className="px-4 py-3 text-navy sm:px-5">{r.instructor}</td>
                     <td className="px-4 py-3 text-navy sm:px-5">{$(r.pay.price_cents)}</td>
                     <td className="px-4 py-3 text-navy sm:px-5">{none ? "None" : `${$(s.commission)} (${r.pay.commission_pct}%)`}</td>
                     <td className="px-4 py-3 text-navy sm:px-5">{none ? "None" : $(s.instructor)}</td>
-                    <td className="px-4 py-3 sm:px-5"><Badge tone={TONE[r.pay.status]}>{PAY_LABEL[r.pay.status].en}</Badge></td>
+                    <td className="px-4 py-3 sm:px-5"><Badge tone={TONE[r.pay.status]}>{r.pay.status === "paid_out" ? "Paid out" : r.pay.status === "held" ? "Paid, to come" : PAY_LABEL[r.pay.status].en}</Badge></td>
                   </tr>
                 );
               })}

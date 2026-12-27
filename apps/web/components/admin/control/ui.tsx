@@ -88,6 +88,10 @@ export function Empty({ title, sub, icon }: { title: string; sub?: string; icon?
 
 export const ERROR_TEXT: Record<string, string> = {
   incomplete: "Add a photo, headline, bio and years teaching before publishing.",
+  unsigned: "They haven’t signed the agreement yet. Only they can do that, from their account.",
+  profile_problem: "Something on this profile isn’t allowed: contact details, an outside link, or a price outside $5 to $3,000.",
+  no_email: "Add their e-mail address first.",
+  no_payout_details: "They haven’t said how they want to be paid yet.",
   bad_file: "That file type isn’t accepted (photo: JPG, PNG or WebP; résumé: PDF).",
   too_big: "That file is too big (photo up to 5 MB, résumé up to 10 MB).",
   upload_failed: "The upload didn’t work. Try again.",

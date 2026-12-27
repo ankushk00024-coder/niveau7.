@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import type { LearnerThread, LearnerThreadSummary, ThreadMessage } from "@/lib/instructors/shared";
 import { Chat } from "@/components/instructors/Chat";
 import { InstructorPhoto, NoteSheet, SafetyNote, fmtWhen } from "@/components/instructors/bits";
+import { OrderCard } from "@/components/instructors/OrderCard";
 import { SessionCard } from "@/components/instructors/SessionCard";
 import type { SessionAction } from "@/lib/instructors/money";
 
@@ -156,6 +157,12 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
     onChange();
   };
 
+  const onStop = async (order: string) => {
+    await data.instructorOrderStop!(order);
+    await pull(true);
+    onChange();
+  };
+
   if (missing)
     return (
       <div className="m-auto p-8 text-center">
@@ -219,6 +226,7 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           threadId={th.id}
           onRemoteMessage={() => void pull(true)}
           onSession={onSession}
+          onStopOrder={data.instructorOrderStop && onStop}
         />
       ) : tab === "notes" ? (
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -238,7 +246,8 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
         </div>
       ) : (
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          {th.sessions.length === 0 ? (
+          {th.orders?.map((o) => <OrderCard key={o.id} o={o} side="learner" otherName={th.instructor.name.split(" ")[0]} onStop={data.instructorOrderStop && onStop} />)}
+          {th.sessions.length === 0 && !th.orders?.length ? (
             <p className="py-10 text-center text-[14px] text-slate-ink">{t({ en: "When your instructor schedules a live session, it appears here with its Google Meet link.", fr: "Quand votre professeur planifie une séance, elle apparaît ici avec son lien Google Meet." })}</p>
           ) : (
             [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="learner" otherName={th.instructor.name.split(" ")[0]} onAct={s.pay || s.demo ? (a, x) => onSession(s.id, a, x) : undefined} />)
