@@ -82,7 +82,7 @@ export default function TeachPage() {
   const steps = [
     { t: t({ en: "Apply", fr: "Postulez" }), b: t({ en: "Tell us about your teaching and what you’d like to offer. About 5 minutes.", fr: "Parlez-nous de votre enseignement et de votre offre. Environ 5 minutes." }) },
     { t: t({ en: "We review", fr: "Nous examinons" }), b: t({ en: "A real person reads every application and replies by e-mail.", fr: "Une vraie personne lit chaque candidature et répond par courriel." }) },
-    { t: t({ en: "Build your profile", fr: "Créez votre profil" }), b: t({ en: "Photo, experience, results. You see the terms before anything goes live.", fr: "Photo, expérience, résultats. Vous voyez les conditions avant toute mise en ligne." }) },
+    { t: t({ en: "Build your profile", fr: "Créez votre profil" }), b: t({ en: "Photo, experience, prices. You see the terms first, and we check your profile before it goes live.", fr: "Photo, expérience, prix. Vous voyez d’abord les conditions, et nous vérifions votre profil avant sa mise en ligne." }) },
     { t: t({ en: "Start teaching", fr: "Commencez à enseigner" }), b: t({ en: "Learners find you, message you and book sessions, all on Parlé 7.", fr: "Les apprenants vous trouvent, vous écrivent et réservent, tout sur Parlé 7." }) },
   ];
   const faq = [

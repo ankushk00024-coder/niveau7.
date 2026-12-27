@@ -9,6 +9,7 @@ export type TeacherMail =
   | { kind: "reset"; url: string }
   | { kind: "signed"; version: string; signed: string; date: string; url: string }
   | { kind: "published"; url: string }
+  | { kind: "fix"; note: string; url: string }
   | { kind: "sold"; service: string; learner: string; price: string; share: string; url: string }
   | { kind: "hosting"; amount: string; date: string; url: string }
   | { kind: "paid"; amount: string; sessions: number; reference: string | null; url: string }
@@ -30,14 +31,14 @@ export function teacherMail(m: TeacherMail, l: Locale): Block {
         [
           tr("Your application to teach on Parlé 7 is approved.", "Votre candidature pour enseigner sur Parlé 7 est acceptée."),
           tr("Create your account with the button below and choose your own password. Then add your photo, your experience, your services and your prices.", "Créez votre compte avec le bouton ci-dessous et choisissez votre mot de passe. Ajoutez ensuite votre photo, votre expérience, vos services et vos prix."),
-          tr("You can preview your profile exactly as learners will see it. Nobody sees it until you read and sign the instructor agreement and press Publish.", "Vous pourrez voir votre profil exactement comme les apprenants le verront. Personne ne le voit avant que vous ayez lu et signé l’entente et appuyé sur Publier."),
+          tr("You can preview your profile exactly as learners will see it. Nobody sees it until you sign the instructor agreement, send it to us, and we approve it.", "Vous pourrez voir votre profil exactement comme les apprenants le verront. Personne ne le voit avant que vous ayez signé l’entente, que vous nous l’ayez envoyé et que nous l’ayons approuvé."),
         ],
         { cta: { label: tr("Create my account", "Créer mon compte"), url: m.url }, note: tr("This link is only for you and works for 14 days. Questions? Reply to this e-mail.", "Ce lien est personnel et fonctionne pendant 14 jours. Des questions ? Répondez à ce courriel.") },
       );
     case "finish":
       return mk(
         tr("Your Parlé 7 profile is almost ready", "Votre profil Parlé 7 est presque prêt"),
-        tr("A few details, then you can publish it.", "Quelques détails, puis vous pourrez le publier."),
+        tr("A few details, then you can send it to us.", "Quelques détails, puis vous pourrez nous l’envoyer."),
         [tr("Your instructor profile isn’t published yet, so learners can’t find you. Your dashboard shows what is still missing.", "Votre profil n’est pas encore publié, les apprenants ne peuvent donc pas vous trouver. Votre tableau de bord indique ce qu’il manque.")],
         { cta: { label: tr("Finish my profile", "Terminer mon profil"), url: m.url }, note: tr("Stuck on something? Reply to this e-mail and we’ll help. This is the only reminder we send.", "Un blocage ? Répondez à ce courriel, nous vous aiderons. C’est le seul rappel que nous envoyons.") },
       );
@@ -60,10 +61,21 @@ export function teacherMail(m: TeacherMail, l: Locale): Block {
         tr("Your profile is live on Parlé 7", "Votre profil est en ligne sur Parlé 7"),
         tr("Learners can find you, message you and buy your services.", "Les apprenants peuvent vous trouver, vous écrire et acheter vos services."),
         [
-          tr("Learners can now see your profile, your services and your prices.", "Les apprenants voient maintenant votre profil, vos services et vos prix."),
+          tr("We checked your profile and approved it. Learners can now see it, with your services and your prices.", "Nous avons vérifié et approuvé votre profil. Les apprenants le voient maintenant, avec vos services et vos prix."),
           tr("You can change anything at any time from your dashboard. Changes show right away.", "Vous pouvez tout modifier à tout moment dans votre tableau de bord. Les changements sont visibles tout de suite."),
         ],
         { cta: open(m.url) },
+      );
+    case "fix":
+      return mk(
+        tr("One more step before your profile goes live", "Encore une étape avant la mise en ligne de votre profil"),
+        tr("We read your profile and have something to change.", "Nous avons lu votre profil et avons une modification à vous demander."),
+        [
+          tr("Thank you for your profile. Before learners see it, we’d like you to change this:", "Merci pour votre profil. Avant de le montrer aux apprenants, nous aimerions que vous changiez ceci :"),
+          m.note,
+          tr("Make the change in your dashboard, then send your profile to us again.", "Faites la modification dans votre tableau de bord, puis renvoyez-nous votre profil."),
+        ],
+        { cta: { label: tr("Change my profile", "Modifier mon profil"), url: m.url }, note: tr("Something unclear? Reply to this e-mail.", "Quelque chose n’est pas clair ? Répondez à ce courriel.") },
       );
     case "sold":
       return mk(

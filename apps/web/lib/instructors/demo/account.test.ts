@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/lib/email/templates";
 import type { TeacherProfile } from "../teacher";
 import { demoAccount, demoMail, demoStudio, demoTeachers, fingerprint } from "./account";
-import { get, demoAdmin, demoKey, demoLearner, demoPortal, demoTools, resetDemo } from "./store";
+import { change, get, demoAdmin, demoKey, demoLearner, demoPortal, demoTools, resetDemo } from "./store";
 
 const mem = new Map<string, string>();
 Object.assign(globalThis, {
@@ -26,6 +26,8 @@ function join(fill: Partial<TeacherProfile> = {}) {
   demoStudio.save(key, { ...p, photo_path: "/demo/luc.svg", years_teaching: 8, services: [{ ...p.services[0], price_cents: 5000 }, { title: "TCF programme", kind: "one_on_one", minutes: 60, sessions: 3, price_cents: 10_000 }], ...fill });
   return { id, key };
 }
+
+const approve = (id: string) => demoTeachers.review(id, { ok: true, seen: demoAdmin.one(id)!.updated_at });
 
 describe("a teacher's account, from the application to the first payout", () => {
   beforeEach(() => {
@@ -64,10 +66,50 @@ describe("a teacher's account, from the application to the first payout", () => 
     demoStudio.save(key, { ...demoStudio.load(key).profile, photo_path: "/demo/luc.svg" });
     expect(demoLearner.list().live.some((i) => i.id === id)).toBe(false);
     demoStudio.publish(key);
+    approve(id);
     expect(demoLearner.list().live.find((i) => i.id === id)).toMatchObject({ from_cents: 5000 });
     expect(demoTeachers.info(id).founder).toBe(true); // four sample teachers + this one = five
     expect(demoStudio.load(key).founding_left).toBe(0);
-    expect(demoTeachers.events().map((e) => e.kind)).toEqual(["published", "signed", "account"]);
+    expect(demoTeachers.events().map((e) => e.kind)).toEqual(["review", "signed", "account"]);
+  });
+
+  it("a new profile waits for the team: nobody sees it, the team can ask for changes, then approves the version it read", () => {
+    const { id, key } = join();
+    demoStudio.sign(key, "Hélène Marchand");
+    demoStudio.publish(key);
+    const live = () => demoLearner.list().live.some((i) => i.id === id);
+    expect(live()).toBe(false);
+    expect(demoStudio.load(key)).toMatchObject({ status: "draft", review: { note: null } });
+    expect(demoStudio.load(key).review.at).toBeTruthy();
+    demoStudio.publish(key); // pressed twice: still one request
+    expect(demoTeachers.events().filter((e) => e.kind === "review")).toHaveLength(1);
+    expect(to("team@example.com")[0].block.subject).toMatch(/profile.*check/);
+    change((s) => void (s.instructors.find((i) => i.id === id)!.account.invited_at = new Date(Date.now() - 3 * 864e5).toISOString()));
+    get();
+    expect(to(HEL).some((m) => /almost ready/.test(m.block.subject))).toBe(false); // it is our turn, not theirs
+    expect(() => demoStudio.save(key, { ...demoStudio.load(key).profile, photo_path: null })).toThrow("incomplete");
+    expect(() => demoTeachers.review(id, { ok: false, note: " x " })).toThrow("reason_required");
+    demoTeachers.review(id, { ok: false, note: "Please use a clearer photo." });
+    expect(live()).toBe(false);
+    expect(demoStudio.load(key).review).toEqual({ at: null, note: "Please use a clearer photo." });
+    expect(to(HEL)[0].block.paras.join(" ")).toContain("Please use a clearer photo.");
+    expect(() => approve(id)).toThrow("bad_state"); // not sent again yet
+    demoStudio.publish(key);
+    expect(demoTeachers.events()[0]).toMatchObject({ kind: "review", note: expect.stringContaining("clearer photo") });
+    const seen = demoAdmin.one(id)!.updated_at;
+    vi.useFakeTimers({ now: Date.now() + 5000 });
+    demoStudio.save(key, { ...demoStudio.load(key).profile, city: "Laval" });
+    vi.useRealTimers();
+    expect(() => demoTeachers.review(id, { ok: true, seen })).toThrow("conflict"); // changed since the team opened it
+    approve(id);
+    expect(live()).toBe(true);
+    expect(to(HEL)[0].block.subject).toBe("Your profile is live on Parlé 7");
+    expect(demoStudio.load(key).review).toEqual({ at: null, note: null });
+    demoStudio.save(key, { ...demoStudio.load(key).profile, city: "Québec" }); // later changes go live at once
+    expect(demoTeachers.events()[0].kind).toBe("changed");
+    demoStudio.hide(key);
+    demoStudio.publish(key); // back on without a second check
+    expect(live()).toBe(true);
   });
 
   it("a live profile can't be broken or used to pass on contact details", () => {
@@ -154,6 +196,7 @@ describe("a teacher's account, from the application to the first payout", () => 
     const { id, key } = join();
     demoStudio.sign(key, "Hélène Marchand");
     demoStudio.publish(key);
+    approve(id);
     expect(() => demoLearner.buy(id, { title: "TCF programme", price_cents: 1 })).toThrow("price_changed");
     const { thread } = demoLearner.buy(id, { title: "TCF programme", price_cents: 10_000 });
     const order = () => demoPortal.thread(key, thread).orders![0];

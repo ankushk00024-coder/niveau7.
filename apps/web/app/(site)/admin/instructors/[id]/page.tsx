@@ -16,7 +16,10 @@ import { Badge, btnGhost, btnPrimary, Card, CardHead, Empty, ErrorBox, errorText
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorDetail, InstructorSaveInput } from "@/lib/admin/types";
+import type { InstructorProfile } from "@/lib/instructors/shared";
 import type { DayHours, Service } from "@/lib/instructors/intro";
+import { ProfileView } from "@/components/instructors/ProfileView";
+import { TeacherReview } from "@/components/admin/TeacherReview";
 import { TeacherAccountCard } from "@/components/admin/TeacherAccountCard";
 import { GalleryField, ServicesField, TextCards } from "@/components/instructors/studio/fields";
 import { DEFAULT_COMMISSION_PCT } from "@/lib/instructors/money";
@@ -78,6 +81,8 @@ function Editor() {
   const [dirty, setDirty] = useState(false);
   const [info, setInfo] = useState<TeacherAdminInfo | null>(null);
 
+  const [look, setLook] = useState<InstructorProfile | null>(null); // the profile as learners will see it
+
   const load = useCallback(async () => {
     if (isNew) return;
     setErr(null);
@@ -85,6 +90,7 @@ function Editor() {
       const r = await data.admin.instructor(id);
       if (!r) return setErr("not_found");
       setD(r);
+      setLook(null);
       const { stats: _s, threads: _t, flags: _f, sessions: _se, review_list: _r, has_portal: _h, ...rest } = r;
       void _s; void _t; void _f; void _se; void _r; void _h;
       setF({ ...EMPTY, ...rest } as InstructorSaveInput);
@@ -136,7 +142,23 @@ function Editor() {
         )}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+      {d && data.admin.teachers && (
+        <TeacherReview
+          d={d}
+          edit={edit}
+          dirty={dirty}
+          reading={!!look}
+          onChange={load}
+          onRead={async () => {
+            if (look) return setLook(null);
+            const p = await data.instructorGet(d.slug).catch(() => null);
+            if (p) setLook(p);
+            else toast("The preview didn’t open. Try again.", "error");
+          }}
+        />
+      )}
+      {look && <div className="rounded-[28px] bg-light" data-testid="review-preview"><ProfileView p={look} reload={() => {}} preview /></div>}
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_380px]", look && "hidden")}>
         <div className="space-y-4">
           <Card>
             <CardHead title="Profile learners see" sub="Shown on the instructor card and profile in the app." />
@@ -272,7 +294,7 @@ function Editor() {
         </div>
       </div>
 
-      {edit && (
+      {edit && !look && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/[0.08] bg-white/95 px-4 py-3 backdrop-blur lg:left-60">
           <div className="mx-auto flex max-w-6xl items-center justify-end gap-3">
             {dirty && <span className="text-[13px] text-slate-ink">Unsaved changes</span>}
@@ -443,7 +465,7 @@ function ChipPicker({ label, options, value, onChange, disabled, noCustom }: { l
 
 function RowsEditor({ label, rows, placeholders, onChange, disabled, max = 10 }: { label: string; rows: string[][]; placeholders: string[]; onChange: (rows: string[][]) => void; disabled: boolean; max?: number }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-[13px] font-semibold text-navy">{label}</p>
       <div className="mt-1.5 space-y-2">
         {rows.map((r, i) => (
@@ -534,13 +556,15 @@ function StatusCard({ d, info, edit, dirty, onChange }: { d: AdminInstructorDeta
             ? info && !info.held ? "They hid their profile themselves. Learners already chatting can continue." : "Paused by the team: hidden from learners, and only the team can bring it back. Learners already chatting can continue."
             : d.status === "archived"
               ? "Archived: hidden, conversations closed."
-              : "Draft: only staff can see it."}
+              : d.review_at
+                ? "Waiting for your check: see the top of this page."
+                : "Draft: only staff can see it."}
       </p>
       {missing.length > 0 && d.status !== "live" && <p className="mt-2 rounded-xl bg-gold/15 px-3 py-2 text-[12.5px] text-[#7a5600]">Still needed: {missing.join(", ")}.</p>}
       {dirty && <p className="mt-2 text-[12.5px] text-slate-ink">Save your changes before publishing.</p>}
       {edit && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {d.status !== "live" && d.status !== "archived" && (
+          {d.status !== "live" && d.status !== "archived" && !d.review_at && (
             <button type="button" disabled={!!busy || missing.length > 0 || dirty} onClick={() => go("live")} className={btnPrimary} data-testid="publish">
               {busy === "live" ? <Loader2 size={15} className="animate-spin" /> : <Power size={15} />} Publish
             </button>

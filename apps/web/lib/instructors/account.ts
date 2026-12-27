@@ -1,7 +1,7 @@
 /** What the database returns about a teacher's account → what the screens use (pure; server and browser, tested). */
 import { AGREEMENT_VERSION } from "./agreement";
 import { FOUNDING_TEACHERS, hostingOf, nextPayout, totals, type MoneyRow, type MoneyTotals } from "./money";
-import { missingFor, type Payout, type PayoutMethod, type Signature, type TeacherAdminInfo, type TeacherProfile, type TeacherRequest, type TeacherStudio } from "./teacher";
+import { missingFor, type Payout, type PayoutMethod, type Review, type Signature, type TeacherAdminInfo, type TeacherProfile, type TeacherRequest, type TeacherStudio } from "./teacher";
 import type { InstructorCard, InstructorStatus } from "./shared";
 
 export interface RawState {
@@ -9,6 +9,8 @@ export interface RawState {
   has_account: boolean;
   last_sign_in: string | null;
   held: boolean;
+  review_at: string | null;
+  review_note: string | null;
   founder: boolean;
   published_at: string | null;
   /** When the free month started; null while nobody pays a monthly fee. */
@@ -35,14 +37,15 @@ export interface RawTeacher extends RawState {
 
 const iso = (s: string | null) => (s ? new Date(s).toISOString() : null);
 const hosting = (r: RawState, now?: number) => hostingOf({ published_at: iso(r.fee_from), founder: r.founder, hosting_paid_until: iso(r.hosting_paid_until) }, now);
+const review = (r: RawState): Review => ({ at: r.review_at, note: r.review_note });
 export const mustSign = (r: Pick<RawState, "signature">) => r.signature?.version !== AGREEMENT_VERSION;
 
 export const studioOf = (r: RawTeacher, now?: number): TeacherStudio => ({
-  id: r.id, slug: r.slug, email: r.email, status: r.status, held: r.held, profile: r.profile, missing: missingFor(r.profile), signature: r.signature, must_sign: mustSign(r),
+  id: r.id, slug: r.slug, email: r.email, status: r.status, held: r.held, review: review(r), profile: r.profile, missing: missingFor(r.profile), signature: r.signature, must_sign: mustSign(r),
   hosting: hosting(r, now), founding_left: Math.max(0, FOUNDING_TEACHERS - r.founders), requests: r.requests, payout: r.payout, payouts: r.payouts,
 });
 export const adminInfoOf = (r: RawState, now?: number): TeacherAdminInfo => ({
-  invited_at: r.invited_at, has_account: r.has_account, last_sign_in: r.last_sign_in, signature: r.signature, must_sign: mustSign(r), held: r.held, founder: r.founder, hosting: hosting(r, now), payout: r.payout, payouts: r.payouts,
+  invited_at: r.invited_at, has_account: r.has_account, last_sign_in: r.last_sign_in, signature: r.signature, must_sign: mustSign(r), held: r.held, review: review(r), founder: r.founder, hosting: hosting(r, now), payout: r.payout, payouts: r.payouts,
 });
 
 /** Money lines from the database + the sums every screen shows. */

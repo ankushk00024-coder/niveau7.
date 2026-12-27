@@ -34,6 +34,7 @@ async function words(r: Row): Promise<TeacherMail | null> {
   switch (r.kind) {
     case "signed": return { kind: "signed", signed: String(d.signed), version: String(d.version), date: day(String(d.at), l), url: dashboardUrl("team") };
     case "published": return { kind: "published", url: dashboardUrl() };
+    case "fix": return { kind: "fix", note: String(d.note), url: dashboardUrl("profile") };
     case "sold": return { kind: "sold", service: String(d.service), learner: String(d.learner), price: cash(d.price), share: cash(d.share), url: dashboardUrl() };
     case "hosting": return { kind: "hosting", amount: money(HOSTING_CENTS, l), date: day(String(d.until), l), url: dashboardUrl("earnings") };
     case "paid": return { kind: "paid", amount: cash(d.amount), sessions: Number(d.sessions), reference: d.reference ? String(d.reference) : null, url: dashboardUrl("earnings") };

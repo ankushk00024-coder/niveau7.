@@ -263,7 +263,7 @@ function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: stri
               <p className="mt-1 text-[13.5px] text-slate-ink">
                 {d.profile.status === "live"
                   ? t({ en: "Your profile is live. New conversations appear here, and we e-mail you when someone writes.", fr: "Votre profil est en ligne. Les nouvelles conversations apparaissent ici, et nous vous écrivons quand quelqu’un vous contacte." })
-                  : t({ en: "Once your profile is published, learners can contact you here.", fr: "Dès que votre profil sera publié, les apprenants pourront vous contacter ici." })}
+                  : t({ en: "Once your profile is live, learners can contact you here.", fr: "Dès que votre profil sera en ligne, les apprenants pourront vous contacter ici." })}
               </p>
             </div>
           ) : (

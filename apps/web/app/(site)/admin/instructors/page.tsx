@@ -46,6 +46,7 @@ function Instructors() {
     if (q === "updates" && data.admin.teachers) setTab("updates");
     if (q === "payments" && data.admin.instructorMoney && can("subs.finance")) setTab("payments");
   }, [can]);
+  const waiting = o?.instructors.filter((i) => i.status === "draft" && i.review_at) ?? [];
   const live = o?.instructors.filter((i) => i.status === "live").length ?? 0;
 
   return (
@@ -54,7 +55,7 @@ function Instructors() {
         <div>
           <h1 className="text-[1.5rem] font-semibold tracking-[-0.02em] text-navy sm:text-[1.75rem]">Instructors</h1>
           <p className="mt-1 text-[14px] text-slate-ink">
-            {live ? `${live} live in the app. ` : "Nobody is live yet: learners see “Launching soon”. "}Publishing an instructor shows them in the app immediately.
+            {live ? `${live} live in the app. ` : "Nobody is live yet: learners see “Launching soon”. "}A new teacher’s profile goes live only after you approve it.
           </p>
         </div>
         <Link href="/admin/instructors/new" className={btnPrimary} data-testid="add-instructor">
@@ -71,6 +72,15 @@ function Instructors() {
           <Stat label="Sessions ±7 days" value={o.sessions_week} sub="Google Meet" tone="mint" />
           <Stat label="Hidden contact attempts" value={o.flags_open} sub="not reviewed yet" tone={o.flags_open ? "maple" : "navy"} />
           <Stat label="Waiting for launch" value={o.interest} sub={`${o.applications.open} open applications`} />
+        </div>
+      )}
+      {waiting.length > 0 && (
+        <div className="rounded-2xl border border-maple/25 bg-white p-4 sm:p-5" data-testid="to-check">
+          <p className="text-[16px] font-semibold text-navy">{waiting.length === 1 ? "A new profile is waiting for your check" : `${waiting.length} new profiles are waiting for your check`}</p>
+          <p className="mt-0.5 text-[13.5px] text-slate-ink">Learners can’t see {waiting.length === 1 ? "it" : "them"} until you approve.</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {waiting.map((i) => <li key={i.id}><Link href={`/admin/instructors/${i.id}`} className={btnPrimary}>Check {i.name}</Link></li>)}
+          </ul>
         </div>
       )}
       <Segmented
@@ -105,8 +115,8 @@ function Grid({ o }: { o: AdminInstructorsOverview | null }) {
         >
           <div className={cn("relative bg-ink-900", n === 0 && o.instructors.length > 2 ? "aspect-[4/3] sm:aspect-auto sm:w-[42%]" : "aspect-[16/10]")}>
             <InstructorPhoto name={i.name} path={i.photo_path} rounded="rounded-none" className="h-full w-full text-[40px]" />
-            <span className="absolute left-3 top-3">
-              <Badge tone={STATUS_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>
+            <span className="absolute left-3 top-3 rounded-full bg-white">
+              {i.status === "draft" && i.review_at ? <Badge tone="maple">Waiting for your check</Badge> : i.status === "draft" && i.review_note ? <Badge tone="gold">Changes asked</Badge> : <Badge tone={STATUS_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>}
             </span>
             {i.featured && (
               <span className="absolute right-3 top-3">

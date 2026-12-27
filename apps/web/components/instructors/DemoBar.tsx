@@ -50,7 +50,7 @@ export default function DemoBar() {
           </div>
           <p className="mt-4 text-[15px] font-bold text-navy">Reminders</p>
           <div className="mt-2 grid gap-1.5">
-            <button type="button" className={btn} data-testid="tool-2d" onClick={tool(demoTools.twoDays, (x) => `Two days passed: ${x} gets a reminder`, "Approve a teacher first, and don’t publish")}>2 days, profile not finished</button>
+            <button type="button" className={btn} data-testid="tool-2d" onClick={tool(demoTools.twoDays, (x) => `Two days passed: ${x} gets a reminder`, "Approve a teacher first, and don’t send the profile")}>2 days, profile not finished</button>
             <button type="button" className={btn} data-testid="tool-hosting" onClick={tool(demoTools.hosting, (x) => `The monthly fee of ${x} moved on`, "Every published teacher is a founder. In the team’s page, untick Founder on one first")}>Monthly fee: soon due, then late</button>
           </div>
           {said && <p className="mt-2 text-[13px] font-semibold text-navy" role="status">{said}</p>}

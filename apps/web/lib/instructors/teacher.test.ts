@@ -117,7 +117,7 @@ describe("a teacher's profile", () => {
 describe("e-mails", () => {
   const url = "https://x.test/a";
   const all: TeacherMail[] = [
-    { kind: "account", url }, { kind: "finish", url }, { kind: "reset", url }, { kind: "signed", url, version: "v", signed: "A B", date: "d" }, { kind: "published", url }, { kind: "sold", url, service: "S", learner: "Priya S.", price: "$50", share: "$45" },
+    { kind: "account", url }, { kind: "finish", url }, { kind: "reset", url }, { kind: "signed", url, version: "v", signed: "A B", date: "d" }, { kind: "published", url }, { kind: "fix", url, note: "A clearer photo, please." }, { kind: "sold", url, service: "S", learner: "Priya S.", price: "$50", share: "$45" },
     { kind: "hosting", url, amount: "$19", date: "d" }, { kind: "paid", url, amount: "$45", sessions: 1, reference: null }, { kind: "answer", url, question: "Q?", answer: "A." },
   ];
   it("every one renders in both languages, links where it should and never carries a password", () => {

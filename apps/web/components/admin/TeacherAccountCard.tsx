@@ -23,7 +23,7 @@ export function TeacherAccountCard({ d, edit, onInfo }: { d: AdminInstructorDeta
   useEffect(() => void load(), [load]);
   if (!i) return <Skeleton className="h-52" />;
   const h = i.hosting;
-  const fee = h.kind === "founder" ? "Never pays (founder)" : h.kind === "none" ? "Starts when they publish" : h.kind === "due" ? (h.hidden ? "Unpaid: profile hidden" : `Due since ${fmtDate(h.since)}`) : `${h.kind === "free" ? "Free" : "Paid"} until ${fmtDate(h.until)}`;
+  const fee = h.kind === "founder" ? "Never pays (founder)" : h.kind === "none" ? "Starts when they go live" : h.kind === "due" ? (h.hidden ? "Unpaid: profile hidden" : `Due since ${fmtDate(h.since)}`) : `${h.kind === "free" ? "Free" : "Paid"} until ${fmtDate(h.until)}`;
   const rows: [string, string][] = [
     ["Account", i.has_account ? `Active${i.last_sign_in ? `, last sign-in ${fmtAgo(i.last_sign_in)}` : ""}` : i.invited_at ? `Invited ${fmtAgo(i.invited_at)}, not opened yet` : "Not invited yet"],
     ["Agreement", i.signature ? `Signed by ${i.signature.name}, ${fmtDate(i.signature.at)}, version ${i.signature.version}${i.must_sign ? " (must sign the new version)" : ""}` : "Not signed yet"],

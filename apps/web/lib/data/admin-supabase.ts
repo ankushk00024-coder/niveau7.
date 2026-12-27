@@ -112,6 +112,7 @@ export const supabaseAdmin: AdminApi = {
   teachers: {
     info: async (id) => adminInfoOf(await rpc<RawState>("admin_teacher_info", { p_id: id })),
     invite: (id) => server("/api/admin/instructors", { action: "invite", instructor_id: id }),
+    review: async (id, x) => void (await server("/api/admin/instructors", { action: "review", instructor_id: id, ok: x.ok, text: x.note, seen: x.seen })),
     setFounder: async (id, on) => void (await rpc("admin_teacher_founder", { p_id: id, p_on: on })),
     events: () => rpc("admin_teacher_events"),
     markRead: async (ids) => void (await rpc("admin_teacher_read", { p_ids: ids })),

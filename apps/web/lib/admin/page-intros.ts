@@ -45,7 +45,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "The instructor marketplace: the teachers learners can find in the app, their applications, and how each one is doing. Learners, chats, sessions and notes all stay on Parlé 7.",
     points: [
       "Add an instructor with photo, years teaching, results, qualifications and résumé; publish when ready (it goes live in the app at once)",
-      "Approve an application and the teacher gets an e-mail to create their own account, fill in their profile, sign the agreement and publish",
+      "Approve an application and the teacher sets up their own profile; it then waits for your check: approve it and it goes live, or say what to change",
       "Updates shows what each teacher changed, before and after, and their requests; Pause hides a profile at once",
       "Payments shows what we owe each teacher: send the money yourself, then mark it as paid",
     ],

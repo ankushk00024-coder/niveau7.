@@ -58,13 +58,16 @@ export function tell(s: DemoState, i: DemoInstructor, kind: TeacherEventKind, x:
 const fail = (e: string): never => {
   throw new Error(e);
 };
-/** The only way onto the learners' list: signed, complete, nothing forbidden in it. The first five to publish are founders. */
-export function goLive(s: DemoState, i: DemoInstructor) {
+function ready(i: DemoInstructor) {
   if (mustSign(i)) fail("unsigned");
   if (missingFor(profileOf(i)).length) fail("incomplete");
   if (problemsIn(profileOf(i)).length) fail("profile_problem");
+}
+/** The only way onto the learners' list: signed, complete, nothing forbidden in it. The first five to publish are founders. */
+export function goLive(s: DemoState, i: DemoInstructor) {
+  ready(i);
   const first = !i.published_at;
-  i.status = "live";
+  Object.assign(i, { status: "live", review_at: null, review_note: null, updated_at: iso() });
   if (first) {
     i.founder = foundingLeft(s) > 0;
     i.published_at = iso();
@@ -73,12 +76,20 @@ export function goLive(s: DemoState, i: DemoInstructor) {
   return first;
 }
 
+/** A new profile goes to the team first; only the team puts it in front of learners. */
+export function askReview(s: DemoState, i: DemoInstructor) {
+  if (i.review_at) return;
+  ready(i);
+  i.review_at = iso();
+  tell(s, i, "review", { note: i.review_note ? `Sent again. You had asked: “${i.review_note}”` : "Learners can’t see it until you approve it." });
+}
+
 /** Reminders that a real clock would send. Returns true when something was sent. */
 export function sweep(s: DemoState): boolean {
   let sent = false;
   for (const i of s.instructors) {
     const a = i.account;
-    if (a.invited_at && !a.reminded && !i.published_at && i.status === "draft" && Date.now() - new Date(a.invited_at).getTime() > 2 * DAY) {
+    if (a.invited_at && !a.reminded && !i.published_at && !i.review_at && !i.review_note && i.status === "draft" && Date.now() - new Date(a.invited_at).getTime() > 2 * DAY) {
       a.reminded = true;
       mail(s, i, { kind: "finish", url: a.password || !a.invite ? dashboard() : inviteLink(a.invite) });
       sent = true;

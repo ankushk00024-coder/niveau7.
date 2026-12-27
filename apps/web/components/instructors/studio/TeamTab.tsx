@@ -58,7 +58,7 @@ export function TeamTab({ k, s, reload }: { k: string; s: TeacherStudio; reload:
         <p className="mt-2 text-[15px] leading-relaxed text-white/85">
           {s.signature
             ? t({ en: `Signed on ${fmtWhen(s.signature.at, locale)}, version ${s.signature.version}.`, fr: `Signée le ${fmtWhen(s.signature.at, locale)}, version ${s.signature.version}.` })
-            : t({ en: "You sign it when you publish your profile. You can read it now.", fr: "Vous la signez au moment de publier votre profil. Vous pouvez déjà la lire." })}
+            : t({ en: "You sign it before you send us your profile. You can read it now.", fr: "Vous la signez avant de nous envoyer votre profil. Vous pouvez déjà la lire." })}
           {s.signature && s.must_sign && <b className="mt-2 block">{t({ en: "It has changed. Please read and sign the new version.", fr: "Elle a changé. Merci de lire et de signer la nouvelle version." })}</b>}
         </p>
         <button type="button" onClick={() => setRead(true)} className="mt-4 h-12 w-full rounded-full bg-white text-[15px] font-bold text-ink-900" data-testid="read-agreement">{t({ en: "Read the agreement", fr: "Lire l’entente" })}</button>

@@ -11,7 +11,7 @@ import { fmtAgo } from "@/lib/admin/format";
 import { FIELD, type TeacherEvent, type TeacherEventKind } from "@/lib/instructors/teacher";
 
 const WHAT: Record<TeacherEventKind, string> = {
-  account: "created their account", signed: "signed the agreement", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asks for something", sale: "sold a service", hosting: "paid the monthly fee", money: "a payment needs a look",
+  account: "created their account", signed: "signed the agreement", review: "sent their profile for your check", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asks for something", sale: "sold a service", hosting: "paid the monthly fee", money: "a payment needs a look",
 };
 
 export function TeacherUpdates({ onRead }: { onRead: () => void }) {
@@ -45,7 +45,7 @@ export function TeacherUpdates({ onRead }: { onRead: () => void }) {
         <Segmented label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "Everything" }, { value: "requests", label: waiting ? `Requests (${waiting} waiting)` : "Requests" }, { value: "changed", label: "Profile changes" }]} />
       </div>
       {list.length === 0 ? (
-        <Empty title="Nothing here yet" sub="When an instructor publishes, changes something, sells a service or asks for something, it shows here." />
+        <Empty title="Nothing here yet" sub="When an instructor sends a profile to check, changes something, sells a service or asks for something, it shows here." />
       ) : (
         <ul className="divide-y divide-navy/[0.06]" data-testid="updates">
           {list.map((e) => (
@@ -57,6 +57,7 @@ export function TeacherUpdates({ onRead }: { onRead: () => void }) {
                 </p>
                 <p className="text-[12.5px] text-slate-ink">{fmtAgo(e.updated_at)}</p>
                 {e.note && !e.request && <p className="mt-1.5 text-[14px] text-navy">{e.note}</p>}
+                {e.kind === "review" && <Link href={`/admin/instructors/${e.instructor_id}`} className={`${btnGhost} mt-2.5`}>Open the profile</Link>}
                 {e.changes.length > 0 && (
                   <dl className="mt-2.5 space-y-2.5">
                     {e.changes.map((c) => (

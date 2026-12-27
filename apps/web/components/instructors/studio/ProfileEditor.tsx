@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Teachers edit their own profile here, one part at a time, see it as learners will, and publish it. Saving on a live profile
+ * Teachers edit their own profile here, one part at a time, see it as learners will, and send it to the team, who check a new profile before it goes live. Saving on a live profile
  * goes live at once and the team is told what changed. Contact details can't be saved: the message says where they are.
  */
 import { kept } from "./session";
@@ -67,9 +67,12 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
   const [busy, setBusy] = useState<null | "save" | "publish" | "hide">(null);
   const [note, setNote] = useState<{ bad?: boolean; text: string } | null>(null);
   const [preview, setPreview] = useState<InstructorProfile | null>(null);
-  const [sheet, setSheet] = useState<null | "sign" | "done" | "hide">(null);
+  const [sheet, setSheet] = useState<null | "sign" | "done" | "sent" | "hide">(null);
   const top = useRef<HTMLDivElement>(null);
   const live = s.status === "live";
+  const fresh = s.status === "draft"; // never approved yet: the team checks it first
+  const waiting = fresh && !!s.review.at;
+  const asked = fresh && !waiting ? s.review.note : null;
   const dirty = JSON.stringify(d) !== base;
   const problems = useMemo(() => problemsIn(d), [d]);
   const missing = useMemo(() => missingFor(tidy(d)), [d]);
@@ -103,9 +106,9 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
   };
   const save = async (): Promise<boolean> => {
     if (!fits()) return false;
-    if (live && missing.length) {
+    if ((live || waiting) && missing.length) {
       open(partOf(missing[0]));
-      setNote({ bad: true, text: t({ en: `A live profile needs this: ${t(FIELD[missing[0]])}.`, fr: `Un profil en ligne en a besoin : ${t(FIELD[missing[0]])}.` }) });
+      setNote({ bad: true, text: t({ en: `Your profile needs this: ${t(FIELD[missing[0]])}.`, fr: `Votre profil en a besoin : ${t(FIELD[missing[0]])}.` }) });
       return false;
     }
     if (!dirty) return true;
@@ -116,7 +119,7 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
       setD(clean);
       setBase(JSON.stringify(clean));
       setTried(false);
-      setNote({ text: live ? t({ en: "Saved. Learners see it now.", fr: "Enregistré. Les apprenants le voient." }) : t({ en: "Saved", fr: "Enregistré" }) });
+      setNote({ text: live ? t({ en: "Saved. Learners see it now.", fr: "Enregistré. Les apprenants le voient." }) : waiting ? t({ en: "Saved. The team will check this version.", fr: "Enregistré. L’équipe vérifiera cette version." }) : t({ en: "Saved", fr: "Enregistré" }) });
       await reload();
       return true;
     } catch (e) {
@@ -130,7 +133,7 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
     if (missing.length) {
       setPreview(null);
       open(partOf(missing[0]));
-      return setNote({ bad: true, text: t({ en: `Before you publish: ${missing.map((f) => t(FIELD[f]).toLowerCase()).join(", ")}.`, fr: `Avant de publier : ${missing.map((f) => t(FIELD[f]).toLowerCase()).join(", ")}.` }) });
+      return setNote({ bad: true, text: t({ en: `Before you send it: ${missing.map((f) => t(FIELD[f]).toLowerCase()).join(", ")}.`, fr: `Avant de l’envoyer : ${missing.map((f) => t(FIELD[f]).toLowerCase()).join(", ")}.` }) });
     }
     if (!(await save())) return setPreview(null);
     if (s.must_sign && !signed) return setSheet("sign");
@@ -140,10 +143,10 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
       await reload();
       setPreview(null);
       setNote(null);
-      setSheet("done");
+      setSheet(fresh ? "sent" : "done");
     } catch {
       setSheet(null);
-      setNote({ bad: true, text: t({ en: "Not published. Try again, or write to us in the Parlé 7 team tab.", fr: "Non publié. Réessayez, ou écrivez-nous dans l’onglet Équipe Parlé 7." }) });
+      setNote({ bad: true, text: t({ en: "Not sent. Try again, or write to us in the Parlé 7 team tab.", fr: "Non envoyé. Réessayez, ou écrivez-nous dans l’onglet Équipe Parlé 7." }) });
     } finally {
       setBusy(null);
     }
@@ -157,9 +160,12 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
     { ok: !s.must_sign, text: t({ en: "Agreement signed", fr: "Entente signée" }), go: () => setSheet("sign") },
   ];
   const ready = steps.every((x) => x.ok);
+  const sendLabel = !fresh ? t({ en: "Show my profile again", fr: "Afficher à nouveau mon profil" }) : asked ? t({ en: "Send it again", fr: "Renvoyer mon profil" }) : t({ en: "Send for approval", fr: "Envoyer pour approbation" });
+  const waitTitle = t({ en: "We’re checking your profile", fr: "Nous vérifions votre profil" });
+  const waitText = t({ en: "Learners will see it as soon as we approve it. We’ll e-mail you either way. You can still change anything: we always read the latest version.", fr: "Les apprenants le verront dès que nous l’aurons approuvé. Nous vous écrirons dans tous les cas. Vous pouvez encore tout modifier : nous lisons toujours la dernière version." });
   const publishBtn = (
     <button type="button" onClick={() => void publish()} disabled={!!busy || s.held} className="grid h-13 w-full place-items-center rounded-full bg-maple text-[16px] font-bold text-white transition hover:bg-[#b00f17] active:scale-[0.99] disabled:opacity-45" data-testid="teach-publish">
-      {busy === "publish" ? <Loader2 size={18} className="animate-spin" /> : s.status === "paused" ? t({ en: "Show my profile again", fr: "Afficher à nouveau mon profil" }) : t({ en: "Publish my profile", fr: "Publier mon profil" })}
+      {busy === "publish" ? <Loader2 size={18} className="animate-spin" /> : sendLabel}
     </button>
   );
 
@@ -167,10 +173,10 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
     return (
       <div data-testid="preview">
         <div className="sticky top-16 z-20 -mx-4 mb-4 flex flex-wrap items-center gap-3 bg-ink-900 px-4 py-3 text-white sm:-mx-6 sm:px-6">
-          <p className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">{t({ en: "This is exactly what learners see.", fr: "Voici exactement ce que voient les apprenants." })}</p>
+          <p className="min-w-0 flex-1 basis-48 text-[15px] font-semibold">{live ? t({ en: "This is exactly what learners see.", fr: "Voici exactement ce que voient les apprenants." }) : t({ en: "This is exactly what learners will see.", fr: "Voici exactement ce que verront les apprenants." })}</p>
           <button type="button" onClick={() => setPreview(null)} className="h-11 rounded-full bg-white/15 px-5 text-[15px] font-bold">{t({ en: "Keep editing", fr: "Continuer" })}</button>
-          {!live && <button type="button" onClick={() => void publish()} disabled={!!busy || s.held} className="h-11 rounded-full bg-maple px-6 text-[15px] font-bold disabled:opacity-45" data-testid="preview-publish">{t({ en: "Publish", fr: "Publier" })}</button>}
-          {live && dirty && <button type="button" onClick={async () => (await save()) && setPreview(null)} disabled={!!busy} className="h-11 rounded-full bg-maple px-6 text-[15px] font-bold">{t({ en: "Save changes", fr: "Enregistrer" })}</button>}
+          {!live && !waiting && <button type="button" onClick={() => void publish()} disabled={!!busy || s.held} className="h-11 rounded-full bg-maple px-6 text-[15px] font-bold disabled:opacity-45" data-testid="preview-publish">{sendLabel}</button>}
+          {(live || waiting) && dirty && <button type="button" onClick={async () => (await save()) && setPreview(null)} disabled={!!busy} className="h-11 rounded-full bg-maple px-6 text-[15px] font-bold">{t({ en: "Save changes", fr: "Enregistrer" })}</button>}
         </div>
         <ProfileView p={preview} reload={() => {}} preview />
         {sheet === "sign" && <AgreementSheet again={!!s.signature} onClose={() => setSheet(null)} onSign={async (n) => { await api.sign(k, n); await reload(); await publish(true); }} />}
@@ -181,6 +187,19 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
   const card = "rounded-[32px] bg-white p-5 sm:p-8";
   return (
     <div ref={top} className="scroll-mt-20 pb-28" data-testid="profile-editor">
+      {asked && (
+        <section className="mb-4 rounded-[28px] bg-ink-900 p-5 text-white sm:p-7" data-testid="asked">
+          <h2 className="text-[20px] font-bold">{t({ en: "Please change this, then send it again", fr: "Merci de modifier ceci, puis de renvoyer votre profil" })}</h2>
+          <p className="mt-2 max-w-[70ch] whitespace-pre-wrap break-words text-[16.5px] leading-relaxed">{asked}</p>
+          <p className="mt-3 text-[14.5px] text-white/80">{t({ en: "From the Parlé 7 team. Something unclear? Ask us in the Parlé 7 team tab.", fr: "De la part de l’équipe Parlé 7. Une question ? Écrivez-nous dans l’onglet Équipe Parlé 7." })}</p>
+        </section>
+      )}
+      {waiting && (
+        <section className="mb-4 rounded-[28px] bg-white p-5 sm:p-7 lg:hidden">
+          <h2 className="text-[19px] font-bold">{waitTitle}</h2>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-slate-ink">{waitText}</p>
+        </section>
+      )}
       <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_280px] lg:items-start">
         <nav aria-label={t({ en: "Parts of your profile", fr: "Parties de votre profil" })} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:sticky lg:top-24 lg:mx-0 lg:flex-col lg:px-0">
           {PARTS.map((p) => {
@@ -283,6 +302,11 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
               <h2 className="text-[20px] font-bold">{t({ en: "Paused by Parlé 7", fr: "En pause par Parlé 7" })}</h2>
               <p className="mt-2 text-[15px] leading-relaxed text-slate-ink">{t({ en: "Learners can’t see your profile. We’ll contact you, or write to us in the Parlé 7 team tab.", fr: "Les apprenants ne voient pas votre profil. Nous vous contacterons, ou écrivez-nous dans l’onglet Équipe Parlé 7." })}</p>
             </>
+          ) : waiting ? (
+            <div data-testid="waiting">
+              <h2 className="text-[20px] font-bold">{waitTitle}</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-ink">{waitText}</p>
+            </div>
           ) : live ? (
             <>
               <h2 className="text-[20px] font-bold">{t({ en: "Your profile is live", fr: "Votre profil est en ligne" })}</h2>
@@ -292,7 +316,7 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
             </>
           ) : (
             <>
-              <h2 className="text-[20px] font-bold">{s.status === "paused" ? t({ en: "Your profile is hidden", fr: "Votre profil est masqué" }) : ready ? t({ en: "Ready to publish", fr: "Prêt à publier" }) : t({ en: "Before you publish", fr: "Avant de publier" })}</h2>
+              <h2 className="text-[20px] font-bold">{s.status === "paused" ? t({ en: "Your profile is hidden", fr: "Votre profil est masqué" }) : ready ? t({ en: "Ready to send", fr: "Prêt à envoyer" }) : t({ en: "Before you send it", fr: "Avant de l’envoyer" })}</h2>
               <ul className="mt-3 space-y-0.5">
                 {steps.map((x) => (
                   <li key={x.text}>
@@ -304,8 +328,9 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
                 ))}
               </ul>
               <div className="mt-4">{publishBtn}</div>
-              {s.status === "draft" && (
+              {fresh && (
                 <p className="mt-3 text-[13.5px] leading-relaxed text-slate-ink">
+                  {t({ en: "We check every new profile before learners see it.", fr: "Nous vérifions chaque nouveau profil avant de le montrer aux apprenants." })}{" "}
                   {s.founding_left > 0
                     ? t({ en: `The first five instructors never pay the monthly fee. ${s.founding_left} ${s.founding_left === 1 ? "place is" : "places are"} left.`, fr: `Les cinq premiers professeurs ne paient jamais les frais mensuels. Il reste ${s.founding_left} ${s.founding_left === 1 ? "place" : "places"}.` })
                     : t({ en: `Your first month is free, then ${money(HOSTING_CENTS, locale)} a month.`, fr: `Le premier mois est gratuit, puis ${money(HOSTING_CENTS, locale)} par mois.` })}{" "}
@@ -328,6 +353,14 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
       </div>
 
       {sheet === "sign" && <AgreementSheet again={!!s.signature} onClose={() => setSheet(null)} onSign={async (n) => { await api.sign(k, n); await reload(); if (missing.length || dirty) setSheet(null); else await publish(true); }} />}
+      {sheet === "sent" && (
+        <Sheet title={t({ en: "Sent to the Parlé 7 team", fr: "Envoyé à l’équipe Parlé 7" })} onClose={() => setSheet(null)}>
+          <div data-testid="sent">
+            <p className="mt-3 text-[16px] leading-relaxed">{t({ en: "Thank you. We read every new profile before learners see it. You’ll get an e-mail when yours is live, or if there is something to change.", fr: "Merci. Nous lisons chaque nouveau profil avant de le montrer aux apprenants. Vous recevrez un courriel dès que le vôtre est en ligne, ou s’il y a quelque chose à modifier." })}</p>
+            <button type="button" onClick={() => setSheet(null)} className="mt-6 grid h-13 w-full place-items-center rounded-full bg-maple text-[16px] font-bold text-white">{t({ en: "Back to my profile", fr: "Revenir à mon profil" })}</button>
+          </div>
+        </Sheet>
+      )}
       {sheet === "done" && (
         <Sheet title={t({ en: "You’re live on Parlé 7", fr: "Vous êtes en ligne sur Parlé 7" })} onClose={() => setSheet(null)}>
           <div data-testid="published">

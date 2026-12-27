@@ -494,6 +494,12 @@ const blank = (id: string): DemoInstructor => ({
 const portalLink = (id: string) => `${window.location.origin}/teach/dashboard#k=${demoKey(id)}`;
 
 export const demoAdmin = {
+  /** Staff read a draft exactly as learners will. */
+  preview(slug: string): InstructorProfile | null {
+    const s = get();
+    const i = s.instructors.find((x) => x.slug === slug);
+    return i ? { ...fullProfile(s, i), preview: i.status === "draft" } : null;
+  },
   overview() {
     const s = get();
     return {
@@ -541,7 +547,7 @@ export const demoAdmin = {
         i.held = false;
         return;
       }
-      i.status = status;
+      Object.assign(i, { status, review_at: null, review_note: null, updated_at: iso() });
       if (status === "paused") i.held = true; // the team paused it: only the team brings it back
       if (status === "archived") for (const t of s.threads) if (t.instructor_id === id) t.status = "closed";
     }),
@@ -623,7 +629,7 @@ export const demoTools = {
   /** Two days pass since the newest unfinished teacher was invited. */
   twoDays: () =>
     change((s) => {
-      const i = s.instructors.filter((x) => x.account.invited_at && !x.published_at && !x.account.reminded).at(-1);
+      const i = s.instructors.filter((x) => x.account.invited_at && !x.published_at && !x.review_at && !x.review_note && !x.account.reminded).at(-1);
       if (!i) return null;
       i.account.invited_at = new Date(Date.now() - 49 * 3600_000).toISOString();
       return i.name;

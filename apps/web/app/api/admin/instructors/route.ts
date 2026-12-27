@@ -6,6 +6,7 @@
  *   { action: "decide", application_id, status, reason, notify } → in_review | needs_info | approved | declined (+ status e-mail)
  *   { action: "from_application", application_id }          → draft instructor profile prefilled from an application
  *   { action: "invite", instructor_id }                     → "create your account" e-mail (link works 14 days)
+ *   { action: "review", instructor_id, ok, text, seen }     → a new profile: approved (live) or changes asked (+ e-mail)
  *   { action: "answer", request_id, text }                  → answers a teacher's request (+ e-mail)
  *   { action: "settle", session_id, how: refund|release }   → a reported problem; a refund goes to Stripe right away
  *   { action: "payout", instructor_id, amount, reference }  → the team paid the teacher itself: marks what is due as paid (+ e-mail)
@@ -24,10 +25,10 @@ import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KNOWN = ["no_email", "email_taken", "no_payout_details", "amount_changed", "bad_state", "locked", "not_found", "rate_limited", "reason_required", "validation", "forbidden"];
+const KNOWN = ["conflict", "incomplete", "no_email", "email_taken", "no_payout_details", "amount_changed", "bad_state", "locked", "not_found", "rate_limited", "reason_required", "validation", "forbidden"];
 const known = (e: string) => KNOWN.find((k) => e.includes(k)) ?? (e.includes("permission") ? "forbidden" : "failed");
 
-type Body = { action?: string; instructor_id?: string; application_id?: string; email?: string; locale?: string; status?: string; reason?: string; notify?: boolean; request_id?: string; text?: string; session_id?: string; how?: string; reference?: string; amount?: number };
+type Body = { action?: string; instructor_id?: string; application_id?: string; email?: string; locale?: string; status?: string; reason?: string; notify?: boolean; request_id?: string; text?: string; session_id?: string; how?: string; reference?: string; amount?: number; ok?: boolean; seen?: string };
 
 export async function POST(req: Request) {
   const g = await requirePerm(req, "users.manage");
@@ -96,6 +97,16 @@ export async function POST(req: Request) {
       return json({ error: "email_failed" }, 502);
     }
     return json({ sent_to: r.data.email });
+  }
+
+  if (b.action === "review") {
+    const id = String(b.instructor_id ?? "");
+    const seen = String(b.seen ?? "");
+    if (!UUID.test(id) || typeof b.ok !== "boolean" || (b.ok && Number.isNaN(Date.parse(seen)))) return json({ error: "validation" }, 400);
+    const r = await rpcAs(g.headers, "admin_teacher_review", { p_id: id, p_ok: b.ok, p_note: String(b.text ?? "").slice(0, 2000), p_seen: b.ok ? seen : null });
+    if (!r.ok) return json({ error: known(r.error) }, 400);
+    after(() => flushTeacherMail());
+    return json({ ok: true });
   }
 
   if (b.action === "answer" || b.action === "settle" || b.action === "payout") {

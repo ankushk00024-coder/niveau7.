@@ -5,7 +5,7 @@ import type { InstructorProfile } from "../shared";
 import { changesBetween, missingFor, problemsIn, tidy, type PayoutMethod, type TeacherAdminInfo, type TeacherEvent, type TeacherProfile, type TeacherStudio } from "../teacher";
 import { NO_ACCOUNT, SAMPLE_PASSWORD, type DemoInstructor, type DemoState } from "./seed";
 import { change, demoKey, fullProfile, get, inst, owner } from "./store";
-import { day, dashboard, foundingLeft, goLive, inviteLink, mail, mustSign, profileOf, resetLink, tell } from "./team";
+import { askReview, day, dashboard, foundingLeft, goLive, inviteLink, mail, mustSign, profileOf, resetLink, tell } from "./team";
 
 const iso = () => new Date().toISOString();
 const fail = (e: string): never => {
@@ -63,7 +63,7 @@ export const demoStudio = {
     const i = owner(s, key);
     const p = profileOf(i);
     return {
-      id: i.id, slug: i.slug, email: i.email, status: i.status, held: i.held, profile: p, missing: missingFor(p), signature: i.signature, must_sign: mustSign(i), hosting: hostingOf(i), founding_left: foundingLeft(s),
+      id: i.id, slug: i.slug, email: i.email, status: i.status, held: i.held, review: { at: i.review_at ?? null, note: i.review_note ?? null }, profile: p, missing: missingFor(p), signature: i.signature, must_sign: mustSign(i), hosting: hostingOf(i), founding_left: foundingLeft(s),
       requests: s.requests.filter((r) => r.instructor_id === i.id).map(({ instructor_id: _i, ...r }) => (void _i, r)), payout: i.payout, payouts: s.payouts.filter((x) => x.instructor_id === i.id),
     };
   },
@@ -81,7 +81,7 @@ export const demoStudio = {
       const off = new Set((i.services ?? []).filter((x) => x.hidden).map((x) => x.title));
       p.services = p.services.map(({ hidden: _h, ...x }) => (void _h, off.has(x.title) ? { ...x, hidden: true } : x));
       if (problemsIn(p).length) fail("profile_problem");
-      if (i.status === "live" && missingFor(p).length) fail("incomplete");
+      if ((i.status === "live" || i.review_at) && missingFor(p).length) fail("incomplete");
       Object.assign(i, p, { updated_at: iso() });
       const changes = changesBetween(tidy(before), p);
       if (i.published_at && changes.length) tell(s, i, "changed", { changes });
@@ -99,7 +99,9 @@ export const demoStudio = {
       const i = owner(s, key);
       if (i.held) fail("held");
       if (i.status === "live") return;
-      tell(s, i, goLive(s, i) ? "published" : "shown");
+      if (i.status === "draft") return askReview(s, i);
+      goLive(s, i);
+      tell(s, i, "shown");
     }),
   hide: (key: string) =>
     change((s) => {
@@ -140,7 +142,7 @@ export const demoTeachers = {
   info(id: string): TeacherAdminInfo {
     const i: DemoInstructor = inst(get(), id);
     return {
-      invited_at: i.account.invited_at, has_account: !!i.account.password, last_sign_in: i.account.last_sign_in, signature: i.signature, must_sign: mustSign(i), held: i.held, founder: i.founder, hosting: hostingOf(i), payout: i.payout,
+      invited_at: i.account.invited_at, has_account: !!i.account.password, last_sign_in: i.account.last_sign_in, signature: i.signature, must_sign: mustSign(i), held: i.held, review: { at: i.review_at ?? null, note: i.review_note ?? null }, founder: i.founder, hosting: hostingOf(i), payout: i.payout,
       payouts: get().payouts.filter((p) => p.instructor_id === id),
     };
   },
@@ -152,6 +154,21 @@ export const demoTeachers = {
       i.account = { ...NO_ACCOUNT, ...i.account, invite: token(), invited_at: iso() };
       mail(s, i, { kind: "account", url: inviteLink(i.account.invite!) });
       return { sent_to: i.email! };
+    }),
+  /** The team's answer to a new profile. Approving needs the version that was read. */
+  review: (id: string, x: { ok: boolean; note?: string; seen?: string }) =>
+    change((s) => {
+      const i = inst(s, id);
+      if (i.status !== "draft" || !i.review_at) fail("bad_state");
+      if (x.ok) {
+        if (i.updated_at !== x.seen) fail("conflict");
+        if (!goLive(s, i)) mail(s, i, { kind: "published", url: dashboard() });
+        return;
+      }
+      const note = (x.note ?? "").trim().slice(0, 2000);
+      if (note.length < 5) fail("reason_required");
+      Object.assign(i, { review_at: null, review_note: note });
+      mail(s, i, { kind: "fix", note, url: `${dashboard()}?tab=profile` });
     }),
   setFounder: (id: string, on: boolean) => change((s) => void (inst(s, id).founder = on)),
   events(): TeacherEvent[] {

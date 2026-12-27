@@ -127,6 +127,9 @@ export interface AdminInstructor {
   portal_opened_at: string | null;
   portal_opens: number;
   published_at: string | null;
+  /** Sent by the teacher, waiting for the team; and what the team last asked to change. */
+  review_at?: string | null;
+  review_note?: string | null;
   created_at: string;
   updated_at: string;
   stats: AdminInstructorStats;
@@ -197,7 +200,7 @@ export interface AdminInstructorApplication {
   created_at: string;
   updated_at: string;
 }
-export type InstructorSaveInput = Partial<Omit<AdminInstructor, "stats" | "has_portal" | "created_at" | "updated_at" | "published_at" | "portal_sent_at" | "portal_sent_to" | "portal_opened_at" | "portal_opens">> & { name: string };
+export type InstructorSaveInput = Partial<Omit<AdminInstructor, "stats" | "has_portal" | "created_at" | "updated_at" | "review_at" | "review_note" | "published_at" | "portal_sent_at" | "portal_sent_to" | "portal_opened_at" | "portal_opens">> & { name: string };
 
 export interface AdminDevice {
   id: string;
@@ -620,6 +623,8 @@ export interface AdminApi {
   teachers?: {
     info(id: string): Promise<import("@/lib/instructors/teacher").TeacherAdminInfo>;
     invite(id: string): Promise<{ sent_to: string }>;
+    /** The answer to a new profile. Approving names the version that was read (`updated_at`): refused if the teacher changed it since. */
+    review(id: string, x: { ok: boolean; note?: string; seen?: string }): Promise<void>;
     setFounder(id: string, on: boolean): Promise<void>;
     events(): Promise<import("@/lib/instructors/teacher").TeacherEvent[]>;
     markRead(ids: string[]): Promise<void>;

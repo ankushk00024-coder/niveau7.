@@ -1,7 +1,7 @@
 /**
  * POST /api/teach/studio — a teacher edits their own profile. Body: { key, op, … }; the key is the signed-in device's (or the private
  * link's). The same rules the screen uses (lib/instructors/teacher.ts) decide here again: contact details, prices, missing parts.
- *   load → TeacherStudio · preview { draft } → the profile as learners will see it · save { draft } · sign { name } · publish · hide
+ *   load → TeacherStudio · preview { draft } → the profile as learners will see it · save { draft } · sign { name } · publish (a new profile: sent to the team first) · hide
  *   request { body } · payout { method, details } · upload { kind, image } → { path } · hosting → { url } (Stripe page) · hosting_done { checkout }
  */
 import { after } from "next/server";
@@ -42,7 +42,7 @@ async function save(hash: string, p: TeacherProfile, locale: string | undefined)
     const off = new Set(was.profile.services.filter((s) => s.hidden).map((s) => s.title));
     const next = { ...p, services: p.services.map(({ hidden: _h, ...s }) => (void _h, off.has(s.title) ? { ...s, hidden: true } : s)) };
     if (problemsIn(next).length) throw new Error("profile_problem");
-    if (was.status === "live" && missingFor(next).length) throw new Error("incomplete");
+    if ((was.status === "live" || was.review_at) && missingFor(next).length) throw new Error("incomplete");
     try {
       return await serviceRpc("teacher_save", { p_hash: hash, p_seen: was.seen, p: next, p_changes: changesBetween(tidy(was.profile), next), p_locale: locale === "fr" || locale === "en" ? locale : was.locale });
     } catch (e) {

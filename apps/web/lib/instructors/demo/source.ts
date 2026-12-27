@@ -44,6 +44,7 @@ const admin: AdminApi = {
   teachers: {
     info: async (id) => demoTeachers.info(id),
     invite: async (id) => demoTeachers.invite(id),
+    review: async (id, x) => demoTeachers.review(id, x),
     setFounder: async (id, on) => demoTeachers.setFounder(id, on),
     events: async () => demoTeachers.events(),
     markRead: async (ids) => demoTeachers.markRead(ids),
@@ -65,7 +66,7 @@ export const demoSource: DataSource = {
     return { ...me, profile: { ...me.profile, display_name: staff() ? "Parlé 7 team" : "Test Learner", role: staff() ? "admin" : "learner" } };
   },
   async instructorsList() { return demoLearner.list(); },
-  async instructorGet(slug) { return demoLearner.get(slug); },
+  async instructorGet(slug) { return staff() ? demoAdmin.preview(slug) : demoLearner.get(slug); },
   async instructorInterest() { demoLearner.interest(); },
   async instructorConnect(id, body) { return demoLearner.connect(id, body); },
   async learnerThreads() { return demoLearner.threads(); },

@@ -218,6 +218,9 @@ export interface Payout { id: string; instructor_id: string; amount_cents: numbe
 export interface TeacherRequest { id: string; body: string; created_at: string; done: boolean; answer: string | null }
 export interface Signature { name: string; version: string; at: string }
 
+/** A new profile is checked by the team before learners see it. `at` = sent, waiting for the answer; `note` = what the team asked to change. */
+export interface Review { at: string | null; note: string | null }
+
 /** What the dashboard loads for the signed-in teacher. */
 export interface TeacherStudio {
   id: string;
@@ -226,6 +229,7 @@ export interface TeacherStudio {
   status: InstructorStatus;
   /** Paused by the Parlé 7 team: only the team can bring it back. */
   held: boolean;
+  review: Review;
   profile: TeacherProfile;
   missing: TeacherField[];
   signature: Signature | null;
@@ -236,10 +240,10 @@ export interface TeacherStudio {
   payout: { method: PayoutMethod; details: string } | null;
   payouts: Payout[];
 }
-export type TeacherEventKind = "account" | "signed" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money";
+export type TeacherEventKind = "account" | "signed" | "review" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money";
 /** How an update reads to the team, after the teacher's name. */
 export const TEAM_TITLE: Record<TeacherEventKind, string> = {
-  account: "created their account", signed: "signed the agreement", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look",
+  account: "created their account", signed: "signed the agreement", review: "sent their profile for your check", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look",
 };
 /** One line of the team's Updates list. */
 export interface TeacherEvent {
@@ -263,6 +267,7 @@ export interface TeacherAdminInfo {
   signature: Signature | null;
   must_sign: boolean;
   held: boolean;
+  review: Review;
   founder: boolean;
   hosting: Hosting;
   payout: { method: PayoutMethod; details: string } | null;

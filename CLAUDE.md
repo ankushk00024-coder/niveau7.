@@ -970,6 +970,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   Now `clipsThere(paths, fresh?)` in `lib/ai/tts-store.ts` reads the stored list 1,000 names at a time and remembers it (a missing file is looked up again after 2 minutes). Never check many
   files with `clipExists`. Christmas: `Snow.tsx` wipes the whole canvas and sets its scale every frame (a phone can hand the canvas back with its scale lost: flakes left smears at the quarter
   line); `decorFor(path, focus)` decides per screen: /onboarding has light snow only, no lights over its progress bar and no ❄ button over Back; phone lights are smaller and not tappable.
+- 2026-12-27 (b): **New teacher profiles wait for the team** (Jatin). Publish on a draft = `instructors.review_at` (sent; "Send for approval" in the dashboard), nobody but staff
+  sees it. Admin → Instructors shows "waiting for your check" → the instructor page has `components/admin/TeacherReview.tsx`: see it as learners will, **Approve and publish** (live + e-mail)
+  or **Ask for changes** (`review_note`, e-mail kind `fix`, shown at the top of the teacher's editor; they send it again). `admin_teacher_review(id, ok, note, seen)`: approving needs the
+  `updated_at` that was read (`conflict` if the teacher changed something since). Only the first time: later changes by a live teacher show at once and the team is told; hiding and
+  showing again needs no check; an archived teacher restored as a draft is checked again. Migration 20261227000200_teacher_review.
 - 2026-12-25: **French from zero: 4 free lessons, then Premium** (owner request). `lib/course/access.ts` (`FREE_LESSONS`, `needsPlan`; tested): lessons 1–4 (all of
   unit 1) are free, the other 24 and the final test need a plan; a finished lesson can always be repeated, and the final test stays open for whoever finished all 28 before.
   Finishing lesson 4 for the first time leads to lesson 5's address, which shows `LimitScreen kind="course"` with the plan cards. Path, Home card and guidebooks follow the same rule;
