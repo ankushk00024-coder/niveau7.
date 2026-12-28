@@ -8,7 +8,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
   "/admin": {
     title: "Overview",
     about: "The health of Parlé 7 at a glance: how many people signed up, who is active, what they practise and how much money comes in.",
-    points: ["New sign-ups, daily and weekly active learners", "Practice time and the most used features", "Paying learners and revenue trend", "Click any number to open the detailed page behind it"],
+    points: ["New sign-ups, daily and weekly active learners", "Practice time and the most used features", "Paying learners, revenue, and actual revenue after the referral bonus to creators", "Click any number to open the detailed page behind it"],
   },
   "/admin/users": {
     title: "Users",
@@ -80,7 +80,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "Creators who promote Parlé 7. Each one gets a tracking link and a promo code that gives a real discount at checkout (it works in Stripe).",
     points: [
       "Press + to add a creator, choose their code and discount; the link and QR code appear straight away",
-      "See clicks, sign-ups, paying learners, revenue and the discount given for each creator",
+      "See clicks, sign-ups, paying learners, revenue and the referral bonus for each creator",
       "Open a creator to see who joined and what they bought, set their commission and send them their private dashboard link",
       "Pause, resume or end a code at any time (Stripe follows within seconds)",
     ],

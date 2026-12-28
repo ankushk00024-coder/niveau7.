@@ -157,6 +157,7 @@ export const supabaseAdmin: AdminApi = {
   reviews: (rating, limit, offset) => rpc("admin_reviews", { p_rating: rating, p_limit: limit, p_offset: offset }),
   beginners: (filter, search, limit, offset) => rpc("admin_beginners", { p_filter: filter, p_search: search, p_limit: limit, p_offset: offset }),
   creators: () => rpc("admin_creators_list"),
+  netRevenue: (from, to, tz) => rpc("admin_net_revenue", { p_from: from, p_to: to, p_tz: tz }),
   creator: (id) => rpc("admin_creator_detail", { p_id: id }),
   createCreator: (creator, code) => server<{ creator_id: string }>("/api/admin/referrals", { action: "create", creator, code }),
   saveCreator: async (creator) => {

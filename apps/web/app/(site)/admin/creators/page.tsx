@@ -10,7 +10,7 @@ import { CreatorForm } from "@/components/admin/creators/CreatorForm";
 import { CopyButton, LinkCard } from "@/components/admin/creators/LinkCard";
 import { Avatar, StateBadge, offerLine } from "@/components/admin/creators/bits";
 import { fmtAgo, fmtMoney, fmtNum } from "@/lib/admin/format";
-import type { AdminCreators } from "@/lib/admin/types";
+import type { AdminCreators, AdminNetRevenue } from "@/lib/admin/types";
 import { linkFor, pct } from "@/lib/referral/shared";
 import { cn } from "@/lib/cn";
 
@@ -28,6 +28,7 @@ function Creators() {
   const { can } = useAdmin();
   const manage = can("premium.grant");
   const [list, setList] = useState<AdminCreators | null>(null);
+  const [net, setNet] = useState<AdminNetRevenue | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("revenue");
   const [open, setOpen] = useState(false);
@@ -39,6 +40,7 @@ function Creators() {
       .creators()
       .then(setList)
       .catch((e: Error) => setErr(e.message));
+    data.admin.netRevenue(null, null, "").then(setNet).catch(() => setNet(null)); // the bonus shows "—" if it can't load
   }, []);
   useEffect(() => load(), [load]);
 
@@ -50,6 +52,10 @@ function Creators() {
   }, [list, sort]);
   const newOne = list?.creators.find((c) => c.id === made) ?? null;
   const t = list?.totals;
+  const bonusOf = (id: string) => {
+    const b = net?.creators.find((c) => c.id === id)?.bonus;
+    return b == null ? "—" : fmtMoney(b);
+  };
 
   const close = () => {
     setOpen(false);
@@ -73,14 +79,16 @@ function Creators() {
       {err && <ErrorBox code={err} onRetry={load} />}
 
       {!t ? (
-        !err && <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
+        !err && <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[92px]" />)}</div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Creators" value={fmtNum(t.creators)} tone="navy" />
           <Stat label="Link clicks" value={fmtNum(t.clicks)} tone="slate" />
           <Stat label="Sign-ups" value={fmtNum(t.signups)} sub={pct(t.signups, t.clicks) + " of clicks"} tone="navy" />
           <Stat label="Paying" value={fmtNum(t.paid)} sub={pct(t.paid, t.signups) + " of sign-ups"} tone="mint" />
           <Stat label="Revenue" value={fmtMoney(t.revenue)} sub="after refunds" tone="mint" testId="creators-revenue" />
+          <Stat label="Referral bonus" value={net ? fmtMoney(net.all_time.bonus) : "—"} sub="promised to creators" tone="maple" testId="creators-bonus" />
+          <Stat label="Left for Parlé 7" value={net ? fmtMoney(t.revenue - net.all_time.bonus) : "—"} sub="revenue minus bonus" tone="mint" testId="creators-net" />
           <Stat label="Discount given" value={fmtMoney(t.discount_given)} tone="gold" />
         </div>
       )}
@@ -114,20 +122,21 @@ function Creators() {
           />
         ) : (
           <>
-          <div className="hidden grid-cols-[2rem_minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] gap-x-4 border-b border-navy/[0.06] bg-light/50 px-5 py-2 text-[12px] font-semibold text-slate-ink lg:grid" aria-hidden>
+          <div className="hidden grid-cols-[2rem_minmax(0,1.6fr)_repeat(5,minmax(0,0.7fr))_auto] gap-x-4 border-b border-navy/[0.06] bg-light/50 px-5 py-2 text-[12px] font-semibold text-slate-ink lg:grid" aria-hidden>
             <span className="text-center">#</span>
             <span>Creator and code</span>
             <span className="text-right">Clicks</span>
             <span className="text-right">Sign-ups</span>
             <span className="text-right">Paying</span>
             <span className="text-right">Revenue</span>
-            <span className="w-[150px]" />
+            <span className="text-right">Bonus</span>
+            <span />
           </div>
           <ul className="divide-y divide-navy/[0.06]" data-testid="creator-rows">
             {rows.map((c, i) => {
               const rank = sort !== "newest" && c.status !== "archived" ? i + 1 : null;
               return (
-                <li key={c.id} className={cn("group relative flex flex-col gap-3 px-5 py-4 transition hover:bg-light/60 lg:grid lg:grid-cols-[2rem_minmax(0,1.6fr)_repeat(4,minmax(0,0.7fr))_auto] lg:items-center lg:gap-x-4", c.status === "archived" && "opacity-55")}>
+                <li key={c.id} className={cn("group relative flex flex-col gap-3 px-5 py-4 transition hover:bg-light/60 lg:grid lg:grid-cols-[2rem_minmax(0,1.6fr)_repeat(5,minmax(0,0.7fr))_10rem] xl:grid-cols-[2rem_minmax(0,1.6fr)_repeat(5,minmax(0,0.7fr))_14.5rem] lg:items-center lg:gap-x-4", c.status === "archived" && "opacity-55")}>
                   <span className={cn("hidden text-center text-[13px] font-semibold tabular-nums lg:block", rank === 1 ? "text-[#a87900]" : "text-slate-ink")}>
                     {rank === 1 && c.stats.revenue + c.stats.paid > 0 ? <Trophy size={16} className="mx-auto" aria-label="First" /> : rank ?? "–"}
                   </span>
@@ -151,11 +160,12 @@ function Creators() {
                       </div>
                     </div>
                   </div>
-                  <div className="grid grid-cols-4 gap-2 lg:contents">
+                  <div className="grid grid-cols-3 gap-2 lg:contents">
                   <Metric label="Clicks" value={fmtNum(c.stats.clicks)} />
                   <Metric label="Sign-ups" value={fmtNum(c.stats.signups)} sub={pct(c.stats.signups, c.stats.visitors)} />
                   <Metric label="Paying" value={fmtNum(c.stats.paid)} sub={pct(c.stats.paid, c.stats.joined)} />
                   <Metric label="Revenue" value={fmtMoney(c.stats.revenue)} strong />
+                  <Metric label="Bonus" value={bonusOf(c.id)} />
                   </div>
                   <div className="relative z-10 flex items-center justify-between gap-2 lg:justify-end">
                     <span className="mr-1 hidden text-[12px] text-slate-ink xl:inline">{c.stats.last_activity ? fmtAgo(c.stats.last_activity) : "No activity yet"}</span>
@@ -172,7 +182,7 @@ function Creators() {
 
       <p className="text-[12.5px] leading-relaxed text-slate-ink">
         Sign-ups count new accounts made within 2 days of the first visit through the link (existing learners who click are listed as “already a learner”).
-        Paying = learners credited to the creator with a successful payment after they arrived. Revenue is after refunds, in CAD. No commission is calculated here.
+        Paying = learners credited to the creator with a successful payment after they arrived. Revenue is after refunds, in CAD. Bonus = everything promised to the creator so far, paid out or not. Set it with Edit on the creator’s page.
       </p>
 
       <Dialog open={open} onClose={close} title={newOne ? `${newOne.name} is ready` : "New creator"} wide>

@@ -1020,3 +1020,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-27 (h): **Phone Home order** (Jatin): greeting, then streak and "Start from zero" as two tiles of the same size (`BasicsTile`), then the teachers card. Laptops keep the wide green
   card. People who tapped "Notify me" now see the teachers card too ("You're on the list") until they close it.
 - 2026-12-27 (i): **Teachers card with the team's drawing** (`public/teach/coming-*.webp`), on phones and laptops: picture, one line, "Notify me", small "Learn more"; no other text (Jatin).
+- 2026-12-28: **Actual revenue** (Jatin): `admin_net_revenue(from, to, tz)` (perm `analytics.view`, migration 20261228000100, test `net_revenue_test.sql`) = live payments after refunds − the
+  referral bonus promised to creators (same rules as `private.creator_commission`; a fixed bonus counts on the day of the learner's first payment). Shown on the Overview
+  (`NetRevenue`, second line in the revenue chart) and in Creators (Referral bonus, Left for Parlé 7, a Bonus column). Nothing records whether a bonus was paid out. Never on the creators' own page.

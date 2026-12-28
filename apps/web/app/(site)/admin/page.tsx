@@ -7,10 +7,11 @@ import { ArrowUpRight } from "lucide-react";
 import { data } from "@/lib/data";
 import { useAdmin } from "@/components/admin/control/context";
 import { Card, CardHead, ErrorBox, RangePicker, Segmented, Skeleton, Stat, useRange, Badge } from "@/components/admin/control/ui";
+import { NetRevenue } from "@/components/admin/control/NetRevenue";
 import { BarList, CHART, Donut, LineChart } from "@/components/admin/control/charts";
 import { fmtHours, fmtMoney, fmtNum, pct } from "@/lib/admin/format";
 import { moduleName } from "@/lib/admin/activity";
-import type { AdminOverview } from "@/lib/admin/types";
+import type { AdminNetRevenue, AdminOverview } from "@/lib/admin/types";
 
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Toronto";
 
@@ -20,6 +21,8 @@ export default function AdminOverviewPage() {
   const router = useRouter();
   const [range, setRange] = useRange("30d");
   const [o, setO] = useState<AdminOverview | null>(null);
+  const [net, setNet] = useState<AdminNetRevenue | null>(null);
+  const [netErr, setNetErr] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [chart, setChart] = useState<"growth" | "active" | "revenue" | "learning">("growth");
 
@@ -32,6 +35,8 @@ export default function AdminOverviewPage() {
   const load = useCallback(() => {
     setErr(null);
     data.admin.overview(range.from, range.to, tz()).then(setO).catch((e: Error) => setErr(e.message));
+    setNetErr(null);
+    data.admin.netRevenue(range.from, range.to, tz()).then(setNet).catch((e: Error) => (setNet(null), setNetErr(e.message)));
   }, [range.from, range.to]);
   useEffect(() => {
     if (me && can("analytics.view")) load();
@@ -41,6 +46,7 @@ export default function AdminOverviewPage() {
   const cur = o?.revenue.currency ?? "cad";
   const live = o ? o.revenue.all_time > 0 || o.revenue.mrr > 0 : false;
   const money = (v: number, test: number) => (live || !test ? fmtMoney(v, cur) : `${fmtMoney(test, cur)}`);
+  const netByDay = new Map((net?.series ?? []).map((p) => [p.day, p.net]));
   const conversion = o ? pct(o.revenue.ever_paid, o.users.total) : "—";
 
   return (
@@ -69,6 +75,8 @@ export default function AdminOverviewPage() {
             <Stat label="Suspended / deactivated" value={`${o.users.suspended} / ${o.users.deactivated}`} sub={`${o.users.deleted} deleted ${o.users.deleted === 1 ? "account" : "accounts"}`} tone="maple" />
           </section>
 
+          {netErr ? <ErrorBox code={netErr} onRetry={load} /> : live && net && <NetRevenue net={net} period={rangeLabel(range.key)} currency={cur} />}
+
           <Card>
             <CardHead
               title="Trends"
@@ -93,8 +101,8 @@ export default function AdminOverviewPage() {
               {chart === "revenue" && (
                 <LineChart
                   testId="chart"
-                  data={o.series}
-                  series={live ? [{ key: "revenue", label: "Revenue", color: CHART.blue, format: (v) => fmtMoney(v, cur) }] : [{ key: "revenue_test", label: "Revenue (test mode)", color: CHART.slate, format: (v) => fmtMoney(v, cur) }]}
+                  data={o.series.map((p) => ({ ...p, net: netByDay.get(p.day) ?? p.revenue }))}
+                  series={live ? [{ key: "revenue", label: "Revenue", color: CHART.blue, format: (v) => fmtMoney(v, cur) }, ...(net ? [{ key: "net" as const, label: "After creator bonus", color: CHART.teal, format: (v: number) => fmtMoney(v, cur) }] : [])] : [{ key: "revenue_test", label: "Revenue (test mode)", color: CHART.slate, format: (v) => fmtMoney(v, cur) }]}
                 />
               )}
               {chart === "learning" && <LineChart testId="chart" data={o.series} series={[{ key: "minutes", label: "Minutes learned", color: CHART.blue }, { key: "exams", label: "Exam attempts", color: CHART.red }]} />}

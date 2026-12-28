@@ -653,6 +653,7 @@ export interface AdminApi {
   beginners(filter: BeginnerFilter, search: string | null, limit: number, offset: number): Promise<AdminBeginners>;
   product(tz: string): Promise<AdminProduct>;
   creators(): Promise<AdminCreators>;
+  netRevenue(from: string | null, to: string | null, tz: string): Promise<AdminNetRevenue>;
   creator(id: string): Promise<AdminCreatorDetail>;
   /** New creator + first code (Stripe coupon + promotion code made by the server). */
   createCreator(creator: CreatorFields, code: Omit<CodeInput, "creator_id">): Promise<{ creator_id: string }>;
@@ -731,6 +732,21 @@ export interface AdminCreatorRow {
   created_at: string;
   code: AdminCodeRow | null;
   stats: CreatorStats;
+}
+
+/** Money in cents. bonus = the referral bonus promised to creators so far; net = revenue - bonus. */
+export interface MoneySplit {
+  revenue: number;
+  bonus: number;
+  net: number;
+}
+export interface AdminNetRevenue {
+  range: MoneySplit;
+  all_time: MoneySplit;
+  series: { day: string; net: number }[];
+  creators: { id: string; bonus: number; net: number }[];
+  /** creators who bring in money but have no bonus set */
+  not_set: number;
 }
 
 export interface AdminCreators {

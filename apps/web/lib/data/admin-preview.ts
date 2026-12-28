@@ -9,6 +9,7 @@ export const previewAdmin: AdminApi = {
   audit: need, staff: need, grantPremium: need, revokeGrant: need, suspend: need, lift: need, deleteAccount: need, testPush: need, setRole: need,
   notifications: need, markNotificationsRead: need, setNotificationPrefs: need, reviews: need, beginners: need, product: need,
   creators: need, creator: need, createCreator: need, saveCreator: need, addCode: need, setCodeStatus: need, portalSend: need, portalLink: need, portalRevoke: need,
+  netRevenue: need,
   refundPeople: need, refunds: need, refund: need,
   clients: need, client: need, saveClient: need, clientNumbers: need, refreshClient: need,
 };
