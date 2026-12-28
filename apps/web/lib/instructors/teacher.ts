@@ -2,6 +2,7 @@
  * A teacher's own account: what they can edit, what is needed to publish, what is never allowed on a profile, and the record of
  * changes the team receives. Pure and tested; the browser uses it to help, the backend uses it to decide.
  */
+import { introVideo } from "./video";
 import { cleanHours, clock, comingSoon, SERVICE_KINDS, serviceLine, sessionsIn, type DayHours, type Service } from "./intro";
 import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, money, type Hosting } from "./money";
 import { contactScan, type GuardReason, type InstructorStatus, type Qualification, type ResultItem } from "./shared";
@@ -118,8 +119,6 @@ export function tidy(p: TeacherProfile): TeacherProfile {
 
 export type Problem = { field: TeacherField; why: "missing" | "contact" | "video" | "price" | "minutes" | "kind" | "agreed"; reasons?: GuardReason[]; item?: string };
 
-const okVideo = (u: string) => /^https:\/\/(www\.)?(youtube\.com\/(watch\?|shorts\/)|youtu\.be\/|vimeo\.com\/\d)/i.test(u);
-
 /** Things that can't be saved at all: contact details, other links, impossible prices, reviews without the students' agreement. */
 export function problemsIn(p: TeacherProfile): Problem[] {
   const out: Problem[] = [];
@@ -143,7 +142,7 @@ export function problemsIn(p: TeacherProfile): Problem[] {
   scan("sections", ...p.sections.flatMap((s) => [s.title, s.body]));
   scan("shared_reviews", ...p.shared_reviews.flatMap((r) => [r.name, r.body]));
   scan("services", ...p.services.flatMap((s) => [s.title, s.detail, s.when, s.kind_name]));
-  if (p.intro_video_url && !okVideo(p.intro_video_url)) out.push({ field: "intro_video_url", why: "video" });
+  if (p.intro_video_url && !introVideo(p.intro_video_url)) out.push({ field: "intro_video_url", why: "video" });
   for (const s of p.services) {
     const item = s.title.trim() || undefined;
     if (!item) out.push({ field: "services", why: "missing" });

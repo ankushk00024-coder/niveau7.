@@ -2,7 +2,7 @@
 
 /**
  * An instructor's profile exactly as learners see it (the teacher's Preview shows this same view), laid out like the team's sketch: portrait with About, who they are with Book demo, services with
- * prices and availability, reviews and results, ask or write, footer. One red action on the page: Book demo.
+ * prices and availability, introduction video, reviews and results, ask or write, footer. One red action on the page: Book demo.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { cleanHours, DEMO_MINUTES, hoursLines, comingSoon, serviceLine, servicesOf, zoneCity, type Service } from "@/lib/instructors/intro";
 import { FREE_CANCEL_HOURS, money } from "@/lib/instructors/money";
 import { ADVISOR_LABEL, isAdvisor, photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
+import { introVideo } from "@/lib/instructors/video";
 import { AskCard } from "@/components/instructors/AskCard";
 import { InstructorPhoto, fmtWhen } from "@/components/instructors/bits";
 import { AboutSheet, BuySheet, DemoSheet, ReviewSheet } from "@/components/instructors/ProfileSheets";
@@ -56,6 +57,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
   const taught = new Set(hours.map((h) => h.day));
   const next = p.demo_slots?.[0];
   const advisor = isAdvisor(p);
+  const video = introVideo(p.intro_video_url);
   const stats = [
     !advisor && p.years_teaching != null && { value: String(p.years_teaching), label: t({ en: p.years_teaching === 1 ? "year teaching" : "years teaching", fr: p.years_teaching <= 1 ? "an d’expérience" : "ans d’expérience" }) },
     !!p.learners_taught && { value: `${p.learners_taught}+`, label: advisor ? t({ en: "people helped", fr: "personnes aidées" }) : t({ en: "learners taught", fr: "apprenants formés" }) },
@@ -211,6 +213,18 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
             <p className="mt-3 max-w-[70ch] whitespace-pre-wrap text-[16px] leading-relaxed">{s.body}</p>
           </section>
         ))}
+
+        {video && (
+          <section className="rounded-[32px] bg-white p-6 sm:p-8 md:col-span-12" data-testid="intro-video">
+            <h2 className="text-[26px] font-bold leading-tight sm:text-[30px]">{t({ en: "Introduction video", fr: "Vidéo de présentation" })}</h2>
+            <div className={cn("mx-auto mt-5 overflow-hidden rounded-[22px] bg-ink-900", video.tall ? "aspect-[9/16] max-w-[360px]" : "aspect-video max-w-[960px]")}>
+              <iframe src={video.src} title={t({ en: `${p.name}: introduction video`, fr: `${p.name} : vidéo de présentation` })} loading="lazy" allow="fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
+            </div>
+            <a href={video.link} target="_blank" rel="noreferrer" className="mx-auto mt-3 block w-fit py-1 text-[14px] font-semibold text-slate-ink underline-offset-4 hover:underline">
+              {t({ en: `Open on ${video.site}`, fr: `Ouvrir sur ${video.site}` })}
+            </a>
+          </section>
+        )}
 
         <div className="grid min-w-0 grid-cols-1 md:col-span-7 lg:col-span-8">
           <ReviewsRail p={p} onRate={p.can_review ? () => setSheet("review") : undefined} />

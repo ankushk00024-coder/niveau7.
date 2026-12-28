@@ -2,7 +2,7 @@
 
 /** The three sheets of an instructor's profile: About, Book a demo, Rate your sessions. */
 import { useMemo, useState } from "react";
-import { Loader2, PlayCircle, Star } from "lucide-react";
+import { Loader2, Star } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -24,11 +24,6 @@ export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () =
     <Sheet wide title={t({ en: `About ${p.name.split(" ")[0]}`, fr: `À propos de ${p.name.split(" ")[0]}` })} onClose={onClose}>
       <div data-testid="about-sheet">
         {p.bio && <p className="mt-4 max-w-[62ch] whitespace-pre-wrap text-[17px] leading-relaxed">{p.bio}</p>}
-        {p.intro_video_url && (
-          <a href={p.intro_video_url} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-light px-5 text-[15px] font-bold">
-            <PlayCircle size={18} aria-hidden /> {t({ en: "Watch the introduction", fr: "Voir la présentation" })}
-          </a>
-        )}
         <div className="mt-8 grid gap-8 sm:grid-cols-2">
           {p.teaching_style && (
             <section>

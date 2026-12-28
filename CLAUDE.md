@@ -1033,3 +1033,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   rather than sell at the full price. Webhook → `loyalty_paid` (from `metadata.offer`). Learner sees it on Home, Plans, every PlanCards; Billing says until when.
   Switching off keeps offers already made. Proof without charging: `POST /api/referral/sync {"offer":true}` (Vault cron key). Migration 20261228000300, tests
   `supabase/tests/thank_you_offer_test.sql` (23, practice database only), `lib/loyalty/checkout.test.ts`, `lib/engage/server/thank-you.test.ts`.
+- 2026-12-28 (d): **Introduction video on a teacher's profile** (Jatin): `ProfileView` shows the teacher's YouTube/Vimeo video in its own full-width section right above
+  "Reviews and results" and "Ask a question", only when a link is saved. `lib/instructors/video.ts` `introVideo()` rebuilds the player address from the id alone (unlisted Vimeo
+  keys kept, Shorts tall, youtube-nocookie / `dnt=1`) and is also the check when a teacher saves the link. The button in About is gone.

@@ -18,7 +18,7 @@ const CSP = [
   "media-src 'self' blob: data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com",
   "worker-src 'self' blob:",
-  "frame-src https://js.stripe.com https://hooks.stripe.com",
+  "frame-src https://js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://player.vimeo.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",
   "object-src 'none'",
