@@ -1025,3 +1025,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   (`NetRevenue`, second line in the revenue chart) and in Creators (Referral bonus, Left for Parlé 7, a Bonus column). Nothing records whether a bonus was paid out. Never on the creators' own page.
 - 2026-12-28 (b): **Who tapped Notify me** (Jatin): Admin → Instructors → "Waiting for launch" opens a list (`components/admin/TeacherWaitlist.tsx`) from `admin_teacher_waitlist()`
   (perm `users.view`, migration 20261228000200, test `teacher_waitlist_test.sql`): name, e-mail, plan, level (measured skills, else "first guess") and date, linking to the profile.
+- 2026-12-28 (c): **Thank-you price: Premium for $11 a month for 3 months** (Jatin: first 3 months, hot + warm, automatic, 7 days). Every free learner with a Growth
+  score ≥ 35 who never paid and was active in the last 14 days gets it once; no code, it is tied to the account. **Off until staff switch it on** (Admin → Growth →
+  "Thank-you price", `premium.grant`, audited). `loyalty_offers_claim` (10:00–19:59 local, ≤ 2 messages a day, called by `/api/streak/remind` through
+  `lib/engage/server/thank-you.ts`) → in-app message, push, and an e-mail only once a postal address is saved there (`private.loyalty_config.mailing_address`). Checkout
+  (`lib/loyalty/server.ts`): `loyalty_checkout` → shared Stripe coupon `parle7_thanks_1800_3m`, monthly Premium only, never together with a creator code, and it stops
+  rather than sell at the full price. Webhook → `loyalty_paid` (from `metadata.offer`). Learner sees it on Home, Plans, every PlanCards; Billing says until when.
+  Switching off keeps offers already made. Proof without charging: `POST /api/referral/sync {"offer":true}` (Vault cron key). Migration 20261228000300, tests
+  `supabase/tests/thank_you_offer_test.sql` (23, practice database only), `lib/loyalty/checkout.test.ts`, `lib/engage/server/thank-you.test.ts`.

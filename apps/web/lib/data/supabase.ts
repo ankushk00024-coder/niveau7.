@@ -4,6 +4,7 @@
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
 import { openSlots } from "@/lib/instructors/intro";
+import type { LoyaltyOffer } from "@/lib/loyalty/shared";
 import type { CreatorPortal, Offer } from "@/lib/referral/shared";
 import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
 import { supabase, projectRef, supabaseEnabled, SUPABASE_URL, SUPABASE_KEY } from "@/lib/supabase/client";
@@ -1086,6 +1087,14 @@ export const supabaseSource: DataSource = {
     if (r.status === 404) return null;
     if (!r.ok) throw new Error("unavailable");
     return (await r.json()) as CreatorPortal;
+  },
+  async myLoyaltyOffer() {
+    const { data, error } = await supabase().rpc("my_loyalty_offer");
+    if (error) return null;
+    return (data ?? null) as LoyaltyOffer | null;
+  },
+  async loyaltyOfferSeen() {
+    await supabase().rpc("my_loyalty_offer_seen");
   },
   async myReferralOffer() {
     const { data, error } = await supabase().rpc("referral_my_offer");

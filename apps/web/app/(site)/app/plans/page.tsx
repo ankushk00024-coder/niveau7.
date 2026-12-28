@@ -1,6 +1,8 @@
 "use client";
 
 import { MyOfferNote } from "@/components/referral/ReferralBanner";
+import { ThankYouOffer } from "@/components/billing/ThankYouOffer";
+import { useLoyaltyOffer } from "@/lib/loyalty/useOffer";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -24,6 +26,7 @@ export default function PlansPage() {
 function Plans() {
   const { t } = useI18n();
   const { billing } = useBilling();
+  const mine = useLoyaltyOffer();
   const q = useSearchParams();
   const auto = useRef(false);
   const current = billing?.plan ?? null;
@@ -41,7 +44,7 @@ function Plans() {
 
   return (
     <div className="space-y-10" data-testid="plans-page">
-      {current === "free" && <MyOfferNote />}
+      {current === "free" && (mine ? <ThankYouOffer /> : <MyOfferNote />)}
       {current === "free" && <FreeBreak until={q.get("break_until")} feature={q.get("feature")} />}
       {endedFeature && current === "free" && (
         <div className="rounded-[24px] bg-ink-900 p-6 text-white sm:p-8" role="status" data-testid="trial-over">

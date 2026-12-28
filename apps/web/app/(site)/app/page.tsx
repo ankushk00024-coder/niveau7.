@@ -21,6 +21,7 @@ import { WeekRow } from "@/components/streak/bits";
 import { BasicsCard, BasicsTile, useBasics } from "@/components/course/BasicsCard";
 import { TeachersCard } from "@/components/instructors/TeachersCard";
 import { InstallCard, InstallCoach } from "@/components/install/InstallGuide";
+import { ThankYouOffer } from "@/components/billing/ThankYouOffer";
 import { ReviewCard } from "@/components/review/ReviewCard";
 import type { GenomeEntry, LevelEstimate, Plan, ReadinessInfo, StreakInfo } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -97,6 +98,7 @@ export default function HomePage() {
 
   return (
     <motion.div variants={stagger} initial="hidden" animate="show" className="space-y-5">
+      <ThankYouOffer closable />
       <ReviewCard />
       <motion.div variants={item} className="flex flex-wrap items-end justify-between gap-3">
         <div>

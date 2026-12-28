@@ -177,6 +177,8 @@ export const mockSource: DataSource = {
   referralInfo: async () => null,
   referralAttach: async () => null,
   myReferralOffer: async () => null,
+  myLoyaltyOffer: async () => null,
+  loyaltyOfferSeen: async () => {},
   creatorPortal: async () => null,
   ...vocabMock,
   ...pdfMock,

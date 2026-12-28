@@ -1,3 +1,4 @@
+import type { LoyaltyOffer } from "@/lib/loyalty/shared";
 import type { CreatorPortal, Offer } from "@/lib/referral/shared";
 import type { DiagnosticStatus, IrtReportT } from "./source-types";
 import type { AccuracyReport, Certificate, HumanReview, ModelVersion, ResultPair, RewardChoice, ShadowEntry, TrustSettings, WallEntry } from "@/lib/types";
@@ -220,6 +221,9 @@ export interface DataSource {
   referralInfo(slug: string): Promise<{ slug: string; offer: Offer | null } | null>;
   referralAttach(slug: string, source: string | null): Promise<{ slug: string; offer: Offer | null } | null>;
   myReferralOffer(): Promise<Offer | null>;
+  /** The learner's own $11 thank-you price, if they have one. */
+  myLoyaltyOffer(): Promise<LoyaltyOffer | null>;
+  loyaltyOfferSeen(): Promise<void>;
   /** A creator's own read-only dashboard from the key in their private link (null = link not valid any more). */
   creatorPortal(key: string): Promise<CreatorPortal | null>;
   /** Soya AI, the French tutor: availability, conversations, messages, one turn, preferences. */

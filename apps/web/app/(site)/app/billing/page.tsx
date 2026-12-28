@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/goals";
 import { cn } from "@/lib/cn";
+import { useLoyaltyOffer } from "@/lib/loyalty/useOffer";
 import { formatPrice, PLANS, termLabel, type PlanId } from "@/lib/billing/catalog";
 import { billingErrorText, goToPortal, isComplimentary, loadBilling, useBilling } from "@/lib/billing/useBilling";
 import type { BillingState } from "@/lib/billing/types";
@@ -163,7 +164,8 @@ function PlanCard({
   busy: "buy" | "portal" | null;
   onPortal: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const mine = useLoyaltyOffer();
   if (loading)
     return (
       <section className="grid min-h-[220px] place-items-center rounded-[28px] bg-ink-900 text-white">
@@ -185,7 +187,12 @@ function PlanCard({
         {paid && sub?.cancel_at_period_end
           ? t({ en: `Cancelled. ${name} stays open until ${d(sub.current_period_end)}.`, fr: `Annulé. ${name} reste ouvert jusqu’au ${d(sub.current_period_end)}.` })
           : paid && sub?.current_period_end
-            ? /_(3m|6m|12m)$/.test(sub.plan_id ?? "")
+            ? mine?.state === "running"
+              ? t({
+                  en: `${formatPrice(mine.price, "cad", "en")} a month until ${d(mine.ends_at)}, then ${formatPrice(mine.full, "cad", "en")} a month. Renews ${d(sub.current_period_end)}.`,
+                  fr: `${formatPrice(mine.price, "cad", "fr")} par mois jusqu’au ${d(mine.ends_at)}, puis ${formatPrice(mine.full, "cad", "fr")} par mois. Renouvellement le ${d(sub.current_period_end)}.`,
+                })
+              : /_(3m|6m|12m)$/.test(sub.plan_id ?? "")
               ? t({ en: `${price}. Renews ${d(sub.current_period_end)}.`, fr: `${price}. Renouvellement le ${d(sub.current_period_end)}.` })
               : t({ en: `${price} a month. Renews ${d(sub.current_period_end)}.`, fr: `${price} par mois. Renouvellement le ${d(sub.current_period_end)}.` })
             : paid && comp

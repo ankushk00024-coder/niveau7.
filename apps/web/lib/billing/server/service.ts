@@ -8,6 +8,7 @@
  *
  * Access is granted only by the database functions, from Stripe's own state — never from a browser redirect.
  */
+import { couponFor, OFFER_TAG, openOffer, recordOffer } from "@/lib/loyalty/server";
 import { applyCheckout, disputeSeen, isInstructorCheckout, refundSeen, sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import type Stripe from "stripe";
 import { monthsOf, PLANS, planRank, type PlanId } from "../catalog";
@@ -159,9 +160,13 @@ export async function createCheckout(opts: { userId: string; email: string | nul
   }
   if (b.subscription_id) return changePlan({ userId, subscriptionId: b.subscription_id, planId });
   const attemptId = b.attempt_id!;
+  // a regular free learner's own thank-you price ($11 for the first months): applied here, never typed
+  const offer = await openOffer(userId, planId);
   if (b.status === "open" && b.session_id) {
     const s = await stripe().checkout.sessions.retrieve(b.session_id).catch(() => null);
-    if (s?.status === "open" && s.url) {
+    if (s?.status === "open" && offer && s.metadata?.offer !== OFFER_TAG) {
+      await stripe().checkout.sessions.expire(s.id); // opened at the full price before the offer: start again at their price
+    } else if (s?.status === "open" && s.url) {
       blog("info", "checkout_reused", { user: userId, attempt: attemptId, session: s.id });
       return { url: s.url };
     }
@@ -174,8 +179,9 @@ export async function createCheckout(opts: { userId: string; email: string | nul
     const price = await priceFor(planId);
     const customer = await customerFor(userId, opts.email);
     const taxOn = process.env.STRIPE_TAX_ENABLED === "true";
-    // a learner who came through a creator's link gets that creator's code applied; everyone else may type a code
-    const promo = await billingRpcSafe<string | null>("referral_checkout_promo", { p_user: userId, p_plan: planId, p_livemode: live });
+    const coupon = offer ? await couponFor(offer) : null;
+    // a learner who came through a creator's link gets that creator's code applied; everyone else may type a code. Discounts never add up.
+    const promo = coupon ? null : await billingRpcSafe<string | null>("referral_checkout_promo", { p_user: userId, p_plan: planId, p_livemode: live });
     const fr = opts.locale === "fr";
     const session = await stripe().checkout.sessions.create(
       {
@@ -183,7 +189,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
         customer,
         client_reference_id: userId,
         line_items: [{ price, quantity: 1 }],
-        metadata: { user_id: userId, plan_id: planId, attempt_id: attemptId },
+        metadata: { user_id: userId, plan_id: planId, attempt_id: attemptId, ...(coupon ? { offer: OFFER_TAG } : {}) },
         subscription_data: { metadata: { user_id: userId, plan_id: planId } },
         // Stripe fills {CHECKOUT_SESSION_ID}; the success page asks the server to confirm that exact session with Stripe
         success_url: `${opts.origin}/app/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -192,19 +198,23 @@ export async function createCheckout(opts: { userId: string; email: string | nul
         customer_update: { address: "auto", name: "auto" },
         automatic_tax: { enabled: taxOn },
         payment_method_collection: "always",
-        ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
+        ...(coupon ? { discounts: [{ coupon }] } : promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
         locale: fr ? "fr-CA" : "en",
         // fixed by the claim (not by this request's clock), so a retried call sends identical parameters
         expires_at: (b.claimed_at ?? Math.floor(Date.now() / 1000)) + 31 * 60,
         custom_text: {
           submit: {
-            message: fr
+            message: offer
+              ? fr
+                ? `${offer.price / 100} $ par mois pendant ${offer.months} mois, puis ${offer.full / 100} $ par mois. Renouvelé automatiquement ; annulable à tout moment depuis votre compte.`
+                : `$${offer.price / 100} a month for ${offer.months} months, then $${offer.full / 100} a month. Renews automatically; cancel any time from your account.`
+              : fr
               ? "Abonnement mensuel renouvelé automatiquement. Annulable à tout moment depuis votre compte ; l’accès reste ouvert jusqu’à la fin de la période payée."
               : "Monthly subscription that renews automatically. Cancel any time from your account; access stays open until the end of the paid period.",
           },
         },
       },
-      { idempotencyKey: `parle7:checkout:${attemptId}:${b.claim_no ?? 1}${promo ? `:${promo}` : ""}` },
+      { idempotencyKey: `parle7:checkout:${attemptId}:${b.claim_no ?? 1}${promo ? `:${promo}` : ""}${coupon ? `:${coupon}` : ""}` },
     );
     await billingRpc("billing_checkout_opened", {
       p_attempt: attemptId,
@@ -502,6 +512,7 @@ async function apply(event: Stripe.Event): Promise<boolean> {
       const r = await billingRpc<{ user_id?: string }>("billing_apply_checkout", { p: checkoutSnapshot(session) });
       if (session.mode === "subscription" && session.subscription) await syncSubscription(session.subscription as string);
       if (session.invoice) await syncInvoice(session.invoice as string, "invoice.paid");
+      await recordOffer(session);
       if (event.type === "checkout.session.completed") await recordReferral(session);
       blog("info", "checkout_applied", { session: session.id, status: session.status ?? "", payment: session.payment_status, user: r?.user_id ?? null });
       return true;

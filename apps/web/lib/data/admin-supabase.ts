@@ -59,6 +59,10 @@ export const supabaseAdmin: AdminApi = {
   userDetail: (id) => rpc("admin_user_detail", { p_user: id }),
   userDevices: (id) => rpc("admin_user_devices", { p_user: id }),
   growth: (segment, limit) => rpc("admin_growth", { p_segment: segment, p_limit: limit }),
+  loyalty: () => rpc("admin_loyalty"),
+  loyaltySet: async (enabled, address) => {
+    await rpc("admin_loyalty_set", { p_enabled: enabled, p_address: address });
+  },
   userEngagement: (id) => rpc("admin_user_engagement", { p_user: id }),
   cancellations: () => rpc("admin_cancellations", {}),
   instructors: () => rpc("admin_instructors", {}),

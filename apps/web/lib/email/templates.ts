@@ -29,6 +29,7 @@ export type EmailKind =
   | "push_on"
   | "speaking_news"
   | "teachers_launch"
+  | "thank_you_offer"
   | "instructor_received"
   | "instructor_status"
   | "instructor_dashboard"
@@ -46,6 +47,8 @@ export interface EmailVars {
   teachers?: { name: string; headline: string; photo: string | null; from_cents: number | null; url: string }[];
   demo?: boolean;
   address?: string;
+  /** thank_you_offer: monthly price now and later (cents), and for how many months */
+  offer?: { price: number; full: number; months: number };
   /** false = Stripe test mode: the e-mail says no real money moved */
   livemode?: boolean | null;
   amount?: number | null; // minor units (cents)
@@ -618,6 +621,37 @@ function content(kind: EmailKind, v: EmailVars): Block {
           en: "You get this because you tried speaking on Parlé 7. Parlé 7 · hello@parle7.com",
           fr: "Vous recevez ce courriel parce que vous avez essayé l’oral sur Parlé 7. Parlé 7 · hello@parle7.com",
         }),
+      };
+    }
+    case "thank_you_offer": {
+      const o = v.offer ?? { price: 1100, full: 2900, months: 3 };
+      const c = (n: number) => (l === "fr" ? `${n / 100} $` : `$${n / 100}`);
+      return {
+        subject: tr(l, { en: `A thank-you for practising: Premium for ${c(o.price)} a month`, fr: `Merci de pratiquer si souvent : Premium à ${c(o.price)} par mois` }),
+        preheader: tr(l, { en: `Your personal price for ${o.months} months, open until ${day}.`, fr: `Votre prix personnel pendant ${o.months} mois, jusqu’au ${day}.` }),
+        heading: tr(l, { en: "You practise so regularly, this price is for you", fr: "Vous pratiquez si régulièrement que ce prix est pour vous" }),
+        paras: [
+          tr(l, {
+            en: `You keep coming back to practise your French on the free plan. To thank you, you can have Parlé 7 Premium for ${c(o.price)} CAD a month for your first ${o.months} months, instead of ${c(o.full)}.`,
+            fr: `Vous revenez régulièrement pratiquer votre français avec le forfait gratuit. Pour vous remercier, vous pouvez avoir Parlé 7 Premium à ${c(o.price)} CAD par mois pendant vos ${o.months} premiers mois, au lieu de ${c(o.full)}.`,
+          }),
+          tr(l, {
+            en: "Premium opens speaking with the AI examiner, pronunciation, reading, unlimited translations and the whole French from zero course, with no daily limits.",
+            fr: "Premium ouvre l’oral avec l’examinateur IA, la prononciation, la lecture, les traductions illimitées et tout le cours de français à partir de zéro, sans limite quotidienne.",
+          }),
+          tr(l, { en: "There is no code to type: the price is already on your account.", fr: "Aucun code à taper : le prix est déjà sur votre compte." }),
+        ],
+        rows: [
+          [tr(l, { en: `First ${o.months} months`, fr: `${o.months} premiers mois` }), tr(l, { en: `${c(o.price)} CAD a month`, fr: `${c(o.price)} CAD par mois` })],
+          [tr(l, { en: "After that", fr: "Ensuite" }), tr(l, { en: `${c(o.full)} CAD a month`, fr: `${c(o.full)} CAD par mois` })],
+          [tr(l, { en: "Open until", fr: "Jusqu’au" }), day],
+        ],
+        cta: { label: tr(l, { en: `Get Premium for ${c(o.price)}`, fr: `Choisir Premium à ${c(o.price)}` }), url: `${v.appUrl}/app/plans?from=offer` },
+        note: tr(l, { en: "It renews every month until you cancel. You can cancel any time from Billing. We only send this once.", fr: "Le forfait se renouvelle chaque mois jusqu’à annulation. Vous pouvez l’annuler à tout moment dans Facturation. Nous n’envoyons ce message qu’une fois." }),
+        footer: [
+          tr(l, { en: "You’re receiving this because you have a Parlé 7 account. Questions? Write to hello@parle7.com.", fr: "Vous recevez ce courriel parce que vous avez un compte Parlé 7. Une question ? Écrivez à hello@parle7.com." }),
+          v.address ? `Parlé 7, ${v.address}.` : "",
+        ].filter(Boolean).join(" "),
       };
     }
     case "engage_upgrade": {

@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { formatPrice, monthsOf, planId as idFor, planRank, PLANS, TERM_DISCOUNT, termLabel, TERMS, type PlanId, type PlanTier, type Term } from "@/lib/billing/catalog";
 import { PREMIUM_LIST, PRO_LIST, PRO_SHORT } from "@/lib/billing/plans-copy";
 import { billingErrorText, goToCheckout } from "@/lib/billing/useBilling";
+import { useLoyaltyOffer } from "@/lib/loyalty/useOffer";
 import { cn } from "@/lib/cn";
 
 type Current = "free" | "premium" | "pro" | null;
@@ -35,6 +36,7 @@ export function PlanCards({
 }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
+  const loyal = useLoyaltyOffer();
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const have = planRank(current ?? "free");
@@ -65,7 +67,10 @@ export function PlanCards({
     // with a subscription, "mine" means the same plan and the same term; complimentary access has no term
     const mine = complimentary || (sameTier && (haveMonths == null || haveMonths === months));
     const switchTerm = !signedOut && sameTier && !mine; // same plan, another term
-    const price = formatPrice(plan.amount, plan.currency, locale);
+    // a regular free learner's own thank-you price: monthly Premium only
+    const own = !signedOut && !complimentary && have === 0 && id === "premium_monthly" && loyal?.state === "open" ? loyal : null;
+    const normal = formatPrice(plan.amount, plan.currency, locale);
+    const price = own ? formatPrice(own.price, plan.currency, locale) : normal;
     const per = months === 1 ? t({ en: "/month", fr: "/mois" }) : months === 12 ? t({ en: "/year", fr: "/an" }) : t({ en: ` for ${months} months`, fr: ` pour ${months} mois` });
     const upgrade = !signedOut && have === 1 && pro; // already on Premium, looking at Pro
     const downgrade = !signedOut && have > planRank(id); // on Pro, looking at Premium
@@ -135,6 +140,12 @@ export function PlanCards({
         </p>
         <div className="mt-4 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <span className="text-[2.6rem] font-bold leading-none tracking-[-0.03em] text-navy" data-testid={`plan-price-${tier}`}>{price}</span>
+          {own && (
+            <s className="text-[1.15rem] text-slate-ink">
+              <span className="sr-only">{t({ en: "instead of ", fr: "au lieu de " })}</span>
+              {normal}
+            </s>
+          )}
           <span className="text-[14.5px] text-slate-ink">
             {months === 1 ? t({ en: "CAD / month", fr: "CAD / mois" }) : months === 12 ? t({ en: "CAD / year", fr: "CAD / an" }) : t({ en: `CAD for ${months} months`, fr: `CAD pour ${months} mois` })}
           </span>
@@ -143,7 +154,9 @@ export function PlanCards({
           )}
         </div>
         <p className="mt-1 text-[13px] text-slate-ink">
-          {months === 1
+          {own
+            ? t({ en: `Your price for the first ${own.months} months, then ${normal} a month. Cancel any time.`, fr: `Votre prix pendant les ${own.months} premiers mois, puis ${normal} par mois. Annulable à tout moment.` })
+            : months === 1
             ? t({ en: "Renews monthly. Cancel any time.", fr: "Renouvelé chaque mois. Annulable à tout moment." })
             : t({
                 en: `That’s ${formatPrice(Math.round(plan.amount / months), "cad", "en")} a month. Renews ${months === 12 ? "every year" : `every ${months} months`}; cancel any time.`,

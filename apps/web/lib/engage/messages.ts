@@ -3,7 +3,7 @@
  * Warm, personal and hopeful — the learner's own goal (NCLC 7, life in Canada) is the hook. Never guilt, never fake urgency.
  * Lines rotate by day so the same person doesn't read the same sentence twice in a row.
  */
-export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking" | "msg_teachers";
+export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking" | "msg_teachers" | "msg_offer";
 type L = "en" | "fr";
 type Push = { title: string; body: string; url: string; tag: string };
 
@@ -53,6 +53,15 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
         url: "/app?push=1",
         tag: "push-on",
       };
+    case "msg_offer": {
+      const [price, full] = [Number(d.price) / 100, Number(d.full) / 100];
+      return {
+        title: hi(fr ? "🎁 Un prix merci pour vous{n}" : "🎁 A thank-you price for you{n}"),
+        body: fr ? `Premium à ${price} $ par mois pendant ${d.months} mois au lieu de ${full} $, parce que vous pratiquez si régulièrement.` : `Premium for $${price} a month for ${d.months} months instead of $${full}, because you practise so regularly.`,
+        url: "/app/plans?from=offer",
+        tag: "thank-you-offer",
+      };
+    }
     case "msg_teachers":
       return {
         title: fr ? "Vos professeurs de français sont là" : "Your French teachers are here",

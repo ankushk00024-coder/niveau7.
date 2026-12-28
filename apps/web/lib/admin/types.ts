@@ -604,6 +604,8 @@ export interface AdminApi {
   findUser(q: string): Promise<FoundUser[]>;
   userDetail(id: string): Promise<AdminUserDetail>;
   growth(segment: EngageSegment | null, limit: number): Promise<AdminGrowth>;
+  loyalty(): Promise<AdminLoyalty>;
+  loyaltySet(enabled: boolean, address: string): Promise<void>;
   cancellations(): Promise<AdminCancellation[]>;
   instructors(): Promise<AdminInstructorsOverview>;
   teacherWaitlist(): Promise<TeacherWaitlistRow[]>;
@@ -841,6 +843,23 @@ export interface EngageEvent {
   kind: string;
   data: Record<string, unknown>;
   created_at: string;
+}
+/** Admin → Growth: the $11 thank-you price for warm and hot free learners. Money in cents; revenue null without finance access. */
+export interface AdminLoyalty {
+  enabled: boolean;
+  price: number;
+  full: number;
+  months: number;
+  days: number;
+  address: string | null;
+  hot: number;
+  warm: number;
+  offered: number;
+  seen: number;
+  open: number;
+  paid: number;
+  revenue: number | null;
+  people: { id: string; name: string | null; email: string; score: number; at: string; expires_at: string; seen_at: string | null; paid_at: string | null; result: Record<string, unknown> | null }[];
 }
 export interface AdminGrowth {
   rules: Record<string, unknown>;

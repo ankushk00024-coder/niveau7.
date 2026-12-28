@@ -18,6 +18,7 @@ import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
 import { flushTeacherMail } from "@/lib/instructors/server/mail";
 import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
+import { sendThankYouOffers } from "@/lib/engage/server/thank-you";
 import { engagePush, type EngageKind } from "@/lib/engage/messages";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, instructor_digests: 0, teacher_mails: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, instructor_digests: 0, teacher_mails: 0 };
 
   // a streak that can still be saved gets its e-mail every day, longest streak first, and is first in line for the day's e-mails.
   // A streak that has already ended gets the notification only: the come-back e-mails take over.
@@ -107,6 +108,12 @@ export async function POST(req: Request) {
     } catch (e) {
       blog("error", "review_emails_failed", { error: errText(e) });
     }
+  }
+  // the $11 thank-you price for regular free learners (only while staff have it switched on), before the ordinary messages
+  try {
+    rep.thank_you_offers = await sendThankYouOffers();
+  } catch (e) {
+    blog("warn", "thank_you_offers_failed", { error: errText(e) });
   }
   // engagement intelligence (public.engage_messages_claim decides who, what and when, in each learner's own time zone):
   // install the app (push, every 2 days), turn on notifications (e-mail every 2 days while practising), "you use Parlé 7 a lot" →
@@ -191,6 +198,6 @@ export async function POST(req: Request) {
   } catch (e) {
     blog("warn", "teacher_sweep_failed", { error: errText(e) });
   }
-  if (due.length || rep.review_emails || rep.teacher_mails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
+  if (due.length || rep.thank_you_offers || rep.review_emails || rep.teacher_mails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { data } from "@/lib/data";
 import { RequirePerm } from "@/components/admin/control/context";
 import { Badge, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat, btnGhost } from "@/components/admin/control/ui";
+import { ThankYouPrice } from "@/components/admin/ThankYouPrice";
 import { downloadCsv, toCsv } from "@/lib/admin/csv";
 import { fmtAgo, fmtDate, fmtNum } from "@/lib/admin/format";
 import { EVENT_LABEL, REASON_LABEL, SEGMENT_LABEL, SEGMENT_ORDER, SEGMENT_TONE, scoreBand } from "@/lib/admin/engage";
@@ -60,6 +61,8 @@ function Growth() {
         <Stat label="Messages sent (7 days)" value={g ? fmtNum((ev.msg_install ?? 0) + (ev.msg_upgrade ?? 0) + (ev.msg_winback ?? 0) + (ev.msg_cancel ?? 0)) : "…"} sub={g ? `install ${ev.msg_install ?? 0} · upgrade ${ev.msg_upgrade ?? 0} · come back ${ev.msg_winback ?? 0} · why cancel ${ev.msg_cancel ?? 0}` : undefined} />
         <Stat label="Renewal turned off" value={g ? fmtNum(g.cancelling_now) : "…"} sub={g ? `${g.cancellations.length} told us why` : undefined} />
       </div>
+
+      <ThankYouPrice />
 
       <Card>
         <CardHead
