@@ -1019,3 +1019,4 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the shared one-off sender (also speaking news); these e-mails carry `NEWS_TAG`, outside the reminders' daily allowance.
 - 2026-12-27 (h): **Phone Home order** (Jatin): greeting, then streak and "Start from zero" as two tiles of the same size (`BasicsTile`), then the teachers card. Laptops keep the wide green
   card. People who tapped "Notify me" now see the teachers card too ("You're on the list") until they close it.
+- 2026-12-27 (i): **Teachers card with the team's drawing** (`public/teach/coming-*.webp`), on phones and laptops: picture, one line, "Notify me", small "Learn more"; no other text (Jatin).

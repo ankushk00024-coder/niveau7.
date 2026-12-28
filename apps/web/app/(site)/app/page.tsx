@@ -130,7 +130,7 @@ export default function HomePage() {
         <BasicsCard b={basics} />
       </motion.div>
 
-      <motion.div variants={item} className="empty:hidden lg:hidden">
+      <motion.div variants={item} className="empty:hidden">
         <TeachersCard />
       </motion.div>
 

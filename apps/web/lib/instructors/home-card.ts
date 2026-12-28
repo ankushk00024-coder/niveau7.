@@ -1,4 +1,4 @@
-/** The teachers card on the phone Home: "coming soon" until the first teacher is live, then their photos. */
+/** The teachers card on Home: "coming soon" until the first teacher is live, then their photos. */
 import type { InstructorCard, InstructorsList } from "./shared";
 
 export const HIDE_DAYS = 7;
