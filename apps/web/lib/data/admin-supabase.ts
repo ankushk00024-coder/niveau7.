@@ -62,6 +62,7 @@ export const supabaseAdmin: AdminApi = {
   userEngagement: (id) => rpc("admin_user_engagement", { p_user: id }),
   cancellations: () => rpc("admin_cancellations", {}),
   instructors: () => rpc("admin_instructors", {}),
+  teacherWaitlist: () => rpc("admin_teacher_waitlist"),
   instructor: (id) => rpc("admin_instructor", { p_id: id }),
   instructorSave: (p) => rpc("admin_instructor_save", { p }),
   instructorStatus: async (id, status) => {

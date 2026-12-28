@@ -47,7 +47,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
       "Add an instructor with photo, years teaching, results, qualifications and résumé; publish when ready (it goes live in the app at once)",
       "Approve an application and the teacher sets up their own profile; it then waits for your check: approve it and it goes live, or say what to change",
       "Updates shows what each teacher changed, before and after, and their requests; Pause hides a profile at once",
-      "Payments shows what we owe each teacher: send the money yourself, then mark it as paid",
+      "Payments shows what we owe each teacher (send it yourself, then mark it as paid); Waiting for launch shows who tapped Notify me",
     ],
   },
   "/admin/growth": {

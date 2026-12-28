@@ -13,6 +13,7 @@ import { data } from "@/lib/data";
 import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, ErrorBox, errorText, Segmented, Skeleton, Stat, useToast } from "@/components/admin/control/ui";
 import { InstructorPayments } from "@/components/admin/InstructorPayments";
+import { TeacherWaitlist } from "@/components/admin/TeacherWaitlist";
 import { TeacherUpdates } from "@/components/admin/TeacherUpdates";
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { isAdvisor } from "@/lib/instructors/shared";
@@ -35,6 +36,7 @@ function Instructors() {
   const { can } = useAdmin();
   const [tab, setTab] = useState<"instructors" | "applications" | "updates" | "payments">("instructors");
   const [o, setO] = useState<AdminInstructorsOverview | null>(null);
+  const [list, setList] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => {
     setErr(null);
@@ -72,9 +74,12 @@ function Instructors() {
           <Stat label="Conversations" value={o.threads} sub="learners who reached out" />
           <Stat label="Sessions ±7 days" value={o.sessions_week} sub="Google Meet" tone="mint" />
           <Stat label="Hidden contact attempts" value={o.flags_open} sub="not reviewed yet" tone={o.flags_open ? "maple" : "navy"} />
-          <Stat label="Waiting for launch" value={o.interest} sub={`${o.applications.open} open applications`} />
+          <button type="button" onClick={() => setList(true)} className="col-span-2 rounded-2xl text-left transition hover:shadow-[0_12px_28px_-18px_rgba(0,38,84,0.45)] lg:col-span-1 [&>div]:h-full" data-testid="open-waitlist">
+            <Stat label="Waiting for launch" value={o.interest} sub={<span className="font-semibold text-navy-600 underline underline-offset-2">See who tapped Notify me</span>} />
+          </button>
         </div>
       )}
+      <TeacherWaitlist open={list} onClose={() => setList(false)} />
       {waiting.length > 0 && (
         <div className="rounded-2xl border border-maple/25 bg-white p-4 sm:p-5" data-testid="to-check">
           <p className="text-[16px] font-semibold text-navy">{waiting.length === 1 ? "A new profile is waiting for your check" : `${waiting.length} new profiles are waiting for your check`}</p>

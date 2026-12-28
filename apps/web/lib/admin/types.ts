@@ -155,6 +155,19 @@ export interface AdminInstructorDetail extends AdminInstructor {
   sessions: { id: string; thread_id: string; title: string; starts_at: string; minutes: number; status: string; learner_name: string | null }[];
   review_list: { learner_id: string; name: string | null; rating: number; body: string | null; hidden: boolean; created_at: string }[];
 }
+/** Someone who tapped "Notify me" for the French teachers. */
+export interface TeacherWaitlistRow {
+  user_id: string;
+  name: string | null;
+  email: string;
+  avatar: string | null;
+  role: string;
+  plan: AdminUserRow["plan"];
+  at: string;
+  /** NCLC; level_measured false = only the starting guess from sign-up. */
+  level: number | null;
+  level_measured: boolean;
+}
 export interface AdminInstructorsOverview {
   instructors: AdminInstructor[];
   applications: { open: number; new: number };
@@ -593,6 +606,7 @@ export interface AdminApi {
   growth(segment: EngageSegment | null, limit: number): Promise<AdminGrowth>;
   cancellations(): Promise<AdminCancellation[]>;
   instructors(): Promise<AdminInstructorsOverview>;
+  teacherWaitlist(): Promise<TeacherWaitlistRow[]>;
   instructor(id: string): Promise<AdminInstructorDetail | null>;
   instructorSave(p: InstructorSaveInput): Promise<{ id: string; slug: string }>;
   instructorStatus(id: string, status: AdminInstructor["status"]): Promise<void>;

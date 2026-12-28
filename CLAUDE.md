@@ -1023,3 +1023,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-28: **Actual revenue** (Jatin): `admin_net_revenue(from, to, tz)` (perm `analytics.view`, migration 20261228000100, test `net_revenue_test.sql`) = live payments after refunds − the
   referral bonus promised to creators (same rules as `private.creator_commission`; a fixed bonus counts on the day of the learner's first payment). Shown on the Overview
   (`NetRevenue`, second line in the revenue chart) and in Creators (Referral bonus, Left for Parlé 7, a Bonus column). Nothing records whether a bonus was paid out. Never on the creators' own page.
+- 2026-12-28 (b): **Who tapped Notify me** (Jatin): Admin → Instructors → "Waiting for launch" opens a list (`components/admin/TeacherWaitlist.tsx`) from `admin_teacher_waitlist()`
+  (perm `users.view`, migration 20261228000200, test `teacher_waitlist_test.sql`): name, e-mail, plan, level (measured skills, else "first guess") and date, linking to the profile.
