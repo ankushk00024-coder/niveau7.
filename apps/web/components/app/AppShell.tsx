@@ -6,7 +6,7 @@ import { motion } from "motion/react";
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 import { ArrowRight, ChevronLeft, CreditCard, Flame, Gem, GraduationCap, LayoutGrid, LogOut, MoreHorizontal, Shield, UserRound, X } from "lucide-react";
-import { ALL_ITEMS, DEFAULT_RECENT, MAIN_TABS, NAV_GROUPS, featureOf, isFocusRoute, itemActive, parentOf, pushRecent, tabFor } from "@/lib/nav";
+import { ALL_ITEMS, DEFAULT_RECENT, MAIN_TABS, NAV_GROUPS, PHONE_TABS, featureOf, isFocusRoute, itemActive, parentOf, pushRecent, tabFor } from "@/lib/nav";
 import { read, write } from "@/lib/data/store";
 import type { StreakInfo } from "@/lib/types";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -275,18 +275,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Phone tab bar (hidden on task screens, where the question's own Back / Next bar takes its place) */}
       {!focus && (
         <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden" aria-label={t({ en: "Tabs", fr: "Onglets" })} data-testid="mobile-tabs">
-          <div className="glass-light flex items-center justify-around rounded-[22px] px-1.5 py-1.5 shadow-[0_16px_40px_-12px_rgba(20,33,61,0.35)]">
-            {tabs.map((tab) => {
+          <div className="glass-light flex items-center justify-around rounded-[22px] px-1 py-1.5 min-[360px]:px-1.5 shadow-[0_16px_40px_-12px_rgba(20,33,61,0.35)]">
+            {PHONE_TABS.map((tab) => {
               const on = active(tab.href) && !menu;
+              const teachers = tab.href === "/app/instructors"; // red, so it is found at a glance
               return (
-                <Link key={tab.href} href={tab.href} aria-current={on ? "page" : undefined} className="relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold">
+                <Link key={tab.href} href={tab.href} aria-current={on ? "page" : undefined} data-testid={teachers ? "tab-teachers" : undefined} className="relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold min-[360px]:text-[11px]">
                   {on && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-2xl bg-navy" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                  <tab.icon size={20} className={cn("relative transition-colors", on ? "text-white" : "text-navy/70")} />
-                  <span className={cn("relative transition-colors", on ? "text-white" : "text-navy/75")}>{tab.label}</span>
+                  <tab.icon size={20} className={cn("relative transition-colors", on ? "text-white" : teachers ? "text-maple" : "text-navy/70")} />
+                  <span className={cn("relative transition-colors", on ? "text-white" : teachers ? "text-maple" : "text-navy/75")}>{t(tab.label)}</span>
                 </Link>
               );
             })}
-            <button type="button" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="app-menu" data-testid="menu-btn" className={cn("relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold", menu ? "bg-navy text-white" : "text-navy/75")}>
+            <button type="button" onClick={() => setMenu(true)} aria-expanded={menu} aria-controls="app-menu" data-testid="menu-btn" className={cn("relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10px] font-semibold min-[360px]:text-[11px]", menu ? "bg-navy text-white" : "text-navy/75")}>
               <LayoutGrid size={20} className={menu ? "text-white" : "text-navy/70"} />
               {t({ en: "Menu", fr: "Menu" })}
             </button>

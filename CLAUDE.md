@@ -1050,3 +1050,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   a session. Those rows are never listed or counted as sessions. Full refund until 24 hours before the first session, then every month that hasn't started; a reported month pauses the next ones.
   Sample site mirrors it in `demo/store.ts` (`openMonths`). Migration 20261229000200, `supabase/tests/month_courses_test.sql`, `lib/instructors/months.test.ts`. The signed agreement speaks of sessions only;
   the monthly rule is written in the service editor.
+- 2026-12-29: **Teachers tab on phones** (Jatin: hard to find inside the menu): the bottom bar is Home, Practice, Teachers ("Profs" in French), Plan, Squad, Menu
+  (`PHONE_TABS` in `lib/nav.ts`; the laptop sidebar keeps its Instructors row). Red when not selected; labels are 10 px below 360 px so six fit on a 320 px phone.

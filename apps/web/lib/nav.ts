@@ -15,6 +15,13 @@ export const MAIN_TABS: NavItem[] = [
   { href: "/app/squad", label: { en: "Squad", fr: "Escouade" }, icon: Users },
 ];
 
+/** The phone's bottom bar: the main tabs with Teachers in third place (laptops have their own row for it). Short labels: six tabs share 320 px. */
+export const PHONE_TABS: NavItem[] = [
+  ...MAIN_TABS.slice(0, 2),
+  { href: "/app/instructors", label: { en: "Teachers", fr: "Profs" }, icon: GraduationCap },
+  ...MAIN_TABS.slice(2),
+];
+
 export const NAV_GROUPS: NavGroup[] = [
   {
     title: { en: "Start here", fr: "Commencer ici" },
@@ -85,6 +92,7 @@ export function tabFor(path: string): string | null {
   if (path === "/app") return "/app";
   if (path.startsWith("/app/plan") || path.startsWith("/app/tools")) return "/app/plan";
   if (path.startsWith("/app/squad")) return "/app/squad";
+  if (path.startsWith("/app/instructors")) return "/app/instructors";
   if (/^\/app\/(train|basics|vocab|pdfs|write|speak|attempts|diagnostic|genome|armour|listen|read|sets|mock|ghost|story|shadow|duels)/.test(path)) return "/app/train";
   return null;
 }

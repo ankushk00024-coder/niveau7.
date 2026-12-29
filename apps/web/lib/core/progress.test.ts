@@ -46,7 +46,7 @@ describe("measured", () => {
 });
 
 import { STAGE_START, trackPosition } from "./progress";
-import { isFocusRoute, itemActive, NAV_GROUPS, parentOf, tabFor } from "@/lib/nav";
+import { isFocusRoute, itemActive, NAV_GROUPS, PHONE_TABS, parentOf, tabFor } from "@/lib/nav";
 
 describe("stage track (A1 → NCLC target)", () => {
   it("places levels and stage lines on a 1 → target scale", () => {
@@ -67,6 +67,10 @@ describe("navigation map", () => {
     expect(tabFor("/app/sets/abc")).toBe("/app/train");
     expect(tabFor("/app/tools/crs")).toBe("/app/plan");
     expect(tabFor("/app/me")).toBeNull();
+    // teachers have their own tab on phones, lit on their list and on each profile
+    expect(PHONE_TABS.map((x) => x.href)).toEqual(["/app", "/app/train", "/app/instructors", "/app/plan", "/app/squad"]);
+    expect(tabFor("/app/instructors")).toBe("/app/instructors");
+    expect(tabFor("/app/instructors/someone")).toBe("/app/instructors");
   });
   it("treats task screens as focus screens with a sensible Back", () => {
     expect(isFocusRoute("/app/sets/123")).toBe(true);
