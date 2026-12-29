@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Clock, Pencil, Target } from "lucide-react";
 import { GOAL_LABEL, SKILL_LABEL } from "@/lib/goals";
 import { CEFR_LABEL, cefrOf } from "@/lib/placement/check";
-import { STAGE_START, trackPosition } from "@/lib/core/progress";
+import { STAGE_START, trackNote, trackPosition } from "@/lib/core/progress";
 import { weeksToTarget } from "@/lib/ml/forecast";
 import { SKILLS } from "@/lib/core/nclc";
 import { useI18n } from "@/lib/i18n";
@@ -75,7 +75,7 @@ export function GoalSummary({
             <span className="text-[14px] text-white/90 sm:ml-auto">
               {weeks == null
                 ? t({ en: "You’re at your target. Keep it sharp.", fr: "Vous êtes à votre cible. Gardez le rythme." })
-                : t({ en: `NCLC ${target} in about ${weeks} weeks at ${goal.hours_per_week} h/week`, fr: `NCLC ${target} dans environ ${weeks} semaines à ${goal.hours_per_week} h/sem.` })}
+                : t({ en: `NCLC ${target} in about ${weeks} ${weeks === 1 ? "week" : "weeks"} at ${goal.hours_per_week} h/week`, fr: `NCLC ${target} dans environ ${weeks} ${weeks === 1 ? "semaine" : "semaines"} à ${goal.hours_per_week} h/sem.` })}
             </span>
           </div>
           <StageTrack level={level!} target={target} />
@@ -133,11 +133,9 @@ export function GoalCta() {
 export function StageTrack({ level, target }: { level: number; target: number }) {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const pos = trackPosition(level, target);
-  const pct = Math.round(pos * 100);
+  const { pct, next, reached } = trackNote(level, target);
   const stages = STAGE_START.filter((s) => s.at < target);
   const current = cefrOf(level);
-  const next = STAGE_START.find((s) => s.at > level && s.at <= target);
   return (
     <div className="relative mt-4" data-testid="target-progress" data-value={pct}>
       <div className="relative h-3 rounded-full bg-white/12" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t({ en: `Progress to NCLC ${target}: ${pct}%`, fr: `Progression vers NCLC ${target} : ${pct} %` })}>
@@ -166,7 +164,7 @@ export function StageTrack({ level, target }: { level: number; target: number })
         })}
       </ol>
       <div className="mt-1 flex items-center justify-between gap-3 text-[12.5px] text-white/75">
-        <span>{next ? t({ en: `Next: ${next.cefr} at NCLC ${next.at}`, fr: `Prochaine étape : ${next.cefr} à NCLC ${next.at}` }) : t({ en: "Target reached", fr: "Cible atteinte" })}</span>
+        <span>{next ? t({ en: `Next: ${next.cefr} at NCLC ${next.at}`, fr: `Prochaine étape : ${next.cefr} à NCLC ${next.at}` }) : reached ? t({ en: "Target reached", fr: "Cible atteinte" }) : t({ en: `${pct}% of the way there`, fr: `${pct} % du chemin parcouru` })}</span>
         <span className="shrink-0 font-semibold text-white">NCLC {target}</span>
       </div>
     </div>

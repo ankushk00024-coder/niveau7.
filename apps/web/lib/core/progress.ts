@@ -55,3 +55,11 @@ export function trackPosition(level: number, target: number) {
   return Math.max(0, Math.min(1, (level - FLOOR) / (target - FLOOR)));
 }
 
+
+/** What the line under the bar says: the target is reached, the next stage on the way, or how far along the learner is. */
+export function trackNote(level: number, target: number): { pct: number; reached?: true; next?: { cefr: Cefr; at: number } } {
+  if (level >= target) return { reached: true, pct: 100 };
+  const pct = Math.min(99, Math.round(trackPosition(level, target) * 100));
+  const next = STAGE_START.find((s) => s.at > level && s.at <= target);
+  return next ? { pct, next } : { pct };
+}

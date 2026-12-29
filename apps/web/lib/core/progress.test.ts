@@ -45,7 +45,21 @@ describe("measured", () => {
   });
 });
 
-import { STAGE_START, trackPosition } from "./progress";
+import { STAGE_START, trackNote, trackPosition } from "./progress";
+
+describe("the line under the goal bar", () => {
+  it("says reached only at the target", () => {
+    expect(trackNote(3.8, 4)).toEqual({ pct: 93 }); // no stage begins before NCLC 4, but it isn't reached
+    expect(trackNote(3.999, 4)).toEqual({ pct: 99 });
+    expect(trackNote(7.5, 8)).toEqual({ pct: 93 });
+    expect(trackNote(4, 4)).toEqual({ reached: true, pct: 100 });
+    expect(trackNote(9, 7)).toEqual({ reached: true, pct: 100 });
+  });
+  it("names the next stage when one is on the way", () => {
+    expect(trackNote(4, 7).next).toEqual({ cefr: "B1", at: 5 });
+    expect(trackNote(5.5, 7).next).toEqual({ cefr: "B2", at: 7 });
+  });
+});
 import { isFocusRoute, itemActive, NAV_GROUPS, PHONE_TABS, parentOf, tabFor } from "@/lib/nav";
 
 describe("stage track (A1 → NCLC target)", () => {
