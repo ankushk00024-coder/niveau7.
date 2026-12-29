@@ -737,13 +737,16 @@ export async function reconcile(opts: { lookbackHours?: number } = {}): Promise<
 
   // events Stripe sent while we were down (or that never reached us): Stripe keeps 30 days
   const since = Math.floor(Date.now() / 1000) - (opts.lookbackHours ?? 72) * 3600;
-  for await (const ev of s.events.list({ created: { gte: since }, types: [...HANDLED_EVENTS], limit: 100 })) {
-    const r = await processEvent(ev).catch((e) => {
-      blog("error", "reconcile_replay_error", { event: ev.id, error: errText(e) });
-      return "failed" as const;
-    });
-    if (r === "processed") rep.replayed++;
-    if (r === "failed") rep.errors++;
+  // Stripe takes at most 20 types in one request; order doesn't matter, processEvent reads each object's current state
+  for (let i = 0; i < HANDLED_EVENTS.length; i += 20) {
+    for await (const ev of s.events.list({ created: { gte: since }, types: HANDLED_EVENTS.slice(i, i + 20), limit: 100 })) {
+      const r = await processEvent(ev).catch((e) => {
+        blog("error", "reconcile_replay_error", { event: ev.id, error: errText(e) });
+        return "failed" as const;
+      });
+      if (r === "processed") rep.replayed++;
+      if (r === "failed") rep.errors++;
+    }
   }
 
   for (const id of targets.subscriptions) {

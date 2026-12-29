@@ -1041,3 +1041,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `/admin/instructors/[id]` (`components/admin/TeacherMarketing.tsx`): starter script from the profile (`starterScript`, no AI) → edit → **Send** (tab + e-mail `marketing`) → video
   received (team update `video`) → accept (`video_ok`) or ask for a change (`video_fix`). A draft is never shown to the teacher; nothing is sent without the button. No file
   upload: videos come as links. Table `instructor_marketing` (one row per teacher and item; only `welcome` so far), migration 20261229000100, `supabase/tests/teacher_marketing_test.sql` (24).
+- 2026-12-29 (b): **Daily billing repair job fixed**: it had failed since 25 Dec because Stripe accepts at most 20 event types per `events.list` and `HANDLED_EVENTS` had grown to 21.
+  `reconcile()` now asks in groups of 20 (`lib/billing/server/reconcile.test.ts`).
