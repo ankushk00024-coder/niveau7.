@@ -11,7 +11,7 @@ import { PAY_LABEL } from "@/components/instructors/Earnings";
 import { fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorMoney } from "@/lib/admin/types";
 import { PAYOUT_METHOD } from "@/lib/instructors/teacher";
-import { FOUNDING_TEACHERS, HOSTING_CENTS, money, PAYOUT_WAIT_DAYS, split, type PayStatus } from "@/lib/instructors/money";
+import { FOUNDING_TEACHERS, HOSTING_CENTS, money, monthOf, PAYOUT_WAIT_DAYS, split, type PayStatus } from "@/lib/instructors/money";
 
 const TONE: Record<PayStatus, "slate" | "navy" | "mint" | "gold" | "maple"> = { awaiting: "slate", held: "gold", released: "navy", paid_out: "mint", refunded: "slate", disputed: "maple" };
 const $ = (c: number) => money(c, "en");
@@ -100,7 +100,7 @@ export function InstructorPayments() {
             {problems.map((r) => (
               <li key={r.id} className="space-y-2 px-4 py-3.5 sm:px-5" data-testid="problem-row">
                 <p className="text-[14.5px] font-semibold text-navy">
-                  {r.title}: {r.learner} with {r.instructor}, {$(r.pay.price_cents)}
+                  {r.title}{r.month ? `, ${monthOf(r, false)!.toLowerCase()}` : ""}: {r.learner} with {r.instructor}, {$(r.pay.price_cents)}
                 </p>
                 <p className="rounded-xl bg-light px-3 py-2 text-[13.5px] text-navy">{r.pay.problem || "No details given"}</p>
                 {edit && (
@@ -198,7 +198,7 @@ export function InstructorPayments() {
       )}
 
       <Card>
-        <CardHead title="Every sale" sub="Newest first. A service with several sessions is split over them." />
+        <CardHead title="Every sale" sub="Newest first. A service with several sessions is split over them, a full course over its months." />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[13.5px]">
             <thead className="text-[12.5px] text-slate-ink">
@@ -216,7 +216,7 @@ export function InstructorPayments() {
                   <tr key={r.id} data-testid="pay-row">
                     <td className="px-4 py-3 sm:px-5">
                       <span className="block font-semibold text-navy">{r.title}</span>
-                      <span className="text-[12.5px] text-slate-ink">{r.unscheduled ? `${r.unscheduled} left to plan` : fmtDate(r.starts_at, true)}</span>
+                      <span className="text-[12.5px] text-slate-ink">{monthOf(r, false) ?? (r.unscheduled ? (r.months ? `${r.unscheduled} ${r.unscheduled === 1 ? "month" : "months"} to come` : `${r.unscheduled} left to plan`) : fmtDate(r.starts_at, true))}</span>
                     </td>
                     <td className="px-4 py-3 text-navy sm:px-5">{r.learner}</td>
                     <td className="px-4 py-3 text-navy sm:px-5">{r.instructor}</td>

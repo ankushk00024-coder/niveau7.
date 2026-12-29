@@ -269,7 +269,7 @@ export function Chat({
                       }
                     />
                   ) : m.kind === "order" && m.data.order ? (
-                    <OrderCard o={m.data.order} side={side} otherName={otherName} mine={mine} onStop={onStopOrder && (async (id) => { await onStopOrder(id); liveRef.current?.sent(); })} />
+                    <OrderCard o={m.data.order} side={side} otherName={otherName} mine={mine} onStop={onStopOrder && (async (id) => { await onStopOrder(id); liveRef.current?.sent(); })} onReport={side === "learner" && onSession ? async (id, x) => { await onSession(id, "report", x); liveRef.current?.sent(); } : undefined} />
                   ) : m.kind === "note" ? (
                     <NoteCard title={m.data.title ?? m.body} body={m.data.body} mine={mine} onOpen={() => setNote({ title: m.data.title ?? m.body, body: m.data.body ?? "" })} />
                   ) : (

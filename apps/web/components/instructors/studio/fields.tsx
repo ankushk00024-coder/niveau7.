@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { Check, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { comingSoon, SERVICE_KINDS, sessionsIn, type DayHours, type Service, type ServiceKind } from "@/lib/instructors/intro";
+import { comingSoon, MAX_MONTHS, MAX_SESSIONS, monthsIn, monthsText, SERVICE_KINDS, sessionsIn, type DayHours, type Service, type ServiceKind } from "@/lib/instructors/intro";
 import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, money, split } from "@/lib/instructors/money";
 import { photoUrl } from "@/lib/instructors/shared";
 import { LIMITS, type ExtraSection, type GalleryImage, type SharedReview } from "@/lib/instructors/teacher";
@@ -126,7 +126,8 @@ export function ServicesField({ value, onChange, pct, staff }: { value: Service[
       {value.map((s, i) => {
         const soon = comingSoon(s);
         const kind = s.kind ?? "one_on_one";
-        const classy = kind === "group" || kind === "live";
+        const months = monthsIn(s);
+        const classy = kind === "group" || kind === "live" || months > 0;
         const priced = s.price_cents >= MIN_PRICE_CENTS && s.price_cents <= MAX_PRICE_CENTS;
         return (
           <div key={i} className={cn("rounded-[24px] bg-light p-4 sm:p-5", s.hidden && "ring-2 ring-maple/40")} data-testid="service-row">
@@ -156,15 +157,33 @@ export function ServicesField({ value, onChange, pct, staff }: { value: Service[
                 <p className="rounded-2xl bg-white p-4 text-[14.5px] leading-relaxed text-navy sm:col-span-6">{t({ en: "Recorded courses open soon. Yours shows as “Coming soon” until then, without a price.", fr: "Les cours enregistrés arrivent bientôt. Le vôtre s’affiche « Bientôt » d’ici là, sans prix." })}</p>
               ) : (
                 <>
-                  <Field label={t({ en: "Price (CAD)", fr: "Prix (CAD)" })} className="sm:col-span-2">
+                  <Field label={t({ en: "What does the price cover?", fr: "Que couvre le prix ?" })} className="sm:col-span-6">
+                    <div className="grid gap-1.5 sm:grid-cols-2" role="radiogroup" aria-label={t({ en: "What does the price cover?", fr: "Que couvre le prix ?" })}>
+                      {([false, true] as const).map((m) => (
+                        <button key={String(m)} type="button" role="radio" aria-checked={months > 0 === m} onClick={() => months > 0 !== m && put(i, m ? { months: 3, sessions: undefined } : { months: undefined, sessions: 1 })} className={cn("rounded-2xl px-4 py-3 text-left transition", months > 0 === m ? "bg-ink-900 text-white" : "bg-white text-navy hover:bg-navy/[0.06]")} data-testid={m ? "svc-by-month" : "svc-by-session"}>
+                          <span className="block text-[15px] font-bold">{m ? t({ en: "A full course", fr: "Un cours complet" }) : t({ en: "Sessions", fr: "Des séances" })}</span>
+                          <span className={cn("mt-0.5 block text-[13.5px] font-normal", months > 0 === m ? "text-white/80" : "text-slate-ink")}>{m ? t({ en: "A number of months, no session count", fr: "Un nombre de mois, sans compter les séances" }) : t({ en: "One session, or a set number of them", fr: "Une séance, ou un nombre précis" })}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+                  <Field label={t({ en: "Price (CAD)", fr: "Prix (CAD)" })} className={months ? "sm:col-span-3" : "sm:col-span-2"}>
                     <Price cents={s.price_cents} onChange={(price_cents) => put(i, { price_cents })} label={t({ en: "Price in Canadian dollars", fr: "Prix en dollars canadiens" })} />
                   </Field>
+                  {months ? (
+                    <Field label={t({ en: "Length of the course", fr: "Durée du cours" })} className="sm:col-span-3">
+                      <select value={months} onChange={(e) => put(i, { months: Number(e.target.value) })} className={cn(line, "bg-white")} data-testid="svc-months">
+                        {Array.from({ length: MAX_MONTHS }, (_, k) => <option key={k} value={k + 1}>{monthsText(k + 1, fr)}</option>)}
+                      </select>
+                    </Field>
+                  ) : (<>
                   <Field label={t({ en: "Sessions included", fr: "Séances incluses" })} className="sm:col-span-2">
-                    <input inputMode="numeric" value={sessionsIn(s)} onChange={(e) => put(i, { sessions: num(e.target.value, 100) || 1 })} onFocus={(e) => e.target.select()} className={cn(line, "bg-white")} data-testid="svc-sessions" />
+                    <input inputMode="numeric" value={sessionsIn(s)} onChange={(e) => put(i, { sessions: num(e.target.value, MAX_SESSIONS) || 1 })} onFocus={(e) => e.target.select()} className={cn(line, "bg-white")} data-testid="svc-sessions" />
                   </Field>
                   <Field label={t({ en: "Minutes each", fr: "Minutes chacune" })} className="sm:col-span-2">
                     <input inputMode="numeric" value={s.minutes || ""} onChange={(e) => put(i, { minutes: num(e.target.value, 600) })} className={cn(line, "bg-white")} />
                   </Field>
+                  </>)}
                   {classy && (
                     <Field label={t({ en: "When it runs", fr: "Quand" })} className="sm:col-span-6">
                       <input value={s.when ?? ""} onChange={(e) => put(i, { when: e.target.value.slice(0, 100) })} placeholder={t({ en: "e.g. Saturdays at 10 am, from January 10", fr: "ex. Samedis à 10 h, dès le 10 janvier" })} className={cn(line, "bg-white")} />
@@ -175,6 +194,11 @@ export function ServicesField({ value, onChange, pct, staff }: { value: Service[
                       ? t({ en: `The learner pays ${money(s.price_cents, locale)}. You receive ${money(split(s.price_cents, pct).instructor, locale)}, Parlé 7 keeps ${money(split(s.price_cents, pct).commission, locale)} and covers the card fee.`, fr: `L’apprenant paie ${money(s.price_cents, locale)}. Vous recevez ${money(split(s.price_cents, pct).instructor, locale)}, Parlé 7 garde ${money(split(s.price_cents, pct).commission, locale)} et couvre les frais de carte.` })
                       : t({ en: `From ${money(MIN_PRICE_CENTS, locale)} to ${money(MAX_PRICE_CENTS, locale)}, and never more than you charge elsewhere.`, fr: `De ${money(MIN_PRICE_CENTS, locale)} à ${money(MAX_PRICE_CENTS, locale)}, et jamais plus que vos prix ailleurs.` })}
                   </p>
+                  {months > 0 && (
+                    <p className="text-[14px] leading-relaxed text-slate-ink sm:col-span-6" data-testid="svc-month-rule">
+                      {t({ en: `Plan as many sessions as the course needs. The learner pays in full at the start and Parlé 7 holds the money. ${months > 1 ? "Your share comes in equal parts, one after each month of the course. If the learner stops, the months that haven’t started are refunded." : "You are paid after the month."}`, fr: `Planifiez autant de séances que le cours en demande. L’apprenant paie tout au début et Parlé 7 garde l’argent. ${months > 1 ? "Votre part est versée en montants égaux, après chaque mois de cours. Si l’apprenant arrête, les mois non commencés sont remboursés." : "Vous êtes payé après le mois."}` })}
+                    </p>
+                  )}
                 </>
               )}
               {staff ? (

@@ -103,7 +103,7 @@ export function teacherMail(m: TeacherMail, l: Locale): Block {
         tr(`We paid you ${m.amount}`, `Nous vous avons versé ${m.amount}`),
         tr("Your Parlé 7 payout is on its way.", "Votre versement Parlé 7 est en route."),
         [tr("We sent your payout with the payment details in your dashboard. Depending on your bank it can take a few days to arrive.", "Nous avons envoyé votre versement avec les coordonnées indiquées dans votre tableau de bord. Selon votre banque, il peut prendre quelques jours.")],
-        { rows: [[tr("Amount", "Montant"), m.amount], [tr("Sessions", "Séances"), String(m.sessions)], ...(m.reference ? [[tr("Reference", "Référence"), m.reference] as [string, string]] : [])], cta: open(m.url) },
+        { rows: [[tr("Amount", "Montant"), m.amount], [tr("Sessions or course months", "Séances ou mois de cours"), String(m.sessions)], ...(m.reference ? [[tr("Reference", "Référence"), m.reference] as [string, string]] : [])], cta: open(m.url) },
       );
     case "answer":
       return mk(tr("We answered your request", "Nous avons répondu à votre demande"), cut(m.answer, 100), [tr(`You asked: “${cut(m.question)}”`, `Vous avez demandé : « ${cut(m.question)} »`), m.answer], { cta: open(m.url) });

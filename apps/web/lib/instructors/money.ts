@@ -97,7 +97,18 @@ export function addMonth(iso: string): string {
   return n.toISOString();
 }
 
-/** A service of several sessions is paid at once and handed over session by session; the parts always add up to the price. */
+/** When month n+1 of a course starts, counted from its first session (31 January → 28 February → 31 March). */
+export function monthStart(first: string, n: number): string {
+  const d = new Date(first);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n + 1, 0)).getUTCDate();
+  const m = new Date(d);
+  m.setUTCDate(1);
+  m.setUTCMonth(d.getUTCMonth() + n);
+  m.setUTCDate(Math.min(d.getUTCDate(), last));
+  return m.toISOString();
+}
+
+/** A service of several sessions (or months) is paid at once and handed over session by session; the parts always add up to the price. */
 export const nextShare = (leftCents: number, sessionsLeft: number) => (sessionsLeft <= 1 ? leftCents : Math.round(leftCents / sessionsLeft));
 
 export interface MoneyRow {
@@ -111,7 +122,11 @@ export interface MoneyRow {
   pay: SessionPay;
   /** Paid for, but these sessions of the service aren't scheduled yet. */
   unscheduled?: number;
+  /** A course sold by the month: which month this is, and how many there are ("unscheduled" = months that haven't started). */
+  month?: number;
+  months?: number;
 }
+export const monthOf = (r: { month?: number; months?: number }, fr: boolean) => (r.month && r.months ? (fr ? `Mois ${r.month} sur ${r.months}` : `Month ${r.month} of ${r.months}`) : null);
 export interface MoneyTotals {
   paid: number; // learners paid, after refunds
   held: number; // instructors' share still on hold (including reported problems)

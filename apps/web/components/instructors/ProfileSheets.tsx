@@ -6,7 +6,7 @@ import { Loader2, Star } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { DEMO_MINUTES, serviceLine, sessionsIn, type Service } from "@/lib/instructors/intro";
+import { DEMO_MINUTES, monthsIn, serviceLine, sessionsIn, type Service } from "@/lib/instructors/intro";
 import { FREE_CANCEL_HOURS } from "@/lib/instructors/money";
 import { isAdvisor, type InstructorProfile } from "@/lib/instructors/shared";
 import { PaySheet, Sheet } from "./SessionCard";
@@ -74,6 +74,7 @@ export function BuySheet({ p, s, onClose, onDone }: { p: InstructorProfile; s: S
   const [err, setErr] = useState<string | null>(null);
   const first = p.name.split(" ")[0];
   const n = sessionsIn(s);
+  const months = monthsIn(s);
   const pay = async () => {
     setBusy(true);
     setErr(null);
@@ -98,7 +99,10 @@ export function BuySheet({ p, s, onClose, onDone }: { p: InstructorProfile; s: S
       heading={t({ en: `Learn with ${first}`, fr: `Apprendre avec ${first}` })}
       title={s.title}
       line={[serviceLine(s, locale === "fr"), s.when, s.detail].filter(Boolean).join(". ")}
-      promise={t({
+      promise={months ? t({
+        en: `Next, you and ${first} agree on the times in your messages. Parlé 7 holds your money and pays ${first} month by month. Full refund until ${FREE_CANCEL_HOURS} hours before your first session. After that, you can stop at any time and get back every month that hasn’t started.`,
+        fr: `Ensuite, vous choisissez les heures avec ${first} dans vos messages. Parlé 7 garde votre argent et paie ${first} mois par mois. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant votre première séance. Ensuite, vous pouvez arrêter à tout moment et récupérer chaque mois non commencé.`,
+      }) : t({
         en: `Next, you and ${first} agree on ${n > 1 ? "the times" : "a time"} in your messages. Parlé 7 holds your money until each session is done. Full refund until ${FREE_CANCEL_HOURS} hours before a session, and for every session not given.`,
         fr: `Ensuite, vous choisissez ${n > 1 ? "les heures" : "l’heure"} avec ${first} dans vos messages. Parlé 7 garde votre argent jusqu’à la fin de chaque séance. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant une séance, et pour toute séance non donnée.`,
       })}

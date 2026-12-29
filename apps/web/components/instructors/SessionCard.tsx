@@ -14,7 +14,7 @@ import { AUTO_RELEASE_HOURS, FREE_CANCEL_HOURS, money, refundOnCancel, split, ty
 import { normalizeMeet, sessionWindow, type ThreadSession } from "@/lib/instructors/shared";
 import { fmtWhen } from "./bits";
 
-type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay" | "demo">;
+type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay" | "demo"> & { order_id?: string };
 
 export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }: { s: S; mine?: boolean; side?: "learner" | "instructor"; otherName?: string; onAct?: (a: SessionAction, detail?: string) => Promise<void> }) {
   const { t, locale } = useI18n();
@@ -23,6 +23,7 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
   const [err, setErr] = useState(false);
   const w = sessionWindow(s);
   const pay = s.pay;
+  const course = !pay && !s.demo && !!s.order_id; // one class of a course that is paid by the month
   const asked = !!s.demo && !s.meet_url; // a demo call the instructor still has to confirm
   const learner = side === "learner";
   const act = async (a: SessionAction, detail?: string) => {
@@ -160,12 +161,12 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
         {/* cancel (both), or the older free sessions' two buttons */}
         {onAct && s.status === "scheduled" && !over && (
           <div className="mt-2 flex gap-2">
-            {!pay && !s.demo && (
+            {!pay && !s.demo && !course && (
               <button type="button" disabled={!!busy} onClick={() => void act("done")} className={plain}>
                 {t({ en: "Mark done", fr: "Marquer terminée" })}
               </button>
             )}
-            <button type="button" disabled={!!busy} onClick={() => (pay ? setSheet("cancel") : void act("cancel"))} className={cn("h-9 flex-1 rounded-xl text-[12.5px] font-semibold underline-offset-2 hover:underline", mine ? "text-white/75" : "text-slate-ink")} data-testid="session-cancel">
+            <button type="button" disabled={!!busy} onClick={() => (pay || course ? setSheet("cancel") : void act("cancel"))} className={cn("h-9 flex-1 rounded-xl text-[12.5px] font-semibold underline-offset-2 hover:underline", mine ? "text-white/75" : "text-slate-ink")} data-testid="session-cancel">
               {learner && unpaid ? t({ en: "No thanks", fr: "Non merci" }) : s.demo ? (learner ? t({ en: "Cancel demo", fr: "Annuler la démo" }) : t({ en: "I can’t make it", fr: "Je ne peux pas" })) : t({ en: "Cancel session", fr: "Annuler la séance" })}
             </button>
           </div>
@@ -187,10 +188,12 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
           onClose={() => setSheet(null)}
           onPay={() => act("pay")}
         />}
-      {sheet === "cancel" && pay && (
+      {sheet === "cancel" && (pay || course) && (
         <Sheet title={t({ en: "Cancel this session?", fr: "Annuler cette séance ?" })} onClose={() => setSheet(null)}>
           <p className="mt-2 text-[14.5px] leading-relaxed text-navy" data-testid="cancel-text">
-            {unpaid
+            {!pay
+              ? t({ en: `The course goes on and its price stays the same. Agree on another time with ${otherName || "the learner"} in your messages.`, fr: `Le cours continue et son prix ne change pas. Convenez d’un autre horaire avec ${otherName || "l’apprenant"} dans vos messages.` })
+              : unpaid
               ? t({ en: "Nothing has been paid, so nothing is charged.", fr: "Rien n’a été payé, donc rien n’est facturé." })
               : refundOnCancel({ price_cents: pay.price_cents, starts_at: s.starts_at }, side) > 0
                 ? learner
@@ -282,9 +285,14 @@ export function PaySheet({ heading, title, line, promise, price, busy, err, onCl
   );
 }
 
-function ReportSheet({ busy, err, onClose, onSend }: { busy: boolean; err: boolean; onClose: () => void; onSend: (x: string) => Promise<void> }) {
+export function ReportSheet({ month, busy, err, onClose, onSend }: { month?: boolean; busy: boolean; err: boolean; onClose: () => void; onSend: (x: string) => Promise<void> }) {
   const { t } = useI18n();
-  const options = [
+  const options = month ? [
+    t({ en: "The classes didn’t take place", fr: "Les cours n’ont pas eu lieu" }),
+    t({ en: "There were fewer classes than agreed", fr: "Il y a eu moins de cours que prévu" }),
+    t({ en: "The course isn’t what was described", fr: "Le cours ne correspond pas à la description" }),
+    t({ en: "Something else", fr: "Autre chose" }),
+  ] : [
     t({ en: "The instructor didn’t come", fr: "Le professeur n’est pas venu" }),
     t({ en: "It was much shorter than planned", fr: "Elle a été bien plus courte que prévu" }),
     t({ en: "Sound or connection didn’t work", fr: "Le son ou la connexion ne marchait pas" }),

@@ -1043,3 +1043,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   upload: videos come as links. Table `instructor_marketing` (one row per teacher and item; only `welcome` so far), migration 20261229000100, `supabase/tests/teacher_marketing_test.sql` (24).
 - 2026-12-29 (b): **Daily billing repair job fixed**: it had failed since 25 Dec because Stripe accepts at most 20 event types per `events.list` and `HANDLED_EVENTS` had grown to 21.
   `reconcile()` now asks in groups of 20 (`lib/billing/server/reconcile.test.ts`).
+- 2026-12-29: **Teachers' full courses by the month** (Jatin: a bundle has a length, not a number of sessions). A service has either `sessions` (max 500, was 100) or
+  `months` (1–24, `monthsIn` in `lib/instructors/intro.ts`; no sessions, no minutes in the editor). The learner pays the whole price at the start; it is earned in equal monthly parts from the
+  first planned session on; the teacher plans any number of sessions, without a price of their own. An order has `monthly` (its `sessions` = number of months); a month = a row of
+  `instructor_sessions` with `month` set, opened by `private.instr_months_open` 24 hours ahead (sweep, conversation, planning), so holding, 48 hours, problems, disputes and payouts work as for
+  a session. Those rows are never listed or counted as sessions. Full refund until 24 hours before the first session, then every month that hasn't started; a reported month pauses the next ones.
+  Sample site mirrors it in `demo/store.ts` (`openMonths`). Migration 20261229000200, `supabase/tests/month_courses_test.sql`, `lib/instructors/months.test.ts`. The signed agreement speaks of sessions only;
+  the monthly rule is written in the service editor.

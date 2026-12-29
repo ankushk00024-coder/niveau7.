@@ -44,7 +44,7 @@ import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { keyFromHash } from "@/lib/referral/shared";
-import { contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage, type ThreadOrder } from "@/lib/instructors/shared";
+import { canPlan, contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage, type ThreadOrder } from "@/lib/instructors/shared";
 import { hostingPaid, portal, PortalError, signOut, teacher } from "@/lib/instructors/portal-client";
 
 type Tab = "home" | "profile" | "earnings" | "marketing" | "team";
@@ -495,7 +495,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
       {modal === "session" && (
         <SessionModal
           rate={rate}
-          orders={(th.orders ?? []).filter((o) => o.status === "active" && o.left > 0)}
+          orders={(th.orders ?? []).filter((o) => canPlan(o))}
           onClose={() => setModal(null)}
           onSave={async (s) => {
             await portal.session(k, id, s);
@@ -579,7 +579,7 @@ function SessionModal({ rate, orders, onClose, onSave }: { rate?: { hourly: numb
         <div className="mt-4 grid gap-1.5" role="radiogroup" aria-label={t({ en: "What is this session for?", fr: "Pour quoi est cette séance ?" })}>
           {[...orders, null].map((o) => (
             <button key={o?.id ?? "new"} type="button" role="radio" aria-checked={order?.id === o?.id} onClick={() => { setOrder(o); setTitle(o?.title ?? ""); if (o) setMinutes(o.minutes); }} className={cn("rounded-2xl px-4 py-3 text-left text-[14.5px] font-semibold", order?.id === o?.id ? "bg-ink-900 text-white" : "bg-light text-navy")} data-testid="session-for">
-              {o ? t({ en: `${o.title}: already paid, ${o.left} left to plan`, fr: `${o.title} : déjà payé, ${o.left} à planifier` }) : t({ en: "A new session with its own price", fr: "Une nouvelle séance avec son prix" })}
+              {o?.months ? t({ en: `${o.title}: paid by the month, plan as many sessions as it needs`, fr: `${o.title} : payé au mois, planifiez autant de séances qu’il faut` }) : o ? t({ en: `${o.title}: already paid, ${o.left} left to plan`, fr: `${o.title} : déjà payé, ${o.left} à planifier` }) : t({ en: "A new session with its own price", fr: "Une nouvelle séance avec son prix" })}
             </button>
           ))}
         </div>

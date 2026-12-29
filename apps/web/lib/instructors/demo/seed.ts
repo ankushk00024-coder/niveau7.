@@ -16,13 +16,13 @@ export type DemoInstructor = Omit<AdminInstructor, "stats" | "gallery" | "sectio
   locale: Locale;
   review_at?: string | null; review_note?: string | null;
 };
-export interface DemoOrder { id: string; thread_id: string; title: string; price_cents: number; commission_pct: number; minutes: number; sessions: number; status: "active" | "refunded"; refund_cents?: number; paid_at: string; ref?: string }
+export interface DemoOrder { id: string; thread_id: string; title: string; price_cents: number; commission_pct: number; minutes: number; sessions: number; /** Sold by the month: "sessions" is the number of months. */ monthly?: boolean; status: "active" | "refunded"; refund_cents?: number; paid_at: string; ref?: string }
 export interface DemoEvent { id: string; instructor_id: string; kind: TeacherEventKind; at: string; updated_at: string; read: boolean; changes: Change[]; note: string | null; request_id?: string; mail_id?: string }
 export interface DemoMail { id: string; to: string; name: string | null; locale: Locale; block: Block; at: string }
 export interface DemoLearner { id: string; name: string; exam: string | null; exam_date: string | null }
 export interface DemoThread { id: string; instructor_id: string; learner_id: string; status: "open" | "closed"; created_at: string; seen: { learner: number; instructor: number } }
 export interface DemoMessage { id: number; thread_id: string; sender: "learner" | "instructor" | "system"; kind: MessageKind; body: string; raw?: string; flagged: boolean; reasons: string[]; reviewed?: boolean; created_at: string; session_id?: string; note_id?: string; order_id?: string }
-export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean; order_id?: string }
+export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean; order_id?: string; /** Not a call: month n of a course, with its part of the price. */ month?: number }
 export interface DemoNote { id: string; thread_id: string; title: string; body: string; created_at: string }
 export interface DemoReview { instructor_id: string; learner_id: string; name: string; rating: number; body: string | null; created_at: string; hidden: boolean }
 export interface DemoState {

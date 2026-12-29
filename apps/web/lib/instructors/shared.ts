@@ -5,7 +5,7 @@
  */
 
 import type { DayHours, Service } from "./intro";
-import type { MoneyRow, MoneyTotals, SessionPay } from "./money";
+import type { MoneyRow, MoneyTotals, PayStatus, SessionPay } from "./money";
 import type { ExtraSection, GalleryImage, SharedReview } from "./teacher";
 
 export type InstructorStatus = "draft" | "live" | "paused" | "archived";
@@ -79,6 +79,14 @@ export interface InstructorsList {
 }
 
 export type MessageKind = "text" | "session" | "note" | "system" | "order";
+/** A month of a course that has started, or starts within 24 hours. */
+export interface CourseMonth {
+  id: string;
+  n: number;
+  starts_at: string;
+  ends_at: string;
+  status: PayStatus;
+}
 /** A service a learner paid for; its sessions are scheduled one by one in the conversation. */
 export interface ThreadOrder {
   id: string;
@@ -93,7 +101,13 @@ export interface ThreadOrder {
   /** What the learner gets back by stopping now. */
   refundable_cents: number;
   paid_at: string;
+  /** Only for a course sold by the month: "sessions" is then its number of months, "left" those that haven't started. */
+  months?: CourseMonth[];
 }
+/** The month being taught now, if any. */
+export const monthNow = (o: Pick<ThreadOrder, "months">, now = Date.now()) => o.months?.find((m) => m.status !== "refunded" && new Date(m.starts_at).getTime() <= now && now < new Date(m.ends_at).getTime());
+/** The instructor can plan sessions: some are left, or the course still runs. */
+export const canPlan = (o: ThreadOrder, now = Date.now()) => (o.months ? o.status === "active" ? o.left > 0 || o.months.some((m) => now < new Date(m.ends_at).getTime()) : !!monthNow(o, now) : o.status === "active" && o.left > 0);
 export interface ThreadMessage {
   id: number;
   sender: "learner" | "instructor" | "system";

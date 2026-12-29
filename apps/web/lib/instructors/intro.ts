@@ -16,7 +16,9 @@ export interface Service {
   kind_name?: string | null;
   /** How many live sessions the price covers (default 1). */
   sessions?: number;
-  /** Group and live classes: when it runs, in their words ("Saturdays at 10 am"). */
+  /** A full course sold by its length instead of a number of sessions: the price covers this many months. */
+  months?: number;
+  /** Courses, group and live classes: when it runs, in their words ("Saturdays at 10 am"). */
   when?: string | null;
   /** Taken off the profile by the Parlé 7 team (for example a price higher than elsewhere). */
   hidden?: boolean;
@@ -30,12 +32,17 @@ export const SERVICE_KINDS: Record<ServiceKind, { en: string; fr: string }> = {
 };
 /** Recorded courses are announced but can't be bought yet. */
 export const comingSoon = (s: Service) => s.kind === "recorded";
+export const MAX_SESSIONS = 500;
+export const MAX_MONTHS = 24;
 export const sessionsIn = (s: Service) => Math.max(1, Math.round(s.sessions ?? 1));
-/** "Group, 6 sessions of 60 min" */
+/** Months of a course sold by its length; 0 for a service sold by the session. */
+export const monthsIn = (s: Pick<Service, "months">) => (s.months ? Math.min(MAX_MONTHS, Math.max(1, Math.round(s.months))) : 0);
+export const monthsText = (n: number, fr: boolean) => (fr ? `${n} mois` : `${n} ${n === 1 ? "month" : "months"}`);
+/** "Group, 6 sessions of 60 min", or "Group, 7 months" */
 export function serviceLine(s: Service, fr: boolean): string {
   const kind = s.kind === "other" ? s.kind_name?.trim() || "" : s.kind ? SERVICE_KINDS[s.kind][fr ? "fr" : "en"] : "";
   const n = sessionsIn(s);
-  const time = comingSoon(s) ? "" : n > 1 ? `${n} ${fr ? "séances de" : "sessions of"} ${s.minutes} min` : `${s.minutes} min`;
+  const time = comingSoon(s) ? "" : monthsIn(s) ? monthsText(monthsIn(s), fr) : n > 1 ? `${n} ${fr ? "séances de" : "sessions of"} ${s.minutes} min` : `${s.minutes} min`;
   return [kind, time].filter(Boolean).join(", ");
 }
 /** Weekly teaching hours. day: 0 = Sunday … 6 = Saturday; from/to "HH:MM" in the instructor's time zone. */

@@ -5,10 +5,10 @@
  */
 import type { AdminInstructor, AdminInstructorDetail, InstructorSaveInput, ApplicationStatus } from "@/lib/admin/types";
 import type { ApplicationInput } from "../apply";
-import { contactScan, normalizeMeet, splitNumber } from "../shared";
-import type { InstructorCard, InstructorProfile, InstructorsList, LearnerThread, LearnerThreadSummary, PortalData, PortalLearner, PortalThread, ThreadMessage, ThreadOrder, ThreadSession } from "../shared";
-import { cleanHours, comingSoon, DEMO_MINUTES, fromCents, openSlots, servicesOf, sessionsIn } from "../intro";
-import { autoReleaseDue, MAX_PRICE_CENTS, MIN_PRICE_CENTS, hostingOf, money as cash, nextPayout, nextShare, payoutDue, refundOnCancel, split, totals, type MoneyRow, type SessionAction } from "../money";
+import { canPlan, contactScan, normalizeMeet, splitNumber } from "../shared";
+import type { CourseMonth, InstructorCard, InstructorProfile, InstructorsList, LearnerThread, LearnerThreadSummary, PortalData, PortalLearner, PortalThread, ThreadMessage, ThreadOrder, ThreadSession } from "../shared";
+import { cleanHours, comingSoon, DEMO_MINUTES, fromCents, monthsIn, openSlots, servicesOf, sessionsIn } from "../intro";
+import { autoReleaseDue, MAX_PRICE_CENTS, MIN_PRICE_CENTS, hostingOf, money as cash, monthStart, nextPayout, nextShare, payoutDue, refundOnCancel, split, totals, type MoneyRow, type SessionAction } from "../money";
 import { TEAM, dashboard, goLive, mail, shown, sweep, tell } from "./team";
 import { ME, NO_ACCOUNT, seed, VERSION, type DemoInstructor, type DemoOrder, type DemoLearner, type DemoMessage, type DemoSession, type DemoState, type DemoThread } from "./seed";
 
@@ -36,6 +36,7 @@ export function get(): DemoState {
       x.status = "done";
       moved = true;
     }
+  if (openMonths(s)) moved = true;
   if (sweep(s)) moved = true;
   if (moved) put(s);
   return s;
@@ -106,9 +107,31 @@ const leftOf = (s: DemoState, o: DemoOrder) => {
   const used = usedOf(s, o);
   return o.status === "active" ? { sessions: o.sessions - used.length, cents: o.price_cents - used.reduce((n, x) => n + x.pay!.price_cents, 0) } : { sessions: 0, cents: 0 };
 };
+/** Months of a course start one by one, 24 hours ahead, counted from its first session (the real rules: private.instr_months_open). */
+function openMonths(s: DemoState): boolean {
+  let moved = false;
+  for (const o of s.orders.filter((x) => x.monthly && x.status === "active"))
+    for (;;) {
+      const done = s.sessions.filter((x) => x.order_id === o.id && x.month).sort((a, b) => a.month! - b.month!);
+      if (done.length >= o.sessions || done.at(-1)?.pay?.status === "disputed") break;
+      const first = done[0]?.starts_at ?? s.sessions.filter((x) => x.order_id === o.id && x.status !== "cancelled").map((x) => x.starts_at).sort()[0];
+      if (!first) break;
+      const from = monthStart(first, done.length);
+      if (new Date(from).getTime() > Date.now() + 24 * 3600_000) break;
+      const left = leftOf(s, o);
+      s.sessions.push({
+        id: crypto.randomUUID(), thread_id: o.thread_id, title: o.title, starts_at: from, minutes: (new Date(monthStart(first, done.length + 1)).getTime() - new Date(from).getTime()) / 60_000, meet_url: "", status: "done", order_id: o.id, month: done.length + 1,
+        pay: { price_cents: nextShare(left.cents, left.sessions), commission_pct: o.commission_pct, status: "held", paid_at: o.paid_at },
+      });
+      moved = true;
+    }
+  return moved;
+}
+const monthsOf = (s: DemoState, o: DemoOrder): CourseMonth[] =>
+  s.sessions.filter((x) => x.order_id === o.id && x.month).sort((a, b) => a.month! - b.month!).map((x) => ({ id: x.id, n: x.month!, starts_at: x.starts_at, ends_at: new Date(new Date(x.starts_at).getTime() + x.minutes * 60_000).toISOString(), status: x.pay!.status }));
 const viewOrder = (s: DemoState, o: DemoOrder): ThreadOrder => {
   const left = leftOf(s, o);
-  return { id: o.id, title: o.title, price_cents: o.price_cents, commission_pct: o.commission_pct, minutes: o.minutes, sessions: o.sessions, left: left.sessions, status: o.status, refund_cents: o.refund_cents, refundable_cents: left.cents, paid_at: o.paid_at };
+  return { id: o.id, title: o.title, price_cents: o.price_cents, commission_pct: o.commission_pct, minutes: o.minutes, sessions: o.sessions, left: left.sessions, status: o.status, refund_cents: o.refund_cents, refundable_cents: left.cents, paid_at: o.paid_at, ...(o.monthly ? { months: monthsOf(s, o) } : {}) };
 };
 const ordersOf = (s: DemoState, t: string) => s.orders.filter((o) => o.thread_id === t).map((o) => viewOrder(s, o));
 function viewMessage(s: DemoState, m: DemoMessage, side: Side): ThreadMessage {
@@ -163,14 +186,14 @@ function card(s: DemoState, i: DemoInstructor): InstructorCard {
 const moneyRow = (s: DemoState, x: DemoSession): MoneyRow => {
   const t = thread(s, x.thread_id);
   const i = inst(s, t.instructor_id);
-  return { id: x.id, instructor_id: i.id, instructor: i.name, learner: shortName(learner(s, t.learner_id).name), title: x.title, starts_at: x.starts_at, minutes: x.minutes, pay: x.pay! };
+  return { id: x.id, instructor_id: i.id, instructor: i.name, learner: shortName(learner(s, t.learner_id).name), title: x.title, starts_at: x.starts_at, minutes: x.minutes, pay: x.pay!, ...(x.month ? { month: x.month, months: s.orders.find((o) => o.id === x.order_id)?.sessions } : {}) };
 };
 /** Money of a paid service that isn't tied to a session yet, and what was given back when a learner stopped. */
 const orderRows = (s: DemoState, o: DemoOrder): MoneyRow[] => {
   const t = thread(s, o.thread_id);
   const i = inst(s, t.instructor_id);
   const left = leftOf(s, o);
-  const row = { instructor_id: i.id, instructor: i.name, learner: shortName(learner(s, t.learner_id).name), title: o.title, starts_at: o.paid_at, minutes: 0 };
+  const row = { instructor_id: i.id, instructor: i.name, learner: shortName(learner(s, t.learner_id).name), title: o.title, starts_at: o.paid_at, minutes: 0, ...(o.monthly ? { months: o.sessions } : {}) };
   return [
     ...(left.cents > 0 ? [{ ...row, id: `left:${o.id}`, unscheduled: left.sessions, pay: { price_cents: left.cents, commission_pct: o.commission_pct, status: "held" as const, paid_at: o.paid_at } }] : []),
     ...(o.refund_cents ? [{ ...row, id: `back:${o.id}`, pay: { price_cents: o.refund_cents, commission_pct: o.commission_pct, status: "refunded" as const, refund_cents: o.refund_cents } }] : []),
@@ -253,7 +276,7 @@ export const demoLearner = {
       if (v.price_cents !== want.price_cents) return fail("price_changed");
       const t = reach(s, i);
       if (t.status !== "open") fail("closed");
-      const o: DemoOrder = { id: crypto.randomUUID(), thread_id: t.id, title: v.title, price_cents: v.price_cents, commission_pct: i.commission_pct ?? s.commission_pct, minutes: v.minutes, sessions: sessionsIn(v), status: "active", paid_at: iso() };
+      const o: DemoOrder = { id: crypto.randomUUID(), thread_id: t.id, title: v.title, price_cents: v.price_cents, commission_pct: i.commission_pct ?? s.commission_pct, minutes: v.minutes, sessions: monthsIn(v) || sessionsIn(v), ...(monthsIn(v) ? { monthly: true } : {}), status: "active", paid_at: iso() };
       s.orders.push(o);
       post(s, t, "learner", v.title, { kind: "order", order_id: o.id, flagged: false, reasons: [] });
       const who = shortName(learner(s, ME).name);
@@ -291,7 +314,7 @@ export const demoLearner = {
       id, status: t.status, instructor: { id: i.id, slug: i.slug, name: i.name, photo_path: i.photo_path, headline: i.headline, status: i.status },
       messages: msgsOf(s, id).filter((m) => m.id > after).map((m) => viewMessage(s, m, "learner")),
       notes: s.notes.filter((n) => n.thread_id === id).map(({ thread_id: _t, ...n }) => (void _t, n)).reverse(),
-      sessions: s.sessions.filter((x) => x.thread_id === id).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((x) => viewSession(x, "learner")),
+      sessions: s.sessions.filter((x) => x.thread_id === id && !x.month).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((x) => viewSession(x, "learner")),
       orders: ordersOf(s, id),
     };
   },
@@ -327,7 +350,11 @@ function act(s: DemoState, id: string, action: SessionAction, by: Side, detail?:
     if (action === "accept") {
       if (by !== "instructor" || isOver(x)) fail("bad_state");
       x.meet_url = normalizeMeet(detail ?? "") ?? fail("bad_meet");
-    } else if (action === "cancel" && !isOver(x)) x.status = "cancelled";
+    } else if (action === "cancel" && !isOver(x)) {
+      x.status = "cancelled";
+      // the teacher takes back the first session before the course starts: month 1 opens again with the next one
+      if (by === "instructor" && x.order_id) s.sessions = s.sessions.filter((y) => !(y.order_id === x.order_id && y.month === 1 && y.pay?.status === "held" && new Date(y.starts_at).getTime() > Date.now()));
+    }
     else if (action === "done" && by === "instructor" && isOver(x)) x.status = "done";
     else fail("bad_state");
     return { ok: true as const };
@@ -354,7 +381,7 @@ function act(s: DemoState, id: string, action: SessionAction, by: Side, detail?:
     if (by !== "learner" || st !== "held" || !isOver(x)) fail("bad_state");
     release(x);
   } else if (action === "report") {
-    if (by !== "learner" || st !== "held" || !isOver(x)) fail("bad_state");
+    if (by !== "learner" || st !== "held" || !(isOver(x) || (x.month && new Date(x.starts_at).getTime() <= Date.now()))) fail("bad_state");
     x.pay = { ...x.pay, status: "disputed", problem: (detail ?? "").trim().slice(0, 1000) || null };
   }
   return { ok: true as const };
@@ -378,7 +405,7 @@ export const demoPortal = {
     const i = owner(s, key);
     const ts = s.threads.filter((t) => t.instructor_id === i.id).sort(byRecent(s));
     const ids = new Set(ts.map((t) => t.id));
-    const se = s.sessions.filter((x) => ids.has(x.thread_id));
+    const se = s.sessions.filter((x) => ids.has(x.thread_id) && !x.month);
     const rows = moneyRows(s, i.id);
     return {
       profile: { ...card(s, i), status: i.status, bio: i.bio, availability: i.availability, timezone: i.timezone },
@@ -400,7 +427,7 @@ export const demoPortal = {
     return {
       id, status: t.status, learner: portalLearner(s, t), messages: msgsOf(s, id).filter((m) => m.id > after).map((m) => viewMessage(s, m, "instructor")),
       notes: s.notes.filter((n) => n.thread_id === id).map(({ thread_id: _t, ...n }) => (void _t, n)).reverse(),
-      sessions: s.sessions.filter((x) => x.thread_id === id).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((x) => viewSession(x, "instructor")),
+      sessions: s.sessions.filter((x) => x.thread_id === id && !x.month).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((x) => viewSession(x, "instructor")),
       orders: ordersOf(s, id),
     };
   },
@@ -415,8 +442,8 @@ export const demoPortal = {
       if (!(p.minutes >= 15 && p.minutes <= 180)) fail("bad_minutes");
       const o = p.order_id ? s.orders.find((x) => x.id === p.order_id && x.thread_id === t.id) : undefined;
       if (p.order_id && !o) fail("not_found");
-      const left = o && leftOf(s, o);
-      if (left && left.sessions <= 0) fail("bad_state");
+      const left = o && !o.monthly ? leftOf(s, o) : undefined;
+      if ((left && left.sessions <= 0) || (o?.monthly && !canPlan(viewOrder(s, o)))) fail("bad_state");
       const price = left ? nextShare(left.cents, left.sessions) : Math.round(p.price_cents ?? 0);
       if (!o && !(price >= MIN_PRICE_CENTS && price <= MAX_PRICE_CENTS)) fail("bad_price");
       const title = contactScan(p.title.trim().slice(0, 120)).text;
@@ -424,9 +451,10 @@ export const demoPortal = {
       const x: DemoSession = {
         id: crypto.randomUUID(), thread_id: t.id, title, starts_at: new Date(at).toISOString(), minutes: p.minutes, meet_url: meet!, status: "scheduled",
         ...(o ? { order_id: o.id } : {}),
-        pay: o ? { price_cents: price, commission_pct: o.commission_pct, status: "held", paid_at: o.paid_at } : { price_cents: price, commission_pct: i.commission_pct ?? s.commission_pct, status: "awaiting" }, // the commission is fixed the day the session is offered
+        ...(o?.monthly ? {} : { pay: o ? { price_cents: price, commission_pct: o.commission_pct, status: "held", paid_at: o.paid_at } : { price_cents: price, commission_pct: i.commission_pct ?? s.commission_pct, status: "awaiting" } }), // the commission is fixed the day the session is offered
       };
       s.sessions.push(x);
+      openMonths(s);
       post(s, t, "instructor", title, { kind: "session", session_id: x.id });
       return { ok: true as const };
     }),
@@ -474,7 +502,7 @@ function adminRow(s: DemoState, i: DemoInstructor): AdminInstructor {
   return {
     ...row,
     stats: {
-      learners: ts.length, active_7d: ts.filter((t) => Date.now() - new Date(lastAt(s, t)).getTime() < 7 * 864e5).length, messages: ms.length, sessions: s.sessions.filter((x) => ids.has(x.thread_id)).length,
+      learners: ts.length, active_7d: ts.filter((t) => Date.now() - new Date(lastAt(s, t)).getTime() < 7 * 864e5).length, messages: ms.length, sessions: s.sessions.filter((x) => ids.has(x.thread_id) && !x.month).length,
       notes: s.notes.filter((n) => ids.has(n.thread_id)).length, flags: ms.filter((m) => m.flagged).length, flags_open: ms.filter((m) => m.flagged && !m.reviewed).length, unanswered: ts.filter((t) => unread(s, t, "instructor") > 0).length, ...rating(s, i.id),
     },
   };
@@ -506,7 +534,7 @@ export const demoAdmin = {
       instructors: s.instructors.map((i) => adminRow(s, i)),
       applications: { open: s.applications.filter((a) => ["submitted", "in_review", "needs_info"].includes(a.status)).length, new: s.applications.filter((a) => a.status === "submitted").length },
       updates: s.events.filter((e) => !e.read).length, interest: s.interested ? 1 : 0, flags_open: s.messages.filter((m) => m.flagged && !m.reviewed).length, threads: s.threads.length,
-      sessions_week: s.sessions.filter((x) => Math.abs(new Date(x.starts_at).getTime() - Date.now()) < 7 * 864e5).length,
+      sessions_week: s.sessions.filter((x) => !x.month && Math.abs(new Date(x.starts_at).getTime() - Date.now()) < 7 * 864e5).length,
     };
   },
   one(id: string): AdminInstructorDetail | null {
@@ -525,7 +553,7 @@ export const demoAdmin = {
         };
       }),
       flags: s.messages.filter((m) => ids.has(m.thread_id) && m.flagged).reverse().map((m) => ({ message_id: m.id, thread_id: m.thread_id, sender: m.sender as Side, reasons: m.reasons, excerpt: (m.raw ?? m.body).slice(0, 600), reviewed: !!m.reviewed, created_at: m.created_at })),
-      sessions: s.sessions.filter((x) => ids.has(x.thread_id)).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((x) => ({ id: x.id, thread_id: x.thread_id, title: x.title, starts_at: x.starts_at, minutes: x.minutes, status: x.status, learner_name: learner(s, thread(s, x.thread_id).learner_id).name })),
+      sessions: s.sessions.filter((x) => ids.has(x.thread_id) && !x.month).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((x) => ({ id: x.id, thread_id: x.thread_id, title: x.title, starts_at: x.starts_at, minutes: x.minutes, status: x.status, learner_name: learner(s, thread(s, x.thread_id).learner_id).name })),
       review_list: s.reviews.filter((r) => r.instructor_id === id).map(({ instructor_id: _i, ...r }) => (void _i, r)),
     };
   },

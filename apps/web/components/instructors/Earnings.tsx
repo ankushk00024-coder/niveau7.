@@ -6,7 +6,7 @@ import { Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
-import { HOSTING_CENTS, money, PAYOUT_WAIT_DAYS, split, type PayStatus } from "@/lib/instructors/money";
+import { HOSTING_CENTS, money, monthOf, PAYOUT_WAIT_DAYS, split, type PayStatus } from "@/lib/instructors/money";
 import { teacher } from "@/lib/instructors/portal-client";
 import type { PortalData } from "@/lib/instructors/shared";
 import { PAYOUT_METHOD, type PayoutMethod, type TeacherStudio } from "@/lib/instructors/teacher";
@@ -31,7 +31,7 @@ export function Earnings({ m, s, k, reload }: { m: NonNullable<PortalData["money
   const white = "rounded-[32px] bg-white p-5 sm:p-7";
   const lines = [
     [t({ en: `Finished less than ${PAYOUT_WAIT_DAYS} days ago`, fr: `Terminées depuis moins de ${PAYOUT_WAIT_DAYS} jours` }), m.totals.waiting, "earn-waiting"],
-    [t({ en: "Paid by learners, sessions to come", fr: "Payé par les apprenants, séances à venir" }), m.totals.held, "earn-held"],
+    [t({ en: "Paid by learners, still to teach", fr: "Payé par les apprenants, encore à donner" }), m.totals.held, "earn-held"],
     [t({ en: "Already paid to you", fr: "Déjà versé" }), m.totals.paid_out, "earn-paid"],
   ] as const;
   return (
@@ -44,7 +44,7 @@ export function Earnings({ m, s, k, reload }: { m: NonNullable<PortalData["money
             <div key={tid} className="flex items-baseline justify-between gap-4 py-2.5"><dt className="text-white/80">{label}</dt><dd className="shrink-0 font-bold" data-testid={tid}>{money(cents, locale)}</dd></div>
           ))}
         </dl>
-        <p className="mt-4 text-[14px] leading-relaxed text-white/75">{t({ en: `These amounts are your share, after Parlé 7’s ${m.commission_pct}%. We pay on the 1st and the 15th, for sessions finished at least ${PAYOUT_WAIT_DAYS} days before.`, fr: `Ces montants sont votre part, après les ${m.commission_pct} % de Parlé 7. Nous payons le 1er et le 15, pour les séances terminées depuis au moins ${PAYOUT_WAIT_DAYS} jours.` })}</p>
+        <p className="mt-4 text-[14px] leading-relaxed text-white/75">{t({ en: `These amounts are your share, after Parlé 7’s ${m.commission_pct}%. We pay on the 1st and the 15th, for sessions and course months finished at least ${PAYOUT_WAIT_DAYS} days before.`, fr: `Ces montants sont votre part, après les ${m.commission_pct} % de Parlé 7. Nous payons le 1er et le 15, pour les séances et les mois de cours terminés depuis au moins ${PAYOUT_WAIT_DAYS} jours.` })}</p>
       </section>
       <div className="grid gap-4 lg:col-span-5">
         {s && <PaidHow s={s} k={k} reload={reload} />}
@@ -62,11 +62,11 @@ export function Earnings({ m, s, k, reload }: { m: NonNullable<PortalData["money
                 <li key={r.id} className="flex items-center justify-between gap-3 py-3" data-testid="earn-row">
                   <span className="min-w-0">
                     <span className="block truncate text-[15.5px] font-bold">{r.title}</span>
-                    <span className="block text-[14px] text-slate-ink">{r.learner}, {r.unscheduled ? t({ en: `${r.unscheduled} ${r.unscheduled === 1 ? "session" : "sessions"} to plan`, fr: `${r.unscheduled} à planifier` }) : fmtWhen(r.starts_at, locale, false)}</span>
+                    <span className="block text-[14px] text-slate-ink">{r.learner}, {monthOf(r, locale === "fr") ?? (r.unscheduled && r.months ? t({ en: `${r.unscheduled} ${r.unscheduled === 1 ? "month" : "months"} to come`, fr: `${r.unscheduled} mois à venir` }) : r.unscheduled ? t({ en: `${r.unscheduled} ${r.unscheduled === 1 ? "session" : "sessions"} to plan`, fr: `${r.unscheduled} à planifier` }) : fmtWhen(r.starts_at, locale, false))}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className={cn("block text-[16px] font-bold", gone && "text-slate-ink line-through")}>{money(split(r.pay.price_cents, r.pay.commission_pct).instructor, locale)}</span>
-                    <span className={cn("block text-[13px] font-semibold", r.pay.status === "disputed" ? "text-maple" : "text-slate-ink")}>{r.unscheduled ? t({ en: "To plan", fr: "À planifier" }) : t(PAY_LABEL[r.pay.status])}</span>
+                    <span className={cn("block text-[13px] font-semibold", r.pay.status === "disputed" ? "text-maple" : "text-slate-ink")}>{r.unscheduled && r.months ? t({ en: "To come", fr: "À venir" }) : r.unscheduled ? t({ en: "To plan", fr: "À planifier" }) : t(PAY_LABEL[r.pay.status])}</span>
                   </span>
                 </li>
               );
@@ -82,7 +82,7 @@ export function Earnings({ m, s, k, reload }: { m: NonNullable<PortalData["money
             <ul className="mt-2 divide-y divide-navy/[0.08]">
               {s.payouts.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 py-3">
-                  <span className="min-w-0"><span className="block text-[15.5px] font-bold">{day(p.at)}</span><span className="block truncate text-[14px] text-slate-ink">{t({ en: `${p.sessions} ${p.sessions === 1 ? "session" : "sessions"}`, fr: `${p.sessions} ${p.sessions <= 1 ? "séance" : "séances"}` })}{p.reference ? `, ${p.reference}` : ""}</span></span>
+                  <span className="min-w-0"><span className="block text-[15.5px] font-bold">{day(p.at)}</span><span className="block truncate text-[14px] text-slate-ink">{t({ en: `${p.sessions} ${p.sessions === 1 ? "session or course month" : "sessions or course months"}`, fr: `${p.sessions} ${p.sessions <= 1 ? "séance ou mois de cours" : "séances ou mois de cours"}` })}{p.reference ? `, ${p.reference}` : ""}</span></span>
                   <span className="shrink-0 text-[16px] font-bold">{money(p.amount_cents, locale)}</span>
                 </li>
               ))}
