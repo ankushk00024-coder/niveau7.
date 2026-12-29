@@ -1036,3 +1036,8 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2026-12-28 (d): **Introduction video on a teacher's profile** (Jatin): `ProfileView` shows the teacher's YouTube/Vimeo video in its own full-width section right above
   "Reviews and results" and "Ask a question", only when a link is saved. `lib/instructors/video.ts` `introVideo()` rebuilds the player address from the id alone (unlisted Vimeo
   keys kept, Shorts tall, youtube-nocookie / `dnt=1`) and is also the check when a teacher saves the link. The button in About is gone.
+- 2026-12-29: **Marketing section for teachers** (Jatin). Teacher dashboard tab `?tab=marketing` (`components/instructors/studio/MarketingTab.tsx`): their personal welcome-video script,
+  filming tips, text for the post, and a form that sends back a link to the video + Instagram name + permission to edit and post it. Team side: "Welcome video" card on
+  `/admin/instructors/[id]` (`components/admin/TeacherMarketing.tsx`): starter script from the profile (`starterScript`, no AI) → edit → **Send** (tab + e-mail `marketing`) → video
+  received (team update `video`) → accept (`video_ok`) or ask for a change (`video_fix`). A draft is never shown to the teacher; nothing is sent without the button. No file
+  upload: videos come as links. Table `instructor_marketing` (one row per teacher and item; only `welcome` so far), migration 20261229000100, `supabase/tests/teacher_marketing_test.sql` (24).

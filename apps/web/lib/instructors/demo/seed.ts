@@ -5,6 +5,7 @@ import type { DayHours } from "../intro";
 import { DEFAULT_COMMISSION_PCT, type SessionPay } from "../money";
 import { AGREEMENT_VERSION } from "../agreement";
 import type { Block, Locale } from "@/lib/email/templates";
+import type { MarketingItem } from "../marketing";
 import type { Change, ExtraSection, GalleryImage, Payout, PayoutMethod, SharedReview, Signature, TeacherEventKind, TeacherRequest } from "../teacher";
 
 export type DemoInstructor = Omit<AdminInstructor, "stats" | "gallery" | "sections" | "shared_reviews" | "students_agreed"> & {
@@ -42,6 +43,7 @@ export interface DemoState {
   requests: (TeacherRequest & { instructor_id: string })[];
   payouts: Payout[];
   mail: DemoMail[];
+  marketing?: Record<string, MarketingItem>;
 }
 
 export const VERSION = 3;

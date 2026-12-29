@@ -22,6 +22,7 @@ import type { DayHours, Service } from "@/lib/instructors/intro";
 import { ProfileView } from "@/components/instructors/ProfileView";
 import { TeacherReview } from "@/components/admin/TeacherReview";
 import { TeacherAccountCard } from "@/components/admin/TeacherAccountCard";
+import { TeacherMarketing } from "@/components/admin/TeacherMarketing";
 import { GalleryField, ServicesField, TextCards } from "@/components/instructors/studio/fields";
 import { DEFAULT_COMMISSION_PCT } from "@/lib/instructors/money";
 import { LIMITS, missingFor, FIELD, type TeacherAdminInfo, type TeacherProfile } from "@/lib/instructors/teacher";
@@ -286,6 +287,7 @@ function Editor() {
               </L>
             </div>
           </Card>
+          {d && data.admin.teachers && <TeacherMarketing d={d} edit={edit} />}
         </div>
 
         {/* right column */}

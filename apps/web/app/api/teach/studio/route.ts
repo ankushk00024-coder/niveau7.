@@ -3,6 +3,7 @@
  * link's). The same rules the screen uses (lib/instructors/teacher.ts) decide here again: contact details, prices, missing parts.
  *   load → TeacherStudio · preview { draft } → the profile as learners will see it · save { draft } · sign { name } · publish (a new profile: sent to the team first) · hide
  *   request { body } · payout { method, details } · upload { kind, image } → { path } · hosting → { url } (Stripe page) · hosting_done { checkout }
+ *   marketing { open } → scripts the team sent · video { url, instagram, agree } → their film, sent to the team
  */
 import { after } from "next/server";
 import { sameOrigin } from "@/lib/auth-keep";
@@ -18,12 +19,13 @@ import { KEY_RE, keyHash } from "@/lib/instructors/portal";
 import { may, refuse } from "@/lib/instructors/server/http";
 import { flushTeacherMail } from "@/lib/instructors/server/mail";
 import { applyCheckout, isInstructorCheckout, openCheckout, type PayStart } from "@/lib/instructors/server/pay";
+import { instagramName, videoLink } from "@/lib/instructors/marketing";
 import type { InstructorProfile } from "@/lib/instructors/shared";
 import { changesBetween, missingFor, problemsIn, tidy, type TeacherProfile } from "@/lib/instructors/teacher";
 
 export const dynamic = "force-dynamic";
 
-type Body = { key?: string; op?: string; draft?: TeacherProfile; name?: string; body?: string; method?: string; details?: string; image?: string; locale?: string; checkout?: string };
+type Body = { key?: string; op?: string; draft?: TeacherProfile; name?: string; body?: string; method?: string; details?: string; image?: string; locale?: string; checkout?: string; open?: boolean; url?: string; instagram?: string | null; agree?: boolean };
 const MAX_IMAGE = 1_500_000;
 
 /** A draft from the browser, trimmed to our own shape; null when it isn't a profile at all. */
@@ -121,6 +123,15 @@ export async function POST(req: Request) {
       case "payout":
         await serviceRpc("teacher_payout", { p_hash: hash, p_method: String(b.method ?? ""), p_details: String(b.details ?? "").slice(0, 400) });
         return done();
+      case "marketing":
+        return json(await serviceRpc("teacher_marketing", { p_hash: hash, p_open: b.open === true }));
+      case "video": {
+        const url = videoLink(String(b.url ?? ""));
+        const at = instagramName(String(b.instagram ?? ""));
+        if (!url || at === null || b.agree !== true) return json({ error: "validation" }, 400);
+        await serviceRpc("teacher_marketing_video", { p_hash: hash, p_url: url, p_instagram: at || null });
+        return done();
+      }
       case "upload":
         if (!b.image || b.image.length > MAX_IMAGE) return json({ error: "too_big" }, 400);
         return json({ path: await upload((await load()).id, b.image) });

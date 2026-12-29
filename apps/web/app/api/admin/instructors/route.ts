@@ -10,6 +10,8 @@
  *   { action: "answer", request_id, text }                  → answers a teacher's request (+ e-mail)
  *   { action: "settle", session_id, how: refund|release }   → a reported problem; a refund goes to Stripe right away
  *   { action: "payout", instructor_id, amount, reference }  → the team paid the teacher itself: marks what is due as paid (+ e-mail)
+ *   { action: "marketing_send", instructor_id }             → the welcome script goes to the teacher (dashboard + e-mail)
+ *   { action: "marketing_answer", instructor_id, ok, text }  → their video: accepted or changes asked (+ e-mail)
  * Profile edits, publishing and uploads go straight to the database / storage from the browser (staff policies).
  */
 import { after } from "next/server";
@@ -123,6 +125,17 @@ export async function POST(req: Request) {
       if (b.action === "settle") await sendInstructorRefunds();
       await flushTeacherMail();
     });
+    return json({ ok: true });
+  }
+
+  if (b.action === "marketing_send" || b.action === "marketing_answer") {
+    const id = String(b.instructor_id ?? "");
+    const send = b.action === "marketing_send";
+    if (!UUID.test(id) || (!send && typeof b.ok !== "boolean")) return json({ error: "validation" }, 400);
+    if (!emailConfigured()) return json({ error: "email_not_configured" }, 503);
+    const r = send ? await rpcAs(g.headers, "admin_teacher_marketing_send", { p_id: id }) : await rpcAs(g.headers, "admin_teacher_marketing_answer", { p_id: id, p_ok: b.ok, p_note: String(b.text ?? "").slice(0, 2000) });
+    if (!r.ok) return json({ error: known(r.error) }, 400);
+    after(() => flushTeacherMail());
     return json({ ok: true });
   }
 

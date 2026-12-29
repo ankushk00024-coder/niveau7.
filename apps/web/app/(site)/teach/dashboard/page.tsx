@@ -34,8 +34,10 @@ import { SessionCard } from "@/components/instructors/SessionCard";
 import { Earnings } from "@/components/instructors/Earnings";
 import { OrderCard } from "@/components/instructors/OrderCard";
 import { ProfileEditor } from "@/components/instructors/studio/ProfileEditor";
+import { MarketingTab } from "@/components/instructors/studio/MarketingTab";
 import { TeamTab } from "@/components/instructors/studio/TeamTab";
 import { keep, kept, leave } from "@/components/instructors/studio/session";
+import type { MarketingItem } from "@/lib/instructors/marketing";
 import type { TeacherStudio } from "@/lib/instructors/teacher";
 import { money, priceFor, split, MAX_PRICE_CENTS, MIN_PRICE_CENTS } from "@/lib/instructors/money";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
@@ -45,7 +47,7 @@ import { keyFromHash } from "@/lib/referral/shared";
 import { contactScan, normalizeMeet, REASON_TEXT, type PortalData, type PortalLearner, type PortalThread, type ThreadMessage, type ThreadOrder } from "@/lib/instructors/shared";
 import { hostingPaid, portal, PortalError, signOut, teacher } from "@/lib/instructors/portal-client";
 
-type Tab = "home" | "profile" | "earnings" | "team";
+type Tab = "home" | "profile" | "earnings" | "marketing" | "team";
 
 export default function TeachDashboard() {
   const { t, locale, setLocale } = useI18n();
@@ -55,6 +57,7 @@ export default function TeachDashboard() {
   const [active, setActive] = useState<string | null>(null);
   const [s, setS] = useState<TeacherStudio | null>(null);
   const [tab, setTab] = useState<Tab | null>(null);
+  const [material, setMaterial] = useState<MarketingItem[] | null>(null);
   const dirty = useRef(false);
 
   const load = useCallback(async (k: string, quiet = false) => {
@@ -62,6 +65,7 @@ export default function TeachDashboard() {
       const [r, me] = await Promise.all([portal.load(k), teacher?.load(k) ?? null]);
       setD(r);
       setS(me);
+      if (me) void teacher.marketing(k, false).then(setMaterial, () => {});
       setTab((x) => x ?? (me?.status === "draft" ? "profile" : "home")); // decided once: publishing must not move them away
       setState("ok");
     } catch (e) {
@@ -75,7 +79,7 @@ export default function TeachDashboard() {
     if (k) keep(k, false);
     else k = kept();
     const q = new URLSearchParams(window.location.search).get("tab");
-    if (q === "profile" || q === "earnings" || q === "team") setTab(q);
+    if (q === "profile" || q === "earnings" || q === "marketing" || q === "team") setTab(q);
     if (k && window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     if (!k) {
       setState("nokey");
@@ -140,6 +144,7 @@ export default function TeachDashboard() {
             ["home", t({ en: "Home", fr: "Accueil" }), d.stats.unread],
             ["profile", t({ en: "My profile", fr: "Mon profil" }), 0],
             ...(d.money ? [["earnings", t({ en: "Earnings", fr: "Revenus" }), 0] as const] : []),
+            ["marketing", t({ en: "Marketing", fr: "Marketing" }), material?.filter((m) => !m.seen_at || m.status === "changes").length ?? 0],
             ["team", t({ en: "Parlé 7 team", fr: "Équipe Parlé 7" }), 0],
           ] as const).map(([id, label, n]) => (
             <button key={id} type="button" onClick={() => go(id)} aria-current={at === id ? "page" : undefined} className={cn("inline-flex h-12 shrink-0 items-center gap-2 rounded-full px-5 text-[15.5px] font-bold transition", at === id ? "bg-ink-900 text-white" : "bg-white text-navy hover:bg-navy/[0.05]")} data-testid={`tab-${id}`}>
@@ -154,6 +159,8 @@ export default function TeachDashboard() {
         <ProfileEditor k={key} s={s} pct={pct} reload={reload} onDirty={(x) => (dirty.current = x)} />
       ) : s && at === "earnings" && d.money ? (
         <Earnings m={d.money} s={s} k={key} reload={reload} />
+      ) : s && at === "marketing" ? (
+        <MarketingTab k={key} items={material} live={s.status === "live"} onItems={setMaterial} />
       ) : s && at === "team" ? (
         <TeamTab k={key} s={s} reload={reload} />
       ) : (

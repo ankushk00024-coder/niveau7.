@@ -2,6 +2,7 @@
 import type { Block, Locale } from "@/lib/email/templates";
 import type { Change } from "./teacher";
 import { FIELD } from "./teacher";
+import { seconds, type Script } from "./marketing";
 
 export type TeacherMail =
   | { kind: "account"; url: string }
@@ -14,6 +15,9 @@ export type TeacherMail =
   | { kind: "hosting"; amount: string; date: string; url: string }
   | { kind: "paid"; amount: string; sessions: number; reference: string | null; url: string }
   | { kind: "answer"; question: string; answer: string; url: string }
+  | { kind: "marketing"; script: Script; url: string }
+  | { kind: "video_ok"; url: string }
+  | { kind: "video_fix"; note: string; url: string }
   | { kind: "team"; who: string; title: string; note: string | null; changes: Change[]; url: string };
 
 const cut = (s: string, n = 220) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
@@ -103,6 +107,36 @@ export function teacherMail(m: TeacherMail, l: Locale): Block {
       );
     case "answer":
       return mk(tr("We answered your request", "Nous avons répondu à votre demande"), cut(m.answer, 100), [tr(`You asked: “${cut(m.question)}”`, `Vous avez demandé : « ${cut(m.question)} »`), m.answer], { cta: open(m.url) });
+    case "marketing": {
+      const s = seconds(m.script);
+      return mk(
+        tr("Your welcome video script is ready", "Le script de votre vidéo de bienvenue est prêt"),
+        tr(`About ${s} seconds, written from your profile. We post it with you on Instagram.`, `Environ ${s} secondes, écrit à partir de votre profil. Nous la publions avec vous sur Instagram.`),
+        [
+          tr("Your Parlé 7 dashboard has a new Marketing section. The first thing in it is a short script for you, written from your own profile.", "Votre tableau de bord Parlé 7 a une nouvelle section Marketing. Vous y trouverez d’abord un court script, écrit à partir de votre propre profil."),
+          tr("Film yourself saying it with your phone, then send us the video from the same page. We edit it and post it on Parlé 7’s Instagram as a collaboration with you, once your profile is live.", "Filmez-vous avec votre téléphone, puis envoyez-nous la vidéo depuis la même page. Nous la montons et la publions sur l’Instagram de Parlé 7 en collaboration avec vous, une fois votre profil en ligne."),
+        ],
+        {
+          more: [tr("# Your script", "# Votre script"), ...m.script.scenes.map((x) => x.say)],
+          cta: { label: tr("Open my script", "Ouvrir mon script"), url: m.url },
+          note: tr("The page also has filming tips. Something in the script isn’t right? Say it your own way, or reply to this e-mail.", "La page contient aussi des conseils pour filmer. Quelque chose ne va pas dans le script ? Dites-le à votre façon ou répondez à ce courriel."),
+        },
+      );
+    }
+    case "video_ok":
+      return mk(
+        tr("Your video looks great", "Votre vidéo est très bien"),
+        tr("Thank you. Here is what happens next.", "Merci. Voici la suite."),
+        [tr("Thank you for your welcome video. We’ll edit it and post it on Parlé 7’s Instagram once your profile is live.", "Merci pour votre vidéo de bienvenue. Nous allons la monter et la publier sur l’Instagram de Parlé 7 une fois votre profil en ligne."), tr("If you gave us your Instagram name, you’ll get a collaboration invite in the Instagram app. Accept it and the post shows on your profile too.", "Si vous nous avez donné votre nom Instagram, vous recevrez une invitation à collaborer dans l’application Instagram. Acceptez-la et la publication apparaîtra aussi sur votre profil.")],
+        { cta: open(m.url) },
+      );
+    case "video_fix":
+      return mk(
+        tr("One change to your welcome video", "Une modification à votre vidéo de bienvenue"),
+        tr("We watched it and have something to ask.", "Nous l’avons regardée et avons une demande."),
+        [tr("Thank you for your video. Before we post it, could you change this?", "Merci pour votre vidéo. Avant de la publier, pourriez-vous changer ceci ?"), m.note, tr("Send us the new version from the same page.", "Envoyez-nous la nouvelle version depuis la même page.")],
+        { cta: { label: tr("Send a new video", "Envoyer une nouvelle vidéo"), url: m.url }, note: tr("Something unclear? Reply to this e-mail.", "Quelque chose n’est pas clair ? Répondez à ce courriel.") },
+      );
     case "team":
       return {
         subject: `${m.who}: ${m.title}`, preheader: m.note ? cut(m.note, 100) : m.changes.map((c) => FIELD[c.field].en).join(", ") || m.title, heading: `${m.who}: ${m.title}`,

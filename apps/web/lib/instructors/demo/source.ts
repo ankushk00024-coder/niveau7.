@@ -6,6 +6,7 @@ import { previewAdmin } from "@/lib/data/admin-preview";
 import { read, write } from "@/lib/data/store";
 import type { Profile } from "@/lib/types";
 import { demoTeachers } from "./account";
+import { demoMarketing } from "./marketing";
 import { demoAdmin, demoLearner } from "./store";
 import { ME } from "./seed";
 import { shrink } from "../image";
@@ -50,6 +51,10 @@ const admin: AdminApi = {
     events: async () => demoTeachers.events(),
     markRead: async (ids) => demoTeachers.markRead(ids),
     answer: async (id, text) => demoTeachers.answer(id, text),
+    marketing: async (id) => demoMarketing.load(id),
+    marketingSave: async (id, script) => demoMarketing.save(id, script),
+    marketingSend: async (id) => demoMarketing.send(id),
+    marketingAnswer: async (id, ok, note) => demoMarketing.answer(id, ok, note),
   },
 };
 

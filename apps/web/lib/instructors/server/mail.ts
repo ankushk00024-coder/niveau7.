@@ -8,6 +8,7 @@ import { blog, errText } from "@/lib/billing/server/log";
 import { appUrl, emailConfigured, sendEmail } from "@/lib/email/brevo";
 import { render, type Locale } from "@/lib/email/templates";
 import { teacherMail, type TeacherMail } from "../mail";
+import { tidyScript, type Script } from "../marketing";
 import { HOSTING_CENTS, money } from "../money";
 import { keyHash, newKey } from "../portal";
 import { TEAM_TITLE, type Change, type TeacherEventKind } from "../teacher";
@@ -26,7 +27,7 @@ export async function sendTeacher(to: { email: string; name: string; locale?: st
   return sendEmail({ email: to.email, name: to.name }, render("instructor_account", { locale, name: to.name, appUrl: appUrl(), block: teacherMail(m, locale) }), `instructor_${m.kind}`);
 }
 
-type Row = { id: number; kind: string; data: Record<string, string | number | null>; instructor_id: string; name: string; email: string; locale: string; has_account: boolean };
+type Row = { id: number; kind: string; data: Record<string, string | number | null> & { script?: Script }; instructor_id: string; name: string; email: string; locale: string; has_account: boolean };
 async function words(r: Row): Promise<TeacherMail | null> {
   const l = L(r.locale);
   const d = r.data;
@@ -39,6 +40,9 @@ async function words(r: Row): Promise<TeacherMail | null> {
     case "hosting": return { kind: "hosting", amount: money(HOSTING_CENTS, l), date: day(String(d.until), l), url: dashboardUrl("earnings") };
     case "paid": return { kind: "paid", amount: cash(d.amount), sessions: Number(d.sessions), reference: d.reference ? String(d.reference) : null, url: dashboardUrl("earnings") };
     case "answer": return { kind: "answer", question: String(d.question), answer: String(d.answer), url: dashboardUrl("team") };
+    case "marketing": return { kind: "marketing", script: tidyScript(d.script!), url: dashboardUrl("marketing") };
+    case "video_ok": return { kind: "video_ok", url: dashboardUrl("marketing") };
+    case "video_fix": return { kind: "video_fix", note: String(d.note), url: dashboardUrl("marketing") };
     case "finish": {
       if (r.has_account) return { kind: "finish", url: dashboardUrl() };
       const token = newKey(); // no account yet: the reminder carries a fresh "create my account" link

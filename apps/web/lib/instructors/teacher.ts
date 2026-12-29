@@ -239,10 +239,10 @@ export interface TeacherStudio {
   payout: { method: PayoutMethod; details: string } | null;
   payouts: Payout[];
 }
-export type TeacherEventKind = "account" | "signed" | "review" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money";
+export type TeacherEventKind = "account" | "signed" | "review" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money" | "video";
 /** How an update reads to the team, after the teacher's name. */
 export const TEAM_TITLE: Record<TeacherEventKind, string> = {
-  account: "created their account", signed: "signed the agreement", review: "sent their profile for your check", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look",
+  account: "created their account", signed: "signed the agreement", review: "sent their profile for your check", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look", video: "sent their marketing video",
 };
 /** One line of the team's Updates list. */
 export interface TeacherEvent {

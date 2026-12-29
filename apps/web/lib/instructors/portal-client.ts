@@ -6,7 +6,9 @@ import type { PortalData, PortalThread } from "./shared";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { demoAccount, demoStudio, fingerprint } from "./demo/account";
 import { SAMPLE_PASSWORD } from "./demo/seed";
+import { demoMarketing } from "./demo/marketing";
 import { demoPortal } from "./demo/store";
+import type { MarketingItem } from "./marketing";
 import { shrink } from "./image";
 import { portrait } from "@/lib/instructors/portrait";
 
@@ -62,6 +64,7 @@ const testStudio = {
   load: run(demoStudio.load), preview: run(demoStudio.preview), save: run(demoStudio.save), sign: run(demoStudio.sign), publish: run(demoStudio.publish), hide: run(demoStudio.hide),
   request: run(demoStudio.request), payout: run(demoStudio.payout), payHosting: run(demoStudio.payHosting),
   upload: (_key: string, kind: "photo" | "gallery", file: File) => picture(kind, file),
+  marketing: run(demoMarketing.mine), sendVideo: run(demoMarketing.video),
 };
 export type TeacherApi = typeof testStudio;
 
@@ -86,6 +89,9 @@ const realStudio: TeacherApi = {
     window.location.assign((await studio<{ url: string }>(key, "hosting", { locale: locale() })).url);
     await new Promise(() => {}); // the card page is opening: the button keeps turning until this page is gone
   },
+  /** open = the teacher is looking at it, so it no longer counts as new */
+  marketing: (key, open) => studio<MarketingItem[]>(key, "marketing", { open }),
+  sendVideo: async (key, url, instagram) => void (await studio(key, "video", { url, instagram, agree: true })),
   upload: async (key, kind, file) => (await studio<{ path: string }>(key, "upload", { image: await picture(kind, file) })).path,
 };
 export const teacher: TeacherApi = INSTRUCTOR_DEMO ? testStudio : realStudio;
