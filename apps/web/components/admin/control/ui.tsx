@@ -128,6 +128,7 @@ export const ERROR_TEXT: Record<string, string> = {
   stripe_unsure: "Stripe didn't answer in time. Press the button again: it can't be sent twice.",
   refund_failed: "The bank refused this refund and the money stayed with you. The payment in Stripe shows why.",
   billing_not_configured: "Stripe isn't set up on this server.",
+  not_found: "This isn't there any more. Reload the page.",
   validation: "Some values aren't valid.",
 };
 export const errorText = (code: string | null | undefined) => (code ? (ERROR_TEXT[code] ?? "Something went wrong. Try again.") : null);

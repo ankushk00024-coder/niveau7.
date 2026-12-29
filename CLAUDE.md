@@ -1052,3 +1052,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   the monthly rule is written in the service editor.
 - 2026-12-29: **Teachers tab on phones** (Jatin: hard to find inside the menu): the bottom bar is Home, Practice, Teachers ("Profs" in French), Plan, Squad, Menu
   (`PHONE_TABS` in `lib/nav.ts`; the laptop sidebar keeps its Instructors row). Red when not selected; labels are 10 px below 360 px so six fit on a 320 px phone.
+- 2026-12-29: **Admin → Money** (team request; budget and expenses). `/admin/money` (perm `subs.finance`), one month at a time: money in, out, left over, spending per sector against a
+  budget, every line, six months back, three months of planned costs, creators' bonuses earned / paid. Automatic lines come from `private.money_auto()`: plans after refunds, our share of
+  lessons once released + teachers' hosting, creators' bonuses (rules of `admin_net_revenue`), Stripe fees as an ESTIMATE (3.6% + 30¢, `private.money_auto`; no fee is stored anywhere). By hand:
+  `money_entries` (once / monthly / yearly; "from this month on" splits a repeating line so past months stay), `money_budgets` (count from their month on), `money_fixes` (a difference
+  on top of an automatic line, so later payments still count), `money_creator_payouts` (a payment to a creator is not a second cost). Teachers' own money is shown apart, never as income. Months are
+  Toronto months, amounts Canadian cents, all changes audited (`money.*`). Migration 20261229000300_admin_money, test `admin_money_test.sql` (26), `lib/admin/money.ts`.

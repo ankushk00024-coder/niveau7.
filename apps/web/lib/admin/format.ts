@@ -109,6 +109,12 @@ export const ROLE_LABEL: Record<string, string> = {
 };
 export const ACTION_LABEL: Record<string, string> = {
   "refund.create": "Sent a refund",
+  "money.save": "Saved a cost or income",
+  "money.delete": "Removed a cost or income",
+  "money.fix": "Corrected an automatic amount",
+  "money.budget": "Changed the budget",
+  "money.creator_paid": "Wrote down a payment to a creator",
+  "money.creator_unpaid": "Removed a payment to a creator",
   "premium.grant": "Granted complimentary Premium",
   "premium.revoke": "Revoked complimentary Premium",
   "account.suspend": "Suspended account",

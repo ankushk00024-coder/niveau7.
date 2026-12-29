@@ -1,3 +1,4 @@
+import type { AdminMoney, MoneyInput } from "./money";
 import type { AdminClient, AdminClientDetail, ClientFields } from "@/lib/clients/shared";
 import type { AppliesTo, CodeInput, CommissionType, CodeState, CodeStatus, DiscountType, Duration } from "@/lib/referral/shared";
 /** Shapes returned by the admin_* database functions (see supabase/migrations/20261201000400_admin_center.sql). */
@@ -675,6 +676,16 @@ export interface AdminApi {
   product(tz: string): Promise<AdminProduct>;
   creators(): Promise<AdminCreators>;
   netRevenue(from: string | null, to: string | null, tz: string): Promise<AdminNetRevenue>;
+  /** Money in, money out and budgets of one month (null = this month). */
+  money(month: string | null): Promise<AdminMoney>;
+  moneySave(line: MoneyInput): Promise<string>;
+  /** from = a month: a repeating line stops there, earlier months stay. */
+  moneyDelete(id: string, from: string | null): Promise<void>;
+  /** cents = what an automatic line should be; null = back to the automatic number. */
+  moneyFix(month: string, key: string, cents: number | null, note: string | null): Promise<void>;
+  moneyBudget(month: string, budgets: Record<string, number>): Promise<void>;
+  moneyCreatorPaid(creatorId: string, cents: number, on: string, note: string | null): Promise<void>;
+  moneyCreatorUnpaid(id: string): Promise<void>;
   creator(id: string): Promise<AdminCreatorDetail>;
   /** New creator + first code (Stripe coupon + promotion code made by the server). */
   createCreator(creator: CreatorFields, code: Omit<CodeInput, "creator_id">): Promise<{ creator_id: string }>;

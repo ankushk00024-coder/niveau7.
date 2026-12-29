@@ -95,6 +95,16 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "Every paid subscription from Stripe: who pays, which plan and for how long (1, 3, 6 or 12 months), how much they have paid so far and when it renews.",
     points: ["Plan and term of each subscriber, with the money received so far", "Monthly revenue (a 6-month payment counts as one sixth each month)", "Active, late-payment and cancelled subscriptions", "Free (complimentary) access given by the team"],
   },
+  "/admin/money": {
+    title: "Money",
+    about: "What Parlé 7 earns, what it spends and what is left over, month by month, with a budget for each sector.",
+    points: [
+      "Plan payments, teachers’ fees, creators’ bonuses and card fees fill in by themselves",
+      "Add your other costs and income: one time, every month or every year",
+      "Set a monthly budget per sector and see when one goes over",
+      "The pencil changes any line, also an automatic one. No money moves from here",
+    ],
+  },
   "/admin/refunds": {
     title: "Refunds",
     about: "Send money back to a learner through Stripe, all of a payment or part of it, and see every refund made so far. Only super admins see this page.",
