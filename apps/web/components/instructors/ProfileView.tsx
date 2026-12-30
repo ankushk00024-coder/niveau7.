@@ -11,7 +11,7 @@ import { ArrowLeft } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { cleanHours, DEMO_MINUTES, hoursLines, comingSoon, serviceLine, servicesOf, type Service } from "@/lib/instructors/intro";
+import { DEMO_MINUTES, hoursIn, hoursLines, comingSoon, serviceLine, servicesOf, type Service } from "@/lib/instructors/intro";
 import { FREE_CANCEL_HOURS, money } from "@/lib/instructors/money";
 import { ADVISOR_LABEL, isAdvisor, photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
 import { introVideo } from "@/lib/instructors/video";
@@ -54,7 +54,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
   const toThread = (id: string) => router.push(`/app/instructors/messages?t=${id}`);
   const services = servicesOf(p, fr);
   const canBuy = preview || !!p.can_buy; // payments switched off: a service opens the conversation instead
-  const hours = cleanHours(p.hours);
+  const hours = hoursIn(p.hours ?? [], p.timezone, myZone()); // on the clock of whoever is looking
   const taught = new Set(hours.map((h) => h.day));
   const next = p.demo_slots?.[0];
   const advisor = isAdvisor(p);
@@ -182,7 +182,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
                     </li>
                   ))}
                 </ul>
-                {knownZone(p.timezone) && <p className="mt-2 text-[14px] text-white/75" data-testid="hours-zone">{t({ en: `These hours are in ${zoneName(p.timezone!, false)}, where ${first} is.`, fr: `Ces heures sont celles de ${first} (${zoneName(p.timezone!, true)}).` })}</p>}
+                {knownZone(p.timezone) && <p className="mt-2 text-[14px] text-white/75" data-testid="hours-zone">{t({ en: `Shown in your time zone: ${zoneName(myZone(), false)}.`, fr: `Affiché dans votre fuseau : ${zoneName(myZone(), true)}.` })}</p>}
                 {next && <p className="mt-4 text-[15px] font-semibold">{t({ en: `Next demo for you: ${inZone(next, myZone(), fr)}`, fr: `Prochaine démo pour vous : ${inZone(next, myZone(), fr)}` })}</p>}
               </>
             ) : (

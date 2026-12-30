@@ -1065,3 +1065,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   India time") on the viewer's own clock, with the other person's clock under it (`otherClock`); a learner's place is never shown to the teacher, only the time. Admin shows the
   teacher's clock, then the staff member's. Migrations 20261230000100 (zones) and 20261230000200 (both clocks in a conversation; apply after the privacy page is live);
   `supabase/tests/teacher_time_zones_test.sql` (10).
+  The profile's weekly hours (and the "Ask" answer about hours) are converted to the viewer's own clock by `hoursIn` (a range keeps the day it starts on and may end after
+  midnight; daylight saving of the coming week). Teachers and admin edit hours in the teacher's zone.
+  BC, Alberta and Manitoba stopped changing their clocks in 2026 (summer time all year). `clockZone` counts them with a zone that never changes (Phoenix, Regina, Panama), so an outdated phone is right too;
+  the live database already has the new rules. Never write an offset between provinces by hand.

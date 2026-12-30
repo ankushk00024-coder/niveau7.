@@ -45,7 +45,7 @@ describe("ask a question", () => {
     expect(answerFor("Can I get a refund if I cancel?", p, false)).toContain("24 hours");
     expect(answerFor("Do you speak English?", p, false)).toBe("Camille speaks French and English.");
     expect(answerFor("Is the first call free?", p, false)).toContain("15 minutes");
-    expect(answerFor("Quand êtes-vous disponible ?", p, true)).toContain("heure de Toronto");
+    expect(answerFor("Quand êtes-vous disponible ?", p, true, "America/Toronto")).toContain("heure de Toronto");
   });
   it("never makes an answer up", () => {
     expect(topicOf("Do you like croissants?")).toBeNull();

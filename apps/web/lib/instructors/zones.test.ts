@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { openSlots, type DayHours } from "./intro";
+import { fromClock, hoursIn, hoursLines, openSlots, type DayHours } from "./intro";
 import { missingFor, say, tidy, type TeacherProfile } from "./teacher";
-import { inZone, knownZone, nowIn, otherClock, zoneName, zonePlace } from "./zones";
+import { clockZone, inZone, knownZone, nowIn, otherClock, zoneName, zonePlace } from "./zones";
 
 // Sakshi's real case, 30 Dec 2026: 6:30 am to 12:30 pm in India, zone saved by staff as the word "India".
 const hours: DayHours[] = [3, 4, 5, 6].map((day) => ({ day, from: "06:30", to: "12:30" }));
@@ -35,6 +35,43 @@ describe("a teacher's time zone", () => {
     expect(missingFor(p)).not.toContain("timezone");
     expect(missingFor({ ...p, timezone: null })).toContain("timezone");
     expect(missingFor({ ...p, timezone: null, hours: [] })).not.toContain("timezone");
+  });
+});
+
+describe("weekly hours on the learner's own clock", () => {
+  const sakshi: DayHours[] = [{ day: 2, from: "10:00", to: "12:30" }, ...hours];
+  const read = (h: DayHours[], from: string | null, to: string, now = NOW) => hoursLines(hoursIn(h, from, to, now), false);
+  it("India mornings are the evening before in Toronto, past midnight", () => {
+    expect(read(sakshi, "Asia/Kolkata", "America/Toronto")).toEqual([{ days: "Mon", time: "11:30 pm to 2 am" }, { days: "Tue to Fri", time: "8 pm to 2 am" }]);
+  });
+  it("follow daylight saving", () => {
+    expect(read(hours, "Asia/Kolkata", "America/Toronto", Date.UTC(2027, 6, 5))).toEqual([{ days: "Tue to Fri", time: "9 pm to 3 am" }]);
+  });
+  it("agree with the demo times a learner can book", () => {
+    const at = new Set(hoursIn(hours, "Asia/Kolkata", "America/Vancouver", NOW).map((h) => `${h.day} ${h.from}`));
+    const slot = new Date(openSlots(hours, "Asia/Kolkata", [], NOW)[0]).toLocaleString("en-US", { timeZone: "America/Vancouver", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    expect(slot).toBe("Wed 18:00");
+    expect(at.has("3 18:00")).toBe(true);
+  });
+  it("stay as they are in the same zone, or when the teacher's zone isn't known", () => {
+    expect(hoursIn(hours, "Asia/Kolkata", "Asia/Calcutta", NOW)).toEqual(hours);
+    expect(hoursIn(hours, null, "America/Toronto", NOW)).toEqual(hours);
+  });
+  it("an evening until midnight still shows", () => expect(read([{ day: 6, from: "18:00", to: "24:00" }], "America/Toronto", "America/Vancouver")).toEqual([{ days: "Sat", time: "4 pm to 10 pm" }]));
+});
+
+describe("provinces that stopped changing their clocks in 2026", () => {
+  const h = (at: string, tz: string) => otherClock(at, "UTC", tz, false);
+  const winter = "2027-01-15T01:00:00Z", summer = "2027-07-15T00:00:00Z"; // 8:00 pm in Toronto both times
+  it("Vancouver is 2 hours behind Toronto in winter, Alberta 1, Manitoba the same", () => {
+    expect([h(winter, "America/Toronto"), h(winter, "America/Vancouver"), h(winter, "America/Edmonton"), h(winter, "America/Winnipeg")].map((x) => /(\d+):00 p/.exec(x!)?.[1])).toEqual(["8", "6", "7", "8"]);
+    expect([h(summer, "America/Toronto"), h(summer, "America/Vancouver"), h(summer, "America/Edmonton"), h(summer, "America/Winnipeg")].map((x) => /(\d+):00 p/.exec(x!)?.[1])).toEqual(["8", "5", "6", "7"]);
+  });
+  it("a session planned for 6 pm in Vancouver is 8 pm in Toronto in winter", () => expect(fromClock("2027-01-14T18:00", "America/Vancouver")).toBe("2027-01-15T01:00:00.000Z"));
+  it("don't depend on how new the device's own time zone list is", () => {
+    // These have kept one hour for years, so old and new lists agree on them.
+    expect(["America/Vancouver", "America/Edmonton", "America/Winnipeg"].map(clockZone)).toEqual(["America/Phoenix", "America/Regina", "America/Panama"]);
+    expect(clockZone("America/Toronto")).toBe("America/Toronto");
   });
 });
 

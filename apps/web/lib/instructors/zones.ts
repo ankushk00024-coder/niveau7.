@@ -50,6 +50,20 @@ export function knownZone(tz: string | null | undefined): string | null {
     return null;
   }
 }
+/**
+ * British Columbia, Alberta and Manitoba stopped changing their clocks in 2026: they stay on summer time all year. A phone or server that
+ * hasn't been updated still takes an hour off every winter, so for these we count with a place that has always kept the same hour.
+ */
+const NO_CLOCK_CHANGE: Record<string, string> = {
+  "America/Vancouver": "America/Phoenix", // UTC−7: 2 hours behind Toronto in winter, 3 in summer
+  "America/Edmonton": "America/Regina", // UTC−6: 1 hour behind Toronto in winter, 2 in summer
+  "America/Yellowknife": "America/Regina",
+  "America/Inuvik": "America/Regina",
+  "America/Winnipeg": "America/Panama", // UTC−5: the same as Toronto in winter, 1 hour behind in summer
+};
+/** The zone to count with (never to show: the name comes from zoneName). */
+export const clockZone = (tz: string): string => NO_CLOCK_CHANGE[tz] ?? tz;
+
 /** The zone this phone or computer is set to. */
 export const myZone = (): string => knownZone(Intl.DateTimeFormat().resolvedOptions().timeZone) ?? "UTC";
 
@@ -66,7 +80,7 @@ export function zoneName(tz: string, fr: boolean): string {
 
 const loc = (fr: boolean) => (fr ? "fr-CA" : "en-CA");
 const show = (at: string | number, tz: string, fr: boolean, day: boolean) =>
-  new Intl.DateTimeFormat(loc(fr), { timeZone: tz, ...(day ? { weekday: "short", day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" }).format(new Date(at));
+  new Intl.DateTimeFormat(loc(fr), { timeZone: clockZone(tz), ...(day ? { weekday: "short", day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" }).format(new Date(at));
 
 /** "Wed, Dec 30, 10:00 p.m. India time" */
 export const inZone = (at: string, tz: string, fr: boolean): string => `${show(at, tz, fr, true)}${fr ? ", " : " "}${zoneName(tz, fr)}`;
@@ -74,7 +88,7 @@ export const inZone = (at: string, tz: string, fr: boolean): string => `${show(a
 export function otherClock(at: string, mine: string, theirs: string | null | undefined, fr: boolean): string | null {
   const z = knownZone(theirs);
   if (!z || show(at, z, fr, true) === show(at, mine, fr, true)) return null;
-  const day = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, dateStyle: "short" }).format(new Date(at));
+  const day = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: clockZone(tz), dateStyle: "short" }).format(new Date(at));
   return show(at, z, fr, day(z) !== day(mine));
 }
 /** "10:00 p.m." right now in that zone: the quickest way to see a wrong choice. */

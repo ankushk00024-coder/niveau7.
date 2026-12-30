@@ -3,7 +3,7 @@
  * confirms it with a Google Meet link. Hours are kept in the instructor's own time zone; learners see times on their own clock.
  */
 import { priceFor } from "./money";
-import { knownZone } from "./zones";
+import { clockZone, knownZone } from "./zones";
 
 export type ServiceKind = "one_on_one" | "group" | "live" | "recorded" | "other";
 export interface Service {
@@ -67,7 +67,7 @@ export const cleanHours = (h: DayHours[] | null | undefined): DayHours[] => (h ?
 
 function parts(t: number, tz: string) {
   const o: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(t)) o[p.type] = p.value;
+  for (const p of new Intl.DateTimeFormat("en-US", { timeZone: clockZone(tz), hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(t)) o[p.type] = p.value;
   return { y: +o.year, m: +o.month, d: +o.day, asUtc: Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute) };
 }
 /** Clock time in a time zone → the exact moment (daylight saving included). */
@@ -76,6 +76,12 @@ export function zoned(y: number, m: number, d: number, minutes: number, tz: stri
   let t = want;
   for (let i = 0; i < 2; i++) t += want - parts(t, tz).asUtc;
   return t;
+}
+/** "2027-01-15T18:00" typed in a date field, on the clock of a zone → the exact moment. */
+export function fromClock(local: string, tz: string): string {
+  const [d, t] = local.split("T");
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(zoned(y, m, day, mins(t.slice(0, 5)), tz)).toISOString();
 }
 /** Free demo times for the next two weeks, every half hour, away from sessions already booked. None without a real time zone: a guess books the wrong hour. */
 export function openSlots(hours: DayHours[], timezone: string | null, busy: { starts_at: string; minutes: number }[], now = Date.now()): string[] {
@@ -96,6 +102,26 @@ export function openSlots(hours: DayHours[], timezone: string | null, busy: { st
     }
   }
   return [...out].sort((a, b) => a - b).map((t) => new Date(t).toISOString());
+}
+
+/**
+ * The teacher's weekly hours on somebody else's clock, for the week that starts now (so daylight saving is right). A range keeps the
+ * day it starts on and may end after midnight: 6:30 am to 12:30 pm on Wednesday in India is Tuesday 8 pm to 2 am in Toronto.
+ */
+export function hoursIn(hours: DayHours[], from: string | null, to: string, now = Date.now()): DayHours[] {
+  const a = knownZone(from), b = knownZone(to);
+  const h = cleanHours(hours);
+  if (!a || !b || a === b) return h;
+  const today = parts(now, a);
+  const weekday = new Date(Date.UTC(today.y, today.m - 1, today.d)).getUTCDay();
+  const there = (day: number, hhmm: string) => {
+    const d = new Date(Date.UTC(today.y, today.m - 1, today.d + ((day - weekday + 7) % 7)));
+    return new Date(parts(zoned(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), mins(hhmm), a), b).asUtc);
+  };
+  return h.map((x) => {
+    const s = there(x.day, x.from), e = there(x.day, x.to);
+    return { day: s.getUTCDay(), from: s.toISOString().slice(11, 16), to: e.toISOString().slice(11, 16) };
+  });
 }
 
 /** What an instructor offers; one who only gave an hourly price still shows a clear list. */
@@ -120,10 +146,11 @@ export function clock(hhmm: string, fr: boolean): string {
   if (fr) return `${h} h${mm ? ` ${String(mm).padStart(2, "0")}` : ""}`;
   return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
 }
-/** "Mon to Fri" + "6 pm to 9 pm": days with the same hours on one line. */
+/** "Mon to Fri" + "6 pm to 9 pm": days with the same hours on one line. A range may end after midnight (see hoursIn). */
 export function hoursLines(hours: DayHours[], fr: boolean): { days: string; time: string }[] {
   const by = new Map<string, number[]>();
-  for (const h of cleanHours(hours)) {
+  for (const h of hours) {
+    if (Number.isNaN(mins(h.from) + mins(h.to))) continue;
     const k = `${h.from}|${h.to}`;
     by.set(k, [...(by.get(k) ?? []), WEEK.indexOf(h.day)]);
   }

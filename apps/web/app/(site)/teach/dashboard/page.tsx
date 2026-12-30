@@ -1,5 +1,6 @@
 "use client";
 
+import { fromClock } from "@/lib/instructors/intro";
 /**
  * Instructor dashboard, opened by signing in (/teach/sign-in) or from a private link (#k=…). Home: numbers, inbox, one conversation
  * at a time with two tools (schedule a Google Meet session, share notes), upcoming sessions, reviews, house rules. With an account
@@ -567,7 +568,7 @@ function SessionModal({ learner, rate, orders, onClose, onSave }: { rate?: { hou
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const meetOk = normalizeMeet(meet);
-  const theirs = when ? otherClock(new Date(when).toISOString(), myZone(), learner.timezone, locale === "fr") : null;
+  const theirs = when ? otherClock(fromClock(when, myZone()), myZone(), learner.timezone, locale === "fr") : null;
   return (
     <Sheet title={t({ en: "Schedule a live session", fr: "Planifier une séance en direct" })} onClose={onClose}>
       <ol className="mt-3 space-y-1 rounded-2xl bg-light p-3.5 text-[13px] text-navy">
@@ -653,7 +654,7 @@ function SessionModal({ learner, rate, orders, onClose, onSave }: { rate?: { hou
           setBusy(true);
           setErr(null);
           try {
-            await onSave({ title: title.trim(), starts_at: new Date(when).toISOString(), minutes, meet_url: meetOk!, ...(order ? { order_id: order.id } : rate ? { price_cents: cents } : {}) });
+            await onSave({ title: title.trim(), starts_at: fromClock(when, myZone()), minutes, meet_url: meetOk!, ...(order ? { order_id: order.id } : rate ? { price_cents: cents } : {}) });
           } catch (e) {
             const m = (e as Error).message;
             setErr(m === "bad_time" ? t({ en: "Pick a time in the next 4 months.", fr: "Choisissez une date dans les 4 prochains mois." }) : t({ en: "Couldn’t schedule. Try again.", fr: "Planification impossible. Réessayez." }));
