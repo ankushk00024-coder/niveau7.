@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, Eye, Loader2, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { zoneCity } from "@/lib/instructors/intro";
+import { ZoneSelect } from "../ZoneSelect";
 import { HOSTING_CENTS, money } from "@/lib/instructors/money";
 import { teacher } from "@/lib/instructors/portal-client";
 import { asAdvisor, isAdvisor, EXAM_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, REASON_TEXT, SPECIALTY_OPTIONS, type InstructorProfile } from "@/lib/instructors/shared";
@@ -257,7 +257,7 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
             <div className="grid gap-6">
               <div>
                 <p className="mb-2 max-w-[60ch] text-[15.5px] leading-relaxed">{t({ en: "Learners can ask for a free 15-minute demo inside these hours. They see the times on their own clock.", fr: "Les apprenants peuvent demander une démo gratuite de 15 minutes dans ces heures. Ils voient les heures à leur fuseau." })}</p>
-                <Zone v={d.timezone} on={(z) => set("timezone", z)} />
+                <Field label={t({ en: "Your time zone", fr: "Votre fuseau horaire" })} className="max-w-sm"><ZoneSelect value={d.timezone} onChange={(z) => set("timezone", z)} className={line} auto /></Field>
               </div>
               <HoursField value={d.hours} onChange={(v) => set("hours", v)} />
               <Field label={t({ en: "Anything to add?", fr: "Une précision ?" })}><input value={d.availability ?? ""} onChange={(e) => set("availability", e.target.value.slice(0, 600))} placeholder={t({ en: "e.g. Away the last week of August", fr: "ex. Absente la dernière semaine d’août" })} className={line} /></Field>
@@ -386,22 +386,6 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
 
 function Whole({ v, max, on, tid }: { v: number | null; max: number; on: (x: number | null) => void; tid?: string }) {
   return <input inputMode="numeric" value={v ?? ""} onChange={(e) => { const x = e.target.value.replace(/\D/g, ""); on(x === "" ? null : Math.min(max, Number(x))); }} className={line} data-testid={tid} />;
-}
-
-const ZONES = ["America/Toronto", "America/Halifax", "America/Winnipeg", "America/Edmonton", "America/Vancouver", "America/St_Johns", "Europe/Paris", "Africa/Casablanca", "Africa/Algiers", "Africa/Tunis", "Africa/Dakar", "Asia/Beirut", "Asia/Dubai", "Asia/Kolkata"];
-function Zone({ v, on }: { v: string | null; on: (z: string) => void }) {
-  const { t } = useI18n();
-  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const all = [...new Set([v, mine, ...ZONES].filter(Boolean) as string[])];
-  useEffect(() => {
-    if (!v) on(mine);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <Field label={t({ en: "Your time zone", fr: "Votre fuseau horaire" })} className="max-w-xs">
-      <select value={v ?? mine} onChange={(e) => on(e.target.value)} className={line}>{all.map((z) => <option key={z} value={z}>{zoneCity(z)}</option>)}</select>
-    </Field>
-  );
 }
 
 function Photo({ name, path, onChange }: { name: string; path: string | null; onChange: (p: string | null) => void }) {

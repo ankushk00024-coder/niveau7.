@@ -2,7 +2,8 @@
  * "Ask a question" on an instructor's profile: instant answers read from the profile itself and from Parlé 7's rules. No AI and
  * nothing invented: a question we have no fact for gives null, and the page offers to send it to the instructor instead.
  */
-import { comingSoon, DEMO_MINUTES, hoursLines, serviceLine, servicesOf, zoneCity } from "./intro";
+import { comingSoon, DEMO_MINUTES, hoursLines, serviceLine, servicesOf } from "./intro";
+import { knownZone, zoneName } from "./zones";
 import { FREE_CANCEL_HOURS, money } from "./money";
 import { isAdvisor, type InstructorProfile } from "./shared";
 
@@ -41,7 +42,7 @@ export function answerFor(q: string, p: InstructorProfile, fr: boolean): string 
     }
     case "hours": {
       const h = hoursLines(p.hours ?? [], fr);
-      if (h.length) return `${h.map((x) => `${x.days}, ${x.time}`).join(". ")} (${fr ? `heure de ${zoneCity(p.timezone)}` : `${zoneCity(p.timezone)} time`}).`;
+      if (h.length) return `${h.map((x) => `${x.days}, ${x.time}`).join(". ")}${knownZone(p.timezone) ? ` (${zoneName(p.timezone!, fr)})` : ""}.`;
       return p.availability;
     }
     case "language":

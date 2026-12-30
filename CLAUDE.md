@@ -1058,3 +1058,10 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `money_entries` (once / monthly / yearly; "from this month on" splits a repeating line so past months stay), `money_budgets` (count from their month on), `money_fixes` (a difference
   on top of an automatic line, so later payments still count), `money_creator_payouts` (a payment to a creator is not a second cost). Teachers' own money is shown apart, never as income. Months are
   Toronto months, amounts Canadian cents, all changes audited (`money.*`). Migration 20261229000300_admin_money, test `admin_money_test.sql` (26), `lib/admin/money.ts`.
+- 2026-12-30: **Teachers' time zones** (a learner booked a demo at 10 pm in India with a teacher who is free 6:30 am to 12:30 pm). Cause: the admin page's
+  free-text field had replaced `Asia/Calcutta` with the word "India", and an unknown zone was read as Toronto. Now `lib/instructors/zones.ts`: `knownZone` gives a real
+  zone or null (never a guess), and without one `openSlots` offers nothing; `ZoneSelect` is a list with the time it is there now (admin + teacher's editor);
+  saving hours without a zone is refused, and a database trigger refuses anything that isn't a real zone (`bad_timezone`). Every session time carries its place (`inZone`: "Wed, Dec 30, 10:00 p.m.
+  India time") on the viewer's own clock, with the other person's clock under it (`otherClock`); a learner's place is never shown to the teacher, only the time. Admin shows the
+  teacher's clock, then the staff member's. Migrations 20261230000100 (zones) and 20261230000200 (both clocks in a conversation; apply after the privacy page is live);
+  `supabase/tests/teacher_time_zones_test.sql` (10).

@@ -91,7 +91,7 @@ const byRecent = (s: DemoState) => (a: DemoThread, b: DemoThread) => lastAt(s, b
 const shortName = (n: string) => n.split(/\s+/).map((p, i) => (i ? `${p[0]}.` : p)).slice(0, 2).join(" ");
 const portalLearner = (s: DemoState, t: DemoThread): PortalLearner => {
   const l = learner(s, t.learner_id);
-  return { name: shortName(l.name), exam: l.exam, exam_date: l.exam_date, since: t.created_at };
+  return { name: shortName(l.name), exam: l.exam, exam_date: l.exam_date, timezone: l.timezone, since: t.created_at };
 };
 const isOver = (x: { starts_at: string; minutes: number }) => new Date(x.starts_at).getTime() + x.minutes * 60_000 < Date.now();
 const upcoming = (x: DemoSession) => x.status === "scheduled" && !isOver(x);
@@ -311,7 +311,7 @@ export const demoLearner = {
     markSeen(t, "learner");
     const i = inst(s, t.instructor_id);
     return {
-      id, status: t.status, instructor: { id: i.id, slug: i.slug, name: i.name, photo_path: i.photo_path, headline: i.headline, status: i.status },
+      id, status: t.status, instructor: { id: i.id, slug: i.slug, name: i.name, photo_path: i.photo_path, headline: i.headline, status: i.status, timezone: i.timezone },
       messages: msgsOf(s, id).filter((m) => m.id > after).map((m) => viewMessage(s, m, "learner")),
       notes: s.notes.filter((n) => n.thread_id === id).map(({ thread_id: _t, ...n }) => (void _t, n)).reverse(),
       sessions: s.sessions.filter((x) => x.thread_id === id && !x.month).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((x) => viewSession(x, "learner")),

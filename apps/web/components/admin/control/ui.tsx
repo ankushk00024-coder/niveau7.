@@ -87,6 +87,7 @@ export function Empty({ title, sub, icon }: { title: string; sub?: string; icon?
 }
 
 export const ERROR_TEXT: Record<string, string> = {
+  bad_timezone: "Choose a time zone from the list.",
   incomplete: "Add a photo, headline, bio and years teaching before publishing.",
   unsigned: "They haven’t signed the agreement yet. Only they can do that, from their account.",
   profile_problem: "Something on this profile isn’t allowed: contact details, an outside link, or a price outside $5 to $3,000.",

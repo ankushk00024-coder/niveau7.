@@ -3,6 +3,7 @@
  * confirms it with a Google Meet link. Hours are kept in the instructor's own time zone; learners see times on their own clock.
  */
 import { priceFor } from "./money";
+import { knownZone } from "./zones";
 
 export type ServiceKind = "one_on_one" | "group" | "live" | "recorded" | "other";
 export interface Service {
@@ -76,18 +77,10 @@ export function zoned(y: number, m: number, d: number, minutes: number, tz: stri
   for (let i = 0; i < 2; i++) t += want - parts(t, tz).asUtc;
   return t;
 }
-export function validZone(tz: string | null | undefined): string {
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: tz || "x" });
-    return tz!;
-  } catch {
-    return "America/Toronto";
-  }
-}
-
-/** Free demo times for the next two weeks, every half hour, away from sessions already booked. */
+/** Free demo times for the next two weeks, every half hour, away from sessions already booked. None without a real time zone: a guess books the wrong hour. */
 export function openSlots(hours: DayHours[], timezone: string | null, busy: { starts_at: string; minutes: number }[], now = Date.now()): string[] {
-  const tz = validZone(timezone);
+  const tz = knownZone(timezone);
+  if (!tz) return [];
   const today = parts(now, tz);
   const out = new Set<number>();
   for (let i = 0; i <= DEMO_DAYS_AHEAD; i++) {
@@ -143,5 +136,3 @@ export function hoursLines(hours: DayHours[], fr: boolean): { days: string; time
     return { days: fr ? days.charAt(0).toUpperCase() + days.slice(1) : days, time: fr ? `${clock(from, fr)} à ${clock(to, fr)}` : `${clock(from, fr)} to ${clock(to, fr)}` };
   });
 }
-/** "America/Toronto" → "Toronto". */
-export const zoneCity = (tz: string | null) => validZone(tz).split("/").pop()!.replace(/_/g, " ");

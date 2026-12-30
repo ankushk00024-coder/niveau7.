@@ -22,7 +22,7 @@ describe("demo times", () => {
   });
   it("ignore impossible hours and an unknown time zone", () => {
     expect(openSlots([{ day: 2, from: "20:00", to: "18:00" }, { day: 3, from: "", to: "" }], "America/Toronto", [], NOW)).toEqual([]);
-    expect(openSlots(evenings, "Nowhere/Land", [], NOW).length).toBeGreaterThan(0);
+    expect(openSlots(evenings, "Nowhere/Land", [], NOW)).toEqual([]);
   });
 });
 

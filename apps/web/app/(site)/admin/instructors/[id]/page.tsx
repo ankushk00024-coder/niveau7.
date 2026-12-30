@@ -19,6 +19,8 @@ import { fmtAgo, fmtDate } from "@/lib/admin/format";
 import type { AdminInstructorDetail, InstructorSaveInput } from "@/lib/admin/types";
 import { photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
 import type { DayHours, Service } from "@/lib/instructors/intro";
+import { ZoneSelect } from "@/components/instructors/ZoneSelect";
+import { inZone, knownZone, myZone, nowIn, otherClock, zoneName } from "@/lib/instructors/zones";
 import { ProfileView } from "@/components/instructors/ProfileView";
 import { TeacherReview } from "@/components/admin/TeacherReview";
 import { TeacherAccountCard } from "@/components/admin/TeacherAccountCard";
@@ -112,6 +114,7 @@ function Editor() {
 
   const save = async () => {
     if (f.name.trim().length < 2) return toast("Add the instructor’s name first", "error");
+    if (f.hours?.length && !knownZone(f.timezone)) return toast("Choose the instructor’s time zone first: the weekly hours need it", "error");
     setSaving(true);
     try {
       const r = await data.admin.instructorSave({ ...f, id: isNew ? undefined : id });
@@ -199,8 +202,8 @@ function Editor() {
                 <L label="City">
                   <input value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} className={inputCls} disabled={!edit} />
                 </L>
-                <L label="Time zone" hint="e.g. America/Toronto">
-                  <input value={f.timezone ?? ""} onChange={(e) => set("timezone", e.target.value)} className={inputCls} disabled={!edit} />
+                <L label="Time zone">
+                  <ZoneSelect value={f.timezone} onChange={(z) => set("timezone", z)} className={inputCls} disabled={!edit} who="teacher" />
                 </L>
                 <L label="Profile address" hint={`parle7.com/app/instructors/${f.slug || "auto"}`}>
                   <input value={f.slug ?? ""} onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 50))} placeholder="made from the name" className={inputCls} disabled={!edit} />
@@ -229,7 +232,7 @@ function Editor() {
                   <p className="mb-2 text-[13px] font-semibold text-navy">Services and prices</p>
                   <ServicesField value={f.services ?? []} onChange={(v) => set("services", v)} pct={f.commission_pct ?? DEFAULT_COMMISSION_PCT} staff />
                 </fieldset>
-                <HoursEditor value={f.hours ?? []} zone={f.timezone || "America/Toronto"} onChange={(v) => set("hours", v)} disabled={!edit} />
+                <HoursEditor value={f.hours ?? []} zone={knownZone(f.timezone)} onChange={(v) => set("hours", v)} disabled={!edit} />
               </div>
             )}
             {data.admin.teachers && (
@@ -523,13 +526,13 @@ function RowsEditor({ label, rows, placeholders, onChange, disabled, max = 10 }:
 }
 
 /** Weekly hours: shown on the profile and used for the demo times learners can book. */
-function HoursEditor({ value, zone, onChange, disabled }: { value: DayHours[]; zone: string; onChange: (v: DayHours[]) => void; disabled: boolean }) {
+function HoursEditor({ value, zone, onChange, disabled }: { value: DayHours[]; zone: string | null; onChange: (v: DayHours[]) => void; disabled: boolean }) {
   const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const put = (i: number, x: Partial<DayHours>) => onChange(value.map((h, k) => (k === i ? { ...h, ...x } : h)));
   return (
     <div data-testid="hours-editor">
       <p className="text-[13px] font-semibold text-navy">Weekly hours</p>
-      <p className="text-[12px] text-slate-ink">In the instructor’s time zone ({zone}). Learners can book a free 15-minute demo inside these hours.</p>
+      <p className="text-[12px] text-slate-ink">{zone ? `In the instructor’s time zone: ${zoneName(zone, false)} (${nowIn(zone, false)} there now).` : "Choose the instructor’s time zone first, so learners get the right times."} Learners can book a free 15-minute demo inside these hours.</p>
       <div className="mt-2 divide-y divide-navy/[0.06]">
         {[1, 2, 3, 4, 5, 6, 0].map((day) => {
           const rows = value.map((h, i) => ({ h, i })).filter((x) => x.h.day === day);
@@ -691,6 +694,7 @@ function PortalCard({ d, edit, onChange }: { d: AdminInstructorDetail; edit: boo
 function ActivityCard({ d, edit, onChange }: { d: AdminInstructorDetail; edit: boolean; onChange: () => void }) {
   const toast = useToast();
   const s = d.stats;
+  const yours = (at: string) => otherClock(at, knownZone(d.timezone) ?? myZone(), myZone(), false); // staff often sit in another zone than the teacher
   return (
     <>
       <Card className="p-4 sm:p-5">
@@ -785,7 +789,8 @@ function ActivityCard({ d, edit, onChange }: { d: AdminInstructorDetail; edit: b
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-navy">{s.title}</span>
                   <span className="text-slate-ink">
-                    {fmtDate(s.starts_at, true)} · {s.minutes} min · {s.learner_name}
+                    {inZone(s.starts_at, knownZone(d.timezone) ?? myZone(), false)}, {s.minutes} min, with {s.learner_name}
+                    {yours(s.starts_at) && <span className="block">{yours(s.starts_at)} for you ({zoneName(myZone(), false)})</span>}
                   </span>
                 </span>
                 <Badge tone={s.status === "cancelled" ? "slate" : s.status === "done" ? "mint" : "navy"}>{s.status}</Badge>

@@ -10,6 +10,7 @@ import { DEMO_MINUTES, monthsIn, serviceLine, sessionsIn, type Service } from "@
 import { FREE_CANCEL_HOURS } from "@/lib/instructors/money";
 import { isAdvisor, type InstructorProfile } from "@/lib/instructors/shared";
 import { PaySheet, Sheet } from "./SessionCard";
+import { myZone, otherClock, zoneName } from "@/lib/instructors/zones";
 
 export function AboutSheet({ p, onClose }: { p: InstructorProfile; onClose: () => void }) {
   const { t } = useI18n();
@@ -131,6 +132,7 @@ export function DemoSheet({ p, onClose, onDone, onGone }: { p: InstructorProfile
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const time = (iso: string) => new Date(iso).toLocaleTimeString(loc, { hour: "numeric", minute: "2-digit" });
+  const theirs = at ? otherClock(at, myZone(), p.timezone, locale === "fr") : null;
   const book = async () => {
     if (!at) return;
     setBusy(true);
@@ -177,7 +179,8 @@ export function DemoSheet({ p, onClose, onDone, onGone }: { p: InstructorProfile
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-[13px] text-slate-ink">{t({ en: "Times are on your own clock.", fr: "Les heures sont à votre fuseau horaire." })}</p>
+            <p className="mt-3 text-[13.5px] text-slate-ink" data-testid="demo-zone">{t({ en: `These times are on your clock: ${zoneName(myZone(), false)}.`, fr: `Ces heures sont celles de votre appareil : ${zoneName(myZone(), true)}.` })}</p>
+            {theirs && <p className="mt-1 text-[14px] font-semibold" data-testid="demo-theirs">{t({ en: `It will be ${theirs} for ${first}.`, fr: `Pour ${first} : ${theirs}.` })}</p>}
           </>
         )}
         {err && <p className="mt-3 text-[14px] font-semibold text-maple" role="alert">{err}</p>}

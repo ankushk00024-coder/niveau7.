@@ -16,6 +16,7 @@ import { Chat } from "@/components/instructors/Chat";
 import { InstructorPhoto, NoteSheet, SafetyNote, fmtWhen } from "@/components/instructors/bits";
 import { OrderCard } from "@/components/instructors/OrderCard";
 import { SessionCard } from "@/components/instructors/SessionCard";
+import { inZone, myZone } from "@/lib/instructors/zones";
 import type { SessionAction } from "@/lib/instructors/money";
 
 export default function MessagesPage() {
@@ -112,8 +113,8 @@ function Messages() {
                         {th.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-maple-400 px-1 text-[11px] font-bold text-white">{th.unread}</span>}
                       </span>
                       {th.next_session && (
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-maple-400/[0.08] px-2 py-0.5 text-[11.5px] font-semibold text-maple">
-                          <CalendarClock size={12} aria-hidden /> {fmtWhen(th.next_session.starts_at, locale)}
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[12px] font-semibold text-maple">
+                          <CalendarClock size={12} aria-hidden /> {inZone(th.next_session.starts_at, myZone(), locale === "fr")}
                         </span>
                       )}
                     </span>
@@ -241,6 +242,7 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           side="learner"
           messages={th.messages}
           otherName={th.instructor.name.split(" ")[0]}
+          otherZone={th.instructor.timezone}
           closed={th.status !== "open"}
           onSend={async (body) => {
             const r = await data.learnerThreadSend(th.id, body);
@@ -276,7 +278,7 @@ function Conversation({ id, onChange }: { id: string; onChange: () => void }) {
           {th.sessions.length === 0 && !th.orders?.length ? (
             <p className="py-10 text-center text-[14px] text-slate-ink">{t({ en: "When your instructor schedules a live session, it appears here with its Google Meet link.", fr: "Quand votre professeur planifie une séance, elle apparaît ici avec son lien Google Meet." })}</p>
           ) : (
-            [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="learner" otherName={th.instructor.name.split(" ")[0]} onAct={s.pay || s.demo || s.order_id ? (a, x) => onSession(s.id, a, x) : undefined} />)
+            [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="learner" otherName={th.instructor.name.split(" ")[0]} otherZone={th.instructor.timezone} onAct={s.pay || s.demo || s.order_id ? (a, x) => onSession(s.id, a, x) : undefined} />)
           )}
         </div>
       )}

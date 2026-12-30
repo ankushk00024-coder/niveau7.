@@ -11,6 +11,7 @@ import type { ExtraSection, GalleryImage, SharedReview } from "./teacher";
 export type InstructorStatus = "draft" | "live" | "paused" | "archived";
 
 export interface InstructorCard {
+  timezone?: string | null;
   id: string;
   slug: string;
   name: string;
@@ -152,6 +153,7 @@ export interface ThreadNote {
   created_at: string;
 }
 export interface MiniInstructor {
+  timezone?: string | null;
   id: string;
   slug: string;
   name: string;
@@ -178,6 +180,8 @@ export interface LearnerThread {
   orders?: ThreadOrder[];
 }
 export interface PortalLearner {
+  /** Only used to say what their clock shows at a session’s time; the place is never shown. */
+  timezone?: string | null;
   name: string;
   exam: string | null;
   exam_date: string | null;

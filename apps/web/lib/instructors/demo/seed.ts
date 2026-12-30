@@ -19,7 +19,7 @@ export type DemoInstructor = Omit<AdminInstructor, "stats" | "gallery" | "sectio
 export interface DemoOrder { id: string; thread_id: string; title: string; price_cents: number; commission_pct: number; minutes: number; sessions: number; /** Sold by the month: "sessions" is the number of months. */ monthly?: boolean; status: "active" | "refunded"; refund_cents?: number; paid_at: string; ref?: string }
 export interface DemoEvent { id: string; instructor_id: string; kind: TeacherEventKind; at: string; updated_at: string; read: boolean; changes: Change[]; note: string | null; request_id?: string; mail_id?: string }
 export interface DemoMail { id: string; to: string; name: string | null; locale: Locale; block: Block; at: string }
-export interface DemoLearner { id: string; name: string; exam: string | null; exam_date: string | null }
+export interface DemoLearner { id: string; name: string; exam: string | null; exam_date: string | null; timezone?: string }
 export interface DemoThread { id: string; instructor_id: string; learner_id: string; status: "open" | "closed"; created_at: string; seen: { learner: number; instructor: number } }
 export interface DemoMessage { id: number; thread_id: string; sender: "learner" | "instructor" | "system"; kind: MessageKind; body: string; raw?: string; flagged: boolean; reasons: string[]; reviewed?: boolean; created_at: string; session_id?: string; note_id?: string; order_id?: string }
 export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean; order_id?: string; /** Not a call: month n of a course, with its part of the price. */ month?: number }
@@ -120,8 +120,8 @@ export function seed(now = Date.now()): DemoState {
   ];
   const learners: DemoLearner[] = [
     { id: ME, name: "Test Learner", exam: "TEF_CANADA", exam_date: new Date(now + 120 * 24 * H).toISOString().slice(0, 10) },
-    { id: uid(51), name: "Priya S.", exam: "TEF_CANADA", exam_date: new Date(now + 60 * 24 * H).toISOString().slice(0, 10) },
-    { id: uid(52), name: "Daniel O.", exam: "TCF_CANADA", exam_date: null },
+    { id: uid(51), name: "Priya S.", timezone: "America/Vancouver", exam: "TEF_CANADA", exam_date: new Date(now + 60 * 24 * H).toISOString().slice(0, 10) },
+    { id: uid(52), name: "Daniel O.", timezone: "America/Toronto", exam: "TCF_CANADA", exam_date: null },
   ];
   const t1 = uid(101);
   const t2 = uid(102);

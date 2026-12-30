@@ -12,16 +12,18 @@ import { cn } from "@/lib/cn";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { AUTO_RELEASE_HOURS, FREE_CANCEL_HOURS, money, refundOnCancel, split, type SessionAction } from "@/lib/instructors/money";
 import { normalizeMeet, sessionWindow, type ThreadSession } from "@/lib/instructors/shared";
-import { fmtWhen } from "./bits";
+import { inZone, myZone, otherClock } from "@/lib/instructors/zones";
 
 type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay" | "demo"> & { order_id?: string };
 
-export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }: { s: S; mine?: boolean; side?: "learner" | "instructor"; otherName?: string; onAct?: (a: SessionAction, detail?: string) => Promise<void> }) {
+export function SessionCard({ s, mine, side = "learner", otherName = "", otherZone, onAct }: { s: S; mine?: boolean; side?: "learner" | "instructor"; otherName?: string; otherZone?: string | null; onAct?: (a: SessionAction, detail?: string) => Promise<void> }) {
   const { t, locale } = useI18n();
   const [sheet, setSheet] = useState<null | "pay" | "cancel" | "report">(null);
   const [busy, setBusy] = useState<SessionAction | null>(null);
   const [err, setErr] = useState(false);
   const w = sessionWindow(s);
+  const when = inZone(s.starts_at, myZone(), locale === "fr");
+  const theirs = otherName ? otherClock(s.starts_at, myZone(), otherZone, locale === "fr") : null;
   const pay = s.pay;
   const course = !pay && !s.demo && !!s.order_id; // one class of a course that is paid by the month
   const asked = !!s.demo && !s.meet_url; // a demo call the instructor still has to confirm
@@ -86,8 +88,9 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
           {pay && <p className="shrink-0 text-[17px] font-bold leading-tight" data-testid="session-card-price">{money(pay.price_cents, locale)}</p>}
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] opacity-85">
-          <CalendarClock size={14} aria-hidden /> {fmtWhen(s.starts_at, locale)}, {s.minutes} min
+          <CalendarClock size={14} className="shrink-0" aria-hidden /> {when}, {s.minutes} min
         </p>
+        {theirs && s.status === "scheduled" && !over && <p className="mt-0.5 pl-5 text-[13px] opacity-85" data-testid="other-clock">{t({ en: `${theirs} for ${otherName}`, fr: `${theirs} pour ${otherName}` })}</p>}
 
         {!pay && s.status === "cancelled" && <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-center text-[13px] font-semibold", quiet)}>{t({ en: "Cancelled", fr: "Annulée" })}</p>}
         {note && !(!pay && s.status === "cancelled") && (
@@ -177,7 +180,7 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", onAct }
       {sheet === "pay" && pay && <PaySheet
           heading={t({ en: "Confirm your session", fr: "Confirmer votre séance" })}
           title={s.title}
-          line={t({ en: `With ${otherName}, ${fmtWhen(s.starts_at, locale)}, ${s.minutes} min`, fr: `Avec ${otherName}, ${fmtWhen(s.starts_at, locale)}, ${s.minutes} min` })}
+          line={t({ en: `With ${otherName}, ${when}, ${s.minutes} min`, fr: `Avec ${otherName}, ${when}, ${s.minutes} min` })}
           promise={t({
             en: `Parlé 7 holds your money until the session is done. Full refund until ${FREE_CANCEL_HOURS} hours before, or any time if ${otherName} cancels.`,
             fr: `Parlé 7 garde votre argent jusqu’à la fin de la séance. Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant, ou à tout moment si ${otherName} annule.`,

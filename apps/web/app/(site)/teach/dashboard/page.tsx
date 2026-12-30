@@ -31,6 +31,7 @@ import { Chat } from "@/components/instructors/Chat";
 import type { LiveThread } from "@/lib/instructors/live";
 import { Chips, InstructorPhoto, SafetyNote, Stars, fmtWhen } from "@/components/instructors/bits";
 import { SessionCard } from "@/components/instructors/SessionCard";
+import { inZone, myZone, otherClock, zoneName } from "@/lib/instructors/zones";
 import { Earnings } from "@/components/instructors/Earnings";
 import { OrderCard } from "@/components/instructors/OrderCard";
 import { ProfileEditor } from "@/components/instructors/studio/ProfileEditor";
@@ -311,7 +312,10 @@ function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: stri
                     <button type="button" onClick={() => onOpen(s.thread_id)} className="w-full rounded-2xl bg-white/[0.08] p-3 text-left hover:bg-white/[0.12]">
                       <span className="block text-[14px] font-bold">{s.title}</span>
                       <span className="block text-[12.5px] text-white/75">
-                        {fmtWhen(s.starts_at, locale)} · {s.minutes} min · {s.learner.name}
+                        {inZone(s.starts_at, myZone(), locale === "fr")}, {s.minutes} min
+                      </span>
+                      <span className="block text-[12.5px] text-white/75">
+                        {t({ en: "With", fr: "Avec" })} {s.learner.name}{(() => { const x = otherClock(s.starts_at, myZone(), s.learner.timezone, locale === "fr"); return x ? t({ en: `, ${x} for them`, fr: `, ${x} pour cette personne` }) : ""; })()}
                       </span>
                     </button>
                   </li>
@@ -432,6 +436,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
           side="instructor"
           messages={th.messages}
           otherName={th.learner.name.split(" ")[0]}
+          otherZone={th.learner.timezone}
           closed={th.status !== "open"}
           onSend={async (body) => {
             const r = await portal.send(k, id, body);
@@ -472,7 +477,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
             {th.sessions.length === 0 && !th.orders?.length ? (
               <p className="text-[13px] text-slate-ink">{t({ en: "None yet.", fr: "Aucune pour l’instant." })}</p>
             ) : (
-              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="instructor" otherName={th.learner.name.split(" ")[0]} />)
+              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="instructor" otherName={th.learner.name.split(" ")[0]} otherZone={th.learner.timezone} />)
             )}
           </div>
         </section>
@@ -494,6 +499,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
       </aside>
       {modal === "session" && (
         <SessionModal
+          learner={th.learner}
           rate={rate}
           orders={(th.orders ?? []).filter((o) => canPlan(o))}
           onClose={() => setModal(null)}
@@ -541,7 +547,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 
 const field = "mt-1 w-full rounded-2xl border border-navy/12 bg-light px-4 py-3 text-[16px] text-navy outline-none focus:border-navy-600 sm:text-[15px]";
 
-function SessionModal({ rate, orders, onClose, onSave }: { rate?: { hourly: number; pct: number }; orders: ThreadOrder[]; onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number; order_id?: string }) => Promise<void> }) {
+function SessionModal({ learner, rate, orders, onClose, onSave }: { rate?: { hourly: number; pct: number }; orders: ThreadOrder[]; learner: PortalLearner; onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number; order_id?: string }) => Promise<void> }) {
   const { t, locale } = useI18n();
   const tomorrow = useMemo(() => {
     const d = new Date(Date.now() + 24 * 3600_000);
@@ -561,7 +567,7 @@ function SessionModal({ rate, orders, onClose, onSave }: { rate?: { hourly: numb
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const meetOk = normalizeMeet(meet);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const theirs = when ? otherClock(new Date(when).toISOString(), myZone(), learner.timezone, locale === "fr") : null;
   return (
     <Sheet title={t({ en: "Schedule a live session", fr: "Planifier une séance en direct" })} onClose={onClose}>
       <ol className="mt-3 space-y-1 rounded-2xl bg-light p-3.5 text-[13px] text-navy">
@@ -588,9 +594,9 @@ function SessionModal({ rate, orders, onClose, onSave }: { rate?: { hourly: numb
         {t({ en: "Title", fr: "Titre" })}
         <input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 120))} placeholder={t({ en: "e.g. TEF speaking: Section A practice", fr: "ex. TEF oral : entraînement section A" })} className={field} />
       </label>
-      <div className="mt-3 grid grid-cols-[1fr_120px] gap-2">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_104px] gap-2 [&_input]:min-w-0">
         <label className="block text-[13px] font-semibold text-navy">
-          {t({ en: "Date and time", fr: "Date et heure" })} <span className="font-normal text-slate-ink">({tz})</span>
+          {t({ en: "Date and time", fr: "Date et heure" })} <span className="font-normal text-slate-ink">({zoneName(myZone(), locale === "fr")})</span>
           <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={field} />
         </label>
         <label className="block text-[13px] font-semibold text-navy">
@@ -604,6 +610,7 @@ function SessionModal({ rate, orders, onClose, onSave }: { rate?: { hourly: numb
           </select>
         </label>
       </div>
+      {theirs && <p className="mt-2 text-[14px] text-navy" data-testid="session-theirs">{t({ en: "For ", fr: "Pour " })}{learner.name.split(" ")[0]}{t({ en: ", that’s ", fr: ", ce sera " })}<b>{theirs}</b></p>}
       <label className="mt-3 block text-[13px] font-semibold text-navy">
         {t({ en: "Google Meet link", fr: "Lien Google Meet" })}
         <input value={meet} onChange={(e) => setMeet(e.target.value)} placeholder="https://meet.google.com/abc-defg-hij" className={field} data-testid="meet-input" />

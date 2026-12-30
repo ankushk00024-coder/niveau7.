@@ -9,6 +9,7 @@ import { Badge, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, ErrorBox, i
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { PAY_LABEL } from "@/components/instructors/Earnings";
 import { fmtDate } from "@/lib/admin/format";
+import { inZone, myZone } from "@/lib/instructors/zones";
 import type { AdminInstructorMoney } from "@/lib/admin/types";
 import { PAYOUT_METHOD } from "@/lib/instructors/teacher";
 import { FOUNDING_TEACHERS, HOSTING_CENTS, money, monthOf, PAYOUT_WAIT_DAYS, split, type PayStatus } from "@/lib/instructors/money";
@@ -216,7 +217,7 @@ export function InstructorPayments() {
                   <tr key={r.id} data-testid="pay-row">
                     <td className="px-4 py-3 sm:px-5">
                       <span className="block font-semibold text-navy">{r.title}</span>
-                      <span className="text-[12.5px] text-slate-ink">{monthOf(r, false) ?? (r.unscheduled ? (r.months ? `${r.unscheduled} ${r.unscheduled === 1 ? "month" : "months"} to come` : `${r.unscheduled} left to plan`) : fmtDate(r.starts_at, true))}</span>
+                      <span className="text-[12.5px] text-slate-ink">{monthOf(r, false) ?? (r.unscheduled ? (r.months ? `${r.unscheduled} ${r.unscheduled === 1 ? "month" : "months"} to come` : `${r.unscheduled} left to plan`) : r.starts_at ? inZone(r.starts_at, myZone(), false) : "")}</span>
                     </td>
                     <td className="px-4 py-3 text-navy sm:px-5">{r.learner}</td>
                     <td className="px-4 py-3 text-navy sm:px-5">{r.instructor}</td>

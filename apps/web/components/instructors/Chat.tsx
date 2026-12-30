@@ -25,6 +25,7 @@ export function Chat({
   side,
   messages,
   otherName,
+  otherZone,
   closed,
   onSend,
   tools,
@@ -40,6 +41,7 @@ export function Chat({
   side: "learner" | "instructor";
   messages: ThreadMessage[];
   otherName: string;
+  otherZone?: string | null;
   closed?: boolean;
   onSend: (body: string) => Promise<{ reasons?: string[] } | void>;
   tools?: ReactNode;
@@ -258,6 +260,7 @@ export function Chat({
                       s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled", pay: m.data.pay, demo: m.data.demo }}
                       side={side}
                       otherName={otherName}
+                      otherZone={otherZone}
                       mine={mine}
                       onAct={
                         onSession && m.data.session_id

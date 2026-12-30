@@ -6,6 +6,7 @@ import { introVideo } from "./video";
 import { cleanHours, clock, comingSoon, MAX_SESSIONS, monthsIn, SERVICE_KINDS, serviceLine, sessionsIn, type DayHours, type Service } from "./intro";
 import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, money, type Hosting } from "./money";
 import { contactScan, type GuardReason, type InstructorStatus, type Qualification, type ResultItem } from "./shared";
+import { knownZone, zoneName } from "./zones";
 
 export interface GalleryImage { path: string; caption?: string | null }
 export interface ExtraSection { title: string; body: string }
@@ -90,7 +91,7 @@ export function tidy(p: TeacherProfile): TeacherProfile {
     learners_taught: int(p.learners_taught, 100_000),
     country: text(p.country, 60),
     city: text(p.city, 60),
-    timezone: text(p.timezone, 60),
+    timezone: knownZone(p.timezone),
     intro_video_url: text(p.intro_video_url, 300),
     languages: list(p.languages),
     specialties: list(p.specialties),
@@ -163,6 +164,7 @@ export function missingFor(p: TeacherProfile): TeacherField[] {
   if ((p.bio?.trim().length ?? 0) < 60) m.push("bio");
   if (p.years_teaching == null) m.push("years_teaching");
   if (!p.services.some((s) => !s.hidden && !comingSoon(s) && s.title.trim() && s.price_cents > 0)) m.push("services");
+  if (p.hours?.length && !knownZone(p.timezone)) m.push("timezone");
   return m;
 }
 
@@ -174,6 +176,7 @@ export function say(f: TeacherField, p: TeacherProfile): string {
   const lines = (x: string[]) => x.join("\n");
   const v: string = (() => {
     switch (f) {
+      case "timezone": return p.timezone ? zoneName(p.timezone, false) : "";
       case "photo_path": return p.photo_path ? "Photo added" : "";
       case "gallery": return p.gallery.length ? `${p.gallery.length} ${p.gallery.length === 1 ? "image" : "images"}${p.gallery.some((g) => g.caption) ? `: ${p.gallery.map((g) => g.caption).filter(Boolean).join(", ")}` : ""}` : "";
       case "students_agreed": return p.students_agreed ? "Yes" : "No";

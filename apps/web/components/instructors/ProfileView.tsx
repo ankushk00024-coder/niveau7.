@@ -11,12 +11,13 @@ import { ArrowLeft } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { cleanHours, DEMO_MINUTES, hoursLines, comingSoon, serviceLine, servicesOf, zoneCity, type Service } from "@/lib/instructors/intro";
+import { cleanHours, DEMO_MINUTES, hoursLines, comingSoon, serviceLine, servicesOf, type Service } from "@/lib/instructors/intro";
 import { FREE_CANCEL_HOURS, money } from "@/lib/instructors/money";
 import { ADVISOR_LABEL, isAdvisor, photoUrl, type InstructorProfile } from "@/lib/instructors/shared";
 import { introVideo } from "@/lib/instructors/video";
 import { AskCard } from "@/components/instructors/AskCard";
-import { InstructorPhoto, fmtWhen } from "@/components/instructors/bits";
+import { InstructorPhoto } from "@/components/instructors/bits";
+import { inZone, knownZone, myZone, zoneName } from "@/lib/instructors/zones";
 import { AboutSheet, BuySheet, DemoSheet, ReviewSheet } from "@/components/instructors/ProfileSheets";
 import { ReviewsRail } from "@/components/instructors/ReviewsRail";
 
@@ -80,7 +81,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
       {cta.text}
     </button>
   );
-  const ctaNote = demo && !demo.over ? fmtWhen(demo.starts_at, locale) : !demo && p.demo_slots ? t({ en: `Free, ${DEMO_MINUTES} minutes`, fr: `Gratuit, ${DEMO_MINUTES} minutes` }) : null;
+  const ctaNote = demo && !demo.over ? inZone(demo.starts_at, myZone(), fr) : !demo && p.demo_slots ? t({ en: `Free, ${DEMO_MINUTES} minutes`, fr: `Gratuit, ${DEMO_MINUTES} minutes` }) : null;
   const badge = p.preview ? t({ en: "Draft, only staff can see it", fr: "Brouillon, visible par l’équipe" }) : p.status === "paused" ? t({ en: "Not taking new learners", fr: "Complet pour le moment" }) : advisor ? t(ADVISOR_LABEL) : null;
 
   return (
@@ -181,8 +182,8 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[14px] text-white/75">{t({ en: `${zoneCity(p.timezone)} time.`, fr: `Heure de ${zoneCity(p.timezone)}.` })}</p>
-                {next && <p className="mt-4 text-[15px] font-semibold">{t({ en: `Next demo for you: ${fmtWhen(next, locale)}`, fr: `Prochaine démo pour vous : ${fmtWhen(next, locale)}` })}</p>}
+                {knownZone(p.timezone) && <p className="mt-2 text-[14px] text-white/75" data-testid="hours-zone">{t({ en: `These hours are in ${zoneName(p.timezone!, false)}, where ${first} is.`, fr: `Ces heures sont celles de ${first} (${zoneName(p.timezone!, true)}).` })}</p>}
+                {next && <p className="mt-4 text-[15px] font-semibold">{t({ en: `Next demo for you: ${inZone(next, myZone(), fr)}`, fr: `Prochaine démo pour vous : ${inZone(next, myZone(), fr)}` })}</p>}
               </>
             ) : (
               <p className="mt-3 text-[16px] leading-relaxed text-white/85">{p.availability || t({ en: `Ask ${first} for a time that suits you.`, fr: `Demandez à ${first} une heure qui vous convient.` })}</p>
