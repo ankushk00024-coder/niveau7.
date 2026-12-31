@@ -13,7 +13,7 @@ begin
   assert offer_news_claim() = '[]' and teacher_news_claim() is null and loyalty_checkout(c, 'premium_monthly') is null and new_year_public() is null, 'everything is off by default'; n := n + 1;
   assert not has_function_privilege('authenticated', 'public.offer_news_claim(int, boolean)', 'execute') and not has_function_privilege('authenticated', 'public.teacher_news_claim(int, boolean)', 'execute')
     and not has_function_privilege('authenticated', 'public.sorry_finish(uuid, text, timestamptz)', 'execute') and not has_function_privilege('authenticated', 'public.loyalty_paid(uuid, text)', 'execute')
-    and not has_function_privilege('anon', 'public.admin_campaigns_set(boolean, boolean, boolean, int)', 'execute') and not has_table_privilege('authenticated', 'public.sorry_gifts', 'select') and not has_table_privilege('authenticated', 'public.teacher_news', 'select'), 'server and staff only'; n := n + 1;
+    and not has_function_privilege('anon', 'public.admin_campaigns_set(boolean, boolean, boolean, int, boolean)', 'execute') and not has_table_privilege('authenticated', 'public.sorry_gifts', 'select') and not has_table_privilege('authenticated', 'public.teacher_news', 'select'), 'server and staff only'; n := n + 1;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', c, 'role', 'authenticated')::text, true);
   begin perform admin_campaigns_set(true); ok := false; exception when insufficient_privilege then ok := true; end; assert ok, 'learners cannot switch it on';
   begin perform admin_sorry_start(c); ok := false; exception when insufficient_privilege then ok := true; end; assert ok, 'nor give free months'; n := n + 1;

@@ -63,6 +63,7 @@ export function billingErrorText(code: string | null, t: (b: { en: string; fr: s
   if (!code) return null;
   if (code === "billing_not_configured")
     return t({ en: "Payments are being switched on. Please try again in a few minutes.", fr: "Les paiements sont en cours d’activation. Réessayez dans quelques minutes." });
+  if (code === "free_months_running") return t({ en: "Your free months are still running. You can move to a longer plan when they end.", fr: "Vos mois gratuits sont en cours. Vous pourrez passer à une durée plus longue ensuite." });
   if (code === "UNAUTHENTICATED") return t({ en: "Please sign in again.", fr: "Veuillez vous reconnecter." });
   return t({ en: "We couldn’t reach the payment service. Nothing was charged. Please try again.", fr: "Le service de paiement est injoignable. Rien n’a été prélevé. Réessayez." });
 }

@@ -33,6 +33,7 @@ export type EmailKind =
   | "thank_you_offer"
   | "thank_you_again"
   | "new_year_offer"
+  | "checkout_left"
   | "teacher_news"
   | "sorry_gift"
   | "instructor_received"
@@ -52,6 +53,8 @@ export interface EmailVars {
   teachers?: { name: string; headline: string; photo: string | null; from_cents: number | null; url: string }[];
   demo?: boolean;
   address?: string;
+  /** checkout_left: the plan they were about to pay for */
+  planId?: string;
   /** thank_you_offer: monthly price now and later (cents), and for how many months */
   offer?: { price: number; full: number; months: number };
   /** teacher_news: the teacher of the day; sorry_gift: free payments, or free access without a paid plan */
@@ -635,6 +638,7 @@ function content(kind: EmailKind, v: EmailVars): Block {
     }
     case "thank_you_again":
     case "new_year_offer":
+    case "checkout_left":
     case "teacher_news":
     case "sorry_gift":
       return campaign(kind, v, day);

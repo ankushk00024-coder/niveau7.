@@ -11,7 +11,7 @@
 import { couponFor, offerTag, openOffer, recordOffer } from "@/lib/loyalty/server";
 import { applyCheckout, disputeSeen, isInstructorCheckout, refundSeen, sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import type Stripe from "stripe";
-import { monthsOf, PLANS, planRank, type PlanId } from "../catalog";
+import { monthsOf, PLANS, planRank, termLabel, type PlanId } from "../catalog";
 import {
   checkoutSnapshot,
   disputeSnapshot,
@@ -209,8 +209,12 @@ export async function createCheckout(opts: { userId: string; email: string | nul
                 ? `${offer.price / 100} $ par mois pendant ${offer.months} mois, puis ${offer.full / 100} $ par mois. Renouvelé automatiquement ; annulable à tout moment depuis votre compte.`
                 : `$${offer.price / 100} a month for ${offer.months} months, then $${offer.full / 100} a month. Renews automatically; cancel any time from your account.`
               : fr
-              ? "Abonnement mensuel renouvelé automatiquement. Annulable à tout moment depuis votre compte ; l’accès reste ouvert jusqu’à la fin de la période payée."
-              : "Monthly subscription that renews automatically. Cancel any time from your account; access stays open until the end of the paid period.",
+              ? monthsOf(planId) > 1
+                ? `Un paiement pour ${termLabel(monthsOf(planId), "fr")}, renouvelé automatiquement ${monthsOf(planId) === 12 ? "chaque année" : `tous les ${monthsOf(planId)} mois`}. Annulable à tout moment depuis votre compte ; l’accès reste ouvert jusqu’à la fin de la période payée.`
+                : "Abonnement mensuel renouvelé automatiquement. Annulable à tout moment depuis votre compte ; l’accès reste ouvert jusqu’à la fin de la période payée."
+              : monthsOf(planId) > 1
+                ? `One payment for ${termLabel(monthsOf(planId), "en")}, renewed automatically ${monthsOf(planId) === 12 ? "every year" : `every ${monthsOf(planId)} months`}. Cancel any time from your account; access stays open until the end of the paid period.`
+                : "Monthly subscription that renews automatically. Cancel any time from your account; access stays open until the end of the paid period.",
           },
         },
       },
@@ -240,7 +244,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
  */
 export async function changePlan(opts: { userId: string; subscriptionId: string; planId: PlanId }): Promise<CheckoutResult> {
   const s = stripe();
-  const sub = await s.subscriptions.retrieve(opts.subscriptionId);
+  const sub = await s.subscriptions.retrieve(opts.subscriptionId, { expand: ["discounts"] });
   const owner = await billingRpc<string | null>("billing_customer_get", { p_user: opts.userId, p_livemode: livemode() });
   if (!owner || String(sub.customer) !== owner) throw new Error("subscription_not_yours");
   if (!["active", "trialing", "past_due"].includes(sub.status)) throw new Error("subscription_not_active");
@@ -250,10 +254,18 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
   const was = planForPrice(item.price.id, item.price.lookup_key) ?? String(sub.metadata?.plan_id ?? "");
   // moving to Pro, or to a longer term of the same plan, is charged now (unused time is credited); anything else waits
   const up = planRank(opts.planId) > planRank(was) || (planRank(opts.planId) === planRank(was) && monthsOf(opts.planId) > monthsOf(was));
+  // our own coupons ($11, New Year, two free months) are for monthly payments: they never come off a longer term's price
+  const longer = monthsOf(opts.planId) > monthsOf(was);
+  const now = longer ? sub.discounts.filter((d): d is Exclude<typeof d, string> => typeof d !== "string") : [];
+  const couponOf = (d: (typeof now)[number]) => (typeof d.source?.coupon === "string" ? d.source.coupon : d.source?.coupon?.id) ?? "";
+  if (now.some((d) => couponOf(d) === SORRY_COUPON)) throw new Error("free_months_running");
+  const ours = now.some((d) => couponOf(d).startsWith("parle7_"));
+  const kept = now.filter((d) => !couponOf(d).startsWith("parle7_")).map((d) => ({ discount: d.id }));
   await s.subscriptions.update(
     sub.id,
     {
       items: [{ id: item.id, price }],
+      ...(ours ? { discounts: kept.length ? kept : ("" as const) } : {}),
       proration_behavior: up ? "always_invoice" : "create_prorations",
       payment_behavior: up ? "error_if_incomplete" : "allow_incomplete",
       cancel_at_period_end: false,
@@ -279,10 +291,12 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
   return { changed: true, plan: opts.planId };
 }
 
+const SORRY_COUPON = "parle7_sorry_2_months";
+
 /** The next two monthly payments cost nothing (after a 1 or 2 star rating). Discounts already on the plan stay. Repeating it changes nothing. */
 export async function giveTwoFreeMonths(userId: string, subscriptionId: string): Promise<{ until: string }> {
   const s = stripe();
-  const id = "parle7_sorry_2_months";
+  const id = SORRY_COUPON;
   const c = await s.coupons.retrieve(id).catch((e) => {
     if ((e as { code?: string }).code !== "resource_missing") throw e;
     return s.coupons.create({ id, name: "Two free months from Parlé 7", percent_off: 100, duration: "repeating", duration_in_months: 2 });

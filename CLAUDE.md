@@ -1089,3 +1089,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   5-star reviews from `app_reviews`, FIRST NAMES only, words exactly as written, plus the honest average of every learner's rating (4.4 from 15 on 31 Dec; team accounts
   left out). Update the numbers by hand; delete a line when someone asks. `components/marketing/LearnerReviews.tsx` (`LearnerReviews` under the hero, `SignInReviews`,
   `RatingLine`). The review forms (`REVIEW_PUBLIC_NOTE`) and Privacy now say a review may be shown.
+- 2026-12-31 (d): **Premium $69 for 3 months, $99 for a year + one reminder of an unfinished payment** (Jatin). Prices: `TERM_PRICE` in `lib/billing/catalog.ts` (replaces the
+  per-term percent); 6 months is no longer sold (`SOLD_TERMS`), Pro is unchanged. The 3-month plan is hidden while a learner's own $11 or $15 price is open (3 months of it cost less).
+  `changePlan` to a longer term drops our own monthly coupons ($11, New Year) and refuses while the two free months run, so they never come off a year's price; a creator's
+  discount stays. Reminder: learners who opened a live payment page in the last 30 days and never paid get one e-mail + push + in-app message, ever, at least 2 hours later,
+  10:00-19:59 their time (`checkout_reminders_claim`, `sendCheckoutReminders`, e-mail `checkout_left`, kind `msg_checkout`); it shows their own low price if one is open. Off until
+  switched on in Admin → Growth → Campaigns. Migration 20261231000400_unfinished_payments, test `unfinished_payments_test.sql`.

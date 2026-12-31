@@ -36,6 +36,7 @@ export async function POST(req: Request) {
     return json(r);
   } catch (e) {
     if (e instanceof CheckoutBusyError) return json({ error: "checkout_busy" }, 409);
+    if ((e as Error).message === "free_months_running") return json({ error: "free_months_running" }, 409);
     blog("error", "checkout_route_error", { user: user.id, error: errText(e) });
     return json({ error: "checkout_unavailable" }, 502);
   }

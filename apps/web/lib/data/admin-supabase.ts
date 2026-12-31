@@ -62,7 +62,7 @@ export const supabaseAdmin: AdminApi = {
   loyalty: () => rpc("admin_loyalty"),
   campaigns: () => rpc("admin_campaigns"),
   campaignsSet: async (p) => {
-    await rpc("admin_campaigns_set", { p_new_year: p.new_year ?? null, p_remind: p.remind ?? null, p_teachers: p.teachers ?? null, p_teacher_emails: p.teacher_emails ?? null });
+    await rpc("admin_campaigns_set", { p_new_year: p.new_year ?? null, p_remind: p.remind ?? null, p_teachers: p.teachers ?? null, p_teacher_emails: p.teacher_emails ?? null, ...(p.checkout == null ? {} : { p_checkout: p.checkout }) });
   },
   sorryGifts: () => rpc("admin_sorry_list"),
   sorryGive: (user) => server("/api/admin/sorry", { user }),

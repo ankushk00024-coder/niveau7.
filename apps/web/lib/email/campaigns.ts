@@ -1,5 +1,6 @@
 /** New Year price, the $11 reminder, "meet a teacher" and "your next two months are free" (pure, EN/FR). */
 import { ADVISOR, roleLabel } from "@/lib/instructors/shared";
+import { isPlanId, monthsOf, planId, PLANS, savingOf, SOLD_TERMS, termLabel, tierOf } from "@/lib/billing/catalog";
 import type { Block, EmailVars } from "./templates";
 
 export type TeacherCard = {
@@ -19,7 +20,7 @@ export function tidy(raw: string | null | undefined): string {
 }
 const join = (...x: (string | null | undefined)[]) => x.map(tidy).filter(Boolean).join(", ").replace(/\.,/g, ",");
 
-export function campaign(kind: "thank_you_again" | "new_year_offer" | "teacher_news" | "sorry_gift", v: EmailVars, day: string): Block {
+export function campaign(kind: "thank_you_again" | "new_year_offer" | "checkout_left" | "teacher_news" | "sorry_gift", v: EmailVars, day: string): Block {
   const fr = v.locale === "fr";
   const tr = (en: string, f: string) => (fr ? f : en);
   const o = v.offer ?? { price: 1500, full: 2900, months: 3 };
@@ -39,6 +40,35 @@ export function campaign(kind: "thank_you_again" | "new_year_offer" | "teacher_n
   );
   const renews = tr("It renews every month until you cancel. You can cancel any time from Billing.", "Le forfait se renouvelle chaque mois jusqu’à annulation. Vous pouvez l’annuler à tout moment dans Facturation.");
   const cta = { label: tr(`Get Premium for ${c(o.price)}`, `Choisir Premium à ${c(o.price)}`), url: `${v.appUrl}/app/plans?from=offer` };
+
+  if (kind === "checkout_left") {
+    const tier = tierOf(v.planId);
+    const name = tier === "pro" ? "Pro" : "Premium";
+    const low = tier === "premium" && v.offer; // their own lower price, monthly Premium only
+    const what = tier === "pro" ? tr("Pro gives you everything in Premium, plus full mock tests timed like the real exam and PDF question packs.", "Pro vous donne tout Premium, plus des examens blancs complets chronométrés comme le vrai et des recueils de questions PDF.") : opens;
+    const months = low ? 1 : monthsOf(isPlanId(v.planId) ? v.planId : null);
+    return {
+      subject: tr(`Your Parlé 7 ${name} plan is not finished yet`, `Votre forfait Parlé 7 ${name} n’est pas encore terminé`),
+      preheader: tr("Nothing was charged. Did something stop you?", "Rien n’a été prélevé. Quelque chose vous a arrêté ?"),
+      heading: tr("Did something stop you?", "Quelque chose vous a arrêté ?"),
+      paras: [
+        tr(`You opened the payment page for ${name} but didn’t finish. Nothing was charged.`, `Vous avez ouvert la page de paiement de ${name} sans terminer. Rien n’a été prélevé.`),
+        tr("If your card didn’t work or you have a question, just reply to this e-mail. A real person will help you.", "Si votre carte n’a pas fonctionné ou si vous avez une question, répondez simplement à ce courriel. Une vraie personne vous aidera."),
+        what,
+        ...(low ? [tr("There is no code to type: your lower price is already on your account.", "Aucun code à taper : votre prix réduit est déjà sur votre compte.")] : []),
+      ],
+      rows: low
+        ? rows
+        : SOLD_TERMS.map((m): [string, string] => {
+            const p = PLANS[planId(tier, m)];
+            const save = savingOf(p);
+            return [termLabel(m, v.locale), `${c(p.amount)} CAD${save > 0 ? tr(` (save ${c(save)})`, ` (${c(save)} de moins)`) : ""}`];
+          }),
+      cta: { label: low ? cta.label : tr("Choose my plan", "Choisir mon forfait"), url: `${v.appUrl}/app/plans?from=checkout&months=${months}` },
+      note: `${tr("Every plan renews automatically until you cancel. You can cancel any time from Billing.", "Chaque forfait se renouvelle automatiquement jusqu’à annulation. Vous pouvez l’annuler à tout moment dans Facturation.")} ${tr("We send this reminder only once.", "Nous n’envoyons ce rappel qu’une seule fois.")}`,
+      footer,
+    };
+  }
 
   if (kind === "new_year_offer")
     return {

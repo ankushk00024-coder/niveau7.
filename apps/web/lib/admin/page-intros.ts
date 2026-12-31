@@ -56,7 +56,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     points: [
       "Segments: light, regular, heavy, power (free users using it a lot), dormant (14+ days away) and paying",
       "Potential customers: free learners sorted by a 0–100 score (practice, active days, paid features tried, plans viewed, app installed)",
-      "Campaigns you switch on: the New Year price, one reminder of the $11 price, and one teacher a day. Below them, the $11 price for warm and hot free learners",
+      "Campaigns you switch on: the New Year price, one reminder of the $11 price, one reminder of an unfinished payment, and one teacher a day. Below them, the $11 price for warm and hot free learners",
       "Automatic e-mails and notifications: install the app, upgrade, come back after inactivity, and why did you cancel (with the answers)",
     ],
   },

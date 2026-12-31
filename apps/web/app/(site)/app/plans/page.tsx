@@ -10,7 +10,7 @@ import { PlanCards } from "@/components/billing/PlanCards";
 import { PlanCompare } from "@/components/billing/PlanCompare";
 import { PlanFaq } from "@/components/billing/PlanFaq";
 import { goToCheckout, isComplimentary, useBilling } from "@/lib/billing/useBilling";
-import { isPlanId, planRank } from "@/lib/billing/catalog";
+import { isPlanId, planRank, SOLD_TERMS } from "@/lib/billing/catalog";
 import { useI18n } from "@/lib/i18n";
 import { FEATURE_LABEL, FREE_TRY_MINUTES, type Feature } from "@/lib/billing/features";
 
@@ -70,7 +70,7 @@ function Plans() {
         </p>
       </header>
 
-      <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} highlight="pro" complimentary={comp} />
+      <PlanCards current={current} currentPlan={billing?.subscription?.plan_id} startMonths={SOLD_TERMS.find((m) => String(m) === q.get("months"))} highlight="pro" complimentary={comp} />
 
       <section aria-labelledby="compare-title">
         <h2 id="compare-title" className="mb-4 text-[1.4rem] font-bold text-navy">

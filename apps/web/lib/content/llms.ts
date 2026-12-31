@@ -22,7 +22,7 @@ export function llmsTxt(): string {
 ## Key pages
 - [Home](${u("home")}): what Parlé 7 does and how it works
 - [CRS calculator](${u("crs")}): free estimate of the Express Entry points French can add
-- [Pricing](${u("pricing")}): Free; Premium $29 CAD/month; Pro $59 CAD/month
+- [Pricing](${u("pricing")}): Free; Premium $29 CAD/month, $69 for 3 months or $99 for a year; Pro $59 CAD/month
 - [Accuracy report](${u("accuracy")}): how AI scores compare with certified examiners, with limitations
 - [Verified results](${u("results")}): learner results checked against their certificates
 - [How we use AI](${u("ai")})
@@ -56,12 +56,12 @@ export function llmsFullTxt(): string {
 ---
 
 # Pricing (${u("pricing")})
-Prices in Canadian dollars, billed monthly through Stripe. Cancel any time.
+Prices in Canadian dollars, billed through Stripe for a month, 3 months or a year. Cancel any time.
 
 ## Free ($0)
 ${list(FREE_LIST)}
 
-## Premium ($29 CAD/month)
+## Premium ($29 CAD/month, $69 for 3 months or $99 for a year)
 ${list(PREMIUM_LIST)}
 
 ## Pro ($59 CAD/month): everything in Premium, plus

@@ -30,6 +30,7 @@ export const EVENT_LABEL: Record<string, string> = {
   msg_daily: "Morning notification",
   msg_push: "Turn-on-notifications e-mail",
   msg_offer: "Message: $11 or New Year price",
+  msg_checkout: "Message: unfinished payment",
   msg_teacher: "Message: meet a teacher",
   msg_sorry: "Message: 2 free months after a low rating",
   msg_cancel: "Message: why did you cancel?",

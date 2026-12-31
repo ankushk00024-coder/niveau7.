@@ -13,11 +13,13 @@ export type PlanId = "premium_monthly" | "premium_3m" | "premium_6m" | "premium_
 export const MONTHLY_PRICE: Record<PlanTier, number> = { premium: 2900, pro: 5900 };
 
 /**
- * Discount for paying several months at once, in percent off (monthly price × months). The team sets these; 0 = no discount
- * yet. Changing one later is safe: the new amount gets a new Stripe price (its lookup key includes the amount), and people
- * already subscribed keep the price they signed up at.
+ * Total price of a longer term, in cents, where it is cheaper than paying month by month. A term that isn't here costs monthly price ×
+ * months. Changing one later is safe: the new amount gets a new Stripe price (its lookup key includes the amount), and people already
+ * subscribed keep the price they signed up at.
  */
-export const TERM_DISCOUNT: Record<Term, number> = { 1: 0, 3: 0, 6: 0, 12: 0 };
+export const TERM_PRICE: Record<PlanTier, Partial<Record<Term, number>>> = { premium: { 3: 6900, 12: 9900 }, pro: {} };
+/** Terms people can choose. 6 months is no longer sold: it would cost more than the year. Someone already on it keeps it. */
+export const SOLD_TERMS: Term[] = [1, 3, 12];
 
 export interface Plan {
   id: PlanId;
@@ -46,7 +48,7 @@ export function planId(tier: PlanTier, months: Term = 1): PlanId {
 
 function makePlan(tier: PlanTier, months: Term): Plan {
   const id = planId(tier, months);
-  const amount = Math.round((MONTHLY_PRICE[tier] * months * (100 - TERM_DISCOUNT[months])) / 100);
+  const amount = TERM_PRICE[tier][months] ?? MONTHLY_PRICE[tier] * months;
   const base = `parle7_${id}_cad`;
   return {
     id,
@@ -96,6 +98,9 @@ export const DEFAULT_PLAN: PlanId = "premium_monthly";
 export function isPlanId(x: unknown): x is PlanId {
   return typeof x === "string" && Object.prototype.hasOwnProperty.call(PLANS, x);
 }
+
+/** What a longer term saves against paying every month, in cents. */
+export const savingOf = (p: Plan) => MONTHLY_PRICE[p.tier] * p.months - p.amount;
 
 /** "$29" / "29 $" — display only. */
 export function formatPrice(cents: number, currency: string, locale: "en" | "fr") {

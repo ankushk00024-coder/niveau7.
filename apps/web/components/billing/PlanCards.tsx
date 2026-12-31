@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Check, Loader2, Sparkles, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { formatPrice, monthsOf, planId as idFor, planRank, PLANS, TERM_DISCOUNT, termLabel, TERMS, type PlanId, type PlanTier, type Term } from "@/lib/billing/catalog";
+import { formatPrice, monthsOf, planId as idFor, planRank, PLANS, savingOf, SOLD_TERMS, termLabel, type PlanId, type PlanTier, type Term } from "@/lib/billing/catalog";
 import { PREMIUM_LIST, PRO_LIST, PRO_SHORT } from "@/lib/billing/plans-copy";
 import { billingErrorText, goToCheckout } from "@/lib/billing/useBilling";
 import { useLoyaltyOffer } from "@/lib/loyalty/useOffer";
@@ -24,7 +24,10 @@ export function PlanCards({
   highlight = "pro",
   compact = false,
   complimentary = false,
+  startMonths = null,
 }: {
+  /** the length to open on (from a link), when the learner has no plan of their own */
+  startMonths?: Term | null;
   /** access given by the team: both plans are included, nothing to buy */
   complimentary?: boolean;
   current?: Current;
@@ -42,7 +45,7 @@ export function PlanCards({
   const have = planRank(current ?? "free");
   const haveMonths = currentPlan ? monthsOf(currentPlan) : null;
   // the term picker starts on the learner's own term (1 month for everyone else)
-  const [months, setMonths] = useState<Term>(haveMonths ?? 1);
+  const [months, setMonths] = useState<Term>(haveMonths ?? startMonths ?? 1);
   // the subscription usually arrives after the first render: open on the learner's own term once it does
   const synced = useRef(false);
   useEffect(() => {
@@ -52,6 +55,12 @@ export function PlanCards({
     }
   }, [haveMonths]);
 
+  // with an own low price open ($11 or New Year), 3 months of it cost less than the 3-month plan: that one isn't shown
+  const lowPrice = !signedOut && !complimentary && have === 0 && loyal?.state === "open";
+  const terms = SOLD_TERMS.filter((m) => !(m === 3 && lowPrice));
+  if (haveMonths && !terms.includes(haveMonths)) terms.push(haveMonths);
+  const term = terms.includes(months) ? months : 1;
+
   async function buy(id: PlanId) {
     setBusy(id);
     setErr(null);
@@ -60,6 +69,7 @@ export function PlanCards({
   }
 
   const card = (tier: PlanTier) => {
+    const months = term;
     const id = idFor(tier, months);
     const plan = PLANS[id];
     const pro = tier === "pro";
@@ -149,8 +159,8 @@ export function PlanCards({
           <span className="text-[14.5px] text-slate-ink">
             {months === 1 ? t({ en: "CAD / month", fr: "CAD / mois" }) : months === 12 ? t({ en: "CAD / year", fr: "CAD / an" }) : t({ en: `CAD for ${months} months`, fr: `CAD pour ${months} mois` })}
           </span>
-          {TERM_DISCOUNT[months] > 0 && (
-            <span className="rounded-full bg-[#2b7a0b]/10 px-2 py-0.5 text-[12.5px] font-bold text-[#1f5c08]">{t({ en: `Save ${TERM_DISCOUNT[months]}%`, fr: `−${TERM_DISCOUNT[months]} %` })}</span>
+          {savingOf(plan) > 0 && (
+            <span className="rounded-full bg-[#2b7a0b]/10 px-2 py-0.5 text-[12.5px] font-bold text-[#1f5c08]">{t({ en: `Save ${formatPrice(savingOf(plan), "cad", "en")}`, fr: `${formatPrice(savingOf(plan), "cad", "fr")} de moins` })}</span>
           )}
         </div>
         <p className="mt-1 text-[13px] text-slate-ink">
@@ -159,8 +169,8 @@ export function PlanCards({
             : months === 1
             ? t({ en: "Renews monthly. Cancel any time.", fr: "Renouvelé chaque mois. Annulable à tout moment." })
             : t({
-                en: `That’s ${formatPrice(Math.round(plan.amount / months), "cad", "en")} a month. Renews ${months === 12 ? "every year" : `every ${months} months`}; cancel any time.`,
-                fr: `Soit ${formatPrice(Math.round(plan.amount / months), "cad", "fr")} par mois. Renouvelé ${months === 12 ? "chaque année" : `tous les ${months} mois`} ; annulable à tout moment.`,
+                en: `That’s ${formatPrice(Math.round(plan.amount / months), "cad", "en")} a month, in one payment. Renews ${months === 12 ? "every year" : `every ${months} months`}; cancel any time.`,
+                fr: `Soit ${formatPrice(Math.round(plan.amount / months), "cad", "fr")} par mois, en un paiement. Renouvelé ${months === 12 ? "chaque année" : `tous les ${months} mois`} ; annulable à tout moment.`,
               })}
         </p>
 
@@ -218,24 +228,32 @@ export function PlanCards({
     );
   };
 
+  const yearly = (l: "en" | "fr") => formatPrice(PLANS.premium_12m.amount, "cad", l);
+
   return (
     <div>
-      <div className="mb-4 flex justify-center">
+      <div className="mb-4 flex flex-col items-center gap-2.5">
         <div role="radiogroup" aria-label={t({ en: "How long to pay for", fr: "Durée de paiement" })} className="inline-flex flex-wrap justify-center gap-1 rounded-full bg-navy/[0.05] p-1" data-testid="term-picker">
-          {TERMS.map((m) => (
+          {terms.sort((a, b) => a - b).map((m) => (
             <button
               key={m}
               type="button"
               role="radio"
-              aria-checked={months === m}
+              aria-checked={term === m}
               onClick={() => setMonths(m)}
-              className={cn("rounded-full px-4 py-2 text-[14px] font-semibold transition-colors", months === m ? "bg-ink-900 text-white" : "text-navy hover:bg-white")}
+              className={cn("rounded-full px-4 py-2 text-[14px] font-semibold transition-colors", term === m ? "bg-ink-900 text-white" : "text-navy hover:bg-white")}
             >
               {termLabel(m, locale)}
-              {TERM_DISCOUNT[m] > 0 && <span className={cn("ml-1.5 text-[12px]", months === m ? "text-white/80" : "text-[#1f5c08]")}>−{TERM_DISCOUNT[m]}%</span>}
             </button>
           ))}
         </div>
+        {have === 0 && !complimentary && term === 1 && (
+          <p className="text-center text-[14px] font-semibold text-[#1f5c08]" data-testid="term-hint">
+            {lowPrice
+              ? t({ en: `Premium for a year: ${yearly("en")}`, fr: `Premium pour un an : ${yearly("fr")}` })
+              : t({ en: `Premium: ${formatPrice(PLANS.premium_3m.amount, "cad", "en")} for 3 months or ${yearly("en")} for a year`, fr: `Premium : ${formatPrice(PLANS.premium_3m.amount, "cad", "fr")} pour 3 mois ou ${yearly("fr")} pour un an` })}
+          </p>
+        )}
       </div>
       <div className="grid gap-5 pt-3 md:grid-cols-2">
         {card("premium")}

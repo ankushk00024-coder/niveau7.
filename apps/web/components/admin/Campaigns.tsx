@@ -9,11 +9,11 @@ import type { AdminCampaigns } from "@/lib/admin/types";
 import type { RenderedEmail } from "@/lib/email/templates";
 import { photoUrl } from "@/lib/instructors/shared";
 
-type Which = "new_year" | "remind" | "teachers";
+type Which = "new_year" | "remind" | "checkout" | "teachers";
 const day = (d: string) => new Intl.DateTimeFormat("en-CA", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
 const people = (n: number) => `${fmtNum(n)} ${n === 1 ? "learner" : "learners"}`;
 
-/** Messages staff switch on: the New Year price, one reminder of the $11 price, and one teacher a day. */
+/** Messages staff switch on: the New Year price, one reminder of the $11 price, one of an unfinished payment, and one teacher a day. */
 export function Campaigns() {
   const { can } = useAdmin();
   const manage = can("premium.grant");
@@ -46,7 +46,7 @@ export function Campaigns() {
   if (err) return <Card><CardHead title="Campaigns" /><div className="p-5"><ErrorBox code={err} onRetry={load} /></div></Card>;
   if (!d) return <Skeleton className="h-64" />;
   const m = (c: number) => fmtMoney(c, "cad");
-  const { new_year: ny, remind: re, teachers: te } = d;
+  const { new_year: ny, remind: re, checkout: ch, teachers: te } = d;
   const mailOk = /^\d{1,4}$/.test(mails) && Number(mails) <= 5000;
   const rows: { k: Which; on: boolean; title: string; what: string; so: string; first: string | null }[] = [
     {
@@ -59,6 +59,13 @@ export function Campaigns() {
       what: `Only for learners who got the ${m(re.price)} offer and haven’t used it. Their own end date stays the same.`,
       so: `${people(re.waiting)} still to remind. ${fmtNum(re.sent)} reminded, ${fmtNum(re.paid)} bought after it.`,
     },
+    ...(ch
+      ? [{
+          k: "checkout" as const, on: ch.on, title: "One reminder of an unfinished payment", first: "checkout_left",
+          what: "For free learners who opened the payment page in the last 30 days and didn’t pay. It says nothing was charged, asks if something stopped them and shows the plans, or their own $11 or New Year price. Once per person, ever, at least 2 hours after they left.",
+          so: `${people(ch.waiting)} to remind now. ${fmtNum(ch.sent)} reminded, ${fmtNum(ch.paid)} bought after it.`,
+        }]
+      : []),
     {
       k: "teachers", on: te.on, title: "Meet a teacher, one a day", first: te.list[0] ? `t:${te.list[0].id}` : null,
       what: `From ${day(te.starts)}, one live teacher a day in the order below. New teachers join by themselves, from the day after they go live. Every learner gets it in the app and as a phone notification; e-mails go to the most active learners first. No prices are shown.`,
@@ -122,6 +129,7 @@ export function Campaigns() {
             <p className="text-[14.5px] leading-relaxed text-navy">
               {cur.k === "new_year" ? `About ${people(ny.waiting)} get the message from ${day(ny.starts)}: by e-mail, as a phone notification and in the app. The price shows on Home and Plans until the end of ${day(ny.ends)}.`
                 : cur.k === "remind" ? `${people(re.waiting)} get one reminder of their ${m(re.price)} price over the next day.`
+                : cur.k === "checkout" ? `${people(ch?.waiting ?? 0)} get one reminder over the next day, by e-mail, as a phone notification and in the app. After that, anyone who leaves the payment page gets it once.`
                 : `From ${day(te.starts)}, one teacher a day goes to ${people(te.learners)} in the app and on their phone, and to ${fmtNum(Math.min(te.emails, te.learners))} of them by e-mail.`}
             </p>
             {saveErr && <p role="alert" className="mt-3 text-[14px] font-semibold text-maple">That didn’t save. Please try again.</p>}
@@ -147,6 +155,7 @@ function Mail({ d, which }: { d: AdminCampaigns; which: string }) {
       const base = { locale: l, appUrl: location.origin, address: d.address ?? "[postal address]", stopUrl: `${location.origin}/app/me` };
       const t = which.startsWith("t:") ? d.teachers.list.find((x) => `t:${x.id}` === which) : null;
       if (t) return setMail(render("teacher_news", { ...base, teacher: { ...t, photo: photoUrl(t.photo_path) } }));
+      if (which === "checkout_left") return setMail(render("checkout_left", { ...base, planId: "premium_monthly" }));
       const o = which === "new_year_offer" ? d.new_year : d.remind;
       setMail(render(which as "new_year_offer" | "thank_you_again", { ...base, date: which === "new_year_offer" ? `${d.new_year.ends}T23:00:00-05:00` : new Date(Date.now() + 5 * 864e5).toISOString(), offer: { price: o.price, full: d.full, months: o.months } }));
     });

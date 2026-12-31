@@ -1,8 +1,9 @@
 /**
  * Messages of the campaigns staff switch on in Admin → Growth (server only, every 15 minutes with the reminders): the New Year price, one
- * reminder of an unused $11 price, and one teacher a day. The database decides who, when (10:00–19:59 local) and writes the in-app message
+ * reminder of an unused $11 price, one reminder of an unfinished payment, and one teacher a day. The database decides who, when (10:00–19:59 local) and writes the in-app message
  * first (that is the claim: nobody gets it twice); this sends the e-mail and the phone notification.
  */
+import { monthsOf } from "@/lib/billing/catalog";
 import { serviceRpc } from "@/lib/billing/server/db";
 import { blog, errText } from "@/lib/billing/server/log";
 import { appUrl, bulkAllowed, emailConfigured, NEWS_TAG, sendEmail } from "@/lib/email/brevo";
@@ -61,6 +62,20 @@ export async function sendOfferNews(): Promise<number> {
         ? (v) => render(d.what === "new_year" ? "new_year_offer" : "thank_you_again", { ...v, timezone: d.timezone, date: d.expires_at, address: d.address!, offer: { price: d.price, full: d.full, months: d.months } })
         : null,
       (l) => engagePush("msg_offer", l, { name: d.name, what: d.what, price: d.price, months: d.months, full: d.full }),
+    ),
+  );
+  return due.length;
+}
+
+type Left = To & { plan: string; timezone: string; offer: { price: number; full: number; months: number } | null; expires_at: string | null; address: string | null };
+/** One reminder, ever, to a learner who opened the payment page and didn't pay (`checkout_reminders_claim` decides who and when). */
+export async function sendCheckoutReminders(): Promise<number> {
+  const due = (await serviceRpc<Left[]>("checkout_reminders_claim", { p_limit: 40, p_mail: await mayMail() })) ?? [];
+  await six(due, (d) =>
+    deliver(
+      d,
+      d.address ? (v) => render("checkout_left", { ...v, timezone: d.timezone, date: d.expires_at, address: d.address!, planId: d.plan, offer: d.offer ?? undefined }) : null,
+      (l) => engagePush("msg_checkout", l, { name: d.name, pro: d.plan.startsWith("pro"), months: monthsOf(d.plan), price: d.offer?.price, full: d.offer?.full, offerMonths: d.offer?.months }),
     ),
   );
   return due.length;

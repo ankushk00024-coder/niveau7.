@@ -1,5 +1,8 @@
 /** Pricing questions: shown on /pricing (PlanFaq) and published as FAQPage JSON-LD, so both always say the same thing. */
+import { formatPrice, PLANS } from "./catalog";
 import type { Bi } from "@/lib/i18n";
+
+const money = (id: "premium_3m" | "premium_12m", l: "en" | "fr") => formatPrice(PLANS[id].amount, "cad", l);
 
 export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
   {
@@ -17,24 +20,31 @@ export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
     },
   },
   {
+    q: { en: "Can I pay for longer and save?", fr: "Puis-je payer pour plus longtemps et économiser ?" },
+    a: {
+      en: `Yes. Premium is ${money("premium_3m", "en")} for 3 months or ${money("premium_12m", "en")} for a year, in one payment. It renews at the end of that time unless you cancel first.`,
+      fr: `Oui. Premium coûte ${money("premium_3m", "fr")} pour 3 mois ou ${money("premium_12m", "fr")} pour un an, en un seul paiement. Il se renouvelle à la fin de cette période, sauf si vous annulez avant.`,
+    },
+  },
+  {
     q: { en: "Can I switch plans?", fr: "Puis-je changer de forfait ?" },
     a: {
-      en: "Yes, any time from Plans. Moving up to Pro charges only the difference for the rest of your month. Moving down to Premium credits the unused part to your next invoice.",
-      fr: "Oui, à tout moment depuis Forfaits. Passer à Pro ne facture que la différence pour le reste du mois. Revenir à Premium crédite la partie non utilisée sur votre prochaine facture.",
+      en: "Yes, any time from Plans. Moving up to Pro charges only the difference for the rest of the time you paid for. Moving down to Premium credits the unused part to your next invoice.",
+      fr: "Oui, à tout moment depuis Forfaits. Passer à Pro ne facture que la différence pour le reste de la période payée. Revenir à Premium crédite la partie non utilisée sur votre prochaine facture.",
     },
   },
   {
     q: { en: "How do I cancel?", fr: "Comment annuler ?" },
     a: {
-      en: "From Billing, in two taps, on Stripe’s secure page. You keep your plan until the end of the month you paid for.",
-      fr: "Depuis Facturation, en deux gestes, sur la page sécurisée de Stripe. Vous gardez votre forfait jusqu’à la fin du mois payé.",
+      en: "From Billing, in two taps, on Stripe’s secure page. You keep your plan until the end of the time you paid for.",
+      fr: "Depuis Facturation, en deux gestes, sur la page sécurisée de Stripe. Vous gardez votre forfait jusqu’à la fin de la période payée.",
     },
   },
   {
     q: { en: "How do I pay?", fr: "Comment payer ?" },
     a: {
-      en: "By card, Apple Pay or Google Pay through Stripe. Prices are in Canadian dollars and renew monthly.",
-      fr: "Par carte, Apple Pay ou Google Pay via Stripe. Prix en dollars canadiens, renouvelés chaque mois.",
+      en: "By card, Apple Pay or Google Pay through Stripe. Prices are in Canadian dollars and each plan renews at the end of the time you paid for: a month, 3 months or a year.",
+      fr: "Par carte, Apple Pay ou Google Pay via Stripe. Les prix sont en dollars canadiens et chaque forfait se renouvelle à la fin de la période payée : un mois, 3 mois ou un an.",
     },
   },
 ];

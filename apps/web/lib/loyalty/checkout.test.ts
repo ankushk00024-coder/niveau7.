@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PLANS } from "@/lib/billing/catalog";
+
 const h = vi.hoisted(() => ({
   offer: null as unknown,
   promo: null as string | null,
@@ -22,16 +24,21 @@ vi.mock("@/lib/billing/server/stripe", () => ({
   livemode: () => true,
   modeEnv: () => "",
   stripe: () => ({
-    prices: { list: async () => ({ data: [{ id: "price_p", active: true, unit_amount: 2900, currency: "cad", recurring: { interval: "month", interval_count: 1 }, product: "prod_premium", lookup_key: "parle7_premium_monthly_cad" }] }) },
+    prices: {
+      list: async (q: { lookup_keys?: string[] }) => {
+        const p = Object.values(PLANS).find((x) => x.lookupKey === q.lookup_keys?.[0]) ?? PLANS.premium_monthly;
+        return { data: [{ id: `price_${p.id}`, active: true, unit_amount: p.amount, currency: "cad", recurring: { interval: p.interval, interval_count: p.intervalCount }, product: "prod_premium", lookup_key: p.lookupKey }] };
+      },
+    },
     subscriptions: { retrieve: async () => h.sub, update: h.update },
     coupons: { retrieve: async () => { if (!h.coupon) throw Object.assign(new Error("none"), { code: "resource_missing" }); return h.coupon; }, create: h.coupons },
     checkout: { sessions: { create: h.create, expire: h.expire, retrieve: async () => h.session } },
   }),
 }));
-const { createCheckout, giveTwoFreeMonths } = await import("@/lib/billing/server/service");
+const { changePlan, createCheckout, giveTwoFreeMonths } = await import("@/lib/billing/server/service");
 const { recordOffer } = await import("./server");
 const good = { valid: true, amount_off: 1800, currency: "cad", duration_in_months: 3 };
-const buy = (planId: "premium_monthly" | "pro_monthly" = "premium_monthly") => createCheckout({ userId: "u", email: "a@b.c", planId, origin: "https://x", locale: "en" });
+const buy = (planId: "premium_monthly" | "pro_monthly" | "premium_12m" = "premium_monthly") => createCheckout({ userId: "u", email: "a@b.c", planId, origin: "https://x", locale: "en" });
 const sent = () => h.create.mock.calls[0][0];
 
 beforeEach(() => {
@@ -106,6 +113,39 @@ describe("thank-you price at checkout", () => {
     expect(h.rpc).not.toHaveBeenCalled();
     await recordOffer(s as never);
     expect(h.rpc).toHaveBeenCalledWith("loyalty_paid", { p_user: "u", p_subscription: "sub_1" });
+  });
+});
+
+describe("longer terms", () => {
+  it("the payment page says it is one payment for the whole time, and when it renews", async () => {
+    h.offer = null;
+    await buy("premium_12m");
+    expect(sent().line_items).toEqual([{ price: "price_premium_12m", quantity: 1 }]);
+    expect(sent().custom_text.submit.message).toMatch(/One payment for 1 year, renewed automatically every year/);
+    h.create.mockClear();
+    await buy();
+    expect(sent().custom_text.submit.message).toMatch(/Monthly subscription/);
+  });
+  const sub = (discounts: unknown[]) => ({ id: "sub_1", customer: "cus_1", status: "active", metadata: {}, discounts, items: { data: [{ id: "si_1", current_period_start: 1, price: { id: "price_premium_monthly", lookup_key: "parle7_premium_monthly_cad" } }] } });
+  const move = () => changePlan({ userId: "u", subscriptionId: "sub_1", planId: "premium_12m" });
+  const sentUpdate = () => (h.update.mock.calls as unknown[][])[0][1] as Record<string, unknown>;
+  it("moving from a $11 month to a year charges the year's own price and keeps a creator's discount", async () => {
+    h.sub = sub([{ id: "di_11", source: { coupon: "parle7_thanks_1800_3m" } }, { id: "di_c", source: { coupon: { id: "creator" } } }]);
+    await move().catch(() => {});
+    expect(sentUpdate()).toMatchObject({ items: [{ id: "si_1", price: "price_premium_12m" }], proration_behavior: "always_invoice", discounts: [{ discount: "di_c" }] });
+    h.update.mockClear();
+    h.sub = sub([{ id: "di_11", source: { coupon: "parle7_newyear_1400_3m" } }]);
+    await move().catch(() => {});
+    expect(sentUpdate().discounts).toBe(""); // Stripe's way to clear them
+    h.update.mockClear();
+    h.sub = sub([]);
+    await move().catch(() => {});
+    expect("discounts" in sentUpdate()).toBe(false);
+  });
+  it("two free months can never turn into a free year", async () => {
+    h.sub = sub([{ id: "di_s", source: { coupon: "parle7_sorry_2_months" } }]);
+    await expect(move()).rejects.toThrow("free_months_running");
+    expect(h.update).not.toHaveBeenCalled();
   });
 });
 

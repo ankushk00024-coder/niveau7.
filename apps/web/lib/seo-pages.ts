@@ -26,7 +26,7 @@ export const PAGE_COPY: Record<string, { en: Copy; fr: Copy; image?: string }> =
     image: "/og/crs",
   },
   pricing: {
-    en: { title: "Pricing: TEF & TCF Canada Prep from $0", description: "Start free. Premium $29 CAD/month opens every practice feature; Pro $59 CAD/month adds full mock tests and PDF question packs. Cancel any time." },
+    en: { title: "Pricing: TEF & TCF Canada Prep from $0", description: "Start free. Premium $29 CAD/month or $99/year opens every practice feature; Pro $59 CAD/month adds full mock tests and PDF question packs. Cancel any time." },
     fr: { title: "Tarifs : préparation TEF et TCF Canada dès 0 $", description: "Gratuit pour commencer. Premium 29 $ CA/mois ouvre toute la pratique ; Pro 59 $ CA/mois ajoute les examens blancs complets et les PDF. Sans engagement." },
     image: "/og/pricing",
   },

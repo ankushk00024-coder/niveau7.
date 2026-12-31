@@ -609,7 +609,7 @@ export interface AdminApi {
   loyalty(): Promise<AdminLoyalty>;
   loyaltySet(enabled: boolean, address: string): Promise<void>;
   campaigns(): Promise<AdminCampaigns>;
-  campaignsSet(p: { new_year?: boolean; remind?: boolean; teachers?: boolean; teacher_emails?: number }): Promise<void>;
+  campaignsSet(p: { new_year?: boolean; remind?: boolean; checkout?: boolean; teachers?: boolean; teacher_emails?: number }): Promise<void>;
   /** Two free months after a 1 or 2 star rating, by learner id. */
   sorryGifts(): Promise<Record<string, { at: string; how: "payments" | "access"; until: string }>>;
   sorryGive(user: string): Promise<{ how: "payments" | "access"; until: string }>;
@@ -889,6 +889,8 @@ export interface AdminCampaigns {
   full: number;
   new_year: { on: boolean; price: number; months: number; starts: string; ends: string; waiting: number; told: number; seen: number; paid: number };
   remind: { on: boolean; price: number; months: number; waiting: number; sent: number; paid: number };
+  /** missing on a database without it yet */
+  checkout?: { on: boolean; waiting: number; sent: number; paid: number };
   teachers: { on: boolean; starts: string; emails: number; learners: number; list: (TeacherRow & { id: string; day: string | null; app: number; opened: number; mailed: number })[] };
 }
 export interface AdminGrowth {

@@ -3,7 +3,7 @@
  * Warm, personal and hopeful — the learner's own goal (NCLC 7, life in Canada) is the hook. Never guilt, never fake urgency.
  * Lines rotate by day so the same person doesn't read the same sentence twice in a row.
  */
-export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking" | "msg_teachers" | "msg_offer" | "msg_teacher" | "msg_sorry";
+export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking" | "msg_teachers" | "msg_offer" | "msg_teacher" | "msg_sorry" | "msg_checkout";
 type L = "en" | "fr";
 type Push = { title: string; body: string; url: string; tag: string };
 
@@ -81,6 +81,18 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
         body: d.advisor ? (fr ? "Réservez une séance individuelle et écrivez vos questions à l’avance." : "Book a one-to-one session and write down your questions in advance.") : d.demo ? (fr ? "Voyez son profil et réservez une démo gratuite de 15 minutes." : "See the profile and book a free 15-minute demo.") : fr ? "Voyez son profil sur Parlé 7." : "See the profile on Parlé 7.",
         url: `/app/instructors/${d.slug}`,
         tag: "teacher-news",
+      };
+    }
+    case "msg_checkout": {
+      const plan = d.pro ? "Pro" : "Premium";
+      const [price, full] = [Number(d.price) / 100, Number(d.full) / 100];
+      return {
+        title: hi(fr ? `Toujours envie de ${plan}{n} ?` : `Still want ${plan}{n}?`),
+        body: d.price
+          ? fr ? `Rien n’a été prélevé. Votre prix : ${price} $ par mois pendant ${d.offerMonths} mois, puis ${full} $.` : `Nothing was charged. Your price: $${price} a month for ${d.offerMonths} months, then $${full}.`
+          : fr ? "Rien n’a été prélevé. Votre forfait vous attend quand vous voulez." : "Nothing was charged. Your plan is ready when you are.",
+        url: `/app/plans?from=checkout&months=${d.price ? 1 : (d.months ?? 1)}`,
+        tag: "checkout-left",
       };
     }
     case "msg_sorry":

@@ -18,7 +18,7 @@ import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
 import { flushTeacherMail } from "@/lib/instructors/server/mail";
 import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
-import { sendOfferNews, sendTeacherNews } from "@/lib/engage/server/campaigns";
+import { sendCheckoutReminders, sendOfferNews, sendTeacherNews } from "@/lib/engage/server/campaigns";
 import { sendThankYouOffers } from "@/lib/engage/server/thank-you";
 import { engagePush, type EngageKind } from "@/lib/engage/messages";
 
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, offer_news: 0, teacher_news: 0, instructor_digests: 0, teacher_mails: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, checkout_reminders: 0, offer_news: 0, teacher_news: 0, instructor_digests: 0, teacher_mails: 0 };
 
   // a streak that can still be saved gets its e-mail every day, longest streak first, and is first in line for the day's e-mails.
   // A streak that has already ended gets the notification only: the come-back e-mails take over.
@@ -116,8 +116,8 @@ export async function POST(req: Request) {
   } catch (e) {
     blog("warn", "thank_you_offers_failed", { error: errText(e) });
   }
-  // campaigns staff switched on in Admin → Growth: New Year price, one reminder of an unused $11 price, one teacher a day
-  for (const [key, send] of [["offer_news", sendOfferNews], ["teacher_news", sendTeacherNews]] as const)
+  // campaigns staff switched on in Admin → Growth: New Year price, one reminder of an unused $11 price, one of an unfinished payment, one teacher a day
+  for (const [key, send] of [["offer_news", sendOfferNews], ["checkout_reminders", sendCheckoutReminders], ["teacher_news", sendTeacherNews]] as const)
     try {
       rep[key] = await send();
     } catch (e) {

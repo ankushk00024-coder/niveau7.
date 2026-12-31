@@ -5,7 +5,7 @@ vi.mock("@/lib/billing/server/log", () => ({ blog: () => {}, errText: String }))
 vi.mock("@/lib/email/brevo", () => ({ appUrl: () => "https://x", bulkAllowed: async () => h.room, emailConfigured: () => true, NEWS_TAG: "news", sendEmail: h.mail }));
 vi.mock("@/lib/email/unsubscribe", () => ({ stopUrl: async () => h.stop }));
 vi.mock("@/lib/push/server/send", () => ({ pushToUser: h.push }));
-const { sendOfferNews, sendTeacherNews } = await import("./campaigns");
+const { sendCheckoutReminders, sendOfferNews, sendTeacherNews } = await import("./campaigns");
 const { render } = await import("@/lib/email/templates");
 const { tidy } = await import("@/lib/email/campaigns");
 const to = { event: 1, user_id: "u", email: "a@b.c", push: true, name: "Asha Rao", locale: "en" };
@@ -17,7 +17,7 @@ const row = {
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(h, { offers: [offer], teacher: { address: offer.address, teacher: row, people: [to] }, stop: "https://x/stop", room: true });
-  h.rpc.mockImplementation(async (fn: string) => (fn === "offer_news_claim" ? h.offers : fn === "teacher_news_claim" ? h.teacher : null));
+  h.rpc.mockImplementation(async (fn: string) => (fn === "offer_news_claim" || fn === "checkout_reminders_claim" ? h.offers : fn === "teacher_news_claim" ? h.teacher : null));
   h.mail.mockResolvedValue({ ok: true });
   h.push.mockResolvedValue({ sent: 1, failed: 0, devices: 1 });
 });
@@ -50,6 +50,27 @@ describe("offers", () => {
     h.room = false;
     await sendOfferNews();
     expect(h.rpc).toHaveBeenCalledWith("offer_news_claim", { p_limit: 40, p_mail: false });
+  });
+});
+describe("an unfinished payment", () => {
+  const left = { ...to, plan: "premium_3m", timezone: "America/Toronto", offer: null, expires_at: null, address: offer.address };
+  it("says nothing was charged, asks what went wrong, shows the real prices and how to stop", async () => {
+    h.offers = [left];
+    expect(await sendCheckoutReminders()).toBe(1);
+    for (const x of ["Nothing was charged", "reply to this e-mail", "$29 CAD", "$69 CAD (save $18)", "$99 CAD (save $249)", "renews automatically", "only once", "12 Example Street", "https://x/stop", "/app/plans?from=checkout&months=3"]) expect(text()).toContain(x);
+    expect(text()).not.toMatch(/6 months|hurry|last chance|undefined|NaN/i);
+    expect(h.push.mock.calls[0][1]).toMatchObject({ title: "Still want Premium, Asha?", url: "/app/plans?from=checkout&months=3" });
+  });
+  it("their own lower price replaces the list; Pro never shows it", async () => {
+    h.offers = [{ ...left, offer: { price: 1500, full: 2900, months: 3 }, expires_at: "2027-01-08T04:59:59Z" }];
+    await sendCheckoutReminders();
+    for (const x of ["$15 CAD a month", "$29 CAD a month", "January 7, 2027", "months=1"]) expect(text()).toContain(x);
+    expect(text()).not.toContain("$69");
+    h.offers = [{ ...left, plan: "pro_monthly", locale: "fr" }];
+    await sendCheckoutReminders();
+    for (const x of ["Rien n’a été prélevé", "59 $ CAD", "177 $ CAD", "examens blancs"]) expect(text(1)).toContain(x);
+    expect(text(1)).not.toMatch(/de moins|69 \$|undefined/);
+    expect(h.push.mock.calls[1][1].title).toBe("Toujours envie de Pro, Asha ?");
   });
 });
 describe("a teacher a day", () => {

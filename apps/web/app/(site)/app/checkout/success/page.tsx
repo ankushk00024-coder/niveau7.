@@ -221,8 +221,8 @@ function PaidView({ r, t, locale }: { r: Paid; t: (b: { en: string; fr: string }
       </div>
       <p className="mt-5 text-center text-[13px] leading-relaxed text-slate-ink">
         {t({
-          en: "A receipt is also on its way by e-mail. Cancel any time from Billing; your plan stays open until the end of the paid month.",
-          fr: "Un reçu vous est aussi envoyé par courriel. Annulez quand vous voulez depuis Facturation ; votre forfait reste ouvert jusqu’à la fin du mois payé.",
+          en: "A receipt is also on its way by e-mail. Cancel any time from Billing; your plan stays open until the end of the time you paid for.",
+          fr: "Un reçu vous est aussi envoyé par courriel. Annulez quand vous voulez depuis Facturation ; votre forfait reste ouvert jusqu’à la fin de la période payée.",
         })}
       </p>
     </Card>
