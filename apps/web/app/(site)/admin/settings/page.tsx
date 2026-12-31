@@ -81,7 +81,7 @@ function Settings() {
         <CardHead title="Platform policies" sub={me?.role === "super_admin" ? "Changes to these need a code or database change, reviewed like any release." : undefined} />
         <dl className="divide-y divide-navy/[0.06] text-[13.5px]">
           {[
-            ["Premium price", "$29 CAD a month, $69 for 3 months, $99 for a year (Stripe)"],
+            ["Premium price", "$29 CAD a month, $59 for 3 months, $99 for a year (Stripe)"],
             ["Pro price", "$59 CAD a month, $177 for 3 months, $708 for a year (Stripe): + full mock tests, PDF packs, early access"],
             ["Free plan", "Writing, listening, vocabulary, score tools; every other feature 5 minutes a day"],
             ["Free try per feature", "5 minutes a day"],

@@ -57,7 +57,7 @@ describe("an unfinished payment", () => {
   it("says nothing was charged, asks what went wrong, shows the real prices and how to stop", async () => {
     h.offers = [left];
     expect(await sendCheckoutReminders()).toBe(1);
-    for (const x of ["Nothing was charged", "reply to this e-mail", "$29 CAD", "$69 CAD (save $18)", "$99 CAD (save $249)", "renews automatically", "only once", "12 Example Street", "https://x/stop", "/app/plans?from=checkout&months=3"]) expect(text()).toContain(x);
+    for (const x of ["Nothing was charged", "reply to this e-mail", "$29 CAD", "$59 CAD (save $28)", "$99 CAD (save $249)", "renews automatically", "only once", "12 Example Street", "https://x/stop", "/app/plans?from=checkout&months=3"]) expect(text()).toContain(x);
     expect(text()).not.toMatch(/6 months|hurry|last chance|undefined|NaN/i);
     expect(h.push.mock.calls[0][1]).toMatchObject({ title: "Still want Premium, Asha?", url: "/app/plans?from=checkout&months=3" });
   });
@@ -65,7 +65,7 @@ describe("an unfinished payment", () => {
     h.offers = [{ ...left, offer: { price: 1500, full: 2900, months: 3 }, expires_at: "2027-01-08T04:59:59Z" }];
     await sendCheckoutReminders();
     for (const x of ["$15 CAD a month", "$29 CAD a month", "January 7, 2027", "months=1"]) expect(text()).toContain(x);
-    expect(text()).not.toContain("$69");
+    expect(text()).not.toContain("$59");
     h.offers = [{ ...left, plan: "pro_monthly", locale: "fr" }];
     await sendCheckoutReminders();
     for (const x of ["Rien n’a été prélevé", "59 $ CAD", "177 $ CAD", "examens blancs"]) expect(text(1)).toContain(x);

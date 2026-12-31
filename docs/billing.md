@@ -1,6 +1,6 @@
 # Billing — Stripe Payments, Billing, Invoicing, Tax
 
-Parlé 7 sells **Premium** ($29 CAD a month, $69 for 3 months, $99 for a year) and **Pro** ($59 a month, $177 for 3 months, $708 for a year).
+Parlé 7 sells **Premium** ($29 CAD a month, $59 for 3 months, $99 for a year) and **Pro** ($59 a month, $177 for 3 months, $708 for a year).
 All prices live in `lib/billing/catalog.ts` (`MONTHLY_PRICE`, `TERM_PRICE`, `SOLD_TERMS`); a changed amount gets a new Stripe price by itself and
 people already subscribed keep theirs. 6 months is no longer sold.
 Free learners keep **writing practice, listening practice and the score tools** forever, plus **one free try (60 min)

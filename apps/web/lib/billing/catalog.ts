@@ -17,7 +17,7 @@ export const MONTHLY_PRICE: Record<PlanTier, number> = { premium: 2900, pro: 590
  * months. Changing one later is safe: the new amount gets a new Stripe price (its lookup key includes the amount), and people already
  * subscribed keep the price they signed up at.
  */
-export const TERM_PRICE: Record<PlanTier, Partial<Record<Term, number>>> = { premium: { 3: 6900, 12: 9900 }, pro: {} };
+export const TERM_PRICE: Record<PlanTier, Partial<Record<Term, number>>> = { premium: { 3: 5900, 12: 9900 }, pro: {} };
 /** Terms people can choose. 6 months is no longer sold: it would cost more than the year. Someone already on it keeps it. */
 export const SOLD_TERMS: Term[] = [1, 3, 12];
 
