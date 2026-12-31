@@ -8,7 +8,7 @@
  *
  * Access is granted only by the database functions, from Stripe's own state — never from a browser redirect.
  */
-import { couponFor, OFFER_TAG, openOffer, recordOffer } from "@/lib/loyalty/server";
+import { couponFor, offerTag, openOffer, recordOffer } from "@/lib/loyalty/server";
 import { applyCheckout, disputeSeen, isInstructorCheckout, refundSeen, sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import type Stripe from "stripe";
 import { monthsOf, PLANS, planRank, type PlanId } from "../catalog";
@@ -160,11 +160,11 @@ export async function createCheckout(opts: { userId: string; email: string | nul
   }
   if (b.subscription_id) return changePlan({ userId, subscriptionId: b.subscription_id, planId });
   const attemptId = b.attempt_id!;
-  // a regular free learner's own thank-you price ($11 for the first months): applied here, never typed
+  // the learner's own low price ($11 thank-you, or the New Year price during its week): applied here, never typed
   const offer = await openOffer(userId, planId);
   if (b.status === "open" && b.session_id) {
     const s = await stripe().checkout.sessions.retrieve(b.session_id).catch(() => null);
-    if (s?.status === "open" && offer && s.metadata?.offer !== OFFER_TAG) {
+    if (s?.status === "open" && offer && s.metadata?.offer !== offerTag(offer)) {
       await stripe().checkout.sessions.expire(s.id); // opened at the full price before the offer: start again at their price
     } else if (s?.status === "open" && s.url) {
       blog("info", "checkout_reused", { user: userId, attempt: attemptId, session: s.id });
@@ -189,7 +189,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
         customer,
         client_reference_id: userId,
         line_items: [{ price, quantity: 1 }],
-        metadata: { user_id: userId, plan_id: planId, attempt_id: attemptId, ...(coupon ? { offer: OFFER_TAG } : {}) },
+        metadata: { user_id: userId, plan_id: planId, attempt_id: attemptId, ...(offer ? { offer: offerTag(offer) } : {}) },
         subscription_data: { metadata: { user_id: userId, plan_id: planId } },
         // Stripe fills {CHECKOUT_SESSION_ID}; the success page asks the server to confirm that exact session with Stripe
         success_url: `${opts.origin}/app/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -277,6 +277,30 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
     }).catch((e) => blog("warn", "plan_upgrade_notify_failed", { user: opts.userId, error: errText(e) }));
   }
   return { changed: true, plan: opts.planId };
+}
+
+/** The next two monthly payments cost nothing (after a 1 or 2 star rating). Discounts already on the plan stay. Repeating it changes nothing. */
+export async function giveTwoFreeMonths(userId: string, subscriptionId: string): Promise<{ until: string }> {
+  const s = stripe();
+  const id = "parle7_sorry_2_months";
+  const c = await s.coupons.retrieve(id).catch((e) => {
+    if ((e as { code?: string }).code !== "resource_missing") throw e;
+    return s.coupons.create({ id, name: "Two free months from Parlé 7", percent_off: 100, duration: "repeating", duration_in_months: 2 });
+  });
+  if (c.deleted || !c.valid || c.percent_off !== 100 || c.duration_in_months !== 2) throw new Error("sorry_coupon_mismatch");
+  const sub = await s.subscriptions.retrieve(subscriptionId, { expand: ["discounts"] });
+  const owner = await billingRpc<string | null>("billing_customer_get", { p_user: userId, p_livemode: livemode() });
+  if (!owner || String(sub.customer) !== owner) throw new Error("subscription_not_yours");
+  const item = sub.items.data[0];
+  const every = item.price.recurring;
+  if (sub.status !== "active" || sub.cancel_at_period_end || every?.interval !== "month" || every.interval_count !== 1) throw new Error("not_a_monthly_plan");
+  const now = sub.discounts.filter((d): d is Exclude<typeof d, string> => typeof d !== "string");
+  if (!now.some((d) => d.source?.coupon && (typeof d.source.coupon === "string" ? d.source.coupon : d.source.coupon.id) === id))
+    await s.subscriptions.update(sub.id, { discounts: [...now.map((d) => ({ discount: d.id })), { coupon: id }], proration_behavior: "none" }, { idempotencyKey: `parle7:sorry:${sub.id}` });
+  const end = new Date(item.current_period_end * 1000);
+  end.setUTCMonth(end.getUTCMonth() + 2);
+  blog("info", "two_free_months", { user: userId, subscription: sub.id });
+  return { until: end.toISOString() };
 }
 
 // ── portal ──────────────────────────────────────────────────────────────────────────────────────

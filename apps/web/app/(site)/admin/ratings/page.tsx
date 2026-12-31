@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Download, Star } from "lucide-react";
 import { data } from "@/lib/data";
 import { RequirePerm } from "@/components/admin/control/context";
 import { Badge, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat, btnGhost } from "@/components/admin/control/ui";
+import { FreeMonths, useSorryGifts } from "@/components/admin/FreeMonths";
 import { downloadCsv, toCsv } from "@/lib/admin/csv";
 import { fmtAgo, fmtDate, fmtNum, pct } from "@/lib/admin/format";
 import type { AdminReviews } from "@/lib/admin/types";
@@ -47,6 +48,7 @@ function Ratings() {
   }, [rating, page]);
   useEffect(() => load(), [load]);
   const st = r?.stats;
+  const gifts = useSorryGifts();
 
   async function exportCsv() {
     const all = await data.admin.reviews(rating === "all" ? null : Number(rating), 200, 0);
@@ -145,6 +147,7 @@ function Ratings() {
                 ) : (
                   <p className="mt-1.5 text-[13px] italic text-slate-ink">No suggestion, rating only.</p>
                 )}
+                {x.rating <= 2 && <FreeMonths user={x.user_id} name={x.name || x.email || "this learner"} gift={gifts.list?.[x.user_id]} ready={!!gifts.list} onDone={gifts.load} />}
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
                   <Badge tone="slate">{SOURCE[x.source] ?? x.source}</Badge>
                   {x.platform && <Badge tone="slate">{PLATFORM[x.platform] ?? x.platform}</Badge>}

@@ -60,6 +60,12 @@ export const supabaseAdmin: AdminApi = {
   userDevices: (id) => rpc("admin_user_devices", { p_user: id }),
   growth: (segment, limit) => rpc("admin_growth", { p_segment: segment, p_limit: limit }),
   loyalty: () => rpc("admin_loyalty"),
+  campaigns: () => rpc("admin_campaigns"),
+  campaignsSet: async (p) => {
+    await rpc("admin_campaigns_set", { p_new_year: p.new_year ?? null, p_remind: p.remind ?? null, p_teachers: p.teachers ?? null, p_teacher_emails: p.teacher_emails ?? null });
+  },
+  sorryGifts: () => rpc("admin_sorry_list"),
+  sorryGive: (user) => server("/api/admin/sorry", { user }),
   loyaltySet: async (enabled, address) => {
     await rpc("admin_loyalty_set", { p_enabled: enabled, p_address: address });
   },

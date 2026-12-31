@@ -2,7 +2,7 @@
  * POST /api/referral/sync — every 15 minutes (pg_cron `referral-sync`, Vault key in `x-p7-cron`): switches creator codes on
  * in Stripe when their start date comes, and off when they were paused, ended or expired.
  * Body {"verify": true}: compares every creator code with Stripe and opens (then cancels) a real Checkout per plan to read the discounted price.
- * Body {"offer": true}: the same proof for the $11 thank-you price.
+ * Body {"offer": true}: the same proof for the $11 thank-you price; {"offer": "new_year"}: for the New Year price.
  * Body {"selftest": true}: checks that the Stripe key may create coupons and promotion codes (both are removed / switched off at once).
  */
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
@@ -24,9 +24,9 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
   if (!stripeConfigured()) return json({ ok: true, skipped: "stripe_not_configured" });
-  const body = (await req.json().catch(() => ({}))) as { selftest?: boolean; verify?: boolean; offer?: boolean };
+  const body = (await req.json().catch(() => ({}))) as { selftest?: boolean; verify?: boolean; offer?: boolean | string };
   if (body.selftest) return json(await stripeSelfTest());
-  if (body.offer) return json(await auditOffer());
+  if (body.offer) return json(await auditOffer(body.offer === "new_year" ? { price: 1500, full: 2900, months: 3, kind: "new_year" } : undefined));
   if (body.verify) return json(await auditCodes().catch((e) => ({ ok: false, error: errText(e).slice(0, 200) })));
   try {
     return json({ ok: true, ...(await syncCodes()) });

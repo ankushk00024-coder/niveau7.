@@ -41,7 +41,7 @@ begin
   delete from engage_events where user_id = w; perform admin_loyalty_set(true, '12 Example Street, Toronto ON M5V 1A1');
   r := loyalty_offers_claim(); assert (select e->>'email' = (select email from auth.users where id = w) and e->>'address' like '12 Example%' from jsonb_array_elements(r) e where e->>'user_id' = w::text), 'e-mail with the address'; n := n + 1;
   assert (select (expires_at at time zone z)::date = (now() at time zone z)::date + 7 and (expires_at at time zone z)::time > '23:59' from loyalty_offers where user_id = h), 'seven days, to the end of the last day'; n := n + 1;
-  assert loyalty_checkout(h, 'premium_monthly') = '{"full": 2900, "price": 1100, "months": 3}'::jsonb and loyalty_checkout(h, 'pro_monthly') is null and loyalty_checkout(h, 'premium_12m') is null and loyalty_checkout(cold, 'premium_monthly') is null, 'monthly Premium only, own account only'; n := n + 1;
+  assert loyalty_checkout(h, 'premium_monthly') = '{"full": 2900, "kind": "thanks", "price": 1100, "months": 3}'::jsonb and loyalty_checkout(h, 'pro_monthly') is null and loyalty_checkout(h, 'premium_12m') is null and loyalty_checkout(cold, 'premium_monthly') is null, 'monthly Premium only, own account only'; n := n + 1;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', h, 'role', 'authenticated')::text, true);
   perform my_loyalty_offer_seen(); r := my_loyalty_offer();
   assert r->>'state' = 'open' and (r->>'price')::int = 1100 and (select seen_at is not null from loyalty_offers where user_id = h), 'learner sees the offer'; n := n + 1;

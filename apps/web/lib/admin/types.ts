@@ -1,3 +1,4 @@
+import type { TeacherRow } from "@/lib/engage/server/campaigns";
 import type { AdminMoney, MoneyInput } from "./money";
 import type { AdminClient, AdminClientDetail, ClientFields } from "@/lib/clients/shared";
 import type { AppliesTo, CodeInput, CommissionType, CodeState, CodeStatus, DiscountType, Duration } from "@/lib/referral/shared";
@@ -607,6 +608,11 @@ export interface AdminApi {
   growth(segment: EngageSegment | null, limit: number): Promise<AdminGrowth>;
   loyalty(): Promise<AdminLoyalty>;
   loyaltySet(enabled: boolean, address: string): Promise<void>;
+  campaigns(): Promise<AdminCampaigns>;
+  campaignsSet(p: { new_year?: boolean; remind?: boolean; teachers?: boolean; teacher_emails?: number }): Promise<void>;
+  /** Two free months after a 1 or 2 star rating, by learner id. */
+  sorryGifts(): Promise<Record<string, { at: string; how: "payments" | "access"; until: string }>>;
+  sorryGive(user: string): Promise<{ how: "payments" | "access"; until: string }>;
   cancellations(): Promise<AdminCancellation[]>;
   instructors(): Promise<AdminInstructorsOverview>;
   teacherWaitlist(): Promise<TeacherWaitlistRow[]>;
@@ -876,6 +882,14 @@ export interface AdminLoyalty {
   paid: number;
   revenue: number | null;
   people: { id: string; name: string | null; email: string; score: number; at: string; expires_at: string; seen_at: string | null; paid_at: string | null; result: Record<string, unknown> | null }[];
+}
+/** Admin → Growth: messages staff switch on. Dates are plain days. */
+export interface AdminCampaigns {
+  address: string | null;
+  full: number;
+  new_year: { on: boolean; price: number; months: number; starts: string; ends: string; waiting: number; told: number; seen: number; paid: number };
+  remind: { on: boolean; price: number; months: number; waiting: number; sent: number; paid: number };
+  teachers: { on: boolean; starts: string; emails: number; learners: number; list: (TeacherRow & { id: string; day: string | null; app: number; opened: number; mailed: number })[] };
 }
 export interface AdminGrowth {
   rules: Record<string, unknown>;

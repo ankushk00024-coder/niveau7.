@@ -1069,3 +1069,11 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   midnight; daylight saving of the coming week). Teachers and admin edit hours in the teacher's zone.
   BC, Alberta and Manitoba stopped changing their clocks in 2026 (summer time all year). `clockZone` counts them with a zone that never changes (Phoenix, Regina, Panama), so an outdated phone is right too;
   the live database already has the new rules. Never write an offset between provinces by hand.
+- 2026-12-31: **Campaigns** (Jatin's request; Admin → Growth → Campaigns, all off until staff switch them on). New Year price: $15 a month for 3 months, then $29, 1–7 January
+  (each learner's own time zone), monthly Premium, for free learners who never paid and have no $11 offer; same `loyalty_offers` table with `kind` thanks | new_year, worked out by
+  `private.offer_of`, shown before any message is sent, own Stripe coupon (`parle7_newyear_…`), on the public Home/Pricing via `/api/offers/new-year`. No new $11 offers that week (`private.ny_busy`).
+  One reminder for an unused $11 offer (same end date). Meet a teacher: one live teacher per Toronto day in go-live order, everyone in the app + push, e-mail to the
+  `teachers_emails` most active (credits!), never a price (`teacher_card`). Sender `lib/engage/server/campaigns.ts` in the 15-min cron route; the claim functions write the in-app row first, so nobody
+  gets a message twice. E-mails in `lib/email/campaigns.ts` (`tidy` cleans what teachers typed).
+  Two free months for 1–2 star ratings: button in /admin/ratings, by hand and once per person (never automatic: that would reward low ratings) → `/api/admin/sorry`: monthly payers get a 100% coupon
+  on their next 2 payments, everyone else 60 days of access, then an e-mail asking what went wrong. Migration 20261231000100, test `new_year_test.sql` (29).

@@ -18,6 +18,7 @@ import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
 import { flushTeacherMail } from "@/lib/instructors/server/mail";
 import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
+import { sendOfferNews, sendTeacherNews } from "@/lib/engage/server/campaigns";
 import { sendThankYouOffers } from "@/lib/engage/server/thank-you";
 import { engagePush, type EngageKind } from "@/lib/engage/messages";
 
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, instructor_digests: 0, teacher_mails: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, offer_news: 0, teacher_news: 0, instructor_digests: 0, teacher_mails: 0 };
 
   // a streak that can still be saved gets its e-mail every day, longest streak first, and is first in line for the day's e-mails.
   // A streak that has already ended gets the notification only: the come-back e-mails take over.
@@ -115,6 +116,13 @@ export async function POST(req: Request) {
   } catch (e) {
     blog("warn", "thank_you_offers_failed", { error: errText(e) });
   }
+  // campaigns staff switched on in Admin → Growth: New Year price, one reminder of an unused $11 price, one teacher a day
+  for (const [key, send] of [["offer_news", sendOfferNews], ["teacher_news", sendTeacherNews]] as const)
+    try {
+      rep[key] = await send();
+    } catch (e) {
+      blog("warn", `${key}_failed`, { error: errText(e) });
+    }
   // engagement intelligence (public.engage_messages_claim decides who, what and when, in each learner's own time zone):
   // install the app (push, every 2 days), turn on notifications (e-mail every 2 days while practising), "you use Parlé 7 a lot" →
   // Premium, come back (push daily, e-mail on days 2/4/7/9/12/14/30 away; at most one reminder e-mail a day), and win-back for people who turned

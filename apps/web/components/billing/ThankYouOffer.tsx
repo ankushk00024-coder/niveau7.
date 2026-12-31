@@ -1,6 +1,6 @@
 "use client";
 
-/** The learner's own thank-you price (Home and Plans): what it costs, for how long, what it costs after, and until when it is open. */
+/** The learner's own low price (Home and Plans), the $11 thank-you or the New Year one: what it costs, for how long, what it costs after, and until when it is open. */
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { formatPrice } from "@/lib/billing/catalog";
@@ -30,6 +30,7 @@ export function ThankYouOffer({ closable = false }: { closable?: boolean }) {
   }, [show]);
   if (!show || !offer) return null;
   const p = (c: number) => formatPrice(c, "cad", locale);
+  const ny = offer.kind === "new_year";
   const end = formatDate(new Date(offer.ends_at).toLocaleDateString("en-CA"), locale, { month: "long", day: "numeric" });
 
   async function buy() {
@@ -58,9 +59,12 @@ export function ThankYouOffer({ closable = false }: { closable?: boolean }) {
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
         <div className={closable ? "pr-10" : ""}>
           <h2 id="offer-title" className="text-[1.4rem] font-bold leading-tight sm:text-[1.6rem]">
-            {t({ en: "You practise so regularly, this price is for you", fr: "Vous pratiquez si régulièrement que ce prix est pour vous" })}
+            {ny
+              ? t({ en: "Is Canadian PR your New Year’s resolution?", fr: "La RP canadienne, votre résolution du Nouvel An ?" })
+              : t({ en: "You practise so regularly, this price is for you", fr: "Vous pratiquez si régulièrement que ce prix est pour vous" })}
           </h2>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-white/85">
+            {ny && t({ en: "French can add up to 50 points to your Express Entry score. Here is a small gift to help you start. ", fr: "Le français peut ajouter jusqu’à 50 points à votre score Entrée express. Voici un petit cadeau pour vous aider à commencer. " })}
             {t({
               en: `Premium for ${p(offer.price)} a month for your first ${offer.months} months, then ${p(offer.full)} a month. Every practice feature, no daily limits. Cancel any time.`,
               fr: `Premium à ${p(offer.price)} par mois pendant vos ${offer.months} premiers mois, puis ${p(offer.full)} par mois. Toutes les fonctions de pratique, sans limite quotidienne. Annulable à tout moment.`,
@@ -80,7 +84,7 @@ export function ThankYouOffer({ closable = false }: { closable?: boolean }) {
             {busy && <Loader2 size={17} className="animate-spin" />}
             {t({ en: `Get Premium for ${p(offer.price)}`, fr: `Choisir Premium à ${p(offer.price)}` })}
           </button>
-          <p className="mt-2 text-[13px] text-white/85">{t({ en: `Yours until the end of ${end}.`, fr: `À vous jusqu’à la fin du ${end}.` })}</p>
+          <p className="mt-2 text-[13px] text-white/85">{ny ? t({ en: `New Year price, open until the end of ${end}.`, fr: `Prix du Nouvel An, jusqu’à la fin du ${end}.` }) : t({ en: `Yours until the end of ${end}.`, fr: `À vous jusqu’à la fin du ${end}.` })}</p>
         </div>
       </div>
       {err && (

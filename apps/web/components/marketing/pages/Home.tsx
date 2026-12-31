@@ -1,3 +1,4 @@
+import { NewYearNote } from "@/components/marketing/NewYearNote";
 import { ReferralBanner } from "@/components/referral/ReferralBanner";
 import { Nav } from "@/components/marketing/Nav";
 import { FrenchPoints, Hero, MobileCta, Steps } from "@/components/marketing/Hero";
@@ -11,6 +12,7 @@ export default function LandingPage() {
       <ReferralBanner />
       <Nav tone="light" />
       <Hero />
+      <NewYearNote />
       <Steps />
       <FrenchPoints />
       <Footer />

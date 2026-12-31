@@ -1,5 +1,5 @@
 /**
- * The "thank-you" price in Stripe (server only): Premium for $11 a month for the first 3 months, for regular free learners. The database
+ * Our own low prices in Stripe (server only): the $11 thank-you price for regular free learners and the New Year price ($15). The database
  * decides who has an open offer (`loyalty_checkout`); here it becomes one shared Stripe coupon that only our checkout applies. There is no
  * code to type, so the price can't be passed on. If the coupon can't be used, checkout stops: nobody is sent to pay the full price instead.
  */
@@ -11,9 +11,10 @@ import { blog, errText } from "@/lib/billing/server/log";
 import { priceFor, productFor } from "@/lib/billing/server/service";
 import { livemode, stripe } from "@/lib/billing/server/stripe";
 
-export type OfferTerms = { price: number; full: number; months: number };
-/** Marks our checkout session, so the webhook knows the offer was used. */
-export const OFFER_TAG = "thank_you";
+export type OfferTerms = { price: number; full: number; months: number; kind?: "thanks" | "new_year" };
+/** Marks our checkout session, so the webhook knows the offer was used: the $11 thank-you price or the New Year price. */
+export const offerTag = (o: OfferTerms) => (o.kind === "new_year" ? "new_year" : "thank_you");
+const TAGS = ["thank_you", "new_year"];
 
 /** This learner's open offer for this plan, or null. */
 export async function openOffer(userId: string, planId: string): Promise<OfferTerms | null> {
@@ -28,7 +29,8 @@ export async function openOffer(userId: string, planId: string): Promise<OfferTe
 /** The coupon for these terms. Coupons can't be edited in Stripe, so its id says exactly what it gives; other terms get another coupon. */
 export async function couponFor(o: OfferTerms): Promise<string> {
   const off = o.full - o.price;
-  const id = `parle7_thanks_${off}_${o.months}m`;
+  const ny = o.kind === "new_year";
+  const id = `parle7_${ny ? "newyear" : "thanks"}_${off}_${o.months}m`;
   const s = stripe();
   let c: Stripe.Coupon | null = await s.coupons.retrieve(id).then((x) => (x.deleted ? null : x), (e) => {
     if ((e as { code?: string }).code === "resource_missing") return null;
@@ -37,13 +39,13 @@ export async function couponFor(o: OfferTerms): Promise<string> {
   c ??= await s.coupons
     .create({
       id,
-      name: "Thank you for practising",
+      name: ny ? "New Year price" : "Thank you for practising",
       amount_off: off,
       currency: "cad",
       duration: "repeating",
       duration_in_months: o.months,
       applies_to: { products: [await productFor("premium", livemode() ? "live" : "test")] },
-      metadata: { offer: OFFER_TAG },
+      metadata: { offer: offerTag(o) },
     })
     .catch((e) => {
       if ((e as { code?: string }).code === "resource_already_exists") return s.coupons.retrieve(id) as Promise<Stripe.Coupon>; // two at once
@@ -55,8 +57,8 @@ export async function couponFor(o: OfferTerms): Promise<string> {
 
 /** After a paid checkout: the offer is used. Repeating it changes nothing. */
 export async function recordOffer(session: Stripe.Checkout.Session): Promise<void> {
-  if (session.metadata?.offer !== OFFER_TAG || session.payment_status === "unpaid") return;
-  const user = session.client_reference_id ?? session.metadata.user_id;
+  if (!TAGS.includes(session.metadata?.offer ?? "") || session.payment_status === "unpaid") return;
+  const user = session.client_reference_id ?? session.metadata?.user_id;
   const sub = typeof session.subscription === "string" ? session.subscription : (session.subscription?.id ?? null);
   if (await serviceRpc<boolean>("loyalty_paid", { p_user: user, p_subscription: sub })) blog("info", "offer_used", { user, session: session.id });
 }

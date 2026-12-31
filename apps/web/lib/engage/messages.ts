@@ -3,7 +3,7 @@
  * Warm, personal and hopeful — the learner's own goal (NCLC 7, life in Canada) is the hook. Never guilt, never fake urgency.
  * Lines rotate by day so the same person doesn't read the same sentence twice in a row.
  */
-export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking" | "msg_teachers" | "msg_offer";
+export type EngageKind = "msg_install" | "msg_upgrade" | "msg_winback" | "msg_daily" | "msg_cancel" | "msg_push" | "msg_speaking" | "msg_teachers" | "msg_offer" | "msg_teacher" | "msg_sorry";
 type L = "en" | "fr";
 type Push = { title: string; body: string; url: string; tag: string };
 
@@ -55,6 +55,18 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
       };
     case "msg_offer": {
       const [price, full] = [Number(d.price) / 100, Number(d.full) / 100];
+      if (d.what)
+        return {
+          title:
+            d.what === "thanks_again" ? hi(fr ? `🎁 Votre prix à ${price} $ est toujours là{n}` : `🎁 Your $${price} price is still here{n}`)
+            : d.what === "new_year_last" ? (fr ? "Dernier jour du prix du Nouvel An" : "Last day of the New Year price")
+            : fr ? "🍁 La RP canadienne, votre résolution ?" : "🍁 Is Canadian PR your New Year’s resolution?",
+          body: fr
+            ? `${d.what === "new_year" ? "Un petit cadeau pour votre français : " : ""}Premium à ${price} $ par mois pendant ${d.months} mois, puis ${full} $.`
+            : `${d.what === "new_year" ? "A small gift for your French: " : ""}Premium for $${price} a month for ${d.months} months, then $${full}.`,
+          url: "/app/plans?from=offer",
+          tag: "thank-you-offer",
+        };
       return {
         title: hi(fr ? "🎁 Un prix merci pour vous{n}" : "🎁 A thank-you price for you{n}"),
         body: fr ? `Premium à ${price} $ par mois pendant ${d.months} mois au lieu de ${full} $, parce que vous pratiquez si régulièrement.` : `Premium for $${price} a month for ${d.months} months instead of $${full}, because you practise so regularly.`,
@@ -62,6 +74,22 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
         tag: "thank-you-offer",
       };
     }
+    case "msg_teacher": {
+      const f = String(d.teacher ?? "").trim().split(/\s+/)[0];
+      return {
+        title: d.advisor ? (fr ? `Voici ${f}, pour vous conseiller sur l’examen` : `Meet ${f}, your exam advisor`) : fr ? `Voici ${f}, pour vos cours de français` : `Meet ${f}, your French teacher`,
+        body: d.demo ? (fr ? "Voyez son profil et réservez une démo gratuite de 15 minutes." : "See the profile and book a free 15-minute demo.") : fr ? "Voyez son profil sur Parlé 7." : "See the profile on Parlé 7.",
+        url: `/app/instructors/${d.slug}`,
+        tag: "teacher-news",
+      };
+    }
+    case "msg_sorry":
+      return {
+        title: fr ? "Vos 2 prochains mois sont gratuits" : "Your next 2 months are free",
+        body: fr ? "Désolés que Parlé 7 vous ait déçu. Dites-nous ce qui n’allait pas." : "We’re sorry Parlé 7 let you down. Tell us what went wrong.",
+        url: "/app?review=1",
+        tag: "sorry-gift",
+      };
     case "msg_teachers":
       return {
         title: fr ? "Vos professeurs de français sont là" : "Your French teachers are here",

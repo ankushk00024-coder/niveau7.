@@ -6,6 +6,7 @@ import { Download } from "lucide-react";
 import { data } from "@/lib/data";
 import { RequirePerm } from "@/components/admin/control/context";
 import { Badge, Card, CardHead, Empty, ErrorBox, Segmented, Skeleton, Stat, btnGhost } from "@/components/admin/control/ui";
+import { Campaigns } from "@/components/admin/Campaigns";
 import { ThankYouPrice } from "@/components/admin/ThankYouPrice";
 import { downloadCsv, toCsv } from "@/lib/admin/csv";
 import { fmtAgo, fmtDate, fmtNum } from "@/lib/admin/format";
@@ -62,6 +63,7 @@ function Growth() {
         <Stat label="Renewal turned off" value={g ? fmtNum(g.cancelling_now) : "…"} sub={g ? `${g.cancellations.length} told us why` : undefined} />
       </div>
 
+      <Campaigns />
       <ThankYouPrice />
 
       <Card>

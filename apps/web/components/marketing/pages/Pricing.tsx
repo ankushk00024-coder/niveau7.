@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Nav } from "@/components/marketing/Nav";
+import { NewYearNote } from "@/components/marketing/NewYearNote";
 import { ReferralBanner } from "@/components/referral/ReferralBanner";
 import { Footer } from "@/components/marketing/Sections";
 import { PlanCards } from "@/components/billing/PlanCards";
@@ -31,6 +32,7 @@ export default function PricingPage() {
         </div>
       </section>
 
+      <NewYearNote />
       <section className="mx-auto max-w-5xl px-4 pt-10 sm:px-6 sm:pt-14" aria-label={t({ en: "Plans", fr: "Forfaits" })}>
         <PlanCards signedOut highlight="pro" />
       </section>

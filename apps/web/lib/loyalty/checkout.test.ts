@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   create: vi.fn(),
   coupons: vi.fn(),
   expire: vi.fn(async () => ({})),
+  sub: {} as Record<string, unknown>,
+  update: vi.fn(async () => ({})),
   session: null as Record<string, unknown> | null,
 }));
 class DbError extends Error {
@@ -21,11 +23,12 @@ vi.mock("@/lib/billing/server/stripe", () => ({
   modeEnv: () => "",
   stripe: () => ({
     prices: { list: async () => ({ data: [{ id: "price_p", active: true, unit_amount: 2900, currency: "cad", recurring: { interval: "month", interval_count: 1 }, product: "prod_premium", lookup_key: "parle7_premium_monthly_cad" }] }) },
+    subscriptions: { retrieve: async () => h.sub, update: h.update },
     coupons: { retrieve: async () => { if (!h.coupon) throw Object.assign(new Error("none"), { code: "resource_missing" }); return h.coupon; }, create: h.coupons },
     checkout: { sessions: { create: h.create, expire: h.expire, retrieve: async () => h.session } },
   }),
 }));
-const { createCheckout } = await import("@/lib/billing/server/service");
+const { createCheckout, giveTwoFreeMonths } = await import("@/lib/billing/server/service");
 const { recordOffer } = await import("./server");
 const good = { valid: true, amount_off: 1800, currency: "cad", duration_in_months: 3 };
 const buy = (planId: "premium_monthly" | "pro_monthly" = "premium_monthly") => createCheckout({ userId: "u", email: "a@b.c", planId, origin: "https://x", locale: "en" });
@@ -53,6 +56,16 @@ describe("thank-you price at checkout", () => {
     expect(sent()).toMatchObject({ discounts: [{ coupon: "parle7_thanks_1800_3m" }], metadata: { offer: "thank_you" } });
     expect(sent().allow_promotion_codes).toBeUndefined();
     expect(sent().custom_text.submit.message).toContain("$11 a month for 3 months, then $29");
+  });
+  it("the New Year price: its own coupon and mark, and recorded after payment", async () => {
+    h.offer = { price: 1500, full: 2900, months: 3, kind: "new_year" };
+    h.coupons.mockResolvedValue({ ...good, amount_off: 1400 });
+    h.promo = "promo_1";
+    await buy();
+    expect(sent()).toMatchObject({ discounts: [{ coupon: "parle7_newyear_1400_3m" }], metadata: { offer: "new_year" } });
+    expect(sent().custom_text.submit.message).toContain("$15 a month for 3 months, then $29");
+    await recordOffer({ id: "cs", metadata: { offer: "new_year" }, payment_status: "paid", client_reference_id: "u", subscription: "sub_1" } as never);
+    expect(h.rpc).toHaveBeenCalledWith("loyalty_paid", { p_user: "u", p_subscription: "sub_1" });
   });
   it("never adds up with a creator's code", async () => {
     h.promo = "promo_1";
@@ -93,5 +106,27 @@ describe("thank-you price at checkout", () => {
     expect(h.rpc).not.toHaveBeenCalled();
     await recordOffer(s as never);
     expect(h.rpc).toHaveBeenCalledWith("loyalty_paid", { p_user: "u", p_subscription: "sub_1" });
+  });
+});
+
+describe("two free months after a low rating", () => {
+  const sub = { id: "sub_1", customer: "cus_1", status: "active", cancel_at_period_end: false, discounts: [{ id: "di_old", source: { coupon: "creator" } }], items: { data: [{ current_period_end: Date.UTC(2027, 0, 20) / 1000, price: { recurring: { interval: "month", interval_count: 1 } } }] } };
+  beforeEach(() => {
+    h.sub = sub;
+    h.coupon = null;
+    h.coupons.mockResolvedValue({ valid: true, percent_off: 100, duration_in_months: 2 });
+  });
+  it("makes the next two monthly payments $0, keeps their other discount and charges nothing now", async () => {
+    expect(await giveTwoFreeMonths("u", "sub_1")).toEqual({ until: "2027-03-20T00:00:00.000Z" });
+    expect(h.update).toHaveBeenCalledWith("sub_1", { discounts: [{ discount: "di_old" }, { coupon: "parle7_sorry_2_months" }], proration_behavior: "none" }, { idempotencyKey: "parle7:sorry:sub_1" });
+  });
+  it("doesn't add it twice, and never touches someone else's, a yearly or an ending plan", async () => {
+    h.sub = { ...sub, discounts: [{ id: "di", source: { coupon: "parle7_sorry_2_months" } }] };
+    await giveTwoFreeMonths("u", "sub_1");
+    for (const bad of [{ customer: "cus_x" }, { cancel_at_period_end: true }, { items: { data: [{ current_period_end: 1, price: { recurring: { interval: "year", interval_count: 1 } } }] } }]) {
+      h.sub = { ...sub, ...bad };
+      await expect(giveTwoFreeMonths("u", "sub_1")).rejects.toThrow();
+    }
+    expect(h.update).not.toHaveBeenCalled();
   });
 });

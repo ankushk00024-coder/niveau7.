@@ -6,6 +6,7 @@
 
 import { reminderCopy } from "@/lib/engage/duo-streak";
 import { monthsOf } from "@/lib/billing/catalog";
+import { campaign, type TeacherCard } from "./campaigns";
 
 export type Locale = "en" | "fr";
 export type EmailKind =
@@ -30,6 +31,10 @@ export type EmailKind =
   | "speaking_news"
   | "teachers_launch"
   | "thank_you_offer"
+  | "thank_you_again"
+  | "new_year_offer"
+  | "teacher_news"
+  | "sorry_gift"
   | "instructor_received"
   | "instructor_status"
   | "instructor_dashboard"
@@ -49,6 +54,9 @@ export interface EmailVars {
   address?: string;
   /** thank_you_offer: monthly price now and later (cents), and for how many months */
   offer?: { price: number; full: number; months: number };
+  /** teacher_news: the teacher of the day; sorry_gift: free payments, or free access without a paid plan */
+  teacher?: TeacherCard;
+  how?: "payments" | "access";
   /** false = Stripe test mode: the e-mail says no real money moved */
   livemode?: boolean | null;
   amount?: number | null; // minor units (cents)
@@ -156,6 +164,8 @@ export interface Block {
   /** pictures with a name and a line, then more text ("# " = small heading) */
   people?: { name: string; line: string; photo: string | null; url: string }[];
   more?: string[];
+  /** one person, large: photo, name and what they do */
+  hero?: { name: string; line: string; photo: string | null; url: string };
   cta?: { label: string; url: string };
   note?: string;
   footer?: string;
@@ -623,6 +633,11 @@ function content(kind: EmailKind, v: EmailVars): Block {
         }),
       };
     }
+    case "thank_you_again":
+    case "new_year_offer":
+    case "teacher_news":
+    case "sorry_gift":
+      return campaign(kind, v, day);
     case "thank_you_offer": {
       const o = v.offer ?? { price: 1100, full: 2900, months: 3 };
       const c = (n: number) => (l === "fr" ? `${n / 100} $` : `$${n / 100}`);
@@ -647,7 +662,7 @@ function content(kind: EmailKind, v: EmailVars): Block {
           [tr(l, { en: "Open until", fr: "Jusqu’au" }), day],
         ],
         cta: { label: tr(l, { en: `Get Premium for ${c(o.price)}`, fr: `Choisir Premium à ${c(o.price)}` }), url: `${v.appUrl}/app/plans?from=offer` },
-        note: tr(l, { en: "It renews every month until you cancel. You can cancel any time from Billing. We only send this once.", fr: "Le forfait se renouvelle chaque mois jusqu’à annulation. Vous pouvez l’annuler à tout moment dans Facturation. Nous n’envoyons ce message qu’une fois." }),
+        note: tr(l, { en: "It renews every month until you cancel. You can cancel any time from Billing. We’ll remind you once at most.", fr: "Le forfait se renouvelle chaque mois jusqu’à annulation. Vous pouvez l’annuler à tout moment dans Facturation. Nous vous le rappellerons une fois au maximum." }),
         footer: [
           tr(l, { en: "You’re receiving this because you have a Parlé 7 account. Questions? Write to hello@parle7.com.", fr: "Vous recevez ce courriel parce que vous avez un compte Parlé 7. Une question ? Écrivez à hello@parle7.com." }),
           v.address ? `Parlé 7, ${v.address}.` : "",
@@ -858,6 +873,14 @@ export function render(kind: EmailKind, v: EmailVars): RenderedEmail {
 ${b.paras.map((p) => `<p style="margin:0 0 12px 0;font-size:16px;line-height:1.55;">${esc(p)}</p>`).join("\n")}
 </td></tr>
 ${
+  b.hero
+    ? `<tr><td style="padding:12px 32px 4px 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.blue};border-radius:16px;"><tr><td align="center" style="padding:28px 20px 24px 20px;font-family:${FONT};color:#ffffff;">
+${b.hero.photo ? `<a href="${esc(b.hero.url)}"><img src="${esc(b.hero.photo)}" width="168" height="168" alt="${esc(b.hero.name)}" style="display:block;border:4px solid #ffffff;width:168px;height:168px;border-radius:88px;object-fit:cover;object-position:50% 25%;"></a>` : ""}
+<div style="padding-top:16px;font-size:24px;line-height:1.25;font-weight:700;">${esc(b.hero.name)}</div><div style="padding-top:4px;font-size:16px;line-height:1.4;">${esc(b.hero.line)}</div>
+</td></tr></table></td></tr>`
+    : ""
+}
+${
   b.people?.length
     ? `<tr><td style="padding:8px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${b.people.map((p) => `<tr><td width="64" valign="top" style="padding:8px 0;">${p.photo ? `<a href="${esc(p.url)}"><img src="${esc(p.photo)}" width="64" height="64" alt="" style="display:block;border:0;width:64px;height:64px;border-radius:32px;object-fit:cover;object-position:50% 35%;"></a>` : ""}</td><td valign="middle" style="padding:8px 0 8px 16px;font-family:${FONT};font-size:15px;line-height:1.45;color:${C.ink};"><a href="${esc(p.url)}" style="font-size:17px;font-weight:700;color:${C.blue};text-decoration:none;">${esc(p.name)}</a><br>${esc(p.line)}</td></tr>`).join("\n")}
@@ -879,7 +902,7 @@ ${
 ${
   rows.length
     ? `<tr><td style="padding:8px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.light};border-radius:12px;">
-${rows.map(([k, val]) => `<tr><td style="padding:10px 16px;font-family:${FONT};font-size:14px;color:${C.slate};">${esc(k)}</td><td align="right" style="padding:10px 16px;font-family:${FONT};font-size:14px;font-weight:700;color:${C.ink};">${esc(val)}</td></tr>`).join("\n")}
+${rows.map(([k, val]) => `<tr><td style="padding:10px 16px;white-space:nowrap;font-family:${FONT};font-size:14px;color:${C.slate};">${esc(k)}</td><td align="right" style="padding:10px 16px;font-family:${FONT};font-size:14px;font-weight:700;color:${C.ink};">${esc(val)}</td></tr>`).join("\n")}
 </table></td></tr>`
     : ""
 }
@@ -900,6 +923,7 @@ ${test ? `<tr><td style="padding:16px 32px 0 32px;font-family:${FONT};font-size:
     "",
     hello,
     ...b.paras,
+    ...(b.hero ? ["", `${b.hero.name}: ${b.hero.line}`] : []),
     ...(b.people ?? []).flatMap((p) => ["", `${p.name}: ${p.line}`, p.url]),
     ...(b.more ?? []).flatMap((p) => (p.startsWith("# ") ? ["", p.slice(2)] : [p])),
     ...(b.code ? ["", b.code, ""] : []),
