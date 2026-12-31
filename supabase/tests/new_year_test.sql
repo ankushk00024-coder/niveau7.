@@ -54,6 +54,10 @@ begin
   assert jsonb_array_length(teacher_news_claim()->'people') = 0 and (select count(*) from teacher_news) = 1, 'one teacher a day, once each'; n := n + 1;
   update teacher_news set day = day - 1; r := teacher_news_claim(); assert r->'teacher'->>'slug' = 't-two' and (select title_en from notifications where bucket = 'teacher:' || t2 limit 1) = 'Meet Test, your exam advisor', 'next day, next teacher, advisor wording'; n := n + 1;
   update teacher_news set day = day - 1; assert teacher_news_claim() is null, 'a draft is never announced'; n := n + 1;
+  insert into instructors (slug, name, status, photo_path, published_at) values ('t-late', 'Test Late', 'live', 'photos/c.jpg', now()) returning id into t2;
+  assert teacher_news_claim() is null and not exists (select 1 from teacher_news where instructor_id = t2), 'live today: announced from tomorrow, with a whole day for every time zone'; n := n + 1;
+  update instructors set published_at = date_trunc('day', now() at time zone 'America/Toronto') at time zone 'America/Toronto' - interval '1 minute' where id = t2;
+  assert teacher_news_claim()->'teacher'->>'slug' = 't-late', 'live last night: announced today'; n := n + 1;
   begin perform admin_campaigns_set(p_teacher_emails => 9999); ok := false; exception when others then ok := sqlerrm = 'validation'; end; assert ok, 'sane number'; n := n + 1;
 
   -- two free months

@@ -1083,3 +1083,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `instructor_orders` (`questions`, `asked_for`) and shown on the order card and in the "sold" e-mail; the planning form starts at the time asked for, which stays
   taken until it is planned (`private.instr_busy`). The database refuses a demo with an advisor; `instructor_get` gives `taken` instead of `busy`. Teacher news and
   launch texts never promise a demo for an advisor. Teachers are unchanged. Migration 20261231000200, test `advisor_booking_test.sql` (14).
+- 2026-12-31 (b): **Meet a teacher starts the day after going live** (Jatin): new live teachers join the line by themselves, from the next Toronto day, so every time
+  zone (1 in 5 learners is in India) gets the whole 10:00–19:59 window. Before, someone going live in the evening used up their only day. Migration 20261231000300.

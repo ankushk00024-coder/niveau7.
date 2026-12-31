@@ -61,7 +61,7 @@ export function Campaigns() {
     },
     {
       k: "teachers", on: te.on, title: "Meet a teacher, one a day", first: te.list[0] ? `t:${te.list[0].id}` : null,
-      what: `From ${day(te.starts)}, one live teacher a day in the order below. Every learner gets it in the app and as a phone notification; e-mails go to the most active learners first. No prices are shown.`,
+      what: `From ${day(te.starts)}, one live teacher a day in the order below. New teachers join by themselves, from the day after they go live. Every learner gets it in the app and as a phone notification; e-mails go to the most active learners first. No prices are shown.`,
       so: te.list.length ? "" : "No live teacher yet.",
     },
   ];
