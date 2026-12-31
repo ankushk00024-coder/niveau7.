@@ -1085,3 +1085,7 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   launch texts never promise a demo for an advisor. Teachers are unchanged. Migration 20261231000200, test `advisor_booking_test.sql` (14).
 - 2026-12-31 (b): **Meet a teacher starts the day after going live** (Jatin): new live teachers join the line by themselves, from the next Toronto day, so every time
   zone (1 in 5 learners is in India) gets the whole 10:00–19:59 window. Before, someone going live in the evening used up their only day. Migration 20261231000300.
+- 2026-12-31 (c): **Learner reviews on the landing and sign-in pages** (Jatin; decided not to ask the reviewers first). `lib/content/reviews.ts` = the only list: real
+  5-star reviews from `app_reviews`, FIRST NAMES only, words exactly as written, plus the honest average of every learner's rating (4.4 from 15 on 31 Dec; team accounts
+  left out). Update the numbers by hand; delete a line when someone asks. `components/marketing/LearnerReviews.tsx` (`LearnerReviews` under the hero, `SignInReviews`,
+  `RatingLine`). The review forms (`REVIEW_PUBLIC_NOTE`) and Privacy now say a review may be shown.

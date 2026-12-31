@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
+import { RatingLine, SignInReviews } from "@/components/marketing/LearnerReviews";
 import { Logo, LogoMark } from "@/components/brand/Logo";
 import { LocaleToggle } from "@/components/ui/LocaleToggle";
 import { useI18n } from "@/lib/i18n";
@@ -165,7 +166,8 @@ function SignIn() {
           <h2 className="font-display max-w-lg text-[clamp(2.6rem,4.2vw,4rem)] leading-[1] tracking-[-0.035em]">
             {t({ en: "The shortest path to your NCLC 7.", fr: "Le chemin le plus court vers votre NCLC 7." })}
           </h2>
-          <div className="mt-10 h-2 w-24 rounded-full bg-maple-400" aria-hidden />
+          <div className="mb-9 mt-8 h-2 w-24 rounded-full bg-maple-400" aria-hidden />
+          <SignInReviews dark />
         </div>
         <p className="max-w-sm text-[15px] leading-relaxed text-white/70">
           {t({ en: "Free to start. Your first level check takes about two minutes.", fr: "Gratuit pour commencer. Le premier test de niveau prend environ deux minutes." })}
@@ -196,6 +198,7 @@ function SignIn() {
                     ? t({ en: "Free to start. No card needed.", fr: "Gratuit pour commencer. Aucune carte requise." })
                     : t({ en: "Sign in to pick up where you left off.", fr: "Connectez-vous pour reprendre où vous en étiez." })}
                 </p>
+                <RatingLine />
 
                 <div className="mt-8 grid gap-3">
                   {inApp && (
@@ -278,6 +281,7 @@ function SignIn() {
                 <p className="mt-6 text-center text-[11.5px] leading-relaxed text-slate-ink/80">
                   {t({ en: "18+ only. By continuing you agree to our Terms and Privacy Policy. Preview: data is stored in the US until we move to a Canadian region before launch.", fr: "18 ans et plus. En continuant, vous acceptez nos conditions et notre politique de confidentialité. Aperçu : les données sont hébergées aux États-Unis jusqu’au passage à une région canadienne avant le lancement." })}
                 </p>
+                <SignInReviews />
               </motion.div>
             )}
 

@@ -12,6 +12,12 @@ import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 
+/** Reviews can appear on the public pages (`lib/content/reviews.ts`), so the form says it before anyone sends one. */
+export const REVIEW_PUBLIC_NOTE = {
+  en: "We may show your review and first name on our website. If you’d rather we didn’t, just say so here.",
+  fr: "Nous pouvons montrer votre avis et votre prénom sur notre site. Si vous préférez que non, dites-le simplement ici.",
+};
+
 export const OPEN_REVIEW_EVENT = "p7:review";
 /** A review was sent from the sheet: the Home card can go. */
 export const REVIEW_SENT_EVENT = "p7:reviewed";
@@ -214,6 +220,7 @@ export function ReviewPrompt() {
                   lang={locale}
                 />
                 {comment.length > MAX - 200 && <div className="text-right text-[12.5px] text-slate-ink">{MAX - comment.length}</div>}
+                <p className="mt-1.5 text-[13px] leading-snug text-slate-ink">{t(REVIEW_PUBLIC_NOTE)}</p>
                 {error && (
                   <p className="mt-2 text-[14px] font-semibold text-maple" role="alert">
                     {error}

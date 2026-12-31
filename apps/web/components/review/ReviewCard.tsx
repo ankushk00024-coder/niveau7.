@@ -11,7 +11,7 @@ import { CheckCircle2, Loader2, Send, X } from "lucide-react";
 import { data } from "@/lib/data";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
-import { REVIEW_SENT_EVENT, StarPicker } from "./ReviewPrompt";
+import { REVIEW_PUBLIC_NOTE, REVIEW_SENT_EVENT, StarPicker } from "./ReviewPrompt";
 
 const HIDE_KEY = "p7.review.hidden"; // local day it was closed on
 const MAX = 2000;
@@ -116,6 +116,7 @@ export function ReviewCard() {
                     lang={locale}
                     className="min-h-[88px] w-full flex-1 resize-none rounded-[18px] border-2 border-mist bg-white px-3.5 py-3 text-[16px] text-navy outline-none transition placeholder:text-slate-ink focus:border-navy-600"
                   />
+                  <p className="px-1 text-[13px] leading-snug text-slate-ink">{t(REVIEW_PUBLIC_NOTE)}</p>
                   <div className="flex items-center justify-between gap-3">
                     <p className={cn("text-[14px] font-semibold", error ? "text-maple" : "text-slate-ink")} role={error ? "alert" : undefined}>{error}</p>
                     <button
