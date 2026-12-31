@@ -6,6 +6,7 @@ import { Loader2, ReceiptText } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { money, split } from "@/lib/instructors/money";
+import { inZone, myZone } from "@/lib/instructors/zones";
 import { monthNow, type ThreadOrder } from "@/lib/instructors/shared";
 import { ReportSheet, Sheet } from "./SessionCard";
 
@@ -50,6 +51,10 @@ export function OrderCard({ o, side, otherName, mine, onStop, onReport }: { o: T
           : `${month} ${t({ en: `You receive ${all} in total, in monthly parts.`, fr: `Vous recevez ${all} au total, en parts mensuelles.` })}`
       : o.left === 0
         ? t({ en: "Every session is planned or done", fr: "Toutes les séances sont planifiées ou terminées" })
+        : o.asked_for && o.left === o.sessions && new Date(o.asked_for).getTime() > Date.now()
+          ? learner
+            ? t({ en: `You asked for ${inZone(o.asked_for, myZone(), false)}. ${otherName} confirms it here with your Google Meet link, or suggests another time.`, fr: `Heure demandée : ${inZone(o.asked_for, myZone(), true)}. ${otherName} la confirme ici avec votre lien Google Meet, ou propose une autre heure.` })
+            : t({ en: `They asked for ${inZone(o.asked_for, myZone(), false)}. Confirm it with “Schedule session”. You receive ${all}${o.sessions > 1 ? " in total" : ""}.`, fr: `Heure demandée : ${inZone(o.asked_for, myZone(), true)}. Confirmez-la avec « Planifier une séance ». Vous recevez ${all}${o.sessions > 1 ? " au total" : ""}.` })
         : learner
           ? t({ en: `${o.left} of ${o.sessions} ${o.sessions === 1 ? "session" : "sessions"} left to plan. Tell ${otherName} when you’re free.`, fr: `${o.left} sur ${o.sessions} à planifier. Dites à ${otherName} quand vous êtes libre.` })
           : t({ en: `${o.left} of ${o.sessions} left to plan with “Schedule session”. You receive ${money(split(o.price_cents, o.commission_pct).instructor, locale)} in total.`, fr: `${o.left} sur ${o.sessions} à planifier avec « Planifier une séance ». Vous recevez ${money(split(o.price_cents, o.commission_pct).instructor, locale)} au total.` });
@@ -75,6 +80,12 @@ export function OrderCard({ o, side, otherName, mine, onStop, onReport }: { o: T
         <p className="shrink-0 text-[17px] font-bold leading-tight">{money(o.price_cents, locale)}</p>
       </div>
       <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold leading-snug", mine ? "bg-white/10 text-white/90" : "bg-light text-slate-ink")}>{left}</p>
+      {o.questions && (
+        <div className="mt-3" data-testid="order-questions">
+          <p className="text-[13px] font-bold">{learner ? t({ en: "Your questions", fr: "Vos questions" }) : t({ en: "Questions to solve", fr: "Questions à régler" })}</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-relaxed">{o.questions}</p>
+        </div>
+      )}
       {learner && onStop && o.status === "active" && o.refundable_cents > 0 && (
         <button type="button" onClick={() => setAsk(true)} className="mt-2 py-1 text-[13px] font-semibold underline underline-offset-4 opacity-90" data-testid="order-stop">
           {t({ en: `Stop and get ${back} back`, fr: `Arrêter et récupérer ${back}` })}

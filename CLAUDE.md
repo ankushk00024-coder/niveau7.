@@ -1077,3 +1077,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   gets a message twice. E-mails in `lib/email/campaigns.ts` (`tidy` cleans what teachers typed).
   Two free months for 1–2 star ratings: button in /admin/ratings, by hand and once per person (never automatic: that would reward low ratings) → `/api/admin/sorry`: monthly payers get a 100% coupon
   on their next 2 payments, everyone else 60 days of access, then an e-mail asking what went wrong. Migration 20261231000100, test `new_year_test.sql` (29).
+- 2026-12-31: **Exam advisors: no demo, booked directly** (Jatin; `isAdvisor`, today Garima). The red button is "Book a session" (one service opens the
+  form, several scroll to the list). `BuySheet` asks for a time (`openSlots(…, minutes)`: every hour, at least 24 hours ahead so the refund promise holds) and the
+  learner's questions (required, ≤ 2,000 letters, contact details hidden and flagged like a message; a draft stays on the device through Stripe). Both are stored on
+  `instructor_orders` (`questions`, `asked_for`) and shown on the order card and in the "sold" e-mail; the planning form starts at the time asked for, which stays
+  taken until it is planned (`private.instr_busy`). The database refuses a demo with an advisor; `instructor_get` gives `taken` instead of `busy`. Teacher news and
+  launch texts never promise a demo for an advisor. Teachers are unchanged. Migration 20261231000200, test `advisor_booking_test.sql` (14).

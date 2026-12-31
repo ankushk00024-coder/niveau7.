@@ -63,7 +63,9 @@ describe("a teacher a day", () => {
   it("an exam advisor is never called a teacher", async () => {
     h.teacher = { address: "x", teacher: { ...row, formats: ["Exam advisor"], years: 0 }, people: [to, { ...to, locale: "fr" }] };
     await sendTeacherNews();
-    for (const c of h.mail.mock.calls) expect(c[1].text + c[1].subject).not.toMatch(/French teacher|can now teach|professeur|donner des cours/);
+    for (const c of h.mail.mock.calls) expect(c[1].text + c[1].subject).not.toMatch(/French teacher|can now teach|professeur|donner des cours|demo|démo/);
+    expect(h.mail.mock.calls[0][1].text).toContain("write down the questions");
+    expect(JSON.stringify(h.push.mock.calls)).not.toMatch(/demo|démo/);
   });
   it("nothing to do on days without a teacher", async () => {
     h.teacher = null;

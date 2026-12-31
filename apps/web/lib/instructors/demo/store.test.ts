@@ -1,3 +1,4 @@
+import { openSlots } from "../intro";
 import { beforeEach, describe, expect, it } from "vitest";
 import { demoAdmin, demoKey, demoLearner, demoPortal, demoTools, resetDemo } from "./store";
 
@@ -95,6 +96,24 @@ describe("instructor test site: the whole journey", () => {
     expect(() => demoPortal.thread(demoKey("00000000-0000-4000-8000-000000000002"), thread)).toThrow("not_found");
     demoAdmin.revoke(CAM);
     expect(() => demoPortal.load(K)).toThrow("not_found");
+  });
+  it("an exam advisor: no demo, a paid session booked directly with a time and the learner's questions", () => {
+    const i = demoAdmin.one(CAM)!;
+    demoAdmin.save({ ...i, formats: ["Exam advisor", ...i.formats] });
+    const p = demoLearner.get("camille-sample")!;
+    expect(p.demo_slots).toBeUndefined();
+    const s = p.services!.find((x) => !x.hidden && x.price_cents > 0 && !x.months)!;
+    const at = openSlots(p.hours!, p.timezone, p.taken!, Date.now(), s.minutes)[0];
+    expect(() => demoLearner.bookDemo(CAM, at)).toThrow("not_available");
+    const want = { title: s.title, price_cents: s.price_cents, questions: "TEF or TCF? Call me 416 555 0199", asked_for: at };
+    const { thread } = demoLearner.buy(CAM, want);
+    const o = demoPortal.thread(K, thread).orders![0];
+    expect(o.asked_for).toBe(at);
+    expect(o.questions).toContain("TEF or TCF?");
+    expect(o.questions).not.toContain("0199");
+    expect(demoLearner.get("camille-sample")!.taken).toContainEqual({ starts_at: at, minutes: s.minutes });
+    expect(() => demoLearner.buy(CAM, want)).toThrow("slot_taken");
+    expect(demoLearner.buy(CAM, { title: s.title, price_cents: s.price_cents }).thread).toBe(thread); // no open time: no time asked for
   });
   it("demo call: asked by the learner, confirmed by the instructor with a Meet link, free, once", () => {
     const at = demoLearner.get("camille-sample")!.demo_slots![0];

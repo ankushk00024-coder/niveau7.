@@ -117,7 +117,7 @@ describe("a teacher's profile", () => {
 describe("e-mails", () => {
   const url = "https://x.test/a";
   const all: TeacherMail[] = [
-    { kind: "account", url }, { kind: "finish", url }, { kind: "reset", url }, { kind: "signed", url, version: "v", signed: "A B", date: "d" }, { kind: "published", url }, { kind: "fix", url, note: "A clearer photo, please." }, { kind: "sold", url, service: "S", learner: "Priya S.", price: "$50", share: "$45" },
+    { kind: "account", url }, { kind: "finish", url }, { kind: "reset", url }, { kind: "signed", url, version: "v", signed: "A B", date: "d" }, { kind: "published", url }, { kind: "fix", url, note: "A clearer photo, please." }, { kind: "sold", url, service: "S", learner: "Priya S.", price: "$50", share: "$45" }, { kind: "sold", url, service: "S", learner: "Priya S.", price: "$30", share: "$30", asked: "Mon, Jan 5, 6:00 PM", questions: "TEF or TCF?\nHow do I plan?" },
     { kind: "hosting", url, amount: "$19", date: "d" }, { kind: "paid", url, amount: "$45", sessions: 1, reference: null }, { kind: "answer", url, question: "Q?", answer: "A." },
     { kind: "marketing", url, script: { scenes: [{ say: "Bonjour ! I’m Hélène.", show: "" }], caption: "" } }, { kind: "video_ok", url }, { kind: "video_fix", url, note: "Upright, please." },
   ];

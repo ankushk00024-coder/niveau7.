@@ -5,9 +5,10 @@
  */
 import type { AdminInstructor, AdminInstructorDetail, InstructorSaveInput, ApplicationStatus } from "@/lib/admin/types";
 import type { ApplicationInput } from "../apply";
-import { canPlan, contactScan, normalizeMeet, splitNumber } from "../shared";
+import { canPlan, contactScan, isAdvisor, normalizeMeet, splitNumber } from "../shared";
 import type { CourseMonth, InstructorCard, InstructorProfile, InstructorsList, LearnerThread, LearnerThreadSummary, PortalData, PortalLearner, PortalThread, ThreadMessage, ThreadOrder, ThreadSession } from "../shared";
-import { cleanHours, comingSoon, DEMO_MINUTES, fromCents, monthsIn, openSlots, servicesOf, sessionsIn } from "../intro";
+import { inZone } from "../zones";
+import { cleanHours, comingSoon, DEMO_MINUTES, QUESTIONS_MAX, fromCents, monthsIn, openSlots, servicesOf, sessionsIn } from "../intro";
 import { autoReleaseDue, MAX_PRICE_CENTS, MIN_PRICE_CENTS, hostingOf, money as cash, monthStart, nextPayout, nextShare, payoutDue, refundOnCancel, split, totals, type MoneyRow, type SessionAction } from "../money";
 import { TEAM, dashboard, goLive, mail, shown, sweep, tell } from "./team";
 import { ME, NO_ACCOUNT, seed, VERSION, type DemoInstructor, type DemoOrder, type DemoLearner, type DemoMessage, type DemoSession, type DemoState, type DemoThread } from "./seed";
@@ -131,7 +132,7 @@ const monthsOf = (s: DemoState, o: DemoOrder): CourseMonth[] =>
   s.sessions.filter((x) => x.order_id === o.id && x.month).sort((a, b) => a.month! - b.month!).map((x) => ({ id: x.id, n: x.month!, starts_at: x.starts_at, ends_at: new Date(new Date(x.starts_at).getTime() + x.minutes * 60_000).toISOString(), status: x.pay!.status }));
 const viewOrder = (s: DemoState, o: DemoOrder): ThreadOrder => {
   const left = leftOf(s, o);
-  return { id: o.id, title: o.title, price_cents: o.price_cents, commission_pct: o.commission_pct, minutes: o.minutes, sessions: o.sessions, left: left.sessions, status: o.status, refund_cents: o.refund_cents, refundable_cents: left.cents, paid_at: o.paid_at, ...(o.monthly ? { months: monthsOf(s, o) } : {}) };
+  return { id: o.id, title: o.title, price_cents: o.price_cents, commission_pct: o.commission_pct, minutes: o.minutes, sessions: o.sessions, left: left.sessions, status: o.status, refund_cents: o.refund_cents, refundable_cents: left.cents, paid_at: o.paid_at, ...(o.questions ? { questions: o.questions } : {}), ...(o.asked_for ? { asked_for: o.asked_for } : {}), ...(o.monthly ? { months: monthsOf(s, o) } : {}) };
 };
 const ordersOf = (s: DemoState, t: string) => s.orders.filter((o) => o.thread_id === t).map((o) => viewOrder(s, o));
 function viewMessage(s: DemoState, m: DemoMessage, side: Side): ThreadMessage {
@@ -199,7 +200,11 @@ const orderRows = (s: DemoState, o: DemoOrder): MoneyRow[] => {
     ...(o.refund_cents ? [{ ...row, id: `back:${o.id}`, pay: { price_cents: o.refund_cents, commission_pct: o.commission_pct, status: "refunded" as const, refund_cents: o.refund_cents } }] : []),
   ];
 };
-const busyOf = (s: DemoState, instructor: string) => s.sessions.filter((x) => x.status === "scheduled" && thread(s, x.thread_id).instructor_id === instructor);
+const busyOf = (s: DemoState, instructor: string): { starts_at: string; minutes: number }[] => [
+  ...s.sessions.filter((x) => x.status === "scheduled" && thread(s, x.thread_id).instructor_id === instructor),
+  // a time asked for with a booking stays taken until it is planned
+  ...s.orders.filter((o) => o.asked_for && o.status === "active" && thread(s, o.thread_id).instructor_id === instructor && !s.sessions.some((x) => x.order_id === o.id)).map((o) => ({ starts_at: o.asked_for!, minutes: o.minutes })),
+].map(({ starts_at, minutes }) => ({ starts_at, minutes }));
 const slotsOf = (s: DemoState, i: DemoInstructor) => (shown(i) === "live" ? openSlots(cleanHours(i.hours), i.timezone, busyOf(s, i.id)) : []);
 const moneyRows = (s: DemoState, instructor?: string) =>
   [...s.sessions.filter((x) => x.pay).map((x) => moneyRow(s, x)), ...s.orders.flatMap((o) => orderRows(s, o))].filter((r) => !instructor || r.instructor_id === instructor).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
@@ -227,7 +232,7 @@ export function fullProfile(s: DemoState, i: DemoInstructor): InstructorProfile 
   return {
     ...card(s, i), bio: i.bio, teaching_style: i.teaching_style, availability: i.availability, intro_video_url: i.intro_video_url, qualifications: i.qualifications, results: i.results, timezone: i.timezone, status: shown(i),
     review_list: s.reviews.filter((r) => r.instructor_id === i.id && !r.hidden).map((r) => ({ name: r.name, rating: r.rating, body: r.body, created_at: r.created_at, me: r.learner_id === ME })),
-    my_thread: t?.id ?? null, services: i.services ?? null, hours: cleanHours(i.hours), demo_slots: demo ? [] : slotsOf(s, i),
+    my_thread: t?.id ?? null, services: i.services ?? null, hours: cleanHours(i.hours), ...(isAdvisor(i) ? { taken: busyOf(s, i.id) } : { demo_slots: demo ? [] : slotsOf(s, i) }),
     my_demo: demo ? { starts_at: demo.starts_at, confirmed: !!demo.meet_url, over: isOver(demo) } : null,
     can_review: !!t && s.sessions.some((x) => x.thread_id === t.id && x.status === "done" && !!x.pay && ["released", "paid_out"].includes(x.pay.status)),
     gallery: i.gallery, sections: i.sections, shared_reviews: i.shared_reviews, can_buy: shown(i) === "live",
@@ -255,7 +260,7 @@ export const demoLearner = {
   bookDemo: (instructorId: string, startsAt: string) =>
     change((s) => {
       const i = inst(s, instructorId);
-      if (shown(i) !== "live") fail("not_available");
+      if (shown(i) !== "live" || isAdvisor(i)) fail("not_available");
       const mine = s.threads.find((x) => x.instructor_id === i.id && x.learner_id === ME);
       if (mine && s.sessions.some((x) => x.thread_id === mine.id && x.demo && x.status !== "cancelled")) fail("demo_used");
       if (!slotsOf(s, i).includes(startsAt)) fail("slot_taken");
@@ -267,7 +272,7 @@ export const demoLearner = {
       return { thread: t.id };
     }),
   /** Pays for a service in full; its sessions are planned afterwards in the conversation. */
-  buy: (instructorId: string, want: { title: string; price_cents: number }) =>
+  buy: (instructorId: string, want: { title: string; price_cents: number; questions?: string; asked_for?: string }) =>
     change((s) => {
       const i = inst(s, instructorId);
       if (shown(i) !== "live") fail("not_available");
@@ -276,11 +281,13 @@ export const demoLearner = {
       if (v.price_cents !== want.price_cents) return fail("price_changed");
       const t = reach(s, i);
       if (t.status !== "open") fail("closed");
-      const o: DemoOrder = { id: crypto.randomUUID(), thread_id: t.id, title: v.title, price_cents: v.price_cents, commission_pct: i.commission_pct ?? s.commission_pct, minutes: v.minutes, sessions: monthsIn(v) || sessionsIn(v), ...(monthsIn(v) ? { monthly: true } : {}), status: "active", paid_at: iso() };
+      if (want.asked_for && !openSlots(cleanHours(i.hours), i.timezone, busyOf(s, i.id), Date.now(), v.minutes).includes(want.asked_for)) fail("slot_taken");
+      const asked = contactScan((want.questions ?? "").trim().slice(0, QUESTIONS_MAX));
+      const o: DemoOrder = { id: crypto.randomUUID(), thread_id: t.id, title: v.title, price_cents: v.price_cents, commission_pct: i.commission_pct ?? s.commission_pct, minutes: v.minutes, sessions: monthsIn(v) || sessionsIn(v), ...(monthsIn(v) ? { monthly: true } : {}), ...(asked.text ? { questions: asked.text } : {}), ...(want.asked_for ? { asked_for: want.asked_for } : {}), status: "active", paid_at: iso() };
       s.orders.push(o);
-      post(s, t, "learner", v.title, { kind: "order", order_id: o.id, flagged: false, reasons: [] });
+      post(s, t, "learner", v.title, { kind: "order", order_id: o.id, flagged: asked.reasons.length > 0, reasons: [...asked.reasons] });
       const who = shortName(learner(s, ME).name);
-      mail(s, i, { kind: "sold", service: v.title, learner: who, price: cash(v.price_cents, i.locale), share: cash(split(v.price_cents, o.commission_pct).instructor, i.locale), url: dashboard() });
+      mail(s, i, { kind: "sold", service: v.title, learner: who, price: cash(v.price_cents, i.locale), share: cash(split(v.price_cents, o.commission_pct).instructor, i.locale), url: dashboard(), ...(o.questions ? { questions: o.questions } : {}), ...(o.asked_for && i.timezone ? { asked: inZone(o.asked_for, i.timezone, i.locale === "fr") } : {}) });
       tell(s, i, "sale", { note: `${who} paid ${cash(v.price_cents, "en")} for “${v.title}”.` });
       return { thread: t.id };
     }),

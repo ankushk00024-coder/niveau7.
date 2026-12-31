@@ -4,6 +4,7 @@
  * still runs on the in-browser mock, keyed to the real Supabase user id, until its module is migrated.
  */
 import { openSlots } from "@/lib/instructors/intro";
+import { isAdvisor } from "@/lib/instructors/shared";
 import type { LoyaltyOffer } from "@/lib/loyalty/shared";
 import type { CreatorPortal, Offer } from "@/lib/referral/shared";
 import type { AcousticScore, DrawEvent, DrawInput, Entitlement, Goal, GoalInput, MySquad, Profile, Skill, SquadInvitePreview, SquadMemberStat, TranslateStatus } from "@/lib/types";
@@ -1254,7 +1255,7 @@ export const supabaseSource: DataSource = {
     if (!r) return null;
     // free demo calls: the open times are worked out here from the instructor's weekly hours and what is already taken
     const { busy, ...p } = r as import("@/lib/instructors/shared").InstructorProfile & { busy?: { starts_at: string; minutes: number }[] };
-    if (busy && p.hours?.length) p.demo_slots = openSlots(p.hours, p.timezone, busy);
+    if (busy && p.hours?.length && !isAdvisor(p)) p.demo_slots = openSlots(p.hours, p.timezone, busy);
     return p;
   },
   async instructorInterest() {

@@ -232,7 +232,7 @@ function Editor() {
                   <p className="mb-2 text-[13px] font-semibold text-navy">Services and prices</p>
                   <ServicesField value={f.services ?? []} onChange={(v) => set("services", v)} pct={f.commission_pct ?? DEFAULT_COMMISSION_PCT} staff />
                 </fieldset>
-                <HoursEditor value={f.hours ?? []} zone={knownZone(f.timezone)} onChange={(v) => set("hours", v)} disabled={!edit} />
+                <HoursEditor advisor={isAdvisor(f)} value={f.hours ?? []} zone={knownZone(f.timezone)} onChange={(v) => set("hours", v)} disabled={!edit} />
               </div>
             )}
             {data.admin.teachers && (
@@ -526,13 +526,13 @@ function RowsEditor({ label, rows, placeholders, onChange, disabled, max = 10 }:
 }
 
 /** Weekly hours: shown on the profile and used for the demo times learners can book. */
-function HoursEditor({ value, zone, onChange, disabled }: { value: DayHours[]; zone: string | null; onChange: (v: DayHours[]) => void; disabled: boolean }) {
+function HoursEditor({ value, zone, onChange, disabled, advisor }: { advisor: boolean; value: DayHours[]; zone: string | null; onChange: (v: DayHours[]) => void; disabled: boolean }) {
   const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const put = (i: number, x: Partial<DayHours>) => onChange(value.map((h, k) => (k === i ? { ...h, ...x } : h)));
   return (
     <div data-testid="hours-editor">
       <p className="text-[13px] font-semibold text-navy">Weekly hours</p>
-      <p className="text-[12px] text-slate-ink">{zone ? `In the instructor’s time zone: ${zoneName(zone, false)} (${nowIn(zone, false)} there now).` : "Choose the instructor’s time zone first, so learners get the right times."} Learners can book a free 15-minute demo inside these hours.</p>
+      <p className="text-[12px] text-slate-ink">{zone ? `In the instructor’s time zone: ${zoneName(zone, false)} (${nowIn(zone, false)} there now).` : "Choose the instructor’s time zone first, so learners get the right times."} {advisor ? "Learners book a paid session inside these hours and write their questions. No free demo." : "Learners can book a free 15-minute demo inside these hours."}</p>
       <div className="mt-2 divide-y divide-navy/[0.06]">
         {[1, 2, 3, 4, 5, 6, 0].map((day) => {
           const rows = value.map((h, i) => ({ h, i })).filter((x) => x.h.day === day);

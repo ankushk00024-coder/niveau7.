@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarClock, GraduationCap, MessagesSquare, NotebookPen } from "lucide-react";
 import { data } from "@/lib/data";
+import { clearQuestions } from "@/components/instructors/ProfileSheets";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import type { LearnerThread, LearnerThreadSummary, ThreadMessage } from "@/lib/instructors/shared";
@@ -43,7 +44,10 @@ function Messages() {
     void (async () => {
       for (let i = 0; i < 4 && on; i++) {
         const r = await data.instructorBuyDone!(paid).catch(() => null);
-        if (r?.thread) return on && router.replace(`/app/instructors/messages?t=${r.thread}`);
+        if (r?.thread) {
+          clearQuestions();
+          return on && router.replace(`/app/instructors/messages?t=${r.thread}`);
+        }
         await new Promise((x) => setTimeout(x, 1500));
       }
       if (on) setUnsure(true);
@@ -88,7 +92,7 @@ function Messages() {
             <div className="p-6 text-center">
               <MessagesSquare className="mx-auto text-slate-ink" size={28} aria-hidden />
               <p className="mt-2 text-[15px] font-bold text-navy">{t({ en: "No conversations yet", fr: "Pas encore de conversation" })}</p>
-              <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Open an instructor’s profile and book a demo or send a message.", fr: "Ouvrez le profil d’un professeur et réservez une démo ou écrivez un message." })}</p>
+              <p className="mt-1 text-[13.5px] text-slate-ink">{t({ en: "Open an instructor’s profile and book a time or send a message.", fr: "Ouvrez le profil d’un professeur et réservez une heure ou écrivez un message." })}</p>
             </div>
           ) : (
             <ul className="divide-y divide-navy/[0.05] p-1.5">

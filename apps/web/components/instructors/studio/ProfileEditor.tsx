@@ -256,7 +256,7 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
           {part === "hours" && (
             <div className="grid gap-6">
               <div>
-                <p className="mb-2 max-w-[60ch] text-[15.5px] leading-relaxed">{t({ en: "Learners can ask for a free 15-minute demo inside these hours. They see the times on their own clock.", fr: "Les apprenants peuvent demander une démo gratuite de 15 minutes dans ces heures. Ils voient les heures à leur fuseau." })}</p>
+                <p className="mb-2 max-w-[60ch] text-[15.5px] leading-relaxed">{isAdvisor(d) ? t({ en: "Learners book a paid session inside these hours, pick a time on their own clock and write you their questions. There is no free demo.", fr: "Les apprenants réservent une séance payante dans ces heures, choisissent l’heure à leur fuseau et vous écrivent leurs questions. Il n’y a pas de démo gratuite." }) : t({ en: "Learners can ask for a free 15-minute demo inside these hours. They see the times on their own clock.", fr: "Les apprenants peuvent demander une démo gratuite de 15 minutes dans ces heures. Ils voient les heures à leur fuseau." })}</p>
                 <Field label={t({ en: "Your time zone", fr: "Votre fuseau horaire" })} className="max-w-sm"><ZoneSelect value={d.timezone} onChange={(z) => set("timezone", z)} className={line} auto /></Field>
               </div>
               <HoursField value={d.hours} onChange={(v) => set("hours", v)} />

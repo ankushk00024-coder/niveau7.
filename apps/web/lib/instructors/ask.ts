@@ -31,6 +31,10 @@ export function answerFor(q: string, p: InstructorProfile, fr: boolean, zone = m
     case "refund":
       return paid ? (fr ? `Remboursement complet jusqu’à ${FREE_CANCEL_HOURS} heures avant la séance, ou à tout moment si ${first} annule.` : `Full refund until ${FREE_CANCEL_HOURS} hours before the session, or any time if ${first} cancels.`) : null;
     case "demo":
+      if (isAdvisor(p) && !p.my_demo)
+        return fr
+          ? `Il n’y a pas de démo : vous réservez directement une séance avec ${first}. En réservant, vous écrivez les questions à régler, pour que ${first} les lise avant.`
+          : `There is no demo: you book a session with ${first} directly. When you book, you write down the questions you want solved, so ${first} can read them first.`;
       return p.demo_slots
         ? fr
           ? `La démo est gratuite et dure ${DEMO_MINUTES} minutes sur Google Meet. Choisissez une heure, ${first} confirme et votre lien apparaît dans vos messages.`

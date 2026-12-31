@@ -250,11 +250,12 @@ export function Sheet({ title, onClose, wide, children }: { title: string; onClo
 }
 
 /** Checks what is being bought before Stripe's page: a single session, or a whole service. */
-export function PaySheet({ heading, title, line, promise, price, busy, err, onClose, onPay }: { heading: string; title: string; line: string; promise: string; price: number; busy: boolean; err: string | null; onClose: () => void; onPay: () => Promise<void> }) {
+export function PaySheet({ heading, title, line, promise, price, busy, err, onClose, onPay, children }: { children?: React.ReactNode; heading: string; title: string; line: string; promise: string; price: number; busy: boolean; err: string | null; onClose: () => void; onPay: () => Promise<void> }) {
   const { t, locale } = useI18n();
   const [declined, setDeclined] = useState(false);
   return (
     <Sheet title={heading} onClose={onClose}>
+      {children}
       <div className="mt-4 rounded-2xl bg-light p-4">
         <p className="text-[15.5px] font-bold">{title}</p>
         <p className="mt-0.5 text-[13.5px] text-slate-ink">

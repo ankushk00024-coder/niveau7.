@@ -121,7 +121,9 @@ export function campaign(kind: "thank_you_again" | "new_year_offer" | "teacher_n
       [tr("Speaks", "Parle"), x.languages.map((n) => (fr ? (({ French: "français", English: "anglais", Hindi: "hindi", Punjabi: "pendjabi" }) as Record<string, string>)[n] ?? n : n)).join(", ")],
     ],
     cta: { label: tr(`See ${first}’s profile`, `Voir le profil de ${first}`), url },
-    note: x.demo
+    note: adv
+      ? tr(`You book a one-to-one session with ${first} directly. When you book, you write down the questions you want solved, so ${first} can read them before you meet. Everything happens inside Parlé 7: messages, booking and payment.`, `Vous réservez directement une séance individuelle avec ${first}. En réservant, vous écrivez les questions à régler, pour que ${first} les lise avant votre rendez-vous. Tout se passe dans Parlé 7 : messages, réservation et paiement.`)
+      : x.demo
       ? tr(`You can book a free 15-minute demo with ${first} first. Everything happens inside Parlé 7: messages, booking and payment.`, `Vous pouvez d’abord réserver une démo gratuite de 15 minutes avec ${first}. Tout se passe dans Parlé 7 : messages, réservation et paiement.`)
       : tr("Everything happens inside Parlé 7: messages, booking and payment.", "Tout se passe dans Parlé 7 : messages, réservation et paiement."),
     footer,

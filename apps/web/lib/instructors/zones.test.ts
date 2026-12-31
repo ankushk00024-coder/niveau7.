@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromClock, hoursIn, hoursLines, openSlots, type DayHours } from "./intro";
+import { fromClock, hoursIn, hoursLines, openSlots, toClock, type DayHours } from "./intro";
 import { missingFor, say, tidy, type TeacherProfile } from "./teacher";
 import { clockZone, inZone, knownZone, nowIn, otherClock, zoneName, zonePlace } from "./zones";
 
@@ -94,4 +94,16 @@ describe("times in words", () => {
     expect(otherClock(at, "Asia/Kolkata", "India??", false)).toBeNull();
   });
   it("says what time it is there now", () => expect(nowIn("Asia/Kolkata", false, Date.parse(at))).toMatch(/10:00 p\.m\./));
+});
+
+describe("a paid session booked directly", () => {
+  it("every hour, ends before closing time, away from what is taken; the planning form starts from the same moment", () => {
+    const now = Date.UTC(2027, 0, 3, 5); // Sunday, midnight in Toronto
+    const h: DayHours[] = [{ day: 1, from: "17:00", to: "23:00" }];
+    const s = openSlots(h, "America/Toronto", [], now, 60).filter((x) => x < "2027-01-06");
+    expect(s.map((x) => toClock(x, "America/Toronto").slice(11))).toEqual(["17:00", "18:00", "19:00", "20:00", "21:00", "22:00"]);
+    expect(openSlots(h, "America/Toronto", [{ starts_at: s[1], minutes: 60 }], now, 60)).not.toContain(s[1]);
+    expect(openSlots(h, "America/Toronto", [], now + 24 * 3600_000, 60)[0] > "2027-01-10").toBe(true); // at least a day ahead
+    for (const z of ["America/Toronto", "America/Vancouver", "Asia/Kolkata"]) expect(fromClock(toClock(s[0], z), z)).toBe(s[0]);
+  });
 });

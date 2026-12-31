@@ -70,6 +70,8 @@ export interface InstructorProfile extends InstructorCard {
   can_buy?: boolean;
   /** Free times for a demo call (absent = no demo booking here yet). */
   demo_slots?: string[];
+  /** An exam advisor gives no demo: a session is booked directly, away from these times. */
+  taken?: { starts_at: string; minutes: number }[];
   /** My demo with this instructor: waiting for them, or confirmed. */
   my_demo?: { starts_at: string; confirmed: boolean; over: boolean } | null;
 }
@@ -102,6 +104,9 @@ export interface ThreadOrder {
   /** What the learner gets back by stopping now. */
   refundable_cents: number;
   paid_at: string;
+  /** What the learner wrote when booking an exam advisor, and the time they asked for (the first session, until it is planned). */
+  questions?: string;
+  asked_for?: string;
   /** Only for a course sold by the month: "sessions" is then its number of months, "left" those that haven't started. */
   months?: CourseMonth[];
 }

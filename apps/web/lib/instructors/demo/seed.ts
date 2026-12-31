@@ -16,7 +16,7 @@ export type DemoInstructor = Omit<AdminInstructor, "stats" | "gallery" | "sectio
   locale: Locale;
   review_at?: string | null; review_note?: string | null;
 };
-export interface DemoOrder { id: string; thread_id: string; title: string; price_cents: number; commission_pct: number; minutes: number; sessions: number; /** Sold by the month: "sessions" is the number of months. */ monthly?: boolean; status: "active" | "refunded"; refund_cents?: number; paid_at: string; ref?: string }
+export interface DemoOrder { id: string; thread_id: string; title: string; price_cents: number; commission_pct: number; minutes: number; sessions: number; /** Sold by the month: "sessions" is the number of months. */ monthly?: boolean; status: "active" | "refunded"; refund_cents?: number; paid_at: string; ref?: string; questions?: string; asked_for?: string }
 export interface DemoEvent { id: string; instructor_id: string; kind: TeacherEventKind; at: string; updated_at: string; read: boolean; changes: Change[]; note: string | null; request_id?: string; mail_id?: string }
 export interface DemoMail { id: string; to: string; name: string | null; locale: Locale; block: Block; at: string }
 export interface DemoLearner { id: string; name: string; exam: string | null; exam_date: string | null; timezone?: string }

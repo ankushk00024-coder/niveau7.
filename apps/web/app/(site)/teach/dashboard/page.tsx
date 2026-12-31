@@ -1,6 +1,6 @@
 "use client";
 
-import { fromClock } from "@/lib/instructors/intro";
+import { fromClock, toClock } from "@/lib/instructors/intro";
 /**
  * Instructor dashboard, opened by signing in (/teach/sign-in) or from a private link (#k=…). Home: numbers, inbox, one conversation
  * at a time with two tools (schedule a Google Meet session, share notes), upcoming sessions, reviews, house rules. With an account
@@ -550,15 +550,14 @@ const field = "mt-1 w-full rounded-2xl border border-navy/12 bg-light px-4 py-3 
 
 function SessionModal({ learner, rate, orders, onClose, onSave }: { rate?: { hourly: number; pct: number }; orders: ThreadOrder[]; learner: PortalLearner; onClose: () => void; onSave: (s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number; order_id?: string }) => Promise<void> }) {
   const { t, locale } = useI18n();
-  const tomorrow = useMemo(() => {
-    const d = new Date(Date.now() + 24 * 3600_000);
-    d.setMinutes(0, 0, 0);
-    const p = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
-  }, []);
+  // the time asked for when booking, else tomorrow at this hour; written on the clock the form uses
+  const startFor = (o: ThreadOrder | null) => {
+    const asked = o?.asked_for && o.left === o.sessions && new Date(o.asked_for).getTime() > Date.now() ? o.asked_for : null;
+    return asked ? toClock(asked, myZone()) : `${toClock(new Date(Date.now() + 24 * 3600_000).toISOString(), myZone()).slice(0, 13)}:00`;
+  };
   const [order, setOrder] = useState<ThreadOrder | null>(orders[0] ?? null); // a session of something already paid, or a new one with its own price
   const [title, setTitle] = useState(orders[0]?.title ?? "");
-  const [when, setWhen] = useState(tomorrow);
+  const [when, setWhen] = useState(() => startFor(orders[0] ?? null));
   const [minutes, setMinutes] = useState(orders[0]?.minutes ?? 60);
   const [meet, setMeet] = useState("");
   const [price, setPrice] = useState<string | null>(null); // null = follows the hourly rate
@@ -585,7 +584,7 @@ function SessionModal({ learner, rate, orders, onClose, onSave }: { rate?: { hou
       {orders.length > 0 && (
         <div className="mt-4 grid gap-1.5" role="radiogroup" aria-label={t({ en: "What is this session for?", fr: "Pour quoi est cette séance ?" })}>
           {[...orders, null].map((o) => (
-            <button key={o?.id ?? "new"} type="button" role="radio" aria-checked={order?.id === o?.id} onClick={() => { setOrder(o); setTitle(o?.title ?? ""); if (o) setMinutes(o.minutes); }} className={cn("rounded-2xl px-4 py-3 text-left text-[14.5px] font-semibold", order?.id === o?.id ? "bg-ink-900 text-white" : "bg-light text-navy")} data-testid="session-for">
+            <button key={o?.id ?? "new"} type="button" role="radio" aria-checked={order?.id === o?.id} onClick={() => { setOrder(o); setTitle(o?.title ?? ""); if (o) { setMinutes(o.minutes); if (o.asked_for) setWhen(startFor(o)); } }} className={cn("rounded-2xl px-4 py-3 text-left text-[14.5px] font-semibold", order?.id === o?.id ? "bg-ink-900 text-white" : "bg-light text-navy")} data-testid="session-for">
               {o?.months ? t({ en: `${o.title}: paid by the month, plan as many sessions as it needs`, fr: `${o.title} : payé au mois, planifiez autant de séances qu’il faut` }) : o ? t({ en: `${o.title}: already paid, ${o.left} left to plan`, fr: `${o.title} : déjà payé, ${o.left} à planifier` }) : t({ en: "A new session with its own price", fr: "Une nouvelle séance avec son prix" })}
             </button>
           ))}

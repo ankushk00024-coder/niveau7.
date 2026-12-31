@@ -11,7 +11,7 @@ export type TeacherMail =
   | { kind: "signed"; version: string; signed: string; date: string; url: string }
   | { kind: "published"; url: string }
   | { kind: "fix"; note: string; url: string }
-  | { kind: "sold"; service: string; learner: string; price: string; share: string; url: string }
+  | { kind: "sold"; service: string; learner: string; price: string; share: string; url: string; questions?: string; asked?: string }
   | { kind: "hosting"; amount: string; date: string; url: string }
   | { kind: "paid"; amount: string; sessions: number; reference: string | null; url: string }
   | { kind: "answer"; question: string; answer: string; url: string }
@@ -84,9 +84,9 @@ export function teacherMail(m: TeacherMail, l: Locale): Block {
     case "sold":
       return mk(
         tr(`${m.learner} paid for “${m.service}”`, `${m.learner} a payé « ${m.service} »`),
-        tr("Open the conversation to schedule the first session.", "Ouvrez la conversation pour planifier la première séance."),
-        [tr("Write to them on Parlé 7 to agree on a time, then schedule the session with a Google Meet link.", "Écrivez-lui sur Parlé 7 pour convenir d’une heure, puis planifiez la séance avec un lien Google Meet.")],
-        { rows: [[tr("Price", "Prix"), m.price], [tr("You receive", "Vous recevez"), m.share]], cta: { label: tr("Schedule the session", "Planifier la séance"), url: m.url }, note: tr("We pay you for each session once it has taken place.", "Nous vous payons chaque séance une fois qu’elle a eu lieu.") },
+        m.asked ? tr(`They asked for ${m.asked}.`, `Heure demandée : ${m.asked}.`) : tr("Open the conversation to schedule the first session.", "Ouvrez la conversation pour planifier la première séance."),
+        [m.asked ? tr(`They would like ${m.asked}. If that suits you, open the conversation and send your Google Meet link with “Schedule session”. If not, suggest another time there.`, `Heure souhaitée : ${m.asked}. Si elle vous convient, ouvrez la conversation et envoyez votre lien Google Meet avec « Planifier une séance ». Sinon, proposez-y une autre heure.`) : tr("Write to them on Parlé 7 to agree on a time, then schedule the session with a Google Meet link.", "Écrivez-lui sur Parlé 7 pour convenir d’une heure, puis planifiez la séance avec un lien Google Meet.")],
+        { ...(m.questions ? { more: [tr("# What they want to solve", "# Ce que la personne veut régler"), ...m.questions.split(/\n+/).map((x) => x.trim()).filter(Boolean)] } : {}), rows: [[tr("Price", "Prix"), m.price], [tr("You receive", "Vous recevez"), m.share]], cta: { label: tr("Schedule the session", "Planifier la séance"), url: m.url }, note: tr("We pay you for each session once it has taken place.", "Nous vous payons chaque séance une fois qu’elle a eu lieu.") },
       );
     case "hosting":
       return mk(

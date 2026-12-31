@@ -6,7 +6,7 @@ import { serviceRest } from "@/lib/billing/server/db";
 import { appUrl } from "@/lib/email/brevo";
 import { render } from "@/lib/email/templates";
 import { engagePush } from "@/lib/engage/messages";
-import { photoUrl } from "@/lib/instructors/shared";
+import { isAdvisor, photoUrl } from "@/lib/instructors/shared";
 import { activeLearners, all, broadcast } from "./broadcast";
 
 const BUCKET = "teachers_launch";
@@ -18,7 +18,7 @@ export const BATCH = 200;
 export const MAILING_ADDRESS = "";
 
 type Service = { kind?: string | null; hidden?: boolean; price_cents?: number };
-type Row = { slug: string; name: string; headline: string | null; photo_path: string | null; services: Service[] | null; hours: unknown[] | null };
+type Row = { slug: string; name: string; headline: string | null; photo_path: string | null; services: Service[] | null; hours: unknown[] | null; formats: string[] | null };
 export type LaunchTeacher = { name: string; headline: string; photo: string | null; from_cents: number | null; url: string };
 
 /** Same rule as the directory's "from" price: visible, priced, not a recorded course. */
@@ -28,10 +28,10 @@ export function fromCents(services: Service[] | null): number | null {
 }
 
 export async function launchTeachers(): Promise<{ teachers: LaunchTeacher[]; demo: boolean }> {
-  const rows = await serviceRest<Row[]>("rest/v1/instructors?select=slug,name,headline,photo_path,services,hours&status=eq.live&order=published_at.asc.nullslast&limit=6");
+  const rows = await serviceRest<Row[]>("rest/v1/instructors?select=slug,name,headline,photo_path,services,hours,formats&status=eq.live&order=published_at.asc.nullslast&limit=6");
   return {
     teachers: rows.map((r) => ({ name: r.name, headline: r.headline ?? "", photo: photoUrl(r.photo_path), from_cents: fromCents(r.services), url: `${appUrl()}/app/instructors/${r.slug}` })),
-    demo: rows.some((r) => !!r.hours?.length), // free demos are booked in a teacher's weekly hours
+    demo: rows.some((r) => !!r.hours?.length && !isAdvisor({ formats: r.formats ?? [] })), // free demos are booked in a teacher's weekly hours
   };
 }
 

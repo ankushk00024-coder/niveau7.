@@ -78,7 +78,7 @@ export function engagePush(kind: EngageKind, l: L, d: Record<string, unknown>, t
       const f = String(d.teacher ?? "").trim().split(/\s+/)[0];
       return {
         title: d.advisor ? (fr ? `Voici ${f}, pour vous conseiller sur l’examen` : `Meet ${f}, your exam advisor`) : fr ? `Voici ${f}, pour vos cours de français` : `Meet ${f}, your French teacher`,
-        body: d.demo ? (fr ? "Voyez son profil et réservez une démo gratuite de 15 minutes." : "See the profile and book a free 15-minute demo.") : fr ? "Voyez son profil sur Parlé 7." : "See the profile on Parlé 7.",
+        body: d.advisor ? (fr ? "Réservez une séance individuelle et écrivez vos questions à l’avance." : "Book a one-to-one session and write down your questions in advance.") : d.demo ? (fr ? "Voyez son profil et réservez une démo gratuite de 15 minutes." : "See the profile and book a free 15-minute demo.") : fr ? "Voyez son profil sur Parlé 7." : "See the profile on Parlé 7.",
         url: `/app/instructors/${d.slug}`,
         tag: "teacher-news",
       };

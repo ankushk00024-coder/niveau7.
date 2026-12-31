@@ -54,7 +54,11 @@ export interface DayHours {
 }
 
 export const DEMO_MINUTES = 15;
+/** Longest text a learner can write for an exam advisor when booking (the database keeps the same). */
+export const QUESTIONS_MAX = 2000;
 export const DEMO_NOTICE_HOURS = 12;
+/** A paid session is booked at least a day ahead: the advisor has time to read the questions, and the 24-hour refund is real. */
+export const SESSION_NOTICE_HOURS = 24;
 export const DEMO_DAYS_AHEAD = 14;
 const MIN = 60_000;
 
@@ -83,20 +87,25 @@ export function fromClock(local: string, tz: string): string {
   const [y, m, day] = d.split("-").map(Number);
   return new Date(zoned(y, m, day, mins(t.slice(0, 5)), tz)).toISOString();
 }
-/** Free demo times for the next two weeks, every half hour, away from sessions already booked. None without a real time zone: a guess books the wrong hour. */
-export function openSlots(hours: DayHours[], timezone: string | null, busy: { starts_at: string; minutes: number }[], now = Date.now()): string[] {
+/** The exact moment → "2027-01-15T18:00" on the clock of a zone, for a date field. */
+export function toClock(iso: string, tz: string): string {
+  return new Date(parts(new Date(iso).getTime(), tz).asUtc).toISOString().slice(0, 16);
+}
+/** Times that can be booked in the next two weeks: a free demo every half hour, a paid session of an hour or more every hour. Away from sessions already booked. None without a real time zone: a guess books the wrong hour. */
+export function openSlots(hours: DayHours[], timezone: string | null, busy: { starts_at: string; minutes: number }[], now = Date.now(), minutes = DEMO_MINUTES): string[] {
   const tz = knownZone(timezone);
   if (!tz) return [];
   const today = parts(now, tz);
+  const notice = minutes > DEMO_MINUTES ? SESSION_NOTICE_HOURS : DEMO_NOTICE_HOURS;
   const out = new Set<number>();
   for (let i = 0; i <= DEMO_DAYS_AHEAD; i++) {
     const day = new Date(Date.UTC(today.y, today.m - 1, today.d + i));
     for (const h of cleanHours(hours)) {
       if (h.day !== day.getUTCDay()) continue;
-      for (let m = mins(h.from); m + DEMO_MINUTES <= mins(h.to); m += 30) {
+      for (let m = mins(h.from); m + minutes <= mins(h.to); m += minutes >= 60 ? 60 : 30) {
         const t = zoned(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), m, tz);
-        if (t < now + DEMO_NOTICE_HOURS * 60 * MIN) continue;
-        if (busy.some((b) => t < new Date(b.starts_at).getTime() + b.minutes * MIN && t + DEMO_MINUTES * MIN > new Date(b.starts_at).getTime())) continue;
+        if (t < now + notice * 60 * MIN) continue;
+        if (busy.some((b) => t < new Date(b.starts_at).getTime() + b.minutes * MIN && t + minutes * MIN > new Date(b.starts_at).getTime())) continue;
         out.add(t);
       }
     }

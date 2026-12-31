@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * An instructor's profile exactly as learners see it (the teacher's Preview shows this same view), laid out like the team's sketch: portrait with About, who they are with Book demo, services with
- * prices and availability, introduction video, reviews and results, ask or write, footer. One red action on the page: Book demo.
+ * An instructor's profile exactly as learners see it (the teacher's Preview shows this same view), laid out like the team's sketch: portrait with About, who they are with Book demo (an exam advisor: Book a session), services with
+ * prices and availability, introduction video, reviews and results, ask or write, footer. One red action on the page.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -67,9 +67,13 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
   ].filter(Boolean) as { value: string; label: string }[];
 
   // The one red action. Without demo booking (or once a demo is asked for) it leads to the conversation instead.
-  const demo = p.my_demo;
+  // An exam advisor gives no demo: it books the session itself (a demo asked for before that stays visible until it is over).
+  const demo = p.my_demo && !(advisor && p.my_demo.over) ? p.my_demo : null;
+  const offers = advisor && canBuy ? services.filter((s) => !comingSoon(s)) : [];
   const cta = demo
     ? { text: demo.over ? t({ en: "Open conversation", fr: "Ouvrir la conversation" }) : demo.confirmed ? t({ en: "See your demo", fr: "Voir votre démo" }) : t({ en: "Demo requested", fr: "Démo demandée" }), go: () => p.my_thread && toThread(p.my_thread) }
+    : offers.length
+      ? { text: t({ en: "Book a session", fr: "Réserver une séance" }), go: () => (offers.length === 1 ? setBuy(offers[0]) : document.getElementById("services")?.scrollIntoView({ behavior: "smooth" })) }
     : p.demo_slots
       ? { text: t({ en: "Book demo", fr: "Réserver une démo" }), go: () => setSheet("demo") }
       : p.my_thread
@@ -81,7 +85,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
       {cta.text}
     </button>
   );
-  const ctaNote = demo && !demo.over ? inZone(demo.starts_at, myZone(), fr) : !demo && p.demo_slots ? t({ en: `Free, ${DEMO_MINUTES} minutes`, fr: `Gratuit, ${DEMO_MINUTES} minutes` }) : null;
+  const ctaNote = demo && !demo.over ? inZone(demo.starts_at, myZone(), fr) : offers.length ? offers.length === 1 ? `${money(offers[0].price_cents, locale)}, ${serviceLine(offers[0], fr)}` : t({ en: `From ${money(Math.min(...offers.map((s) => s.price_cents)), locale)}`, fr: `À partir de ${money(Math.min(...offers.map((s) => s.price_cents)), locale)}` }) : !demo && p.demo_slots ? t({ en: `Free, ${DEMO_MINUTES} minutes`, fr: `Gratuit, ${DEMO_MINUTES} minutes` }) : null;
   const badge = p.preview ? t({ en: "Draft, only staff can see it", fr: "Brouillon, visible par l’équipe" }) : p.status === "paused" ? t({ en: "Not taking new learners", fr: "Complet pour le moment" }) : advisor ? t(ADVISOR_LABEL) : null;
 
   return (
@@ -122,7 +126,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
         </section>
 
         {/* services and availability */}
-        <section className="grid gap-9 rounded-[32px] bg-ink-900 p-6 text-white sm:p-9 md:col-span-12 md:grid-cols-[1fr_280px] md:gap-12" data-testid="services">
+        <section className="grid gap-9 rounded-[32px] bg-ink-900 p-6 text-white sm:p-9 md:col-span-12 md:grid-cols-[1fr_280px] md:gap-12" id="services" data-testid="services">
           <div>
             <h2 className="text-[30px] font-bold leading-tight sm:text-[36px]">{t({ en: "Services", fr: "Services" })}</h2>
             {services.length ? (
@@ -276,7 +280,7 @@ export function ProfileView({ p, reload, preview }: { p: InstructorProfile; relo
 
       {sheet === "about" && <AboutSheet p={p} onClose={() => setSheet(null)} />}
       {sheet === "demo" && <DemoSheet p={p} onClose={() => setSheet(null)} onDone={toThread} onGone={reload} />}
-      {buy && <BuySheet p={p} s={buy} onClose={() => setBuy(null)} onDone={toThread} />}
+      {buy && <BuySheet p={p} s={buy} onClose={() => setBuy(null)} onDone={toThread} onGone={reload} />}
       {sheet === "review" && <ReviewSheet p={p} onClose={() => setSheet(null)} onDone={() => (setSheet(null), reload())} />}
     </div>
   );
