@@ -10,6 +10,7 @@ import { BarList, CHART, LineChart } from "@/components/admin/control/charts";
 import { loadData } from "@/lib/data/lazy";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
+import { lastDay, useNewYear } from "@/lib/loyalty/useNewYear";
 import { cad, discountShort, durationText, keyFromHash, linkFor, plansText, SOURCES, type CodeState, type CreatorPortal } from "@/lib/referral/shared";
 
 type Bi = { en: string; fr: string };
@@ -274,6 +275,7 @@ function Dashboard({ d, fr, t, refreshing, onRefresh }: { d: CreatorPortal; fr: 
 }
 
 function ShareCard({ slug, code, t }: { slug: string; code: string | null; t: (s: Bi) => string }) {
+  const week = useNewYear();
   const [source, setSource] = useState("");
   const [svg, setSvg] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -315,9 +317,17 @@ function ShareCard({ slug, code, t }: { slug: string; code: string | null; t: (s
               </button>
             ))}
           </div>
+          {week && (
+            <p className="mt-3 rounded-xl bg-light px-3 py-2.5 text-[13.5px] leading-relaxed text-navy" data-testid="codes-closed">
+              {t({
+                en: `Creators’ codes are closed until the end of ${lastDay(week, "en")}, while Parlé 7 has its own New Year price. That price doesn’t count toward your earnings. Your link still counts: people who join through it stay yours unless they buy at the New Year price. Your code works again by itself after that.`,
+                fr: `Les codes des créateurs sont fermés jusqu’à la fin du ${lastDay(week, "fr")}, pendant le prix du Nouvel An de Parlé 7. Ce prix ne compte pas dans vos gains. Votre lien compte toujours : les personnes qui s’inscrivent grâce à lui restent les vôtres, sauf si elles achètent au prix du Nouvel An. Votre code refonctionnera ensuite tout seul.`,
+              })}
+            </p>
+          )}
           <p className="mt-2 text-[12.5px] leading-relaxed text-slate-ink">
             {t({ en: "Use a different link on each platform to see which one works best.", fr: "Utilisez un lien différent sur chaque plateforme pour voir laquelle fonctionne le mieux." })}
-            {code && (
+            {code && !week && (
               <>
                 {" "}
                 {t({ en: "People can also type your code", fr: "On peut aussi saisir votre code" })}{" "}

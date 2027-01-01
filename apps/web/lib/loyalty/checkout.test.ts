@@ -5,6 +5,7 @@ import { PLANS } from "@/lib/billing/catalog";
 const h = vi.hoisted(() => ({
   offer: null as unknown,
   promo: null as string | null,
+  week: null as unknown,
   begin: {} as Record<string, unknown>,
   coupon: null as Record<string, unknown> | null,
   rpc: vi.fn(),
@@ -43,13 +44,14 @@ const sent = () => h.create.mock.calls[0][0];
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(h, { offer: { price: 1100, full: 2900, months: 3 }, promo: null, coupon: null, session: null, begin: { already_active: false, attempt_id: "a1", status: "creating", claimed: true, claimed_at: 1e9 } });
+  Object.assign(h, { offer: { price: 1100, full: 2900, months: 3 }, promo: null, week: null, coupon: null, session: null, begin: { already_active: false, attempt_id: "a1", status: "creating", claimed: true, claimed_at: 1e9 } });
   h.coupons.mockResolvedValue(good);
   h.create.mockResolvedValue({ id: "cs_1", url: "https://pay", expires_at: 1e9 });
   h.rpc.mockImplementation(async (fn: string) => {
     if (fn === "billing_checkout_begin") return h.begin;
     if (fn === "loyalty_checkout") { if (h.offer instanceof Error) throw h.offer; return h.offer; }
     if (fn === "referral_checkout_promo") return h.promo;
+    if (fn === "new_year_public") return h.week;
     if (fn === "billing_customer_get") return "cus_1";
     if (fn === "billing_checkout_failed") h.begin = { already_active: false, attempt_id: "a2", status: "creating", claimed: true, claimed_at: 1e9 };
     return true;
@@ -92,6 +94,13 @@ describe("thank-you price at checkout", () => {
     h.create.mockClear();
     await buy("pro_monthly");
     expect(sent().discounts).toEqual([{ promotion_code: "promo_1" }]);
+  });
+  it("no code box on any plan during the New Year week", async () => {
+    h.offer = null;
+    h.week = { price: 1500 };
+    await buy("pro_monthly");
+    expect(sent().allow_promotion_codes).toBeUndefined();
+    expect(sent().discounts).toBeUndefined();
   });
   it("everyone else pays the normal price, also on a database without the offer", async () => {
     h.offer = new DbError();

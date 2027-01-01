@@ -182,7 +182,8 @@ export async function createCheckout(opts: { userId: string; email: string | nul
     const coupon = offer ? await couponFor(offer) : null;
     // a learner who came through a creator's link gets that creator's code applied; everyone else may type a code. Discounts never add up,
     // so a plan that is already cheaper than paying monthly ($59 for 3 months, $99 a year) takes no code either.
-    const low = savingOf(PLANS[planId]) > 0;
+    // During the New Year week creators' codes are closed on every plan (the database gives no creator code then).
+    const low = savingOf(PLANS[planId]) > 0 || (!coupon && !!(await billingRpcSafe<object | null>("new_year_public", {})));
     const promo = coupon || low ? null : await billingRpcSafe<string | null>("referral_checkout_promo", { p_user: userId, p_plan: planId, p_livemode: live });
     const fr = opts.locale === "fr";
     const session = await stripe().checkout.sessions.create(

@@ -1101,3 +1101,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2027-01-01 (b): **No creator code on the $59 and $99 plans** (Jatin). A plan that already saves against paying monthly (`savingOf > 0`) gets neither the creator's code nor the code box at checkout, and
   a creator discount on a monthly plan ends when the learner moves to one (replaces "a creator's discount is kept"). People who came through a creator's link still count and still earn commission there.
   Monthly plans and Pro's longer terms (no saving) keep the code. The offer texts say "For monthly payment" (`MONTHLY_ONLY`).
+- 2027-01-01 (c): **Creators' codes are closed during the New Year week** (Jatin), on every plan, and reopen by themselves: `private.referral_live_code` gives nothing while `new_year_public()` is on, and
+  checkout has no code box. Links keep counting; someone who buys at $15 still leaves the creator. Visitors from a creator's link now see the New Year banner too. The creators' dashboard and the admin link
+  card say so (`lib/loyalty/useNewYear.ts`). Nothing was changed in Stripe. Migration 20270101000200_codes_closed_new_year.

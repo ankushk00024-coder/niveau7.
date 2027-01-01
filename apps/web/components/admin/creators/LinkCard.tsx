@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Check, Copy, Download, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { lastDay, useNewYear } from "@/lib/loyalty/useNewYear";
 import { linkFor, SOURCES } from "@/lib/referral/shared";
 
 /** Copies text and shows "Copied" for 1.6 s. */
@@ -64,6 +65,7 @@ async function downloadQr(text: string, name: string) {
 
 /** The creator's link: big, copyable, with a QR code and ready-made links per platform (?s=insta …). */
 export function LinkCard({ slug, code, compact = false }: { slug: string; code?: string | null; compact?: boolean }) {
+  const week = useNewYear();
   const [source, setSource] = useState<string>("");
   const link = linkFor(slug, source || null);
   const svg = useQr(link, 168);
@@ -109,6 +111,7 @@ export function LinkCard({ slug, code, compact = false }: { slug: string; code?:
               </>
             ) : null}{" "}
             at checkout, for monthly payment only (longer plans already cost less).
+            {week && <strong className="font-semibold text-navy"> Closed until the end of {lastDay(week, "en")}: no creator code works during the New Year price. They reopen by themselves.</strong>}
           </p>
           {code && (
             <div className="mt-2.5">
