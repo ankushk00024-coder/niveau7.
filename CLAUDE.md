@@ -1095,3 +1095,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   discount stays. Reminder: learners who opened a live payment page in the last 30 days and never paid get one e-mail + push + in-app message, ever, at least 2 hours later,
   10:00-19:59 their time (`checkout_reminders_claim`, `sendCheckoutReminders`, e-mail `checkout_left`, kind `msg_checkout`); it shows their own low price if one is open. Off until
   switched on in Admin → Growth → Campaigns. Migration 20261231000400_unfinished_payments, test `unfinished_payments_test.sql`.
+- 2027-01-01: **Our own low prices pay no creator** (Jatin: 2 of the $11 buyers were under Garima, $5 each). Checkout already refused creator codes at those prices, but the learner stayed
+  linked to the creator. Now paying an offer (`loyalty_offers.paid_at`) removes the `referral_attributions` row by trigger (kept in `referral_attribution_changes`, via `offer`, `was`), and a
+  later link or code never brings it back, also once they pay the full price. An offer that was only sent, not used, changes nothing. Migration 20270101000100_offer_no_creator.

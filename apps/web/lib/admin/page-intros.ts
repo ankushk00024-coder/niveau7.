@@ -80,7 +80,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     about: "Creators who promote Parlé 7. Each one gets a tracking link and a promo code that gives a real discount at checkout (it works in Stripe).",
     points: [
       "Press + to add a creator, choose their code and discount; the link and QR code appear straight away",
-      "See clicks, sign-ups, paying learners, revenue and the referral bonus for each creator",
+      "See clicks, sign-ups, paying learners, revenue and the referral bonus for each creator. People who pay our $11 or New Year price count for no creator",
       "Open a creator to see who joined and what they bought, set their commission and send them their private dashboard link",
       "Pause, resume or end a code at any time (Stripe follows within seconds)",
     ],
