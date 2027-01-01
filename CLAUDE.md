@@ -1104,3 +1104,9 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2027-01-01 (c): **Creators' codes are closed during the New Year week** (Jatin), on every plan, and reopen by themselves: `private.referral_live_code` gives nothing while `new_year_public()` is on, and
   checkout has no code box. Links keep counting; someone who buys at $15 still leaves the creator. Visitors from a creator's link now see the New Year banner too. The creators' dashboard and the admin link
   card say so (`lib/loyalty/useNewYear.ts`). Nothing was changed in Stripe. Migration 20270101000200_codes_closed_new_year.
+- 2027-01-01: **Topics don't repeat + content drafts, step 1** (a French teacher's review: too few questions, same topics again). `lib/core/topic-pick.ts` `pickFreshTopic`
+  serves writing and speaking: a topic at the learner's level they haven't done yet, else the one done longest ago; "Another prompt" (`widen`) also goes to easier new topics
+  before repeating. Writing history is on the device, so it is per device. Before, writing picked at random between the two closest topics. `docs/content/step1/` = drafts, NOT LIVE
+  and not imported by the app: 50 writing and 45 speaking topics, 100 listening and 100 reading questions, each waiting for a French teacher's OK. `build.mjs` gives them ids
+  (W-, S-, L, R) that match the teacher's Word documents and spreads the right answers evenly over A–D. When approved, add labels for the themes food, society, shopping (and family
+  in speaking). Exam content is original, never copied from real exams.
