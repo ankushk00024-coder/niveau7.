@@ -11,7 +11,7 @@
 import { couponFor, offerTag, openOffer, recordOffer } from "@/lib/loyalty/server";
 import { applyCheckout, disputeSeen, isInstructorCheckout, refundSeen, sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import type Stripe from "stripe";
-import { monthsOf, PLANS, planRank, termLabel, type PlanId } from "../catalog";
+import { monthsOf, PLANS, savingOf, planRank, termLabel, type PlanId } from "../catalog";
 import {
   checkoutSnapshot,
   disputeSnapshot,
@@ -180,8 +180,10 @@ export async function createCheckout(opts: { userId: string; email: string | nul
     const customer = await customerFor(userId, opts.email);
     const taxOn = process.env.STRIPE_TAX_ENABLED === "true";
     const coupon = offer ? await couponFor(offer) : null;
-    // a learner who came through a creator's link gets that creator's code applied; everyone else may type a code. Discounts never add up.
-    const promo = coupon ? null : await billingRpcSafe<string | null>("referral_checkout_promo", { p_user: userId, p_plan: planId, p_livemode: live });
+    // a learner who came through a creator's link gets that creator's code applied; everyone else may type a code. Discounts never add up,
+    // so a plan that is already cheaper than paying monthly ($59 for 3 months, $99 a year) takes no code either.
+    const low = savingOf(PLANS[planId]) > 0;
+    const promo = coupon || low ? null : await billingRpcSafe<string | null>("referral_checkout_promo", { p_user: userId, p_plan: planId, p_livemode: live });
     const fr = opts.locale === "fr";
     const session = await stripe().checkout.sessions.create(
       {
@@ -198,7 +200,7 @@ export async function createCheckout(opts: { userId: string; email: string | nul
         customer_update: { address: "auto", name: "auto" },
         automatic_tax: { enabled: taxOn },
         payment_method_collection: "always",
-        ...(coupon ? { discounts: [{ coupon }] } : promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }),
+        ...(coupon ? { discounts: [{ coupon }] } : promo ? { discounts: [{ promotion_code: promo }] } : low ? {} : { allow_promotion_codes: true }),
         locale: fr ? "fr-CA" : "en",
         // fixed by the claim (not by this request's clock), so a retried call sends identical parameters
         expires_at: (b.claimed_at ?? Math.floor(Date.now() / 1000)) + 31 * 60,
@@ -259,8 +261,10 @@ export async function changePlan(opts: { userId: string; subscriptionId: string;
   const now = longer ? sub.discounts.filter((d): d is Exclude<typeof d, string> => typeof d !== "string") : [];
   const couponOf = (d: (typeof now)[number]) => (typeof d.source?.coupon === "string" ? d.source.coupon : d.source?.coupon?.id) ?? "";
   if (now.some((d) => couponOf(d) === SORRY_COUPON)) throw new Error("free_months_running");
-  const ours = now.some((d) => couponOf(d).startsWith("parle7_"));
-  const kept = now.filter((d) => !couponOf(d).startsWith("parle7_")).map((d) => ({ discount: d.id }));
+  // a plan that is already cheaper than paying monthly takes no creator code: one that was on the monthly plan ends here
+  const drops = (d: (typeof now)[number]) => savingOf(PLANS[opts.planId]) > 0 || couponOf(d).startsWith("parle7_");
+  const ours = now.some(drops);
+  const kept = now.filter((d) => !drops(d)).map((d) => ({ discount: d.id }));
   await s.subscriptions.update(
     sub.id,
     {

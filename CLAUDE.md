@@ -1098,3 +1098,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
 - 2027-01-01: **Our own low prices pay no creator** (Jatin: 2 of the $11 buyers were under Garima, $5 each). Checkout already refused creator codes at those prices, but the learner stayed
   linked to the creator. Now paying an offer (`loyalty_offers.paid_at`) removes the `referral_attributions` row by trigger (kept in `referral_attribution_changes`, via `offer`, `was`), and a
   later link or code never brings it back, also once they pay the full price. An offer that was only sent, not used, changes nothing. Migration 20270101000100_offer_no_creator.
+- 2027-01-01 (b): **No creator code on the $59 and $99 plans** (Jatin). A plan that already saves against paying monthly (`savingOf > 0`) gets neither the creator's code nor the code box at checkout, and
+  a creator discount on a monthly plan ends when the learner moves to one (replaces "a creator's discount is kept"). People who came through a creator's link still count and still earn commission there.
+  Monthly plans and Pro's longer terms (no saving) keep the code. The offer texts say "For monthly payment" (`MONTHLY_ONLY`).

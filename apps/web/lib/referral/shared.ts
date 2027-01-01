@@ -131,6 +131,9 @@ export function offerSentence(o: Offer, fr = false): string {
   return `${discountShort(o, fr)} ${fr ? "sur" : "on"} ${plansText(o.applies_to, fr)}, ${durationText(o, fr)}`;
 }
 
+/** Said beside every creator offer: longer plans are already cheaper, so the code is for monthly payment. */
+export const MONTHLY_ONLY = { en: "For monthly payment. Longer plans already cost less.", fr: "Pour le paiement mensuel. Les durées plus longues coûtent déjà moins." };
+
 /** Stripe's own label for the coupon (shown on checkout and invoices), ≤ 40 chars. */
 export function couponName(code: string, o: Pick<Offer, "discount_type" | "percent_off" | "amount_off_cents" | "currency">): string {
   return `${code} · ${discountShort(o)}`.slice(0, 40);

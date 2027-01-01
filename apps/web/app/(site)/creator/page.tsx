@@ -324,7 +324,7 @@ function ShareCard({ slug, code, t }: { slug: string; code: string | null; t: (s
                 <button type="button" onClick={() => copy(code, "code")} className="rounded-md bg-light px-1.5 py-0.5 font-mono font-bold text-navy">
                   {copied === "code" ? t({ en: "Copied", fr: "Copié" }) : code}
                 </button>{" "}
-                {t({ en: "at checkout.", fr: "au paiement." })}
+                {t({ en: "at checkout, for monthly payment. Longer plans already cost less, and you still earn when someone you brought picks one.", fr: "au paiement, pour le paiement mensuel. Les durées plus longues coûtent déjà moins, et vous gagnez aussi quand une personne venue par votre lien en choisit une." })}
               </>
             )}
           </p>

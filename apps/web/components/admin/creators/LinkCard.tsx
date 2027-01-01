@@ -108,7 +108,7 @@ export function LinkCard({ slug, code, compact = false }: { slug: string; code?:
                 <span className="rounded-md bg-white px-1.5 py-0.5 font-mono font-semibold text-navy">{code}</span>
               </>
             ) : null}{" "}
-            at checkout.
+            at checkout, for monthly payment only (longer plans already cost less).
           </p>
           {code && (
             <div className="mt-2.5">

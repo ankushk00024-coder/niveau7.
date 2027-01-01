@@ -100,6 +100,7 @@ export function isPlanId(x: unknown): x is PlanId {
 }
 
 /** What a longer term saves against paying every month, in cents. */
+/** What a longer plan saves against paying monthly. A plan that saves something is already our low price: no creator code works on it. */
 export const savingOf = (p: Plan) => MONTHLY_PRICE[p.tier] * p.months - p.amount;
 
 /** "$29" / "29 $" — display only. */

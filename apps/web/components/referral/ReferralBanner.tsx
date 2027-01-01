@@ -7,7 +7,7 @@ import { Gift, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { loadData } from "@/lib/data/lazy";
 import { readRef } from "@/lib/referral/client";
-import { offerSentence, SLUG_RE, type Offer } from "@/lib/referral/shared";
+import { MONTHLY_ONLY, offerSentence, SLUG_RE, type Offer } from "@/lib/referral/shared";
 
 /**
  * Public pages: someone who came through a creator's link (/r/<slug> → ?ref=<slug>, or the 30-day cookie) sees the creator's
@@ -66,7 +66,7 @@ export function ReferralBanner({ cta = true }: { cta?: boolean }) {
               <p className="mt-0.5 text-[13px] text-ink/75">
                 {t({ en: "Code", fr: "Code" })} <span className="rounded-md bg-ink-900/[0.06] px-1.5 py-px font-mono font-bold text-ink-900">{offer.code}</span>
                 {" · "}
-                {t({ en: "applied automatically when you subscribe.", fr: "appliqué automatiquement à l’abonnement." })}
+                {t({ en: "applied automatically when you subscribe.", fr: "appliqué automatiquement à l’abonnement." })} {t(MONTHLY_ONLY)}
               </p>
               {cta && (
                 <Link href={lp("/sign-in")} className="mt-2.5 inline-flex h-9 items-center rounded-xl bg-ink-900 px-4 text-[13.5px] font-bold text-white transition hover:bg-ink">
@@ -117,7 +117,8 @@ export function MyOfferNote() {
           {t({
             en: "is applied automatically at checkout. You’ll see the lower price before you pay.",
             fr: "est appliqué automatiquement au paiement. Vous verrez le prix réduit avant de payer.",
-          })}
+          })}{" "}
+          {t(MONTHLY_ONLY)}
         </p>
       </div>
     </div>

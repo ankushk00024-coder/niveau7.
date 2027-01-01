@@ -83,6 +83,16 @@ describe("thank-you price at checkout", () => {
     await buy();
     expect(sent().discounts).toEqual([{ promotion_code: "promo_1" }]);
   });
+  it("no creator code and no code box on a plan that already costs less ($99 a year); monthly Pro keeps it", async () => {
+    h.offer = null;
+    h.promo = "promo_1";
+    await buy("premium_12m");
+    expect(sent().discounts).toBeUndefined();
+    expect(sent().allow_promotion_codes).toBeUndefined();
+    h.create.mockClear();
+    await buy("pro_monthly");
+    expect(sent().discounts).toEqual([{ promotion_code: "promo_1" }]);
+  });
   it("everyone else pays the normal price, also on a database without the offer", async () => {
     h.offer = new DbError();
     await buy();
@@ -129,10 +139,10 @@ describe("longer terms", () => {
   const sub = (discounts: unknown[]) => ({ id: "sub_1", customer: "cus_1", status: "active", metadata: {}, discounts, items: { data: [{ id: "si_1", current_period_start: 1, price: { id: "price_premium_monthly", lookup_key: "parle7_premium_monthly_cad" } }] } });
   const move = () => changePlan({ userId: "u", subscriptionId: "sub_1", planId: "premium_12m" });
   const sentUpdate = () => (h.update.mock.calls as unknown[][])[0][1] as Record<string, unknown>;
-  it("moving from a $11 month to a year charges the year's own price and keeps a creator's discount", async () => {
+  it("moving from a $11 month to a year charges the year's own price without a creator's discount", async () => {
     h.sub = sub([{ id: "di_11", source: { coupon: "parle7_thanks_1800_3m" } }, { id: "di_c", source: { coupon: { id: "creator" } } }]);
     await move().catch(() => {});
-    expect(sentUpdate()).toMatchObject({ items: [{ id: "si_1", price: "price_premium_12m" }], proration_behavior: "always_invoice", discounts: [{ discount: "di_c" }] });
+    expect(sentUpdate()).toMatchObject({ items: [{ id: "si_1", price: "price_premium_12m" }], proration_behavior: "always_invoice", discounts: "" });
     h.update.mockClear();
     h.sub = sub([{ id: "di_11", source: { coupon: "parle7_newyear_1400_3m" } }]);
     await move().catch(() => {});
