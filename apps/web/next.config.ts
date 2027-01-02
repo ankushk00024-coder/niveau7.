@@ -72,6 +72,7 @@ const nextConfig: NextConfig = {
           ["/app/practice", "/app/train"],
           ["/practice", "/app/train"],
           ["/app/home", "/app"],
+          ["/app/advent", "/app"], // the Christmas calendar (removed 2 Jan 2027)
           ["/dashboard", "/app"],
           ["/app/dashboard", "/app"],
           ["/app/profile", "/app/me"],

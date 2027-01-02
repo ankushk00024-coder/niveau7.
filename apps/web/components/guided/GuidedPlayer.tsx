@@ -13,7 +13,6 @@ import { flow, onParagraph, startFlow } from "@/lib/guided/flow";
 import { GUIDED_LESSONS, nextLesson, type GuidedLesson } from "@/lib/guided/lessons";
 import { loadStep, saveStep } from "@/lib/guided/place";
 import { useI18n } from "@/lib/i18n";
-import { cheer } from "@/lib/season/cheer";
 import { PHONEME_TIP } from "@/lib/shadow/phonemes";
 import { MarkedWords } from "@/components/speaking/MarkedWords";
 import { useRecorder } from "@/lib/speaking/useRecorder";
@@ -99,9 +98,6 @@ export function GuidedPlayer({ lesson }: { lesson: GuidedLesson }) {
     panel.current?.focus({ preventScroll: true });
     you.current?.scrollIntoView({ block: "nearest" }); // its scroll margin keeps it above the panel
   }, [f.phase, f.attempt]);
-  useEffect(() => {
-    if (f.outcome?.kind === "clear") cheer();
-  }, [f.outcome]);
 
   useEffect(() => {
     if (!f.done || saved.current) return;
@@ -443,7 +439,6 @@ function Complete({ lesson }: { lesson: GuidedLesson }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus();
-    cheer();
   }, []);
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-8px)] max-w-md flex-col justify-center px-4 py-8 text-center sm:px-6" data-testid="guided-complete">

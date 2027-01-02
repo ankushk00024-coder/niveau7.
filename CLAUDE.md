@@ -1119,3 +1119,5 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   From 5 min after the start the teacher taps Yes / Didn't show up (`DemoAnswer`, Home and conversation), Undo for 5 min, then the learner gets "we missed you" and the team an
   update. A no-show frees the demo so they can rebook; two in 60 days close free demos (`demo_missed`). Admin → Instructors → **Demos** lists all and can correct the answer.
   `instructor_sessions.outcome` = came | missed | unconfirmed | called_off.
+- 2027-01-02 (b): **Christmas look removed for good** (team request): snow, lights, sleigh, hats, ribbon, baubles, star bursts and the advent calendar are deleted (`components/season`, `lib/season`,
+  `app/advent`; `/app/advent` forwards to Home). Nothing seasonal comes back by itself; the code is in git before this commit. Earlier notes about Christmas are history.
