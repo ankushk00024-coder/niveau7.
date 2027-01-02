@@ -18,7 +18,7 @@ export const SAY = {
   win_no: "Almost! Merci means thank you. And now you know it.",
   level: "How much French do you know today? Be honest. I never judge.",
   level_zero: "I love starting from zero. And look, you already know five French words!",
-  quiz: "Six quick questions, from easy to hard. If you don’t know, just tell me.",
+  quiz: "A few quick questions, from easy to hard. If you don’t know, just tell me.",
   quiz_done: "Bravo! Now I know where we start.",
   lang: "Which language feels like home?",
   lang_r: "Super! I’ll explain the tricky parts in your language too.",
@@ -28,8 +28,21 @@ export const SAY = {
   when_r: "I’ll be there. À bientôt! That means see you soon.",
   voice: "Last one. May I listen when you speak? It helps me with your pronunciation. You choose.",
   dots: "Look. Every dot is one hour of French you’ll do this year.",
-  dots_r: "And together, they take you here.",
+  dots_r: "Hour by hour, this is where you’re heading.",
   build: "Give me a second. I’m drawing your line.",
   plan: "Here it is. Your own line, from today to your goal. C’est parti! That means, let’s go!",
 } as const;
 export type SayId = keyof typeof SAY;
+
+/** The French in Soya's lines: shown in colour, and collected as "words you know" on the way. */
+export const WORDS = [
+  ["Bonjour", "hello"],
+  ["Enchanté", "nice to meet you"],
+  ["Parfait", "perfect"],
+  ["D’accord", "okay"],
+  ["Merci", "thank you"],
+  ["Petit à petit", "little by little"],
+  ["À bientôt", "see you soon"],
+  ["C’est parti", "let’s go"],
+] as const;
+export const FRENCH = /(Bonjour|Enchanté|Parfait|D’accord|Merci|Petit à petit|À bientôt|C’est parti|Bravo)/g;

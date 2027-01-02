@@ -11,9 +11,9 @@ export type LevelCheckState = { answers: Answers; result: PlacementResult | null
 export const EMPTY_CHECK: LevelCheckState = { answers: {}, result: null, skipped: false };
 
 /** Quick level check: 6 questions easy → hard, a 7th for strong learners. No right/wrong shown — no pressure. */
-export function LevelCheck({ value, onChange }: { value: LevelCheckState; onChange: (v: LevelCheckState) => void }) {
+export function LevelCheck({ value, onChange, started: open = false }: { value: LevelCheckState; onChange: (v: LevelCheckState) => void; started?: boolean }) {
   const { t } = useI18n();
-  const [started, setStarted] = useState(Object.keys(value.answers).length > 0);
+  const [started, setStarted] = useState(open || Object.keys(value.answers).length > 0);
   const [picked, setPicked] = useState<number | null>(null);
   const q = nextQuestion(value.answers);
   const asked = questionsToAsk(value.answers);

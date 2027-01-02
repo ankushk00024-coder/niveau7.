@@ -28,6 +28,7 @@ export default function DemoBar() {
     setSaid(ok(title));
     setTimeout(() => window.location.reload(), 900);
   };
+  if (path.startsWith("/onboarding-test")) return null;
   const btn = "block w-full rounded-xl bg-light px-3 py-2.5 text-left text-[14px] font-semibold text-navy transition hover:bg-navy/[0.08]";
   return (
     <div className="fixed right-0 top-1/2 z-[60] -translate-y-1/2" lang="en">

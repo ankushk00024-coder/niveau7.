@@ -318,3 +318,8 @@ html {
   .teach-marquee { animation: p7-marquee 38s linear infinite; }
   .teach-marquee:hover { animation-play-state: paused; }
 }
+
+/* onboarding: Soya blinks */
+.soya-blink { transform-box: fill-box; transform-origin: 50% 50%; animation: soya-blink 4.2s infinite; }
+@keyframes soya-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@media (prefers-reduced-motion: reduce) { .soya-blink { animation: none; } }
