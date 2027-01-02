@@ -51,7 +51,7 @@ function air(dur: number, from: number, to: number, gain: number) {
   } catch {}
 }
 
-/** Android phones vibrate here. iPhones don't let a website do it; there the tap itself gives a light tick (see Tap). */
+/** Android phones vibrate here. iPhones don’t let a website do it; there the tap itself gives a light tick (see Tap). */
 function buzz(p: number | number[]) {
   try {
     navigator.vibrate?.(p);

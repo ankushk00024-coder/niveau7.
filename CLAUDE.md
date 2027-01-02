@@ -1121,3 +1121,6 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   `instructor_sessions.outcome` = came | missed | unconfirmed | called_off.
 - 2027-01-02 (b): **Christmas look removed for good** (team request): snow, lights, sleigh, hats, ribbon, baubles, star bursts and the advent calendar are deleted (`components/season`, `lib/season`,
   `app/advent`; `/app/advent` forwards to Home). Nothing seasonal comes back by itself; the code is in git before this commit. Earlier notes about Christmas are history.
+- 2027-01-02 (c): **New onboarding, SAMPLE ONLY (waiting for approval; not on main)**: `/onboarding-test` on the test site (branch `instructors-test`), nothing saved. Soya = the red bubble of the logo,
+  the learner = the blue one; they meet and make the logo. `components/onboarding/{Sample,Host,Dots,Tap}.tsx`, `lib/onboarding/{script,fx,plan,useVoice}.ts`, recordings in `public/audio/onboarding`
+  (Gemini voice "Leda", one model for every line, each transcribed and checked; mouth levels in `voice-levels.json`). Changing a line in `script.ts` needs a new recording. English only so far.

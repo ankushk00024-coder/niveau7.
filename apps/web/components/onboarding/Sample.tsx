@@ -71,7 +71,7 @@ function Caption({ id, dark, big }: { id: SayId; dark: boolean; big?: boolean })
 }
 
 /** Answer cards: the picked one turns blue (the learner's colour) and the others step back. */
-function Answers<T extends string>({ items, picked, onPick, cols = 1 }: { items: { id: T; title: string; sub?: string; icon?: ReactNode }[]; picked: T | null; onPick: (id: T, i: number) => void; cols?: 1 | 2 }) {
+function Answers<T extends string>({ items, picked, onPick, cols = 1, dark = false }: { items: { id: T; title: string; sub?: string; icon?: ReactNode }[]; picked: T | null; onPick: (id: T, i: number) => void; cols?: 1 | 2; dark?: boolean }) {
   return (
     <div className={cn("grid gap-2.5", cols === 2 && "grid-cols-2")} role="group">
       {items.map((o, i) => {
@@ -81,7 +81,7 @@ function Answers<T extends string>({ items, picked, onPick, cols = 1 }: { items:
             <Tap
               aria-pressed={on}
               onTap={() => onPick(o.id, i)}
-              className={cn("flex w-full items-center gap-3.5 rounded-[20px] px-4 text-left shadow-[0_4px_0_rgba(10,26,80,0.10)] transition-[transform,box-shadow,background-color,color] duration-150 active:translate-y-1 active:shadow-none", cols === 2 ? "min-h-[58px] py-2.5" : "min-h-[68px] py-3", on ? "bg-ink-900 text-white" : "bg-white text-navy")}
+              className={cn("flex w-full items-center gap-3.5 rounded-[20px] px-4 text-left shadow-[0_4px_0_rgba(10,26,80,0.10)] transition-[transform,box-shadow,background-color,color] duration-150 active:translate-y-1 active:shadow-none", cols === 2 ? "min-h-[58px] py-2.5" : "min-h-[68px] py-3", on ? (dark ? "bg-gold-300 text-navy" : "bg-ink-900 text-white") : "bg-white text-navy")}
             >
               {o.icon && <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", on ? "bg-white/15" : "bg-light text-navy")}>{o.icon}</span>}
               <span className="min-w-0 flex-1">
@@ -128,13 +128,20 @@ export function OnboardingSample() {
   const [met, setMet] = useState(false);
   const [ended, setEnded] = useState(false);
   const [edit, setEdit] = useState(false);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 768px)");
+    const f = () => setWide(q.matches);
+    f();
+    q.addEventListener("change", f);
+    return () => q.removeEventListener("change", f);
+  }, []);
 
   const [name, setName] = useState("");
   const [goal, setGoal] = useState<GoalType | null>(null);
   const [targets, setTargets] = useState(DEFAULT_TARGETS.EXPRESS_ENTRY);
   const [exam, setExam] = useState<string | null>(null);
-  const [win, setWin] = useState<string | null>(null);
-  const [knows, setKnows] = useState<string | null>(null);
+    const [knows, setKnows] = useState<string | null>(null);
   const [check, setCheck] = useState<LevelCheckState>(EMPTY_CHECK);
   const [l1, setL1] = useState<string | null>(null);
   const [hours, setHours] = useState(5);
@@ -184,6 +191,7 @@ export function OnboardingSample() {
       stepRef.current = s;
       setStep(s);
       setAnswered(false);
+      setFresh(null);
       const d = DARK.has(s);
       setWipe((w) => (w.dark === d ? w : { dark: d, ...last.current, n: w.n + 1 }));
       window.scrollTo({ top: 0 });
@@ -277,10 +285,10 @@ export function OnboardingSample() {
   const progress = Math.max(0, (idx - 0.5) / (STEPS.length - 2));
   const needsNext = ["hello", "target", "time"].includes(step) || (step === "dots" && gather) || answered;
   const stage = step === "wake" || step === "hello" || step === "dots" || step === "build" || step === "plan";
-  const size = step === "wake" || step === "hello" ? 210 : 104;
+  const size = step === "wake" || step === "hello" ? 220 : stage ? 104 : wide ? 190 : 116;
 
   return (
-    <main className="relative min-h-dvh select-none overflow-hidden bg-ink-900" onPointerDown={point} onPointerMove={(e) => e.pointerType === "mouse" && point(e)} lang="en">
+    <main className="relative min-h-dvh select-none overflow-x-clip bg-ink-900" onPointerDown={point} onPointerMove={(e) => e.pointerType === "mouse" && point(e)} lang="en">
       {/* the background opens from where the learner tapped */}
       <AnimatePresence initial={false}>
         <motion.div
@@ -321,7 +329,7 @@ export function OnboardingSample() {
         {/* a new French word flies up to the counter */}
         <AnimatePresence>
           {fresh && (
-            <motion.div key={fresh} initial={{ opacity: 0, y: 26, scale: 0.7 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -18, x: 20, scale: 0.4 }} transition={{ type: "spring", stiffness: 360, damping: 20 }} className="pointer-events-none fixed right-5 top-[68px] z-40 rounded-2xl rounded-tr-md bg-gold-300 px-4 py-2 text-navy sm:right-8" aria-hidden>
+            <motion.div key={fresh} initial={{ opacity: 0, y: 26, scale: 0.7 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -18, x: 20, scale: 0.4 }} transition={{ type: "spring", stiffness: 360, damping: 20 }} className="pointer-events-none absolute right-5 top-[max(14px,env(safe-area-inset-top))] z-40 rounded-full bg-gold-300 px-5 py-2 text-navy sm:right-8" aria-hidden>
               <span className="text-[16px] font-bold">{fresh}</span>
               <span className="ml-2 text-[14px]">{WORDS.find(([w]) => w === fresh)?.[1]}</span>
             </motion.div>
@@ -386,12 +394,12 @@ export function OnboardingSample() {
                       if (e.target.value.length !== name.length) fx.tick(e.target.value.length);
                       setName(e.target.value);
                     }}
-                    className="h-[70px] w-full select-text rounded-[22px] border-[3px] border-transparent bg-white px-5 text-[24px] font-bold text-navy shadow-[0_4px_0_rgba(10,26,80,0.10)] outline-none placeholder:font-medium placeholder:text-slate-ink/60 focus:border-navy"
+                    className="h-[70px] w-full select-text rounded-[22px] border-[3px] border-transparent bg-white px-5 !text-[24px] font-bold text-navy shadow-[0_4px_0_rgba(10,26,80,0.10)] outline-none placeholder:font-medium placeholder:text-slate-ink/60 focus:border-navy"
                   />
                   <div className="mt-6 flex justify-end pr-2" aria-hidden>
                     <AnimatePresence>
                       {name.trim() && (
-                        <motion.div initial={{ scale: 0, rotate: 20 }} animate={{ scale: 1, rotate: 0, y: answered ? [0, -26, 0] : 0 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 300, damping: 15 }}>
+                        <motion.div initial={{ scale: 0, rotate: 20 }} animate={{ scale: 1, rotate: 0, y: answered ? [0, -26, 0] : 0 }} exit={{ scale: 0 }} transition={{ type: "spring", stiffness: 300, damping: 15, y: { duration: 0.5, ease: "easeOut" } }}>
                           <You name={name} size={132} />
                         </motion.div>
                       )}
@@ -479,9 +487,9 @@ export function OnboardingSample() {
                       { id: "thanks", title: "Thank you" },
                       { id: "please", title: "Please" },
                     ]}
-                    picked={answered ? win : null}
+                    dark
+                    picked={answered ? "thanks" : null}
                     onPick={(id) => {
-                      setWin(id);
                       const ok = id === "thanks";
                       react(ok ? "win_ok" : "win_no", ok ? "joy" : "calm");
                       if (ok) fx.win();
@@ -663,7 +671,7 @@ export function OnboardingSample() {
           </AnimatePresence>
         </div>
 
-        <div className="min-h-[72px] shrink-0 pt-3 sm:mx-auto sm:w-full sm:max-w-[420px]">
+        <div className={cn("pointer-events-none sticky bottom-[max(16px,env(safe-area-inset-bottom))] z-20 min-h-[72px] shrink-0 pt-3 [&>*]:pointer-events-auto sm:mx-auto sm:w-full sm:max-w-[420px]", step === "plan" && "hidden")}>
           <AnimatePresence>
             {needsNext && step !== "plan" && step !== "build" && (
               <Big
