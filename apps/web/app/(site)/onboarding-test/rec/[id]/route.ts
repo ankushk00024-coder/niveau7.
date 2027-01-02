@@ -14,11 +14,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const q = new URL(req.url).searchParams;
   const voice = VOICES.includes(q.get("v") ?? "") ? q.get("v")! : "Leda";
   const text = SAY[id as SayId];
+  const only = q.get("m") ?? "gemini-2.5-flash-preview-tts"; // one model for the whole script: the same voice from line to line
   const tried: string[] = [];
   const t0 = Date.now();
-  for (const mode of ["styled", "bare"] as const)
+  for (const mode of ["styled", "styled", "bare"] as const)
     for (const model of await ttsModels(key)) {
-      if (/lite/.test(model) || Date.now() - t0 > 40_000) continue;
+      if (model !== only || Date.now() - t0 > 40_000) continue;
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": key },
