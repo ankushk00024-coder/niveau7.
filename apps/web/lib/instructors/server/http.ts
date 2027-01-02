@@ -4,7 +4,7 @@ import { blog, errText } from "@/lib/billing/server/log";
 import { json } from "@/lib/billing/server/user";
 
 const STATUS: Record<string, number> = { not_found: 404, rate_limited: 429, forbidden: 403, conflict: 409 };
-const KNOWN = ["not_found", "rate_limited", "forbidden", "conflict", "link_expired", "profile_problem", "incomplete", "unsigned", "held", "bad_state", "empty", "not_available", "price_changed", "slot_taken", "demo_used", "closed",
+const KNOWN = ["not_found", "rate_limited", "forbidden", "conflict", "link_expired", "profile_problem", "incomplete", "unsigned", "held", "bad_state", "empty", "not_available", "price_changed", "slot_taken", "demo_used", "demo_missed", "closed",
   "bad_meet", "bad_time", "bad_minutes", "bad_price", "too_long", "validation"];
 /** A database or Stripe error → a stable code. Anything unexpected is logged and answered with "failed". */
 export function refuse(e: unknown, where: string): Response {

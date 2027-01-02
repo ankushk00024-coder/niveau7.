@@ -12,7 +12,7 @@
  *  - Santa hat on the Parlé 7 logo (CSS, `html.xmas`), a small ❄ button to switch the decorations off (remembered).
  *
  * Calmer where people concentrate: task screens (questions, exams, lessons, speaking) and the admin keep the lights and a
- * light snowfall only. Reduced motion: lights and a still sprinkle of stars, nothing moves.
+ * light snowfall only; a teacher's own pages have nothing. Reduced motion: lights and a still sprinkle of stars, nothing moves.
  */
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
@@ -361,7 +361,8 @@ export default function ChristmasLayer() {
 
   const admin = path.startsWith("/admin");
   const focus = isFocusRoute(path);
-  const { calm, lights, button } = decorFor(path, focus);
+  const { none, calm, lights, button } = decorFor(path, focus);
+  if (none) return null;
   const appTabs = path.startsWith("/app") && button;
 
   return (

@@ -46,7 +46,7 @@ export const PAGE_INTROS: Record<string, PageIntro> = {
     points: [
       "Open an instructor to edit their profile, send their welcome video script (Welcome video) and see the video they send back",
       "Approve an application and the teacher sets up their own profile; it then waits for your check: approve it and it goes live, or say what to change",
-      "Updates shows what each teacher changed, before and after, and their requests; Pause hides a profile at once",
+      "Demos lists every free demo call: confirmed or not, who didn’t show up, and the reminders sent. Updates shows what each teacher changed and asked for",
       "Payments shows what we owe each teacher (send it yourself, then mark it as paid); Waiting for launch shows who tapped Notify me",
     ],
   },

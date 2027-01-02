@@ -18,6 +18,8 @@ export type TeacherMail =
   | { kind: "marketing"; script: Script; url: string }
   | { kind: "video_ok"; url: string }
   | { kind: "video_fix"; note: string; url: string }
+  /** A free demo call: asked for, still not confirmed, about to start, over (did they come?). `when` is on the teacher’s clock. */
+  | { kind: "demo_asked" | "demo_confirm" | "demo_soon" | "demo_tell"; learner: string; when: string; url: string }
   | { kind: "team"; who: string; title: string; note: string | null; changes: Change[]; url: string };
 
 const cut = (s: string, n = 220) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s);
@@ -136,6 +138,34 @@ export function teacherMail(m: TeacherMail, l: Locale): Block {
         tr("We watched it and have something to ask.", "Nous l’avons regardée et avons une demande."),
         [tr("Thank you for your video. Before we post it, could you change this?", "Merci pour votre vidéo. Avant de la publier, pourriez-vous changer ceci ?"), m.note, tr("Send us the new version from the same page.", "Envoyez-nous la nouvelle version depuis la même page.")],
         { cta: { label: tr("Send a new video", "Envoyer une nouvelle vidéo"), url: m.url }, note: tr("Something unclear? Reply to this e-mail.", "Quelque chose n’est pas clair ? Répondez à ce courriel.") },
+      );
+    case "demo_asked":
+      return mk(
+        tr(`${m.learner} booked a demo with you`, `${m.learner} a réservé une démo avec vous`),
+        m.when,
+        [tr("It’s a free 15-minute call at one of your open times. Confirm it with a Google Meet link, so they know you’ll be there. We remind them before it starts.", "C’est un appel gratuit de 15 minutes, à l’une de vos heures libres. Confirmez-le avec un lien Google Meet pour que la personne sache que vous serez là. Nous la prévenons avant le début.")],
+        { rows: [[tr("Your time", "Votre heure"), m.when]], cta: { label: tr("Confirm the demo", "Confirmer la démo"), url: m.url }, note: tr("Can’t make it? Open it and tap “I can’t make it”, so they can choose another time.", "Vous ne pouvez pas ? Ouvrez-la et touchez « Je ne peux pas » pour que la personne choisisse une autre heure.") },
+      );
+    case "demo_confirm":
+      return mk(
+        tr(`Please confirm your demo with ${m.learner}`, `Merci de confirmer votre démo avec ${m.learner}`),
+        m.when,
+        [tr("They are still waiting for your answer. A demo that isn’t confirmed one hour before it starts is cancelled.", "La personne attend toujours votre réponse. Une démo qui n’est pas confirmée une heure avant le début est annulée.")],
+        { rows: [[tr("Your time", "Votre heure"), m.when]], cta: { label: tr("Confirm the demo", "Confirmer la démo"), url: m.url } },
+      );
+    case "demo_soon":
+      return mk(
+        tr(`Your demo with ${m.learner} starts within the hour`, `Votre démo avec ${m.learner} commence dans moins d’une heure`),
+        m.when,
+        [tr("The Google Meet link is in your conversation. We reminded the learner too.", "Le lien Google Meet est dans votre conversation. Nous avons aussi prévenu la personne."), tr("If they don’t come, wait ten minutes, then tap “Didn’t show up” on your dashboard. We do the rest.", "Si la personne ne vient pas, attendez dix minutes, puis touchez « Absent » dans votre tableau de bord. Nous faisons le reste.")],
+        { rows: [[tr("Your time", "Votre heure"), m.when]], cta: { label: tr("Open the demo", "Ouvrir la démo"), url: m.url } },
+      );
+    case "demo_tell":
+      return mk(
+        tr(`Did ${m.learner} come to your demo?`, `Votre démo avec ${m.learner} a-t-elle eu lieu ?`),
+        tr("One tap on your dashboard.", "Un seul geste dans votre tableau de bord."),
+        [tr("Tell us with one tap: “They came” or “Didn’t show up”. If they didn’t come, we e-mail them for you and our team sees it.", "Dites-le-nous d’un geste : « Venu » ou « Absent ». Si la personne n’est pas venue, nous lui écrivons pour vous et notre équipe le voit.")],
+        { rows: [[tr("Demo", "Démo"), m.when]], cta: { label: tr("Answer", "Répondre"), url: m.url } },
       );
     case "team":
       return {

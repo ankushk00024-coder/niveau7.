@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@/lib/email/templates";
 import type { TeacherProfile } from "../teacher";
+import { previewOf } from "../account";
 import { demoAccount, demoMail, demoStudio, demoTeachers, fingerprint } from "./account";
 import { change, get, demoAdmin, demoKey, demoLearner, demoPortal, demoTools, resetDemo } from "./store";
 
@@ -121,7 +122,7 @@ describe("a teacher's account, from the application to the first payout", () => 
 
   it("the preview is what learners will get", () => {
     const p = { ...demoStudio.load(K).profile, headline: "New headline" };
-    const seen = demoStudio.preview(K, p);
+    const seen = previewOf(demoStudio.load(K).seen!, p); // made in the browser, without asking the server
     demoStudio.save(K, p);
     const { can_review: _a, my_thread: _b, my_demo: _c, ...real } = demoLearner.get("camille-sample")!;
     expect(seen).toMatchObject(real);

@@ -1,7 +1,7 @@
 /** Test site: the teacher's own account (create, sign in, new password) and everything they do with their profile. */
 import { AGREEMENT_VERSION, validSignature } from "../agreement";
 import { addMonth, hostingOf } from "../money";
-import type { InstructorProfile } from "../shared";
+import type { AdminDemo } from "../demos";
 import { changesBetween, missingFor, problemsIn, tidy, type PayoutMethod, type TeacherAdminInfo, type TeacherEvent, type TeacherProfile, type TeacherStudio } from "../teacher";
 import { NO_ACCOUNT, SAMPLE_PASSWORD, type DemoInstructor, type DemoState } from "./seed";
 import { change, demoKey, fullProfile, get, inst, owner } from "./store";
@@ -64,13 +64,8 @@ export const demoStudio = {
     const p = profileOf(i);
     return {
       id: i.id, slug: i.slug, email: i.email, status: i.status, held: i.held, review: { at: i.review_at ?? null, note: i.review_note ?? null }, profile: p, missing: missingFor(p), signature: i.signature, must_sign: mustSign(i), hosting: hostingOf(i), founding_left: foundingLeft(s),
-      requests: s.requests.filter((r) => r.instructor_id === i.id).map(({ instructor_id: _i, ...r }) => (void _i, r)), payout: i.payout, payouts: s.payouts.filter((x) => x.instructor_id === i.id),
+      requests: s.requests.filter((r) => r.instructor_id === i.id).map(({ instructor_id: _i, ...r }) => (void _i, r)), payout: i.payout, payouts: s.payouts.filter((x) => x.instructor_id === i.id), seen: { base: fullProfile(s, i), review_list: fullProfile(s, i).review_list },
     };
-  },
-  preview(key: string, draft: TeacherProfile): InstructorProfile {
-    const s = get();
-    const i = owner(s, key);
-    return { ...fullProfile(s, { ...i, ...tidy(draft), status: "live" }), my_thread: null, my_demo: null, can_review: false, can_buy: true };
   },
   save: (key: string, draft: TeacherProfile) =>
     change((s) => {
@@ -139,6 +134,19 @@ export const demoStudio = {
 };
 
 export const demoTeachers = {
+  demos(): AdminDemo[] {
+    const s = get();
+    return s.sessions.filter((x) => x.demo).sort((a, b) => b.starts_at.localeCompare(a.starts_at)).map((x) => {
+      const t = s.threads.find((y) => y.id === x.thread_id)!;
+      const i = inst(s, t.instructor_id);
+      return { id: x.id, starts_at: x.starts_at, booked_at: s.messages.find((m) => m.session_id === x.id)?.created_at ?? x.starts_at, confirmed: !!x.meet_url, status: x.status, outcome: x.outcome ?? null, outcome_at: x.outcome_at ?? null, final: false, instructor_id: i.id, instructor: i.name, photo_path: i.photo_path, learner_id: t.learner_id, learner: s.learners.find((l) => l.id === t.learner_id)?.name ?? "Learner", sent: [] };
+    });
+  },
+  demoSet: (id: string, outcome: "came" | "missed") =>
+    change((s) => {
+      const x = s.sessions.find((y) => y.id === id && y.demo) ?? fail("not_found");
+      Object.assign(x, { outcome, outcome_at: iso(), status: outcome === "came" ? "done" : "cancelled" });
+    }),
   info(id: string): TeacherAdminInfo {
     const i: DemoInstructor = inst(get(), id);
     return {

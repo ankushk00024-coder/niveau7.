@@ -652,6 +652,9 @@ export interface AdminApi {
     events(): Promise<import("@/lib/instructors/teacher").TeacherEvent[]>;
     markRead(ids: string[]): Promise<void>;
     answer(requestId: string, text: string): Promise<void>;
+    /** Every free demo call, newest first; and a correction when the teacher’s answer was wrong. */
+    demos(): Promise<import("@/lib/instructors/demos").AdminDemo[]>;
+    demoSet(id: string, outcome: "came" | "missed"): Promise<void>;
     /** Marketing material: the welcome script (null = not written yet) and the video that came back. */
     marketing(id: string): Promise<import("@/lib/instructors/marketing").MarketingItem | null>;
     marketingSave(id: string, script: import("@/lib/instructors/marketing").Script): Promise<void>;

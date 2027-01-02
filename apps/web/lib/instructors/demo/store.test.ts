@@ -1,6 +1,6 @@
 import { openSlots } from "../intro";
 import { beforeEach, describe, expect, it } from "vitest";
-import { demoAdmin, demoKey, demoLearner, demoPortal, demoTools, resetDemo } from "./store";
+import { change, demoAdmin, demoKey, demoLearner, demoPortal, demoTools, resetDemo } from "./store";
 
 const mem = new Map<string, string>();
 Object.assign(globalThis, {
@@ -131,5 +131,23 @@ describe("instructor test site: the whole journey", () => {
     expect(() => demoLearner.review(CAM, 5, "x")).toThrow("no_session"); // a demo is not a paid session
     demoLearner.act(s.id, "cancel");
     expect(demoLearner.get("camille-sample")!.demo_slots).toContain(at);
+  });
+  it("a demo nobody came to: one tap, taken back or kept, then a new one; not after two", () => {
+    const miss = () => {
+      const { thread } = demoLearner.bookDemo(CAM, demoLearner.get("camille-sample")!.demo_slots![0]);
+      const s = demoPortal.thread(K, thread).sessions.find((x) => x.demo && x.status === "scheduled")!;
+      demoPortal.accept(K, thread, s.id, "abc-defg-hij");
+      expect(() => demoPortal.sessionStatus(K, thread, s.id, "missed")).toThrow("bad_state"); // not before it starts
+      change((st) => void (st.sessions.find((x) => x.id === s.id)!.starts_at = new Date(Date.now() - 6 * 60_000).toISOString()));
+      expect(demoPortal.load(K).demos!.map((x) => x.id)).toContain(s.id);
+      expect(() => demoLearner.act(s.id, "missed")).toThrow("bad_state");
+      demoPortal.sessionStatus(K, thread, s.id, "missed");
+      demoPortal.sessionStatus(K, thread, s.id, "undo");
+      demoPortal.sessionStatus(K, thread, s.id, "missed");
+      expect(demoPortal.thread(K, thread).sessions.find((x) => x.id === s.id)).toMatchObject({ status: "cancelled", outcome: "missed" });
+    };
+    miss();
+    miss();
+    expect(() => demoLearner.bookDemo(CAM, demoLearner.get("camille-sample")!.demo_slots![0])).toThrow("demo_missed");
   });
 });

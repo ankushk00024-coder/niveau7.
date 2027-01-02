@@ -5,7 +5,7 @@
 import { introVideo } from "./video";
 import { cleanHours, clock, comingSoon, MAX_SESSIONS, monthsIn, SERVICE_KINDS, serviceLine, sessionsIn, type DayHours, type Service } from "./intro";
 import { MAX_PRICE_CENTS, MIN_PRICE_CENTS, money, type Hosting } from "./money";
-import { contactScan, type GuardReason, type InstructorStatus, type Qualification, type ResultItem } from "./shared";
+import { contactScan, type GuardReason, type InstructorCard, type InstructorProfile, type InstructorStatus, type Qualification, type ResultItem } from "./shared";
 import { knownZone, zoneName } from "./zones";
 
 export interface GalleryImage { path: string; caption?: string | null }
@@ -241,11 +241,13 @@ export interface TeacherStudio {
   requests: TeacherRequest[];
   payout: { method: PayoutMethod; details: string } | null;
   payouts: Payout[];
+  /** What learners see besides the profile itself: with it the preview opens at once, without asking the server. */
+  seen?: { base: InstructorCard; review_list: InstructorProfile["review_list"] };
 }
-export type TeacherEventKind = "account" | "signed" | "review" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money" | "video";
+export type TeacherEventKind = "account" | "signed" | "review" | "published" | "changed" | "hidden" | "shown" | "request" | "sale" | "hosting" | "money" | "video" | "demo";
 /** How an update reads to the team, after the teacher's name. */
 export const TEAM_TITLE: Record<TeacherEventKind, string> = {
-  account: "created their account", signed: "signed the agreement", review: "sent their profile for your check", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look", video: "sent their marketing video",
+  account: "created their account", signed: "signed the agreement", review: "sent their profile for your check", published: "published their profile", changed: "changed their profile", hidden: "hid their profile", shown: "showed their profile again", request: "asked for something", sale: "sold a service", hosting: "paid the hosting fee", money: "a payment needs a look", video: "sent their marketing video", demo: "a demo needs a look",
 };
 /** One line of the team's Updates list. */
 export interface TeacherEvent {

@@ -1,6 +1,6 @@
 /** Sample people for the instructor test site. All invented, with drawn portraits; the test site says so on screen. */
 import type { AdminInstructor, AdminInstructorApplication } from "@/lib/admin/types";
-import type { MessageKind, SessionStatus } from "../shared";
+import type { DemoOutcome, MessageKind, SessionStatus } from "../shared";
 import type { DayHours } from "../intro";
 import { DEFAULT_COMMISSION_PCT, type SessionPay } from "../money";
 import { AGREEMENT_VERSION } from "../agreement";
@@ -22,7 +22,7 @@ export interface DemoMail { id: string; to: string; name: string | null; locale:
 export interface DemoLearner { id: string; name: string; exam: string | null; exam_date: string | null; timezone?: string }
 export interface DemoThread { id: string; instructor_id: string; learner_id: string; status: "open" | "closed"; created_at: string; seen: { learner: number; instructor: number } }
 export interface DemoMessage { id: number; thread_id: string; sender: "learner" | "instructor" | "system"; kind: MessageKind; body: string; raw?: string; flagged: boolean; reasons: string[]; reviewed?: boolean; created_at: string; session_id?: string; note_id?: string; order_id?: string }
-export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean; order_id?: string; /** Not a call: month n of a course, with its part of the price. */ month?: number }
+export interface DemoSession { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; status: SessionStatus; pay?: SessionPay; demo?: boolean; outcome?: DemoOutcome; outcome_at?: string; order_id?: string; /** Not a call: month n of a course, with its part of the price. */ month?: number }
 export interface DemoNote { id: string; thread_id: string; title: string; body: string; created_at: string }
 export interface DemoReview { instructor_id: string; learner_id: string; name: string; rating: number; body: string | null; created_at: string; hidden: boolean }
 export interface DemoState {

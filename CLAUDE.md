@@ -1110,3 +1110,12 @@ pnpm i · pnpm dev (web on :3000) · pnpm build · pnpm typecheck · pnpm -F web
   and not imported by the app: 50 writing and 45 speaking topics, 100 listening and 100 reading questions, each waiting for a French teacher's OK. `build.mjs` gives them ids
   (W-, S-, L, R) that match the teacher's Word documents and spreads the right answers evenly over A–D. When approved, add labels for the themes food, society, shopping (and family
   in speaking). Exam content is original, never copied from real exams.
+- 2027-01-02: **Teachers' panel speed + demo calls under control**. A teacher in India saw slow scrolling and a Preview that opened late. Cause: the full-screen Christmas snow
+  took `/teach/dashboard` from 60 to ~25 frames a second (measured, phone and laptop) and Preview asked the server with no sign of it. Now `decorFor().none` = no
+  decoration on `/teach/*` pages, the snow stands still while anyone scrolls elsewhere, and the preview is made in the browser (`previewOf` from `studio.seen`). Chat scrolls only
+  its own box; a poll with nothing new doesn't redraw; portal requests end after 30 s. Demo calls (migration 20270102000100, `supabase/tests/demo_control_test.sql`):
+  learner e-mails + push = confirmed, day before, ~3 h before, ~30 min before (`lib/instructors/demo-mail.ts`, sent by `flushDemoMail` in the 15-min cron, each once via
+  `instructor_demo_mail`); teacher e-mails = asked, please confirm (twice), starts soon, did they come?. A demo not confirmed an hour before is cancelled and the learner told.
+  From 5 min after the start the teacher taps Yes / Didn't show up (`DemoAnswer`, Home and conversation), Undo for 5 min, then the learner gets "we missed you" and the team an
+  update. A no-show frees the demo so they can rebook; two in 60 days close free demos (`demo_missed`). Admin → Instructors → **Demos** lists all and can correct the answer.
+  `instructor_sessions.outcome` = came | missed | unconfirmed | called_off.

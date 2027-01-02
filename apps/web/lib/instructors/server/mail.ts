@@ -44,6 +44,8 @@ async function words(r: Row): Promise<TeacherMail | null> {
     case "marketing": return { kind: "marketing", script: tidyScript(d.script!), url: dashboardUrl("marketing") };
     case "video_ok": return { kind: "video_ok", url: dashboardUrl("marketing") };
     case "video_fix": return { kind: "video_fix", note: String(d.note), url: dashboardUrl("marketing") };
+    case "demo_asked": case "demo_confirm": case "demo_soon": case "demo_tell":
+      return { kind: r.kind, learner: String(d.learner), when: inZone(String(d.starts_at), knownZone(d.timezone as string) ?? "America/Toronto", l === "fr"), url: r.kind === "demo_tell" ? dashboardUrl() : `${dashboardUrl()}?t=${d.thread}` };
     case "finish": {
       if (r.has_account) return { kind: "finish", url: dashboardUrl() };
       const token = newKey(); // no account yet: the reminder carries a fresh "create my account" link

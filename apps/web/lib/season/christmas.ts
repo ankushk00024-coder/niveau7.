@@ -111,9 +111,11 @@ export function readList(raw: string | null): string[] {
 /**
  * How much Christmas a screen gets. `calm` = light snow only, no sleigh or word flakes. The ❄ button is hidden where a bottom
  * bar holds the screen's own buttons (it covered "Back"), and the sign-up steps have no lights: their progress bar sits there.
+ * Teachers at work get none: a full screen of moving snow took their dashboard from 60 to about 25 frames a second.
  */
 export function decorFor(path: string, focus: boolean) {
   const steps = /^\/onboarding(\/|$)/.test(path);
   const task = focus || steps || /^\/app\/(speak\/(session|TEF_|TCF_)|mock\/)/.test(path);
-  return { calm: task || path.startsWith("/admin"), lights: !steps, button: !task };
+  const none = /^\/teach\/./.test(path);
+  return { none, calm: task || path.startsWith("/admin"), lights: !steps, button: !task };
 }

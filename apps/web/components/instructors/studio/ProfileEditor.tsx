@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { ZoneSelect } from "../ZoneSelect";
 import { HOSTING_CENTS, money } from "@/lib/instructors/money";
+import { previewOf } from "@/lib/instructors/account";
 import { teacher } from "@/lib/instructors/portal-client";
 import { asAdvisor, isAdvisor, EXAM_OPTIONS, LANGUAGE_OPTIONS, LEVEL_OPTIONS, REASON_TEXT, SPECIALTY_OPTIONS, type InstructorProfile } from "@/lib/instructors/shared";
 import { FIELD, LIMITS, missingFor, problemsIn, tidy, type Problem, type TeacherField, type TeacherProfile, type TeacherStudio } from "@/lib/instructors/teacher";
@@ -152,8 +153,10 @@ export function ProfileEditor({ k, s, pct, reload, onDirty }: { k: string; s: Te
       setBusy(null);
     }
   };
-  const look = async () => {
-    if (fits()) setPreview(await api.preview(k, d));
+  const look = () => {
+    if (!fits() || !s.seen) return;
+    setPreview(previewOf(s.seen, d)); // made here, so it opens at once on any connection
+    scrollTo({ top: 0 });
   };
 
   const steps: { ok: boolean; text: string; go: () => void }[] = [

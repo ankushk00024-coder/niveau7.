@@ -1,8 +1,9 @@
 /** What the database returns about a teacher's account → what the screens use (pure; server and browser, tested). */
 import { AGREEMENT_VERSION } from "./agreement";
 import { FOUNDING_TEACHERS, hostingOf, nextPayout, totals, type MoneyRow, type MoneyTotals } from "./money";
-import { missingFor, type Payout, type PayoutMethod, type Review, type Signature, type TeacherAdminInfo, type TeacherProfile, type TeacherRequest, type TeacherStudio } from "./teacher";
-import type { InstructorCard, InstructorStatus } from "./shared";
+import { missingFor, tidy, type Payout, type PayoutMethod, type Review, type Signature, type TeacherAdminInfo, type TeacherProfile, type TeacherRequest, type TeacherStudio } from "./teacher";
+import { fromCents } from "./intro";
+import type { InstructorCard, InstructorProfile, InstructorStatus } from "./shared";
 
 export interface RawState {
   invited_at: string | null;
@@ -43,7 +44,14 @@ export const mustSign = (r: Pick<RawState, "signature">) => r.signature?.version
 export const studioOf = (r: RawTeacher, now?: number): TeacherStudio => ({
   id: r.id, slug: r.slug, email: r.email, status: r.status, held: r.held, review: review(r), profile: r.profile, missing: missingFor(r.profile), signature: r.signature, must_sign: mustSign(r),
   hosting: hosting(r, now), founding_left: Math.max(0, FOUNDING_TEACHERS - r.founders), requests: r.requests, payout: r.payout, payouts: r.payouts,
+  seen: { base: r.base, review_list: r.review_list },
 });
+/** A draft as learners will see it. */
+export function previewOf(seen: NonNullable<TeacherStudio["seen"]>, draft: TeacherProfile): InstructorProfile {
+  const { students_agreed: _a, ...shown } = tidy(draft);
+  void _a;
+  return { ...seen.base, ...shown, services: shown.services.filter((s) => !s.hidden), from_cents: fromCents(shown), status: "live", review_list: seen.review_list, my_thread: null, my_demo: null, can_review: false, can_buy: true };
+}
 export const adminInfoOf = (r: RawState, now?: number): TeacherAdminInfo => ({
   invited_at: r.invited_at, has_account: r.has_account, last_sign_in: r.last_sign_in, signature: r.signature, must_sign: mustSign(r), held: r.held, review: review(r), founder: r.founder, hosting: hosting(r, now), payout: r.payout, payouts: r.payouts,
 });

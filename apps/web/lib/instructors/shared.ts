@@ -132,10 +132,18 @@ export interface ThreadMessage {
     status?: SessionStatus;
     pay?: SessionPay;
     demo?: boolean;
+    outcome?: DemoOutcome;
+    outcome_at?: string;
     order_id?: string;
     order?: ThreadOrder;
   };
 }
+/** How a demo ended: they came, nobody showed up, the teacher never confirmed it, or called it off. */
+export type DemoOutcome = "came" | "missed" | "unconfirmed" | "called_off";
+export const DEMO_UNDO_MS = 5 * 60_000; // then the learner is told
+/** The teacher can say whether the learner came: a confirmed demo, from 5 minutes after the start, not answered yet. */
+export const demoToAnswer = (s: { demo?: boolean; meet_url?: string; status: SessionStatus; outcome?: DemoOutcome; starts_at: string }, now = Date.now()) =>
+  !!s.demo && !!s.meet_url && s.status === "scheduled" && !s.outcome && now >= new Date(s.starts_at).getTime() + 5 * 60_000;
 export type SessionStatus = "scheduled" | "done" | "cancelled";
 export interface ThreadSession {
   id: string;
@@ -148,6 +156,8 @@ export interface ThreadSession {
   pay?: SessionPay;
   /** A free first call the learner asked for. No Meet link yet = the instructor still has to confirm it. */
   demo?: boolean;
+  outcome?: DemoOutcome;
+  outcome_at?: string;
   /** Part of a service that was paid at once. */
   order_id?: string;
 }
@@ -205,7 +215,9 @@ export interface PortalData {
   profile: InstructorCard & { status: InstructorStatus; bio: string | null; availability: string | null; timezone: string | null };
   stats: { learners: number; new_7d: number; unread: number; sessions_upcoming: number; sessions_done: number; notes: number; flags: number };
   threads: PortalThreadSummary[];
-  upcoming: { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; learner: PortalLearner }[];
+  upcoming: { id: string; thread_id: string; title: string; starts_at: string; minutes: number; meet_url: string; demo?: boolean; learner: PortalLearner }[];
+  /** Demos that took place and still need the teacher's answer, or were answered a moment ago. */
+  demos?: (ThreadSession & { thread_id: string; learner: PortalLearner })[];
   reviews: { name: string; rating: number; body: string | null; created_at: string }[];
   /** Earnings (absent until session payments are switched on). */
   money?: { commission_pct: number; next_payout: string; totals: MoneyTotals; rows: MoneyRow[] };

@@ -14,6 +14,7 @@ import { RequirePerm, useAdmin } from "@/components/admin/control/context";
 import { Badge, btnDanger, btnGhost, btnPrimary, Card, CardHead, Dialog, Empty, ErrorBox, errorText, Segmented, Skeleton, Stat, useToast } from "@/components/admin/control/ui";
 import { InstructorPayments } from "@/components/admin/InstructorPayments";
 import { TeacherWaitlist } from "@/components/admin/TeacherWaitlist";
+import { TeacherDemos } from "@/components/admin/TeacherDemos";
 import { TeacherUpdates } from "@/components/admin/TeacherUpdates";
 import { InstructorPhoto } from "@/components/instructors/bits";
 import { isAdvisor } from "@/lib/instructors/shared";
@@ -34,7 +35,7 @@ const STATUS_LABEL: Record<AdminInstructor["status"], string> = { live: "Live", 
 
 function Instructors() {
   const { can } = useAdmin();
-  const [tab, setTab] = useState<"instructors" | "applications" | "updates" | "payments">("instructors");
+  const [tab, setTab] = useState<"instructors" | "applications" | "demos" | "updates" | "payments">("instructors");
   const [o, setO] = useState<AdminInstructorsOverview | null>(null);
   const [list, setList] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -46,6 +47,7 @@ function Instructors() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("tab");
     if (q === "applications") setTab("applications");
+    if (q === "demos" && data.admin.teachers) setTab("demos");
     if (q === "updates" && data.admin.teachers) setTab("updates");
     if (q === "payments" && data.admin.instructorMoney && can("subs.finance")) setTab("payments");
   }, [can]);
@@ -96,11 +98,12 @@ function Instructors() {
         options={[
           { value: "instructors", label: "Instructors" },
           { value: "applications", label: `Applications${o?.applications.new ? ` · ${o.applications.new} new` : ""}` },
+          ...(data.admin.teachers ? [{ value: "demos" as const, label: "Demos" }] : []),
           ...(data.admin.teachers ? [{ value: "updates" as const, label: `Updates${o?.updates ? ` · ${o.updates} new` : ""}` }] : []),
           ...(data.admin.instructorMoney && can("subs.finance") ? [{ value: "payments" as const, label: "Payments" }] : []),
         ]}
       />
-      {tab === "instructors" ? <Grid o={o} /> : tab === "payments" ? <InstructorPayments /> : tab === "updates" ? <TeacherUpdates onRead={load} /> : <Applications onChange={load} />}
+      {tab === "instructors" ? <Grid o={o} /> : tab === "payments" ? <InstructorPayments /> : tab === "demos" ? <TeacherDemos /> : tab === "updates" ? <TeacherUpdates onRead={load} /> : <Applications onChange={load} />}
     </div>
   );
 }

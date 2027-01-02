@@ -7,7 +7,7 @@
  *  - the cursor (or a finger) is a little wind: flakes near it are pushed aside;
  *  - `p7:cheer` (a right answer, a finished lesson…) throws a burst of stars and flakes from where it happened.
  * Density scales with the screen (fewer on phones), capped DPR 2, paused while the tab is hidden. Reduced motion: a still
- * sprinkle of stars, drawn once.
+ * sprinkle of stars, drawn once. While someone scrolls the snow stands still, so the page underneath moves smoothly.
  */
 import { useEffect, useRef } from "react";
 
@@ -47,6 +47,7 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     let sparks: Spark[] = [];
     let raf = 0;
     let last = performance.now();
+    let scrolled = -1000;
     let mouse = { x: -999, y: -999, vx: 0, vy: 0, t: 0 };
 
     // A phone that puts the app in the background can hand the canvas back with its scale lost: then only the top-left
@@ -162,6 +163,10 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (now - scrolled < 180) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       wipe();
       const t = now / 1000;
       const windBase = Math.sin(t * 0.13) * 12;
@@ -243,6 +248,8 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
         raf = requestAnimationFrame(frame);
       }
     };
+    const onScroll = () => (scrolled = performance.now());
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener(CHEER, onCheer);
     document.addEventListener("visibilitychange", onVis);
@@ -250,6 +257,7 @@ export function Snow({ density = 1, still = false }: { density?: number; still?:
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener(CHEER, onCheer);
       document.removeEventListener("visibilitychange", onVis);

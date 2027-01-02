@@ -17,8 +17,11 @@ const picture = async (kind: "photo" | "gallery", file: File) => (kind === "phot
 
 export class PortalError extends Error {}
 
+/** A request on a bad line ends by itself (a picture gets longer), so a button never turns for ever. */
 async function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
-  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), body.op === "upload" ? 90_000 : 30_000);
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }).finally(() => clearTimeout(timer));
   const j = (await r.json().catch(() => ({}))) as T & { error?: string };
   if (!r.ok) throw new PortalError(j.error || `http_${r.status}`);
   return j;
@@ -32,7 +35,7 @@ const real = {
   session: (key: string, thread: string, s: { title: string; starts_at: string; minutes: number; meet_url: string; price_cents?: number; order_id?: string }) => call<{ ok: true }>(key, { op: "act", thread, action: "session", ...s }),
   note: (key: string, thread: string, n: { title: string; body: string }) => call<{ ok: true; message: { reasons?: string[] } }>(key, { op: "act", thread, action: "note", ...n }),
   typing: (key: string, thread: string, typing: boolean) => call<{ typing: boolean }>(key, { op: "typing", thread, typing }),
-  sessionStatus: (key: string, thread: string, session_id: string, status: "done" | "cancelled" | "scheduled") => call<{ ok: true }>(key, { op: "act", thread, action: "session_status", session_id, status }),
+  sessionStatus: (key: string, thread: string, session_id: string, status: "done" | "cancelled" | "came" | "missed" | "undo") => call<{ ok: true }>(key, { op: "act", thread, action: "session_status", session_id, status }),
   accept: (key: string, thread: string, session_id: string, meet_url: string) => call<{ ok: true }>(key, { op: "act", thread, action: "demo_accept", session_id, meet_url }),
 };
 
@@ -61,7 +64,7 @@ const testStudio = {
   setPassword: async (kind: "i" | "r", token: string, email: string, password: string) => run(demoAccount.setPassword)(kind, token, await fingerprint(email, password)),
   signIn: async (email: string, password: string) => run(demoAccount.signIn)(email, await fingerprint(email, password), password === SAMPLE_PASSWORD),
   forgot: run(demoAccount.forgot),
-  load: run(demoStudio.load), preview: run(demoStudio.preview), save: run(demoStudio.save), sign: run(demoStudio.sign), publish: run(demoStudio.publish), hide: run(demoStudio.hide),
+  load: run(demoStudio.load), save: run(demoStudio.save), sign: run(demoStudio.sign), publish: run(demoStudio.publish), hide: run(demoStudio.hide),
   request: run(demoStudio.request), payout: run(demoStudio.payout), payHosting: run(demoStudio.payHosting),
   upload: (_key: string, kind: "photo" | "gallery", file: File) => picture(kind, file),
   marketing: run(demoMarketing.mine), sendVideo: run(demoMarketing.video),
@@ -78,7 +81,6 @@ const realStudio: TeacherApi = {
   signIn: (email, password) => account({ op: "sign_in", email, password }),
   forgot: async (email) => void (await account({ op: "forgot", email })),
   load: (key) => studio(key, "load"),
-  preview: (key, draft) => studio(key, "preview", { draft }),
   save: async (key, draft) => void (await studio(key, "save", { draft, locale: locale() })),
   sign: async (key, name) => void (await studio(key, "sign", { name })),
   publish: async (key) => void (await studio(key, "publish")),

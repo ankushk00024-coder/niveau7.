@@ -5,7 +5,7 @@
  */
 import type { AdminInstructor, AdminInstructorDetail, InstructorSaveInput, ApplicationStatus } from "@/lib/admin/types";
 import type { ApplicationInput } from "../apply";
-import { canPlan, contactScan, isAdvisor, normalizeMeet, splitNumber } from "../shared";
+import { canPlan, contactScan, DEMO_UNDO_MS, demoToAnswer, isAdvisor, normalizeMeet, splitNumber } from "../shared";
 import type { CourseMonth, InstructorCard, InstructorProfile, InstructorsList, LearnerThread, LearnerThreadSummary, PortalData, PortalLearner, PortalThread, ThreadMessage, ThreadOrder, ThreadSession } from "../shared";
 import { inZone } from "../zones";
 import { cleanHours, comingSoon, DEMO_MINUTES, QUESTIONS_MAX, fromCents, monthsIn, openSlots, servicesOf, sessionsIn } from "../intro";
@@ -99,7 +99,7 @@ const upcoming = (x: DemoSession) => x.status === "scheduled" && !isOver(x);
 
 /** The learner gets the Meet link only once the session is paid. */
 const viewSession = (x: DemoSession, side: Side): ThreadSession => ({
-  id: x.id, title: x.title, starts_at: x.starts_at, minutes: x.minutes, status: x.status, pay: x.pay, demo: x.demo, order_id: x.order_id,
+  id: x.id, title: x.title, starts_at: x.starts_at, minutes: x.minutes, status: x.status, pay: x.pay, demo: x.demo, outcome: x.outcome, outcome_at: x.outcome_at, order_id: x.order_id,
   meet_url: side === "learner" && x.pay && !["held", "released", "paid_out", "disputed"].includes(x.pay.status) ? "" : x.meet_url,
 });
 /** Sessions of a paid service that are planned, given or lost; one cancelled in time goes back to the service. */
@@ -140,7 +140,7 @@ function viewMessage(s: DemoState, m: DemoMessage, side: Side): ThreadMessage {
   const x = m.session_id && s.sessions.find((y) => y.id === m.session_id);
   if (x) {
     const v = viewSession(x, side);
-    out.data = { session_id: x.id, title: v.title, starts_at: v.starts_at, minutes: v.minutes, meet_url: v.meet_url, status: v.status, pay: v.pay, demo: v.demo, order_id: v.order_id };
+    out.data = { session_id: x.id, title: v.title, starts_at: v.starts_at, minutes: v.minutes, meet_url: v.meet_url, status: v.status, pay: v.pay, demo: v.demo, outcome: v.outcome, outcome_at: v.outcome_at, order_id: v.order_id };
   }
   const o = m.order_id && s.orders.find((y) => y.id === m.order_id);
   if (o) out.data = { order_id: o.id, title: o.title, order: viewOrder(s, o) };
@@ -263,6 +263,7 @@ export const demoLearner = {
       if (shown(i) !== "live" || isAdvisor(i)) fail("not_available");
       const mine = s.threads.find((x) => x.instructor_id === i.id && x.learner_id === ME);
       if (mine && s.sessions.some((x) => x.thread_id === mine.id && x.demo && x.status !== "cancelled")) fail("demo_used");
+      if (s.sessions.filter((x) => x.outcome === "missed" && thread(s, x.thread_id).learner_id === ME && Date.now() - new Date(x.starts_at).getTime() < 60 * 864e5).length >= 2) fail("demo_missed");
       if (!slotsOf(s, i).includes(startsAt)) fail("slot_taken");
       const t = reach(s, i);
       if (t.status !== "open") fail("closed");
@@ -352,6 +353,15 @@ function act(s: DemoState, id: string, action: SessionAction, by: Side, detail?:
   const x = session(s, id);
   const st = x.pay?.status;
   if (!x.pay) {
+    // did the learner come? It can be taken back for five minutes
+    if (action === "came" || action === "missed" || action === "undo") {
+      const open = x.outcome ? Date.now() - new Date(x.outcome_at!).getTime() < DEMO_UNDO_MS : action !== "undo" && demoToAnswer(x);
+      if (by !== "instructor" || !x.demo || !open) fail("bad_state");
+      x.outcome = action === "undo" ? undefined : action;
+      x.outcome_at = action === "undo" ? undefined : iso();
+      x.status = action === "came" ? "done" : action === "missed" ? "cancelled" : "scheduled";
+      return { ok: true as const };
+    }
     // a free demo call: the instructor confirms it with a Meet link, either side can call it off
     if (x.status !== "scheduled") fail("bad_state");
     if (action === "accept") {
@@ -359,6 +369,7 @@ function act(s: DemoState, id: string, action: SessionAction, by: Side, detail?:
       x.meet_url = normalizeMeet(detail ?? "") ?? fail("bad_meet");
     } else if (action === "cancel" && !isOver(x)) {
       x.status = "cancelled";
+      if (by === "instructor" && x.demo) Object.assign(x, { outcome: "called_off", outcome_at: iso() });
       // the teacher takes back the first session before the course starts: month 1 opens again with the next one
       if (by === "instructor" && x.order_id) s.sessions = s.sessions.filter((y) => !(y.order_id === x.order_id && y.month === 1 && y.pay?.status === "held" && new Date(y.starts_at).getTime() > Date.now()));
     }
@@ -423,6 +434,7 @@ export const demoPortal = {
       },
       threads: ts.map((t) => ({ id: t.id, status: t.status, unread: unread(s, t, "instructor"), last_message_at: lastAt(s, t), created_at: t.created_at, learner: portalLearner(s, t), last: last(s, t) })),
       upcoming: se.filter(upcoming).sort((a, b) => a.starts_at.localeCompare(b.starts_at)).map((x) => ({ ...viewSession(x, "instructor"), thread_id: x.thread_id, learner: portalLearner(s, thread(s, x.thread_id)) })),
+      demos: se.filter((x) => demoToAnswer(x) || ((x.outcome === "came" || x.outcome === "missed") && Date.now() - new Date(x.outcome_at!).getTime() < DEMO_UNDO_MS)).map((x) => ({ ...viewSession(x, "instructor"), thread_id: x.thread_id, learner: portalLearner(s, thread(s, x.thread_id)) })),
       reviews: s.reviews.filter((r) => r.instructor_id === i.id && !r.hidden).map(({ name, rating: stars, body, created_at }) => ({ name, rating: stars, body, created_at })),
       money: { commission_pct: i.commission_pct ?? s.commission_pct, next_payout: nextPayout(), totals: totals(rows), rows },
     };
@@ -477,11 +489,11 @@ export const demoPortal = {
       post(s, t, "instructor", title.text, { kind: "note", note_id: x.id, flagged: reasons.length > 0, reasons, ...(reasons.length ? { raw: `${n.title}\n${n.body}`.slice(0, 600) } : {}) });
       return { ok: true as const, message: { reasons } };
     }),
-  sessionStatus: (key: string, id: string, sid: string, status: "done" | "cancelled" | "scheduled") =>
+  sessionStatus: (key: string, id: string, sid: string, status: "done" | "cancelled" | "came" | "missed" | "undo") =>
     change((s) => {
       ownThread(s, key, id);
       if (session(s, sid).thread_id !== id) fail("not_found");
-      return act(s, sid, status === "done" ? "done" : "cancel", "instructor");
+      return act(s, sid, status === "cancelled" ? "cancel" : status, "instructor");
     }),
   accept: (key: string, id: string, sid: string, meet: string) =>
     change((s) => {

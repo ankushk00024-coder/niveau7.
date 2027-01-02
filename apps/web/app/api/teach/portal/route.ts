@@ -6,7 +6,8 @@
  *   { op: "act", thread, action: "send", body }      → message (contact details hidden by the database)
  *   { op: "act", thread, action: "session", title, starts_at, minutes, meet_url }   → Google Meet session card
  *   { op: "act", thread, action: "note", title, body }                              → shared note
- *   { op: "act", thread, action: "session_status", session_id, status }              → done | cancelled (a paid session is refunded)
+ *   { op: "act", thread, action: "session_status", session_id, status }              → done | cancelled (a paid session is refunded);
+ *                                                                                      a demo: came | missed (the learner is e-mailed 5 minutes later) | undo
  *   { op: "act", thread, action: "demo_accept", session_id, meet_url }              → confirms a free demo call
  * The learner gets a push (at most once every 3 minutes per conversation). Unknown/switched-off keys → 404.
  */
@@ -18,6 +19,7 @@ import { withTotals } from "@/lib/instructors/account";
 import type { MoneyRow } from "@/lib/instructors/money";
 import { KEY_RE, keyHash } from "@/lib/instructors/portal";
 import { refuse } from "@/lib/instructors/server/http";
+import { flushDemoMail } from "@/lib/instructors/server/demo-mail";
 import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import { pushToUser } from "@/lib/push/server/send";
 
@@ -96,7 +98,12 @@ export async function POST(req: Request) {
               : String(p.body ?? "").replace(/\s+/g, " ").slice(0, 110);
         await pushToUser(r.learner_id, { title, body, url: `/app/instructors/messages?t=${b.thread}`, tag: `instr-${b.thread}` });
       }
-      if (action === "session_status" && p.status === "cancelled") after(() => sendInstructorRefunds());
+      if (action === "session_status" && p.status === "cancelled")
+        after(async () => {
+          await sendInstructorRefunds();
+          await flushDemoMail();
+        });
+      if (action === "demo_accept") after(() => flushDemoMail());
       return out({ ok: true, message: r?.message ?? null });
     }
     return json({ error: "validation" }, 400);

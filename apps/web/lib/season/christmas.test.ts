@@ -43,11 +43,15 @@ describe("Christmas season", () => {
 
 describe("decorations never get in the way", () => {
   it("sign-up steps: light snow only, no lights over the progress bar, no button over Back", () => {
-    expect(decorFor("/onboarding", false)).toEqual({ calm: true, lights: false, button: false });
+    expect(decorFor("/onboarding", false)).toEqual({ none: false, calm: true, lights: false, button: false });
   });
   it("task screens are calm without the button; ordinary pages have everything", () => {
-    expect(decorFor("/app/sets/1", true)).toEqual({ calm: true, lights: true, button: false });
-    expect(decorFor("/admin/users", false)).toEqual({ calm: true, lights: true, button: true });
-    expect(decorFor("/app", false)).toEqual({ calm: false, lights: true, button: true });
+    expect(decorFor("/app/sets/1", true)).toEqual({ none: false, calm: true, lights: true, button: false });
+    expect(decorFor("/admin/users", false)).toEqual({ none: false, calm: true, lights: true, button: true });
+    expect(decorFor("/app", false)).toEqual({ none: false, calm: false, lights: true, button: true });
+  });
+  it("a teacher’s own pages have no moving decoration; the public Teach page keeps it", () => {
+    for (const p of ["/teach/dashboard", "/teach/sign-in", "/teach/account"]) expect(decorFor(p, false).none).toBe(true);
+    expect(decorFor("/teach", false).none).toBe(false);
   });
 });

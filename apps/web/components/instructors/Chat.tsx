@@ -66,7 +66,8 @@ export function Chat({
   const [err, setErr] = useState<string | null>(null);
   const [hidden, setHidden] = useState(false);
   const [note, setNote] = useState<{ title: string; body: string } | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const readingUp = useRef(false); // they scrolled back to read: new messages don’t pull them down
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const lastId = messages[messages.length - 1]?.id ?? 0;
   const [otherTyping, setOtherTypingRaw] = useState(false);
@@ -93,7 +94,9 @@ export function Chat({
   };
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    // only this box moves, never the page around it
+    const log = logRef.current;
+    if (log && (!readingUp.current || pending.length)) log.scrollTop = log.scrollHeight;
   }, [lastId, otherTyping, pending.length]);
 
   // Instant layer: a live channel for this conversation carries "new message" and "typing" signals (~50 ms).
@@ -227,7 +230,7 @@ export function Chat({
   let prevDay = "";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3 py-4 sm:px-5" data-testid="chat-log">
+      <div ref={logRef} onScroll={(e) => (readingUp.current = e.currentTarget.scrollHeight - e.currentTarget.scrollTop - e.currentTarget.clientHeight > 160)} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5" data-testid="chat-log">
         {messages.length === 0 && empty}
         {messages.map((m) => {
           const day = dayKey(m.created_at);
@@ -257,7 +260,7 @@ export function Chat({
                 <div className={cn("max-w-[85%] sm:max-w-[70%]", mine ? "items-end" : "items-start", "flex flex-col gap-1")}>
                   {m.kind === "session" && m.data.starts_at ? (
                     <SessionCard
-                      s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled", pay: m.data.pay, demo: m.data.demo }}
+                      s={{ title: m.data.title ?? m.body, starts_at: m.data.starts_at, minutes: m.data.minutes ?? 60, meet_url: m.data.meet_url ?? "", status: m.data.status ?? "scheduled", pay: m.data.pay, demo: m.data.demo, outcome: m.data.outcome, outcome_at: m.data.outcome_at, order_id: m.data.order_id }}
                       side={side}
                       otherName={otherName}
                       otherZone={otherZone}
@@ -317,7 +320,6 @@ export function Chat({
             </div>
           </div>
         )}
-        <div ref={endRef} />
       </div>
 
       <div className="border-t border-navy/[0.06] bg-white px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 sm:px-5">

@@ -238,7 +238,9 @@ export function DemoSheet({ p, onClose, onDone, onGone }: { p: InstructorProfile
           ? t({ en: "That time was just taken. Pick another one.", fr: "Cette heure vient d’être prise. Choisissez-en une autre." })
           : m === "demo_used"
             ? t({ en: `You already have a demo with ${first}. It’s in your messages.`, fr: `Vous avez déjà une démo avec ${first}. Elle est dans vos messages.` })
-            : t({ en: "Not booked. Check your connection and try again.", fr: "Réservation impossible. Vérifiez votre connexion et réessayez." }),
+            : m === "demo_missed"
+              ? t({ en: `You missed two demos recently, so free demos are closed for you for now. Write to ${first} to plan a lesson.`, fr: `Vous avez manqué deux démos récemment : les démos gratuites vous sont fermées pour le moment. Écrivez à ${first} pour prévoir un cours.` })
+              : t({ en: "Not booked. Check your connection and try again.", fr: "Réservation impossible. Vérifiez votre connexion et réessayez." }),
       );
       if (m === "slot_taken") {
         setAt(null);

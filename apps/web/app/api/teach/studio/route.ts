@@ -12,15 +12,13 @@ import { serverHeaders } from "@/lib/admin/server";
 import { billingDbConfigured, serviceRpc } from "@/lib/billing/server/db";
 import { paymentsOpen, stripe } from "@/lib/billing/server/stripe";
 import { appOrigin, json } from "@/lib/billing/server/user";
-import { studioOf, type RawTeacher } from "@/lib/instructors/account";
+import { previewOf, studioOf, type RawTeacher } from "@/lib/instructors/account";
 import { AGREEMENT_VERSION, validSignature } from "@/lib/instructors/agreement";
-import { fromCents } from "@/lib/instructors/intro";
 import { KEY_RE, keyHash } from "@/lib/instructors/portal";
 import { may, refuse } from "@/lib/instructors/server/http";
 import { flushTeacherMail } from "@/lib/instructors/server/mail";
 import { applyCheckout, isInstructorCheckout, openCheckout, type PayStart } from "@/lib/instructors/server/pay";
 import { instagramName, videoLink } from "@/lib/instructors/marketing";
-import type { InstructorProfile } from "@/lib/instructors/shared";
 import { changesBetween, missingFor, problemsIn, tidy, type TeacherProfile } from "@/lib/instructors/teacher";
 
 export const dynamic = "force-dynamic";
@@ -88,13 +86,7 @@ export async function POST(req: Request) {
       case "preview": {
         const d = clean(b.draft);
         if (!d) return json({ error: "validation" }, 400);
-        const t = await load();
-        const { students_agreed: _a, ...shown } = d;
-        void _a;
-        const profile: InstructorProfile = {
-          ...t.base, ...shown, services: d.services.filter((s) => !s.hidden), from_cents: fromCents(d), status: "live", review_list: t.review_list, my_thread: null, my_demo: null, can_review: false, can_buy: true,
-        };
-        return json(profile);
+        return json(previewOf(await load(), d)); // pages opened before the preview was made in the browser
       }
       case "save": {
         const d = clean(b.draft);

@@ -80,7 +80,9 @@ export async function POST(req: Request) {
         const at = new Date(b.starts_at ?? "");
         if (!t || Number.isNaN(at.getTime())) return json({ error: "validation" }, 400);
         if (!openSlots(t.hours, t.timezone, t.busy).includes(at.toISOString())) throw new Error("slot_taken");
-        return json(await serviceRpc("instructor_demo_book", { p_user: user.id, p_instructor: b.instructor, p_starts: at.toISOString() }));
+        const booked = await serviceRpc("instructor_demo_book", { p_user: user.id, p_instructor: b.instructor, p_starts: at.toISOString() });
+        after(() => flushTeacherMail()); // the teacher hears about it at once
+        return json(booked);
       }
       case "act":
         await userRpc(user.token, "learner_session_act", { p_session: b.session, p_action: String(b.action ?? ""), p_detail: b.detail ? String(b.detail).slice(0, 1000) : null });

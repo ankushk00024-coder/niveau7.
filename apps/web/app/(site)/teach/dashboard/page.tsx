@@ -28,6 +28,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { DemoAnswer } from "@/components/instructors/DemoAnswer";
 import { Chat } from "@/components/instructors/Chat";
 import type { LiveThread } from "@/lib/instructors/live";
 import { Chips, InstructorPhoto, SafetyNote, Stars, fmtWhen } from "@/components/instructors/bits";
@@ -41,7 +42,7 @@ import { TeamTab } from "@/components/instructors/studio/TeamTab";
 import { keep, kept, leave } from "@/components/instructors/studio/session";
 import type { MarketingItem } from "@/lib/instructors/marketing";
 import type { TeacherStudio } from "@/lib/instructors/teacher";
-import { money, priceFor, split, MAX_PRICE_CENTS, MIN_PRICE_CENTS } from "@/lib/instructors/money";
+import { money, priceFor, split, MAX_PRICE_CENTS, MIN_PRICE_CENTS, type SessionAction } from "@/lib/instructors/money";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
@@ -67,7 +68,7 @@ export default function TeachDashboard() {
       const [r, me] = await Promise.all([portal.load(k), teacher?.load(k) ?? null]);
       setD(r);
       setS(me);
-      if (me) void teacher.marketing(k, false).then(setMaterial, () => {});
+      if (me && !quiet) void teacher.marketing(k, false).then(setMaterial, () => {});
       setTab((x) => x ?? (me?.status === "draft" ? "profile" : "home")); // decided once: publishing must not move them away
       setState("ok");
     } catch (e) {
@@ -88,6 +89,11 @@ export default function TeachDashboard() {
       return;
     }
     setKey(k);
+    const talk = new URLSearchParams(window.location.search).get("t"); // from an e-mail: straight to that conversation
+    if (talk && /^[0-9a-f-]{36}$/i.test(talk)) {
+      setActive(talk);
+      history.replaceState(null, "", "/teach/dashboard");
+    }
     const paid = new URLSearchParams(window.location.search).get("paid");
     if (paid) history.replaceState(null, "", "/teach/dashboard?tab=earnings");
     void (paid ? hostingPaid(k, paid).catch(() => {}) : Promise.resolve()).then(() => load(k!));
@@ -166,7 +172,7 @@ export default function TeachDashboard() {
       ) : s && at === "team" ? (
         <TeamTab k={key} s={s} reload={reload} />
       ) : (
-        <Overview d={d} onOpen={setActive} todo={s && s.status === "draft" ? () => go("profile") : undefined} money={!s && d.money ? <Earnings m={d.money} s={null} k={key} reload={reload} /> : undefined} />
+        <Overview d={d} onOpen={setActive} onDemo={async (thread, id, a) => { await portal.sessionStatus(key, thread, id, a); await reload(); }} todo={s && s.status === "draft" ? () => go("profile") : undefined} money={!s && d.money ? <Earnings m={d.money} s={null} k={key} reload={reload} /> : undefined} />
       )}
     </Frame>
   );
@@ -175,7 +181,7 @@ export default function TeachDashboard() {
 function Frame({ children, t, locale, setLocale, me, onLeave }: { children: React.ReactNode; t: ReturnType<typeof useI18n>["t"]; locale: string; setLocale: (l: "en" | "fr") => void; me?: PortalData["profile"]; onLeave?: () => void }) {
   return (
     <div className="min-h-dvh bg-light" data-testid="teach-dashboard">
-      <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-navy/[0.06] bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
           <Logo />
           <span className="hidden rounded-full bg-light px-3 py-1 text-[12.5px] font-bold text-navy sm:inline">{t({ en: "Instructor", fr: "Professeur" })}</span>
@@ -197,9 +203,12 @@ function Frame({ children, t, locale, setLocale, me, onLeave }: { children: Reac
   );
 }
 
-function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: string) => void; todo?: () => void; money?: React.ReactNode }) {
+function Overview({ d, onOpen, onDemo, todo, money }: { d: PortalData; onOpen: (id: string) => void; onDemo: (thread: string, id: string, a: "came" | "missed" | "undo") => Promise<void>; todo?: () => void; money?: React.ReactNode }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
+  const [all, setAll] = useState(false);
+  const fr = locale === "fr";
+  const ask = d.upcoming.filter((x) => x.demo && !x.meet_url);
   const first = d.profile.name.split(" ")[0];
   const statusLabel: Record<string, { en: string; fr: string }> = {
     live: { en: "Live on Parlé 7", fr: "En ligne sur Parlé 7" },
@@ -217,6 +226,23 @@ function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: stri
   const fade = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.04 * i } });
   return (
     <div className="space-y-4">
+      {(ask.length > 0 || !!d.demos?.length) && (
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t({ en: "Demo calls that need you", fr: "Démos qui vous attendent" })} data-testid="demo-todo">
+          {d.demos?.map((x) => (
+            <div key={x.id} className="rounded-[24px] bg-white p-5 text-navy" data-testid="demo-card">
+              <p className="text-[13.5px] text-slate-ink">{t({ en: `Demo with ${x.learner.name}`, fr: `Démo avec ${x.learner.name}` })}, {inZone(x.starts_at, myZone(), fr)}</p>
+              <DemoAnswer s={x} name={x.learner.name.split(" ")[0]} onAct={(a) => onDemo(x.thread_id, x.id, a as "came" | "missed" | "undo")} />
+            </div>
+          ))}
+          {ask.map((x) => (
+            <button key={x.id} type="button" onClick={() => onOpen(x.thread_id)} className="rounded-[24px] bg-white p-5 text-left text-navy" data-testid="demo-to-confirm">
+              <span className="block text-[16px] font-bold">{t({ en: `${x.learner.name} is waiting for your answer`, fr: `${x.learner.name} attend votre réponse` })}</span>
+              <span className="mt-0.5 block text-[13.5px] text-slate-ink">{t({ en: "Demo", fr: "Démo" })}, {inZone(x.starts_at, myZone(), fr)}</span>
+              <span className="mt-3 grid h-12 place-items-center rounded-xl bg-maple text-[14.5px] font-bold text-white">{t({ en: "Confirm the demo", fr: "Confirmer la démo" })}</span>
+            </button>
+          ))}
+        </section>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <motion.section {...fade(0)} className="relative overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white col-span-2 lg:row-span-2">
           <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold", d.profile.status === "live" ? "bg-[#0b7a5a] text-white" : "bg-white/12 text-white")}>
@@ -332,7 +358,7 @@ function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: stri
               <p className="mt-2 text-[13.5px] text-slate-ink">{t({ en: "Learners can review you after a live session on Parlé 7.", fr: "Les apprenants peuvent vous évaluer après une séance sur Parlé 7." })}</p>
             ) : (
               <ul className="mt-3 space-y-2.5">
-                {d.reviews.slice(0, 4).map((r, i) => (
+                {(all ? d.reviews : d.reviews.slice(0, 4)).map((r, i) => (
                   <li key={i} className="rounded-2xl bg-light p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[13.5px] font-bold text-navy">{r.name}</span>
@@ -341,6 +367,11 @@ function Overview({ d, onOpen, todo, money }: { d: PortalData; onOpen: (id: stri
                     {r.body && <p className="mt-1 text-[13px] text-navy">{r.body}</p>}
                   </li>
                 ))}
+                {d.reviews.length > 4 && !all && (
+                  <li>
+                    <button type="button" onClick={() => setAll(true)} className="h-11 w-full rounded-2xl bg-light text-[13.5px] font-bold text-navy" data-testid="all-reviews">{t({ en: `Show all ${d.reviews.length} reviews`, fr: `Voir les ${d.reviews.length} avis` })}</button>
+                  </li>
+                )}
               </ul>
             )}
           </motion.section>
@@ -399,12 +430,17 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
   const [modal, setModal] = useState<null | "session" | "note">(null);
   const msgs = useRef<ThreadMessage[]>([]);
   const live = useRef<LiveThread | null>(null);
+  const seen = useRef("");
 
   const pull = useCallback(
     async (full = false) => {
       const after = full ? 0 : msgs.current[msgs.current.length - 1]?.id ?? 0;
       try {
         const r = await portal.thread(k, id, after);
+        // nothing new since the last look: leave the page alone
+        const now = JSON.stringify([r.messages, r.sessions, r.orders, r.notes, r.status, r.learner]);
+        if (!full && !r.messages.length && now === seen.current) return;
+        seen.current = r.messages.length ? "" : now;
         const merged = full ? r.messages : [...msgs.current, ...r.messages.filter((m) => !msgs.current.some((x) => x.id === m.id))];
         msgs.current = merged;
         setTh((prev) => ({ ...r, messages: merged, notes: r.notes ?? prev?.notes ?? [] }));
@@ -419,6 +455,12 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
     return () => clearInterval(a);
   }, [pull]);
 
+  const onSession = async (sid: string, a: SessionAction, detail?: string) => {
+    if (a === "accept") await portal.accept(k, id, sid, detail ?? "");
+    else await portal.sessionStatus(k, id, sid, a === "done" || a === "came" || a === "missed" || a === "undo" ? a : "cancelled");
+    await pull(true);
+    onChange();
+  };
   if (!th) return <div className="mx-auto mt-20 h-8 w-8 animate-spin rounded-full border-2 border-navy/20 border-t-navy" />;
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
@@ -450,12 +492,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
           threadId={id}
           liveHandle={live}
           onRemoteMessage={() => { void pull(true); onChange(); }}
-          onSession={async (sid, a, detail) => {
-            if (a === "accept") await portal.accept(k, id, sid, detail ?? "");
-            else await portal.sessionStatus(k, id, sid, a === "done" ? "done" : "cancelled");
-            await pull(true);
-            onChange();
-          }}
+          onSession={onSession}
           tools={
             th.status === "open" ? (
               <>
@@ -478,7 +515,7 @@ function ThreadPane({ k, rate, id, onBack, onChange }: { k: string; rate?: { hou
             {th.sessions.length === 0 && !th.orders?.length ? (
               <p className="text-[13px] text-slate-ink">{t({ en: "None yet.", fr: "Aucune pour l’instant." })}</p>
             ) : (
-              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="instructor" otherName={th.learner.name.split(" ")[0]} otherZone={th.learner.timezone} />)
+              [...th.sessions].reverse().map((s) => <SessionCard key={s.id} s={s} side="instructor" otherName={th.learner.name.split(" ")[0]} otherZone={th.learner.timezone} onAct={s.demo ? async (a, x) => { await onSession(s.id, a, x); live.current?.sent(); } : undefined} />)
             )}
           </div>
         </section>

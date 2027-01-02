@@ -16,6 +16,7 @@ import { stopUrl } from "@/lib/email/unsubscribe";
 import { reminderCopy } from "@/lib/engage/duo-streak";
 import { VAPID_SUBJECT, vapidKeys } from "@/lib/push/server/vapid";
 import { sendPush } from "@/lib/push/webpush";
+import { flushDemoMail } from "@/lib/instructors/server/demo-mail";
 import { flushTeacherMail } from "@/lib/instructors/server/mail";
 import { sendInstructorRefunds } from "@/lib/instructors/server/pay";
 import { sendCheckoutReminders, sendOfferNews, sendTeacherNews } from "@/lib/engage/server/campaigns";
@@ -48,6 +49,9 @@ export async function POST(req: Request) {
     return json({ error: "unavailable" }, 503);
   }
 
+  // demo calls first: their reminders are the only ones here that must arrive at a certain minute
+  const demoMails = await flushDemoMail();
+
   let due: Due[] = [];
   try {
     due = (await serviceRpc<Due[]>("streak_reminders_claim", { p_limit: 300 })) ?? [];
@@ -58,7 +62,7 @@ export async function POST(req: Request) {
 
   const keys = due.some((d) => d.push.length) ? await vapidKeys().catch(() => null) : null;
   const base = appUrl();
-  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, checkout_reminders: 0, offer_news: 0, teacher_news: 0, instructor_digests: 0, teacher_mails: 0 };
+  const rep = { due: due.length, push_ok: 0, push_failed: 0, email_ok: 0, email_failed: 0, review_emails: 0, engage_messages: 0, thank_you_offers: 0, checkout_reminders: 0, offer_news: 0, teacher_news: 0, demo_mails: demoMails, instructor_digests: 0, teacher_mails: 0 };
 
   // a streak that can still be saved gets its e-mail every day, longest streak first, and is first in line for the day's e-mails.
   // A streak that has already ended gets the notification only: the come-back e-mails take over.
@@ -206,6 +210,6 @@ export async function POST(req: Request) {
   } catch (e) {
     blog("warn", "teacher_sweep_failed", { error: errText(e) });
   }
-  if (due.length || rep.thank_you_offers || rep.review_emails || rep.teacher_mails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
+  if (due.length || demoMails || rep.thank_you_offers || rep.review_emails || rep.teacher_mails || rep.engage_messages || rep.instructor_digests) blog("info", "streak_reminders_sent", rep);
   return json(rep);
 }

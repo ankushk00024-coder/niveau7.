@@ -10,11 +10,12 @@ import { CalendarClock, CheckCircle2, CreditCard, ExternalLink, Loader2, ShieldC
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/cn";
 import { INSTRUCTOR_DEMO } from "@/lib/demo";
+import { DemoAnswer } from "@/components/instructors/DemoAnswer";
 import { AUTO_RELEASE_HOURS, FREE_CANCEL_HOURS, money, refundOnCancel, split, type SessionAction } from "@/lib/instructors/money";
-import { normalizeMeet, sessionWindow, type ThreadSession } from "@/lib/instructors/shared";
+import { demoToAnswer, normalizeMeet, sessionWindow, type ThreadSession } from "@/lib/instructors/shared";
 import { inZone, myZone, otherClock } from "@/lib/instructors/zones";
 
-type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay" | "demo"> & { order_id?: string };
+type S = Pick<ThreadSession, "title" | "starts_at" | "minutes" | "meet_url" | "status" | "pay" | "demo" | "outcome" | "outcome_at"> & { order_id?: string };
 
 export function SessionCard({ s, mine, side = "learner", otherName = "", otherZone, onAct }: { s: S; mine?: boolean; side?: "learner" | "instructor"; otherName?: string; otherZone?: string | null; onAct?: (a: SessionAction, detail?: string) => Promise<void> }) {
   const { t, locale } = useI18n();
@@ -50,6 +51,8 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", otherZo
   const note: string | null = !pay
     ? asked && over
       ? t({ en: "Never confirmed, so it didn’t go ahead", fr: "Jamais confirmée, donc annulée" })
+      : !learner && s.demo && (s.outcome === "came" || s.outcome === "missed" || demoToAnswer(s))
+      ? null // DemoAnswer says it
       : over || s.status === "done"
       ? t({ en: "Session finished", fr: "Séance terminée" })
       : null
@@ -92,7 +95,15 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", otherZo
         </p>
         {theirs && s.status === "scheduled" && !over && <p className="mt-0.5 pl-5 text-[13px] opacity-85" data-testid="other-clock">{t({ en: `${theirs} for ${otherName}`, fr: `${theirs} pour ${otherName}` })}</p>}
 
-        {!pay && s.status === "cancelled" && <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-center text-[13px] font-semibold", quiet)}>{t({ en: "Cancelled", fr: "Annulée" })}</p>}
+        {!pay && s.status === "cancelled" && (learner || s.outcome !== "missed") && (
+          <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-center text-[13px] font-semibold", quiet)} data-testid="session-cancelled">
+            {s.outcome === "missed"
+              ? t({ en: "You missed this demo. You can book another time.", fr: "Vous avez manqué cette démo. Vous pouvez choisir une autre heure." })
+              : s.outcome === "unconfirmed"
+                ? t({ en: "Not confirmed in time, so it was cancelled", fr: "Pas confirmée à temps, donc annulée" })
+                : t({ en: "Cancelled", fr: "Annulée" })}
+          </p>
+        )}
         {note && !(!pay && s.status === "cancelled") && (
           <p className={cn("mt-2.5 rounded-xl px-3 py-2 text-[13px] font-semibold leading-snug", quiet)} data-testid="session-note">
             {note}
@@ -139,6 +150,9 @@ export function SessionCard({ s, mine, side = "learner", otherName = "", otherZo
             )}
           </>
         )}
+
+        {/* a demo that started: did the learner come? */}
+        {!learner && s.demo && <DemoAnswer s={s} name={otherName || t({ en: "the learner", fr: "l’apprenant" })} dark={mine} onAct={onAct} />}
 
         {/* finished: the learner says whether it happened */}
         {pay?.status === "held" && over && s.status !== "cancelled" &&
