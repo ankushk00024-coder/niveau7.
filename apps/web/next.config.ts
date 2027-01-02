@@ -53,7 +53,7 @@ const DEMO_REDIRECTS = [
   go("/admin/:x((?!instructors(?:/|$)).*)", "/admin/instructors"),
   go("/fr", "/instructor-test"),
   go("/fr/:x((?!enseigner$).*)", "/instructor-test"),
-  go("/:x((?!app(?:/|$)|admin(?:/|$)|teach(?:/|$)|fr(?:/|$)|api/|instructor-test(?:/|$)|demo/|brand/|icons/|share/|teach/|_next/|_vercel/|.*\\..*).+)", "/instructor-test"),
+  go("/:x((?!app(?:/|$)|admin(?:/|$)|teach(?:/|$)|fr(?:/|$)|api/|instructor-test(?:/|$)|onboarding-test(?:/|$)|demo/|brand/|icons/|share/|teach/|_next/|_vercel/|.*\\..*).+)", "/instructor-test"),
 ];
 
 const nextConfig: NextConfig = {
